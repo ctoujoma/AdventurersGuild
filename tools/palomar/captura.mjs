@@ -16,7 +16,7 @@ const PARTIDA = process.env.PARTIDA ? readFileSync(process.env.PARTIDA, 'utf8') 
 const [out, solo] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 
-/** La torre asoma por detrás del tejado `i` (de izquierda a derecha); `lejos`, cerrada. */
+/** La torre, detrás de una escalera; `lejos`, cerrada. */
 const asoma = (nivel, lejos = false) => ({ sitio: 'asoma', nivel, lejos, col: 0 });
 /** `cx`, `cy`: el centro de la vista en el mundo. */
 const TOMAS = {
@@ -26,8 +26,6 @@ const TOMAS = {
   t3: asoma(3),
   l0: asoma(0, true),
   l1: asoma(1, true),
-  mt0: { ...asoma(0), muro: true },
-  ml0: { ...asoma(0, true), muro: true },
   l2: asoma(2, true),
   l3: asoma(3, true),
   base: { sitio: '', nivel: 2, col: 1, cx: 262, cy: 40 },
@@ -94,7 +92,7 @@ const TOMAS = {
     }
     for (const [n, t] of lista) {
       const en = await p.evaluate(
-        async ([t, Z, ESPERA, TEJADO, PIE, noche]) => {
+        async ([t, Z, ESPERA, ESC, noche]) => {
           const g = window.__game;
           const sc = window.__scene;
           const s = structuredClone(window.__inicio);
@@ -126,14 +124,18 @@ const TOMAS = {
             for (let i = 0; i < 40 && sc.layout.b.rooms.length !== salas; i++)
               await new Promise((r) => setTimeout(r, 100));
             const F = window.__roofRuns(sc.layout).filter((o) => o.x0 < 1082);
-            const u = F[TEJADO];
-            t.x = Math.round((u.x0 + u.x1) / 2);
-            // Por encima de toda la casa principal; el fuste baja hasta el tejado que tenga delante.
-            t.y = Math.min(...F.map((o) => o.base - o.h)) + PIE;
-            // (La ruina, más baja: la sala rota, un piso menos; el muro, un piso sobre el tejado.)
-            const suyo = u.base - u.h;
-            if (!t.nivel) t.y = t.muro ? suyo - 8 - 106 : Math.min(suyo + PIE, t.y + 106);
-            t.fuste = Math.max(120, u.base - t.y + 70);
+            // Detrás de una escalera (`ESC`; si no, la más alta), justo por encima de su tejado.
+            const E = sc.layout.stairs.filter((o) => o.at <= 7);
+            const sube = (o) =>
+              Math.max(...s.building.stairs.filter((q) => q.at === o.at).map((q) => q.floor));
+            const e = E.find((o) => o.at === ESC) ?? E.sort((p, q) => sube(q) - sube(p))[0];
+            t.x = e.x + 20;
+            const cumbre = (o) => o.base - o.h;
+            const suyo = Math.min(
+              ...F.filter((o) => o.x1 > t.x - 84 && o.x0 < t.x + 84).map(cumbre),
+            );
+            t.y = Math.min(suyo - 8, Math.min(...F.map(cumbre)) + 72);
+            t.fuste = 300 - t.y;
             t.cx = t.x;
             // El ojo, a media torre (`OJO` en `diorama.ts`).
             t.cy = t.y + [-150, -150, -190, -245][t.nivel] + 30;
@@ -171,7 +173,7 @@ const TOMAS = {
             title: !!document.querySelector('.title'),
           };
         },
-        [t, Z, noche ? 1500 : 2500, +(process.env.TEJADO ?? 1), +(process.env.PIE ?? -34), noche],
+        [t, Z, noche ? 1500 : 2500, +(process.env.ESC ?? -1), noche],
       );
       // El lienzo, tal cual: un píxel suyo es uno del juego.
       const url = await p.evaluate(

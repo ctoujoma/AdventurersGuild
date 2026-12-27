@@ -3,11 +3,11 @@
  * decisiones: con `npx vite`, `/tools/palomar/juego.html#debug`. No cambia nada de `src/`: al
  * arrancar añade el dibujo a la escena en memoria. `window.__palomar` dice qué enseñar.
  */
-import { Group, Mesh, Vector3 } from 'three';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, Vector3 } from 'three';
 import { ROOM_COST } from '../../src/core/balance';
 import { ROOMS } from '../../src/data/rooms';
 import { parseSave } from '../../src/platform/storage';
-import type { PixelBuffer } from '../../src/art/pixel';
+import { PixelBuffer } from '../../src/art/pixel';
 import { P } from '../../src/art/palette';
 import { heroSprites } from '../../src/art/heroes/hero';
 import { generateLook } from '../../src/art/heroes/look';
@@ -24,7 +24,7 @@ import {
   roofRuns,
   type RoomsLayout,
 } from '../../src/world/rooms/layout';
-import { quad, type Corners } from '../../src/world/rooms/gl';
+import { type Corners } from '../../src/world/rooms/gl';
 import { RoomScene } from '../../src/world/rooms/RoomScene';
 import { ART } from '../../src/world/rooms/salas';
 import {
@@ -38,7 +38,7 @@ import {
   lantern,
   thick,
 } from '../../src/world/rooms/salas/kit';
-import { eyeOf, scaleAt } from '../../src/world/rooms/view3d';
+import { EYE, eyeOf, scaleAt } from '../../src/world/rooms/view3d';
 import type { SceneModel } from '../../src/world/scene';
 import { NIDO, RAZA_IDS, nidoTira } from './aves';
 import {
@@ -53,8 +53,8 @@ import {
   torreon,
   type Hueco,
 } from './dibujo';
-import { cara, estancias } from './asoma';
-import { salaNidos, salaPosta, salaRetos } from './torre';
+import { BARRIGA, LEJOS, barriga, centro, estancias, piezas, type Pieza } from './asoma';
+import { paredCurva, salaNidos, salaPosta, salaRetos } from './torre';
 
 /** En la sala y el torreón, unos cuantos amigos ya pintados (en el tejado los pone la página). */
 const COLORES = [P.red, P.sky, P.leaf, P.gold, P.rose];
@@ -76,7 +76,6 @@ interface Que {
   y?: number;
   lejos?: boolean;
   fuste?: number;
-  muro?: boolean;
   /** Gente por la torre, y la escalera que sube a ella desde el último rellano de la columna `at`. */
   gente?: { at: number; floor: number };
   noche?: boolean;
@@ -159,7 +158,7 @@ proto.yard = function (L: RoomsLayout, model: SceneModel) {
  * (`FONDO_Z` por detrás, y tanto más grande): sale con sus píxeles justos, pero la taberna la tapa y,
  * al mover la cámara, se corre menos que ella. La luz se calcula donde se pintó.
  */
-const FONDO_Z = DEPTH + 10;
+const FONDO_Z = DEPTH + 40;
 const rebuild = proto.rebuild;
 proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
   rebuild.call(this, L, model);
@@ -169,7 +168,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
   const [cx, pie] = [q.x!, q.y!];
   const antes = new Set(this.world.children);
   const { field, dark, symbol } = model.crest;
-  const c = cara({
+  const torre = piezas({
     nivel: q.nivel,
     tejado: model.look?.roof,
     color: field,
@@ -177,50 +176,133 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
     escudo: shield(field, dark, symbol),
     cerrada: q.lejos,
     fuste: q.fuste,
-    muro: q.muro,
   });
-  if (q.nivel ? !q.lejos : !q.muro)
-    estancias(q.nivel).forEach((e, i) => {
-      const room = { id: `pal${i}`, type: e.type, col: 60 + i * 2, floor: 9, w: 1, h: 1 };
-      const rect = { x: cx + e.x - 8, y: pie + e.y, w: e.w + 16, h: e.h };
-      this.roomBox({ ...room, level: q.nivel, spent: 0 }, rect, L.b);
-    });
-  const [x0, y0] = [cx + c.x, pie + c.y];
-  const [x1, y1] = [x0 + c.buf.w, y0 + c.buf.h];
-  const en = (x: number, y: number, z: number) => new Vector3(x, GROUND - y, z);
-  const esquinas = (z: number): Corners => [
-    en(x0, y1, z),
-    en(x1, y1, z),
-    en(x1, y0, z),
-    en(x0, y0, z),
-  ];
-  this.plane(this.world, c.buf, esquinas(0), { ambient: FUERA_DIA, sun: 1, dither: 0 });
-  if (q.lejos && q.noche && q.nivel) {
-    const m = this.look.glow(c.luz, 1);
-    if (m.uniforms.uFade) m.uniforms.uFade.value = 1;
-    this.world.add(new Mesh(quad(esquinas(0.3), this.look), m));
-  }
-  if (q.gente && !q.lejos) {
-    const es = estancias(q.nivel);
-    const pon = (i: number, pose: 'idle' | 'back' | 'walk', x: number, sube = 0, z = 14) => {
-      const e = es[i];
-      if (!e) return;
+  const gente = (i: number) => {
+    if (!q.gente || q.lejos || !q.nivel) return;
+    const e = estancias(q.nivel)[i]!;
+    const pon = (pose: 'idle' | 'back' | 'walk', x: number, sube = 0, z = 14) => {
       const spr = heroSprites(
         generateLook(`palomar${i}${x}`, TRAJES[(i * 2 + (x > 0 ? 1 : 0)) % 4]!, x % 2 ? 'm' : 'f'),
       );
       this.figure(this.world, spr[pose][0]!, cx + x, pie + e.y + e.h - sube, z, DENTRO, 0.1);
     };
-    pon(0, 'back', 30);
-    pon(0, 'back', -76, 40, 8);
-    pon(1, 'back', -28);
-    pon(1, 'idle', 41);
-    pon(2, 'back', 12);
-    pon(2, 'walk', -45);
+    if (i === 0) {
+      pon('back', 30);
+      pon('back', -76, 40, 8);
+    } else if (i === 1) {
+      pon('back', -28);
+      pon('idle', 41);
+    } else {
+      pon('back', 12);
+      pon('walk', -45);
+    }
+  };
+  /** Cambia las dos paredes de lado, rectas, por dos curvas que abrazan la del fondo. */
+  const redondea = (cx: number, y: number, w: number, h: number, type: string) => {
+    const m = w / 2;
+    for (const o of [...this.world.children]) {
+      const g = (o as Mesh).geometry;
+      if (!g || g.attributes.position?.count !== 4) continue;
+      g.computeBoundingBox();
+      const { min, max } = g.boundingBox!;
+      const alla = GROUND - y - h - 2 < min.y && max.y < GROUND - y + 2;
+      if (alla && max.x - min.x < 1 && max.z - min.z > 20) this.world.remove(o);
+    }
+    const N = 14;
+    const largo = 70;
+    const luz = {
+      ambient: q.nivel ? DENTRO : [0.42, 0.36, 0.42],
+      sun: q.nivel ? 0.3 : 0.05,
+      dither: 0,
+      side: DoubleSide,
+    };
+    const V = (x: number, yy: number, d: number) => new Vector3(cx + x, GROUND - yy, -d);
+    const pared = paredCurva(type, q.nivel, largo, Math.round(h * 0.8));
+    for (const s of [-1, 1])
+      for (let i = 0; i < N; i++) {
+        // De la esquina del fondo hacia fuera.
+        const en = (k: number) => {
+          const t = Math.cos(((k / N) * Math.PI) / 2);
+          return [s * (m + barriga(t)), DEPTH * t] as const;
+        };
+        const [a, z] = [en(i), en(i + 1)];
+        const paso = largo / N;
+        let tira = pared.crop(i * paso, 0, paso, pared.h);
+        const [iz, de] = s > 0 ? [a, z] : [z, a];
+        if (s < 0) {
+          const v = new PixelBuffer(tira.w, tira.h);
+          v.blit(tira, 0, 0, true);
+          tira = v;
+        }
+        this.plane(
+          this.world,
+          tira,
+          [V(iz[0], y + h, iz[1]), V(de[0], y + h, de[1]), V(de[0], y, de[1]), V(iz[0], y, iz[1])],
+          luz,
+        );
+      }
+    // El suelo y el techo, hasta la curva.
+    const tabla = new PixelBuffer(Math.ceil((m + BARRIGA) * 2), DEPTH);
+    for (let x = 0; x < tabla.w; x++) tabla.vline(x, 0, DEPTH, x % 11 ? P.rust : P.bark);
+    const M = m + BARRIGA;
+    this.plane(
+      this.world,
+      tabla,
+      [
+        V(-M, y + h + 0.4, 0),
+        V(M, y + h + 0.4, 0),
+        V(M, y + h + 0.4, DEPTH),
+        V(-M, y + h + 0.4, DEPTH),
+      ],
+      luz,
+    );
+    const techo = tabla.clone();
+    for (let x = 0; x < tabla.w; x++) techo.vline(x, 0, DEPTH, x % 11 ? P.bark : P.plum);
+    this.plane(
+      this.world,
+      techo,
+      [V(-M, y - 0.4, DEPTH), V(M, y - 0.4, DEPTH), V(M, y - 0.4, 0), V(-M, y - 0.4, 0)],
+      luz,
+    );
+  };
+  if (!q.nivel || !q.lejos)
+    estancias(q.nivel).forEach((e, i) => {
+      const room = { id: `pal${i}`, type: e.type, col: 60 + i * 2, floor: 9, w: 1, h: 1 };
+      const rect = { x: cx + e.x - 8, y: pie + e.y, w: e.w + 16, h: e.h };
+      this.roomBox({ ...room, level: q.nivel, spent: 0 }, rect, L.b);
+      redondea(cx, pie + e.y, e.w, e.h, e.type);
+      gente(i);
+    });
+  const V = ([x, y, z]: readonly [number, number, number]) =>
+    new Vector3(cx + x, GROUND - pie - y, -z);
+  for (const p of torre) {
+    const geo = this.look.own(dobla(p, V));
+    geo.computeBoundingBox();
+    const { min, max } = geo.boundingBox!;
+    // La luz le da como a un lienzo de pared de su tamaño.
+    const [y0, y1] = [min.y, Math.max(max.y, min.y + 1)];
+    const lienzo: Corners = [
+      new Vector3(min.x, y0, max.z),
+      new Vector3(max.x, y0, max.z),
+      new Vector3(max.x, y1, max.z),
+      new Vector3(min.x, y1, max.z),
+    ];
+    const o = { ambient: FUERA_DIA, sun: 1, dither: 0, side: DoubleSide, outdoor: false };
+    this.world.add(new Mesh(geo, this.look.surface(p.tex, lienzo, o)));
+    if (p.luz && q.lejos && q.noche && q.nivel) {
+      const m = this.look.glow(p.luz, 1);
+      if (m.uniforms.uFade) m.uniforms.uFade.value = 1;
+      const o2 = new Mesh(geo, m);
+      o2.position.z = 0.4;
+      this.world.add(o2);
+    }
   }
   const g = new Group();
   for (const o of [...this.world.children]) if (!antes.has(o)) g.add(o);
-  this.world.add(g);
-  this.palomar = g;
+  g.matrixAutoUpdate = false;
+  const fuera = new Group().add(g);
+  this.world.add(fuera);
+  this.palomar = { g, fuera, x: cx, y: pie + centro(q.nivel) };
   if (q.gente && !q.lejos) {
     // El tramo de siempre, uno más: sube del último rellano y se pierde en el techo.
     const s = L.stairs.find((o) => o.at === q.gente!.at)!;
@@ -231,18 +313,40 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
     this.figure(this.world, h.walk[2]!, p.x, p.y, CLIMB_Z, DENTRO, 0.1);
   }
 };
+/** La malla de una pieza, doblada como diga. */
+function dobla(p: Pieza, V: (q: [number, number, number]) => Vector3) {
+  const [pos, uv, idx]: number[][] = [[], [], []];
+  for (let j = 0; j <= p.filas; j++)
+    for (let i = 0; i <= p.cols; i++) {
+      const v = V(p.en(i / p.cols, j / p.filas));
+      pos!.push(v.x, v.y, v.z);
+      uv!.push(i / p.cols, 1 - j / p.filas);
+      if (i === p.cols || j === p.filas) continue;
+      const k = j * (p.cols + 1) + i;
+      const b = k + p.cols + 1;
+      idx!.push(b, b + 1, k + 1, b, k + 1, k);
+    }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(pos!, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(uv!, 2));
+  g.setIndex(idx!);
+  return g;
+}
 const TRAJES = ['guerrero', 'mago', 'explorador', 'clerigo'] as const;
 const DENTRO = [1.25, 1.1, 0.95];
 const FUERA_DIA = [0.3, 0.28, 0.42];
 /** El grupo, alejado desde donde está el ojo ahora. */
 const draw = proto.draw;
 proto.draw = function () {
-  const g = this.palomar as Group | null;
-  if (g) {
+  const t = this.palomar as { g: Group; fuera: Group; x: number; y: number } | null;
+  if (t) {
     const e = eyeOf(this.camera);
     const s = 1 / scaleAt(FONDO_Z);
-    g.scale.setScalar(s);
-    g.position.set(e.x * (1 - s), (GROUND - e.y) * (1 - s), -FONDO_Z);
+    const m = t.g.matrix.identity().elements;
+    m[8] = ((e.x - t.x) * (1 - LEJOS.x)) / EYE;
+    m[9] = ((t.y - e.y) * (1 - LEJOS.y)) / EYE;
+    t.fuera.scale.setScalar(s);
+    t.fuera.position.set(e.x * (1 - s), (GROUND - e.y) * (1 - s), -FONDO_Z);
   }
   draw.call(this);
 };

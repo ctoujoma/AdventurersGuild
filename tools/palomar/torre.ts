@@ -109,6 +109,67 @@ export function ocupa(
   escudito(b, h.x + 2, h.y + 9, escudo);
 }
 
+/** Cuántos nidos hay puestos según los amigos: se amplían solos. */
+export const TRAMOS = [8, 16, 40] as const;
+export const tramo = (amigos: number) => TRAMOS.find((n) => amigos <= n) ?? 40;
+/** Con 8 y con 16, nidos grandes: dos columnas a cada lado del arco. `cx`, `cy`: su centro. */
+export function nidosDe(n: number): (Hueco & { cx: number; cy: number })[] {
+  if (n > 16) return nidos().map((h) => ({ ...h, cx: 5, cy: 6 }));
+  const filas = n / 4;
+  const alto = 80 / filas;
+  const out: (Hueco & { cx: number; cy: number; d: number })[] = [];
+  for (const lado of [0, 1])
+    for (let j = 0; j < filas; j++)
+      for (let i = 0; i < 2; i++)
+        out.push({
+          x: lado ? 99 + i * 27 : 27 - i * 27,
+          y: 5 + j * alto,
+          cx: n > 8 ? 9 : 13,
+          cy: 9,
+          d: i * 1.2 + Math.abs(j - (filas - 1) / 2) + lado * 0.1,
+        });
+  return out.sort((a, c) => a.d - c.d);
+}
+/** Dónde va la paloma y dónde el escudo dentro de un nido grande. */
+export const DENTRO = { 8: { ave: [8, 7], escudo: [6, 24] }, 16: { ave: [4, 3], escudo: [18, 6] } };
+/** Los dos muebles de nidos grandes, vacíos, del tamaño de la pared (152 × 86). */
+export function mueble(n: 8 | 16, oro: boolean): PixelBuffer {
+  const b = new PixelBuffer(152, 86);
+  for (const x of [0, 98]) b.rect(x, 4, 54, 81, P.clay);
+  for (const { x, y } of nidosDe(n)) {
+    const h = 80 / (n / 4);
+    b.rect(x, y - 1, 27, h, P.clay);
+    b.hline(x, y - 1, 27, oro ? P.gold : P.tan);
+    b.vline(x + 26, y - 1, h, P.oak);
+    const [w, a] = n > 8 ? [16, 14] : [21, 18];
+    const x0 = x + (n > 8 ? 1 : 3);
+    // El hueco, en arco, con su paja.
+    b.rect(x0, y + 1, w, a, P.black);
+    for (const [dx, dy] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+    ] as const) {
+      b.set(x0 + dx, y + 1 + dy, P.oak);
+      b.set(x0 + w - 1 - dx, y + 1 + dy, P.oak);
+    }
+    b.hline(x0 + 2, y + 1, w - 4, P.plum);
+    b.hline(x0 + 1, y + a, w - 2, P.clay);
+    for (let i = 0; i < w - 2; i += 2) b.set(x0 + 1 + i, y + a - ((i / 2) % 2), P.amber);
+    b.hline(x, y + a + 1, 26, P.sand);
+    b.hline(x, y + a + 2, 26, P.rust);
+    // Donde cuelga el escudo.
+    if (n > 8) {
+      b.rect(x + 17, y + 2, 9, 12, P.rust);
+      b.set(x + 21, y + 3, P.gold);
+    } else {
+      b.rect(x + 3, y + 22, 21, 16, P.rust);
+      b.hline(x + 3, y + 22, 21, P.bark);
+    }
+  }
+  return b;
+}
+
 /** El gran arco por el que salen y entran: se ve el cielo. */
 export const ARCO = { cx: 76, x0: 58, x1: 94, y0: 12, y1: 68 };
 function arco(b: PixelBuffer) {
@@ -672,3 +733,59 @@ export const muestra = () =>
     p.rect(14, 21, 5, 3, P.sand);
     p.set(16, 22, P.red);
   });
+
+// ---------- Las paredes de los lados, curvas ----------
+
+/**
+ * Lo pintado en la pared curva de cada estancia, de la esquina del fondo hacia fuera (`w` a lo largo;
+ * `h`, lo mismo que la pared del fondo: sus filas casan con ella).
+ */
+export function paredCurva(type: string, nivel: number, w: number, h: number): PixelBuffer {
+  const b = new PixelBuffer(w, h);
+  const ruina = nivel < 1;
+  const oro = nivel > 2;
+  for (let x = 0; x < w; x++) {
+    const k = x % 6;
+    b.vline(x, 0, h, k === 5 ? P.plum : k ? (ruina ? P.bark : P.rust) : ruina ? P.rust : P.oak);
+  }
+  // Los largueros, que marcan la curva.
+  for (const y of [0, h - 9]) {
+    b.rect(0, y, w, 3, P.oak);
+    b.hline(0, y, w, oro ? P.gold : P.clay);
+    b.hline(0, y + 3, w, P.plum);
+  }
+  if (type === 'palNidos') {
+    for (let i = 0; i * 13 + 14 < w; i++)
+      for (let j = 0; j < 5; j++)
+        nido(b, { x: 2 + i * 13, y: 5 + j * 16 }, ruina ? (i + j) % 4 : 0);
+    if (oro) for (let j = 0; j < 5; j++) b.hline(0, 4 + j * 16, w, P.gold);
+  } else if (type === 'palPosta') {
+    casillas(b, 4, 10, Math.floor((w - 8) / 9), 4, 2);
+    shelf(b, 2, 50, w - 4);
+    for (let x = 6, i = 0; x < w - 10; x += 11, i++) {
+      b.rect(x, 45, 8, 5, [P.wine, P.ocean, P.forest][i % 3]!);
+      b.hline(x, 45, 8, [P.red, P.sky, P.leaf][i % 3]!);
+    }
+  } else {
+    // Pendones y, debajo, las armas romas en su astillero.
+    for (let x = 6, i = 0; x < w - 12; x += 17, i++) {
+      const [c, l] = [
+        [P.wine, P.red],
+        [P.ocean, P.sky],
+        [P.forest, P.leaf],
+      ][i % 3]! as [string, string];
+      b.rect(x, 8, 12, 22, c);
+      b.hline(x - 1, 7, 14, P.gold);
+      b.vline(x + 1, 8, 22, l);
+      for (let k = 0; k < 5; k++) b.hline(x + k, 30 + k, 12 - 2 * k, c);
+      b.rect(x + 4, 15, 4, 5, P.sand);
+    }
+    b.rect(2, 44, w - 4, 3, P.oak);
+    b.hline(2, 44, w - 4, P.tan);
+    for (let x = 7; x < w - 6; x += 9) {
+      b.vline(x, 38, 24, P.clay);
+      b.vline(x + 1, 38, 24, P.oak);
+    }
+  }
+  return b;
+}

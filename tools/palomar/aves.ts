@@ -20,8 +20,19 @@ export const RAZAS = {
 export type Raza = keyof typeof RAZAS;
 export const RAZA_IDS = (Object.keys(RAZAS) as Raza[]).filter((r) => r !== 'migas');
 
-const colores = (r: Raza) => ({
-  ...RAZAS[r],
+/** Una paloma pintada por su dueño: cuerpo, cuello, alas y lazo (cada uno, color y sombra). */
+export interface Pintada {
+  id: string;
+  w: string;
+  g: string;
+  n: string;
+  a: string;
+  l: string;
+}
+export type Pluma = Raza | Pintada;
+const suyos = (r: Pluma) => (typeof r === 'string' ? { ...RAZAS[r], l: RAZAS[r].n } : r);
+const colores = (r: Pluma) => ({
+  ...suyos(r),
   k: P.black,
   o: P.orange,
   r: P.coral,
@@ -32,7 +43,7 @@ const colores = (r: Raza) => ({
 /** De perfil. */
 export const VUELO = { posa: 0, mira: 1, pica: 2, hincha: 3, sube: 4, plana: 5, baja: 6 } as const;
 
-const perfil = (r: Raza): PixelBuffer[] => {
+const perfil = (r: Pluma): PixelBuffer[] => {
   const c = colores(r);
   const p = (rows: string[]) => sprite(rows, c);
   return [
@@ -117,7 +128,7 @@ const perfil = (r: Raza): PixelBuffer[] => {
     ]),
   ];
 };
-export const palomaTira = (r: Raza): Strip => strip(perfil(r));
+export const palomaTira = (r: Pluma): Strip => strip(perfil(r));
 
 /** En el nido, de frente: despierta, mirando a los lados, parpadeando y arrullando; y dormida. */
 export const NIDO = {
@@ -130,8 +141,60 @@ export const NIDO = {
   sopla: 6,
 } as const;
 
-export const nidoTira = (r: Raza): PixelBuffer[] => {
-  const c = { ...colores(r), d: RAZAS[r].a };
+/** Las mismas posturas, en grande (11 × 12): para cuando hay sitio, con 16 amigos o menos. */
+export const nidoGrande = (r: Pluma): PixelBuffer[] => {
+  const c = { ...colores(r), d: suyos(r).a };
+  const cuerpo = [
+    '..lllllll..',
+    '.dnnnnnnnd.',
+    'ddwwwwwwwdd',
+    'ddwwwwwwwdd',
+    'dggwwwwwggd',
+    '..ggggggg..',
+    '...r...r...',
+  ];
+  const p = (cabeza: string[], resto = cuerpo) =>
+    sprite([...cabeza, ...resto], c).crop(1, 1, 11, 12);
+  const bola = (sube: number) =>
+    sprite(
+      [
+        ...Array.from({ length: 4 - sube }, () => '...........'),
+        '....www....',
+        '..wwwwwww..',
+        '.wwgwwwgww.',
+        ...(sube ? ['.wwwwowwww.'] : []),
+        'ddlllollldd',
+        'dddwwwwwddd',
+        '.ddgwwwgdd.',
+        '..ggggggg..',
+        '...........',
+      ].slice(0, 12),
+      c,
+    ).crop(1, 1, 11, 12);
+  return [
+    p(['...wwwww...', '..wwwwwww..', '..wkwwwkw..', '..wwwoww...', '...nnonn...']),
+    p(['..wwwww....', '.wwwwwww...', '.kwwwkww...', 'owwwwwww...', '...nnnnn...']),
+    p(['....wwwww..', '...wwwwwww.', '...wwkwwwk.', '...wwwwwwwo', '...nnnnn...']),
+    p(['...wwwww...', '..wwwwwww..', '..wgwwwgw..', '..wwwoww...', '...nnonn...']),
+    p(
+      ['...wwwww...', '..wwwwwww..', '..wkwwwkw..', '..nnnonnn..', '.nnnnonnnn.'],
+      [
+        '.lllllllll.',
+        'dnnnnnnnnnd',
+        'dnnwwwwwnnd',
+        'ddwwwwwwwdd',
+        'dggwwwwwggd',
+        '..ggggggg..',
+        '...r...r...',
+      ],
+    ),
+    bola(0),
+    bola(1),
+  ];
+};
+
+export const nidoTira = (r: Pluma): PixelBuffer[] => {
+  const c = { ...colores(r), d: suyos(r).a };
   const p = (rows: string[]) => {
     const b = sprite(rows, c);
     // (Sin contorno: el hueco ya es negro.)

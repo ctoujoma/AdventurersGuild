@@ -3,7 +3,7 @@ import { P } from '../../src/art/palette';
 import { PixelBuffer } from '../../src/art/pixel';
 import { bufferCanvas } from '../../src/art/canvas';
 import { sprite } from '../../src/art/pets';
-import { NIDO, nidoTira } from './aves';
+import { NIDO, nidoGrande, nidoTira, type Pintada } from './aves';
 import { AMIGOS, Diorama, imagen, type Amigo, type Opciones, type Vista } from './diorama';
 import {
   CASOS,
@@ -17,7 +17,7 @@ import {
   type Punto,
 } from './puntos';
 import { alto } from './asoma';
-import { escudito, nido, ocupa } from './torre';
+import { TRAMOS, escudito, nido, ocupa } from './torre';
 
 type Hijo = Node | string | null | undefined | false;
 /** `h('div.clase', { onclick }, hijos…)` */
@@ -211,26 +211,13 @@ const gaceta = (n = 5) =>
     ),
   );
 
-/** Las dos ruinas, a la vez y en la misma taberna, para elegir. */
-function ruinas(): HTMLElement {
-  const cs = [false, true].map((muro) =>
-    vivo(
-      {
-        vista: 'lejos',
-        ancho: (w) => (w < 380 ? 360 : 480),
-        casa: 'tuya',
-        nivel: 0,
-        muro,
-        amigos: 0,
-      },
-      'marco',
-      muro ? 'Ruina B: el muro caído' : 'Ruina A: la sala rota',
-    ),
-  );
-  let casa: 'tuya' | 'dia1' = 'tuya';
-  let noche = false;
-  let amigos = 0;
+/** Unas teclas que cambian un boceto y se marcan solas. */
+function teclas(alCambiar: () => void) {
   const bs: [HTMLElement, () => boolean][] = [];
+  const mira = () => {
+    for (const [e, on] of bs) e.setAttribute('aria-pressed', String(on()));
+    alCambiar();
+  };
   const b = (t: string, f: () => void, on: () => boolean) => {
     const e = h(
       'button.tecla',
@@ -238,8 +225,7 @@ function ruinas(): HTMLElement {
         'aria-pressed': on(),
         onclick: () => {
           f();
-          for (const c of cs) c.d!.pon({ casa, noche, amigos });
-          for (const [x, y] of bs) x.setAttribute('aria-pressed', String(y()));
+          mira();
         },
       },
       t,
@@ -247,9 +233,23 @@ function ruinas(): HTMLElement {
     bs.push([e, on]);
     return e;
   };
+  return { b, mira };
+}
+
+/** La ruina, en su taberna y en la del primer día. */
+function ruina(): HTMLElement {
+  let casa: 'tuya' | 'dia1' = 'tuya';
+  let [noche, amigos] = [false, 0];
+  const c = vivo(
+    { vista: 'lejos', casa, nivel: 0, amigos },
+    'marco',
+    'La ruina, detrás de tu taberna',
+  );
+  const { b } = teclas(() => c.d!.pon({ casa, noche, amigos }));
   return h(
-    'div.ruinas',
+    'div.asoma',
     {},
+    c,
     h(
       'div.tira',
       {},
@@ -270,115 +270,55 @@ function ruinas(): HTMLElement {
         () => noche,
       ),
       b(
-        'Con palomas',
+        'Con palomas esperando',
         () => (amigos = amigos ? 0 : 9),
         () => amigos > 0,
-      ),
-    ),
-    h(
-      'div.dos-ruinas',
-      {},
-      h(
-        'figure',
-        {},
-        cs[0]!,
-        h(
-          'figcaption',
-          {},
-          h('b', {}, 'A · La sala rota'),
-          h('small', {}, 'Un piso más baja que antes.'),
-        ),
-      ),
-      h(
-        'figure',
-        {},
-        cs[1]!,
-        h(
-          'figcaption',
-          {},
-          h('b', {}, 'B · El muro caído'),
-          h('small', {}, 'Un piso más alto que antes.'),
-        ),
       ),
     ),
   );
 }
 
-/** Los casos difíciles: cada taberna, con la regla de la torre que se elija. */
+/** Los casos difíciles: cada taberna, con su torre. */
 function casos(): HTMLElement {
   let caso = CASOS[0]!;
-  let regla: 'encima' | 'delante' = 'encima';
   let despues = true;
   const img = h('img', { width: 1060, height: 1420, loading: 'lazy' }) as HTMLImageElement;
   const pie = h('p.sub-b', { 'aria-live': 'polite' });
-  const otra = h('div.tira');
-  const bs: [HTMLElement, () => boolean][] = [];
-  const boton = (t: string, f: () => void, on: () => boolean) =>
-    h(
-      'button.tecla',
-      {
-        'aria-pressed': on(),
-        onclick: () => {
-          f();
-          pinta();
-        },
-      },
-      t,
-    );
-  const lista = h('div.tira');
-  for (const c of CASOS) {
-    const b = boton(
-      c.t,
-      () => (caso = c),
-      () => caso === c,
-    );
-    bs.push([b, () => caso === c]);
-    lista.append(b);
-  }
-  function pinta() {
-    for (const [b, on] of bs) b.setAttribute('aria-pressed', String(on()));
-    const r = caso.delante ? regla : 'encima';
+  const pinta = () => {
     const f = caso.antes ? (despues ? 'despues' : 'antes') : caso.id;
-    img.src = `img/c-${f}-${r}.webp`;
-    const d =
-      caso.antes && !despues
-        ? 'Tres plantas, y la torre encima.'
-        : r === 'delante'
-          ? caso.delante!
-          : caso.d;
-    img.alt = `${caso.t}. ${d}`;
-    pie.textContent = d;
-    otra.replaceChildren(
-      ...(caso.antes
-        ? [
-            boton(
-              'Antes',
-              () => (despues = false),
-              () => !despues,
-            ),
-            boton(
-              'Después',
-              () => (despues = true),
-              () => despues,
-            ),
-          ]
-        : caso.delante
-          ? [
-              boton(
-                'Por encima de todo',
-                () => (regla = 'encima'),
-                () => regla === 'encima',
-              ),
-              boton(
-                'Apoyada delante',
-                () => (regla = 'delante'),
-                () => regla === 'delante',
-              ),
-            ]
-          : []),
-    );
-  }
-  pinta();
+    img.src = `img/c-${f}.webp`;
+    pie.textContent =
+      caso.antes && !despues ? 'Tres plantas, y la torre detrás de su escalera.' : caso.d;
+    img.alt = `${caso.t}. ${pie.textContent}`;
+    otra.hidden = !caso.antes;
+  };
+  const { b, mira } = teclas(pinta);
+  const otra = h(
+    'div.tira',
+    {},
+    b(
+      'Antes',
+      () => (despues = false),
+      () => !despues,
+    ),
+    b(
+      'Después',
+      () => (despues = true),
+      () => despues,
+    ),
+  );
+  const lista = h(
+    'div.tira',
+    {},
+    ...CASOS.map((c) =>
+      b(
+        c.t,
+        () => (caso = c),
+        () => caso === c,
+      ),
+    ),
+  );
+  mira();
   return h(
     'div.casos',
     {},
@@ -386,6 +326,89 @@ function casos(): HTMLElement {
     lista,
     h('div.caso', {}, img, h('div', {}, pie, otra)),
   );
+}
+
+/** Pintar la paloma por zonas, y verla en su nido grande con el escudo de la casa. */
+function pintapalomas(): HTMLElement {
+  const COLOR: [string, string, string][] = [
+    ['Blanco', P.white, P.mist],
+    ['Gris', P.fog, P.steel],
+    ['Canela', P.tan, P.clay],
+    ['Pizarra', P.steel, P.slate],
+    ['Noche', P.slate, P.navy],
+    ['Rojo', P.red, P.wine],
+    ['Oro', P.gold, P.amber],
+    ['Verde', P.leaf, P.forest],
+    ['Azul', P.sky, P.ocean],
+    ['Rosa', P.rose, P.coral],
+  ];
+  const ZONAS: [string, 'w' | 'n' | 'a' | 'l'][] = [
+    ['Cuerpo', 'w'],
+    ['Cuello', 'n'],
+    ['Alas', 'a'],
+    ['Lazo', 'l'],
+  ];
+  const mia: Pintada = {
+    id: 'mia',
+    w: P.white,
+    g: P.mist,
+    n: P.sky,
+    a: P.steel,
+    l: P.red,
+  };
+  const cara = h('div.ave');
+  const pinta = () => {
+    const b = new PixelBuffer(17, 16);
+    b.rect(0, 0, 17, 16, P.black);
+    b.rect(0, 0, 17, 13, P.rust);
+    b.rect(1, 1, 15, 12, P.amber);
+    b.hline(0, 14, 17, P.sand);
+    b.hline(0, 15, 17, P.rust);
+    b.hline(1, 13, 15, P.gold);
+    b.blit(nidoGrande(mia)[NIDO.frente]!, 3, 2);
+    cara.replaceChildren(copia(b));
+  };
+  const { b, mira } = teclas(pinta);
+  const zonas = ZONAS.map(([nombre, z]) =>
+    h(
+      'div.zona',
+      { role: 'group', 'aria-label': nombre },
+      h('b', {}, nombre),
+      h(
+        'div.muestras',
+        {},
+        ...COLOR.map(([t, claro, oscuro]) => {
+          const e = b(
+            '',
+            () => {
+              mia[z] = claro;
+              if (z === 'w') mia.g = oscuro;
+            },
+            () => mia[z] === claro,
+          );
+          e.className = 'color';
+          e.setAttribute('aria-label', t);
+          e.title = t;
+          e.style.background = claro;
+          return e;
+        }),
+      ),
+    ),
+  );
+  mira();
+  const azar = h(
+    'button.tecla',
+    {
+      onclick: () => {
+        const uno = () => COLOR[Math.floor(Math.random() * COLOR.length)]!;
+        const [, w, g] = uno();
+        Object.assign(mia, { w, g, n: uno()[1], a: uno()[1], l: uno()[1] });
+        mira();
+      },
+    },
+    'Al azar',
+  );
+  return h('div.pinta', {}, h('div', {}, cara, azar), h('div', {}, ...zonas));
 }
 
 const BOCETOS: Record<string, () => HTMLElement> = {
@@ -427,22 +450,31 @@ const BOCETOS: Record<string, () => HTMLElement> = {
     h(
       'div.sube',
       {},
-      ...[
+      ...(
         [
-          'gente',
-          380,
-          520,
-          'Dentro de la torre',
-          'Uno sube a echar grano, otra lee el tablón, dos miran la mesa.',
-        ],
-        [
-          'subida',
-          380,
-          295,
-          'El último rellano',
-          'El mismo tramo de escalera de siempre, uno más: se pierde por el techo y sale en la torre.',
-        ],
-      ].map(([f, w, a, t, d]) =>
+          [
+            'corte7',
+            600,
+            780,
+            'Tu escalera de la derecha',
+            'Sube un tramo más y entra en la torre.',
+          ],
+          [
+            'corte1',
+            600,
+            780,
+            'Tu otra escalera',
+            'Aquí también cabe, aunque queda pegada al vigía. Por eso sale sola en la otra.',
+          ],
+          [
+            'gente',
+            380,
+            610,
+            'Dentro de la torre',
+            'Uno sube a echar grano, otra lee el tablón, dos miran la mesa.',
+          ],
+        ] as const
+      ).map(([f, w, a, t, d]) =>
         h(
           'figure',
           {},
@@ -453,7 +485,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
             alt: `${t}. ${d}`,
             loading: 'lazy',
           }),
-          h('figcaption', {}, h('b', {}, t as string), h('small', {}, d as string)),
+          h('figcaption', {}, h('b', {}, t), h('small', {}, d)),
         ),
       ),
     ),
@@ -470,7 +502,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
       const d = c.d!;
       pie.textContent =
         d.casa === 'tuya'
-          ? 'Tu taberna: sale por encima de los dos bloques, con tu teja y tus colores.'
+          ? 'Tu taberna: detrás de tu escalera de la derecha, con tu teja y tus colores.'
           : 'La taberna del primer día: ya destaca, y crecerá con ella.';
     };
     const b = (t: string, f: () => void, on: () => boolean) => {
@@ -538,7 +570,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
     return h(
       'div',
       {},
-      ruinas(),
+      ruina(),
       h(
         'div.desliza',
         { tabindex: 0, role: 'group', 'aria-label': 'Desde qué día se podría reparar' },
@@ -653,7 +685,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
         vivo({ ancho: () => 132, vista: { cx: 0, cy: -84 }, ...o }, 'marco', t),
         h('figcaption', {}, h('b', {}, t), h('small', {}, d)),
       );
-    return h(
+    const gs = h(
       'div.gestos',
       {},
       g('Está jugando · No está', 'Encendido y despierta, o a oscuras y dormida.', {
@@ -683,12 +715,19 @@ const BOCETOS: Record<string, () => HTMLElement> = {
         amigos: 0,
         ancho: () => 190,
       }),
-      g('Con 40 amigos', 'El máximo: los nidos justos. Solo se mueven las despiertas.', {
-        amigos: 40,
-        noche: true,
-        ancho: () => 190,
-      }),
+      ...TRAMOS.map((n, i) =>
+        g(
+          `Hasta ${n} amigos`,
+          [
+            'Así empieza: palomas grandes, con su escudo colgado.',
+            'Al llegar el noveno se amplía solo, gratis.',
+            'El máximo. Solo se mueven las despiertas.',
+          ][i]!,
+          { amigos: n, noche: i > 0, ancho: () => 190 },
+        ),
+      ),
     );
+    return h('div', {}, gs, h('h3.sub-h', {}, 'Pinta tu paloma'), pintapalomas());
   },
   ventana: () => {
     const caja = h('div');
@@ -710,7 +749,22 @@ const BOCETOS: Record<string, () => HTMLElement> = {
     h(
       'div.dosg',
       {},
-      gaceta(6),
+      h(
+        'div',
+        {},
+        gaceta(6),
+        h(
+          'div.j.j-carta.sin-carbon',
+          {},
+          h('div.j-t', {}, 'Si no tienes a Carbón'),
+          h('p', {}, 'La gaceta la trae un cuervo, y no hay ninguno en nómina.'),
+          h(
+            'span.j-b.oro',
+            { style: 'display:grid;place-items:center' },
+            'Contratar a Carbón · 80 de oro',
+          ),
+        ),
+      ),
       h(
         'div.desliza',
         { style: 'margin:0;padding:0' },
@@ -780,17 +834,23 @@ const BOCETOS: Record<string, () => HTMLElement> = {
         h('div.par', {}, b('Aceptar y reparar · 2500', '.oro'), b('Ahora no')),
       ),
       paso(
-        '2. La Comarca, aparte',
+        '2. Mostrarse al mundo, aparte',
         'Al subir a nivel 2. Dos botones iguales, y se cambia luego.',
         { nivel: 2, amigos: 9, noche: true, vista: 'posta' },
-        h('div.j-t', {}, '¿Salir en la Comarca como El Oso Tenaz del Norte?'),
+        h('div.j-t', {}, '¿Mostrarte al mundo como El Oso Tenaz del Norte?'),
         h(
           'p.j-s',
           { style: 'margin-top:6px' },
-          'Te verán todos los que miren el tablón: ese nombre, tu escudo, tu rango y tus cifras del mes.',
+          'Te verá cualquiera que mire la Comarca: ese nombre, tu escudo, tu rango y tus cifras del mes.',
         ),
-        h('div', { style: 'margin-top:10px;display:grid' }, b('Cambiar el nombre')),
-        h('div.par', {}, b('Salir'), b('Ahora no')),
+        h(
+          'ul',
+          {},
+          h('li', {}, 'Para el mundo: El Oso Tenaz del Norte. Lo eliges por piezas.'),
+          h('li', {}, 'Para tus amigos: El Jarro Partido, el de siempre. Nadie más lo ve.'),
+        ),
+        h('div', { style: 'margin-top:10px;display:grid' }, b('Cambiar el nombre público')),
+        h('div.par', {}, b('Mostrarme'), b('Ahora no')),
       ),
       paso(
         '3. Sin internet, o cerrado',
@@ -806,13 +866,13 @@ const BOCETOS: Record<string, () => HTMLElement> = {
       ),
       paso(
         '4. Mientras no se pueda',
-        'Al tocar la ruina: qué es y cuánto falta.',
+        'Con el código de un amigo y la torre aún en ruinas.',
         { nivel: 0, amigos: 0, vista: { cx: 0, cy: -100 } },
-        h('div.j-t', {}, 'El Palomar, en ruinas'),
+        h('div.j-t', {}, 'Nerea te invita'),
         h(
           'p.j-s',
           { style: 'margin-top:6px' },
-          'Era del tío Fausto. Reparado, sirve para tratar con otros gremios. Es una obra grande: hacen falta cuatro héroes de nivel 15.',
+          'Para responder hay que reparar el Palomar: cuatro héroes de nivel 15 y 2500 de oro. La invitación te espera.',
         ),
         h('div', { style: 'margin-top:10px;display:grid' }, b('Llevas 2 de 4 héroes')),
       ),
@@ -846,44 +906,44 @@ const BOCETOS: Record<string, () => HTMLElement> = {
       h(
         'div.j.j-carta',
         {},
-        h('div.j-t', {}, 'Entre todos'),
-        h('p', { style: 'margin:8px 0 10px' }, '20 jefes este mes'),
+        h('div.j-t', {}, 'Iván no está'),
+        h('p', { style: 'margin:8px 0 12px' }, 'Puedes retarle igual, de dos formas:'),
         h(
           'div',
-          {
-            role: 'img',
-            'aria-label': '14 de 20',
-            style: 'display:grid;grid-template-columns:repeat(20,1fr);gap:2px',
-          },
-          ...Array.from({ length: 20 }, (_, i) =>
-            h('span', {
-              style: `height:18px;background:${i < 14 ? '#feae34' : 'rgb(255 255 255 / .12)'}`,
-            }),
-          ),
+          { style: 'display:grid;gap:8px' },
+          h('span.j-b.oro', { style: 'display:grid;place-items:center' }, 'Pelear contra su grupo'),
+          h('small.j-s', {}, 'Ahora. Su grupo lo lleva el juego, y le llega el resultado.'),
+          h('span.j-b', { style: 'display:grid;place-items:center' }, 'Dejarle un reto en directo'),
+          h('small.j-s', {}, 'Lo ve al conectarse. Se juega cuando estéis los dos.'),
         ),
-        h('p.j-s', { style: 'margin-top:8px' }, 'Lleváis 14. Tú, 3. Quedan 5 días.'),
       ),
       h(
         'div.j.j-carta',
         {},
-        h('div.j-t', {}, 'Dejar un reto'),
+        h('div.j-t', {}, 'Y al conectarse, Iván ve'),
         h(
           'p',
           { style: 'margin:8px 0 12px' },
-          'Iván no está. Tu paloma espera en su nido y pelea contra tu grupo cuando vuelva.',
+          'Tienes un reto de Nerea, de ayer. Está en el juego ahora mismo.',
         ),
-        h('span.j-b.oro', { style: 'display:grid;place-items:center' }, 'Dejar el reto'),
+        h(
+          'div',
+          { style: 'display:grid;gap:8px' },
+          h('span.j-b.oro', { style: 'display:grid;place-items:center' }, '¡A la Arena!'),
+          h('span.j-b', { style: 'display:grid;place-items:center' }, 'Ahora no'),
+          h('small.j-s', {}, 'Si Nerea no está, el reto espera a que coincidáis.'),
+        ),
       ),
       h(
         'div.j.j-carta',
         {},
-        h('div.j-t', {}, 'Una ronda de Lucía'),
+        h('div.j-t', {}, 'Lo primero de después'),
         h(
           'p',
           { style: 'margin:8px 0 12px' },
-          'Esta noche, en tu taberna paga la suya. ¿Le mandas otra?',
+          'La taberna de Lucía, por dentro y en directo. Miras, y si te gusta, dejas propina.',
         ),
-        h('span.j-b', { style: 'display:grid;place-items:center' }, 'Devolver la ronda'),
+        h('span.j-b', { style: 'display:grid;place-items:center' }, 'Visitar su taberna'),
       ),
     );
   },
@@ -901,6 +961,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
           {},
           b('Continuar · Día 34', '.oro'),
           b('Nueva partida'),
+          b('Duelo rápido'),
           b('Amigos y tablón'),
           b('Guardar y cargar'),
           b('Ajustes'),
@@ -909,7 +970,11 @@ const BOCETOS: Record<string, () => HTMLElement> = {
           'figcaption',
           {},
           h('b', {}, 'El menú, con la torre'),
-          h('small', {}, 'Con el número de los que están, si hay alguno.'),
+          h(
+            'small',
+            {},
+            'Con el número de amigos que están. «Duelo rápido» te lleva derecho a la Arena.',
+          ),
         ),
       ),
       h(
@@ -961,7 +1026,7 @@ function comarca(): HTMLElement {
               'span',
               {},
               tu ? (dentroComarca ? `${nombre} (tú)` : `Irías el ${puesto}.º`) : nombre,
-              n === 0 && h('small.j-s', { style: 'display:block' }, 'Del juego'),
+              n === 0 && h('small.j-s', { style: 'display:block' }, 'BOT'),
               tu && !dentroComarca && h('small.j-s', { style: 'display:block' }, `Como ${nombre}`),
             ),
           ),
@@ -987,7 +1052,7 @@ function comarca(): HTMLElement {
               pinta();
             },
           },
-          dentroComarca ? 'Salir de la Comarca' : 'Salir en la Comarca',
+          dentroComarca ? 'Dejar de mostrarme' : 'Mostrarme al mundo',
         ),
       ),
     );
@@ -1049,7 +1114,16 @@ function ventana(movil: boolean): HTMLElement {
           ),
           a.esta
             ? h('button.j-b.oro', { onclick: () => reta(i) }, 'Retar')
-            : h('button.j-b.no', { disabled: true, title: 'No está en el juego' }, 'Retar'),
+            : h(
+                'button.j-b',
+                {
+                  onclick: () =>
+                    di(
+                      'Con el combate nuevo: pelear contra su grupo o dejarle un reto en directo.',
+                    ),
+                },
+                'Reto',
+              ),
           abierto === i &&
             h(
               'div.todo',
@@ -1083,7 +1157,7 @@ function ventana(movil: boolean): HTMLElement {
           { style: 'padding:12px 0' },
           h('div', {}, 'Dile este código a tu amigo'),
           h('div.codigo', {}, 'KVRTA'),
-          h('small.j-s', {}, 'Jugáis un duelo y podréis guardaros.'),
+          h('small.j-s', {}, 'Al ponerlo, os guardáis los dos. El duelo, cuando queráis.'),
         ),
       h(
         'div.par',
@@ -1104,7 +1178,7 @@ function ventana(movil: boolean): HTMLElement {
           'Tengo un código',
         ),
       ),
-      h('p.j-s', { style: 'margin-top:12px' }, '6 de 40 nidos'),
+      h('p.j-s', { style: 'margin-top:12px' }, '6 de 8 nidos. Al llenarse, se amplía solo.'),
     ];
   };
   const noticias = () => {
@@ -1239,7 +1313,9 @@ function ventana(movil: boolean): HTMLElement {
         'button.j-b',
         {
           onclick: () =>
-            di('Privacidad, tu nombre en la Comarca, cerrar el Palomar y mejorar la sala.'),
+            di(
+              'Privacidad, tu nombre público, pintar tu paloma, cerrar el Palomar y mejorar la sala.',
+            ),
         },
         'Sala',
       ),
@@ -1259,8 +1335,8 @@ function decision(d: Decision) {
   const radios: HTMLInputElement[] = [];
   const f = h(
     'fieldset.decision',
-    {},
-    h('legend', {}, d.pregunta),
+    { id: `d-${d.id}` },
+    h('legend', {}, d.nueva && h('span.nueva', {}, 'Nueva'), d.pregunta),
     h(
       'div.opciones',
       {},
@@ -1342,6 +1418,13 @@ function punto(p: Punto) {
     h('header', {}, nidoPunto(p), h('h2', {}, `${p.n}. ${p.titulo}`), h('p', {}, p.intro)),
     p.decidido &&
       h('ul.decidido', { 'aria-label': 'Ya decidido' }, ...p.decidido.map((x) => h('li', {}, x))),
+    p.respuesta &&
+      h(
+        'div.respuesta',
+        {},
+        h('b', {}, 'Sobre tu nota'),
+        ...p.respuesta.map((x) => h('p', {}, ...negrita(x))),
+      ),
     p.boceto && h('div.boceto', {}, BOCETOS[p.boceto]!()),
     ...p.decisiones.map(decision),
     det,
@@ -1350,6 +1433,22 @@ function punto(p: Punto) {
 
 function refresca() {
   for (const m of marcas) m();
+  const quedan = TODAS.filter((d) => d.nueva && !resp[d.id]?.opcion);
+  $('#nuevas').replaceChildren(
+    h(
+      'b',
+      {},
+      quedan.length
+        ? quedan.length > 1
+          ? `Quedan ${quedan.length} preguntas nuevas`
+          : 'Queda una pregunta nueva'
+        : 'Todo contestado',
+    ),
+    quedan.length
+      ? h('ul', {}, ...quedan.map((d) => h('li', {}, h('a', { href: `#d-${d.id}` }, d.pregunta))))
+      : h('p', {}, 'Gracias. Con tu visto bueno en el chat empiezo a hacerlo en el juego.'),
+    h('p', {}, 'He contestado a cada nota en su punto, en el recuadro «Sobre tu nota».'),
+  );
   const n = TODAS.filter((d) => resp[d.id]?.opcion).length;
   $('#cuenta').textContent = `${n} de ${TODAS.length} decididas`;
   $('#acepta').hidden = n === TODAS.length;
@@ -1378,7 +1477,7 @@ function arriba() {
     noche:
       matchMedia('(prefers-color-scheme: dark)').matches ||
       document.documentElement.dataset.theme === 'dark',
-    amigos: 9,
+    amigos: 8,
     toca: (i, x, y) => {
       // De lejos, tocar la torre acerca la vista (como en el juego).
       if (d.lejos) {
@@ -1467,7 +1566,7 @@ function arriba() {
   const accion = (t: string, f: () => void) => h('button.tecla', { onclick: f }, t);
   const listo = () => {
     if (!d.nivel || d.cerrado) d.pon({ nivel: d.nivel || 1, cerrado: false });
-    if (d.amigos < 3) d.pon({ amigos: 9 });
+    if (d.amigos < 3) d.pon({ amigos: 8 });
     if (d.lejos) d.mira('nidos');
     mira();
   };
@@ -1503,7 +1602,7 @@ function arriba() {
     ]),
     grupo(
       'Amigos',
-      [0, 9, 40].map((n) => [String(n), () => d.pon({ amigos: n }), () => d.amigos === n]),
+      [0, 8, 16, 40].map((n) => [String(n), () => d.pon({ amigos: n }), () => d.amigos === n]),
     ),
     grupo('Hora', [
       ['Día', () => d.pon({ noche: false }), () => !d.noche],

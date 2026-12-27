@@ -6,10 +6,12 @@ import { P } from '../../src/art/palette';
 import { PixelBuffer } from '../../src/art/pixel';
 import { bufferCanvas } from '../../src/art/canvas';
 import { RAVEN_F, ravenStrip, type Strip } from '../../src/art/pets';
-import { NIDO, RAZA_IDS, VUELO, cosas, nidoTira, palomaTira, type Raza } from './aves';
+import { NIDO, RAZA_IDS, VUELO, cosas, nidoGrande, nidoTira, palomaTira, type Raza } from './aves';
+import { CREST_COLORS } from '../../src/data/custom';
+import { shield } from '../../src/world/props';
 import { CANDIL } from './dibujo';
-import { RUINA, alto, borde, estancias } from './asoma';
-import { ARCO, escudito, nidos } from './torre';
+import { LEJOS, alto, centro, estancias } from './asoma';
+import { ARCO, DENTRO, escudito, mueble, nidosDe, tramo } from './torre';
 
 export interface Amigo {
   nombre: string;
@@ -39,20 +41,23 @@ export const CASAS = {
 };
 export type Casa = keyof typeof CASAS;
 const PIE = 548;
+/** Dónde queda cada cosa del piso de los nidos, según el nivel. */
 /** El ojo de cada toma (ver `captura.mjs`): con él, dónde cae la pared del fondo. */
 const OJO = [-150, -150, -190, -245];
-const HUECOS = nidos();
-/** Dónde queda cada cosa del piso de los nidos, según el nivel. */
-export function sitios(nivel: number, muro = false) {
+export function sitios(nivel: number, amigos = 40) {
   const e = estancias(nivel)[0]!;
   const ox = -76;
-  const oy = Math.round(OJO[nivel]! + 0.8 * (e.y - OJO[nivel]!));
+  const c = centro(nivel);
+  const ojo = c + LEJOS.y * (OJO[nivel]! - c);
+  const oy = Math.round(ojo + 0.8 * (e.y - ojo));
   return {
-    nidos: HUECOS.map((h) => ({ x: h.x + ox, y: h.y + oy })),
+    ox,
+    oy,
+    nidos: nidosDe(tramo(amigos)).map((h) => ({ ...h, x: h.x + ox, y: h.y + oy })),
     arco: { x0: ARCO.x0 + ox, x1: ARCO.x1 + ox, y0: ARCO.y0 + oy, y1: ARCO.y1 + oy },
     barra: ARCO.y1 + oy - 8,
-    suelo: e.y + e.h - (nivel < 2 ? 8 : 2),
-    alero: -alto(nivel, muro),
+    suelo: e.y + e.h - 5,
+    alero: -alto(nivel),
   };
 }
 
@@ -110,6 +115,43 @@ const enNido = (r: Raza, f: number, noche: boolean) =>
     const b = nidoTira(r)[f]!;
     if (f < NIDO.duerme) return b;
     return noche ? tenue(b, 0.62, 0.6, 0.7) : tenue(b, 0.8, 0.78, 0.82);
+  });
+/** Los de los nidos grandes: la paloma, el mueble y su luz. */
+const enGrande = (r: Raza, f: number, noche: boolean) =>
+  hecho(`g${r}${f}${noche}`, () => {
+    const b = nidoGrande(r)[f]!;
+    if (f < NIDO.duerme) return b;
+    return noche ? tenue(b, 0.62, 0.6, 0.7) : tenue(b, 0.8, 0.78, 0.82);
+  });
+const muebles = (n: 8 | 16, oro: boolean, noche: boolean) =>
+  hecho(`m${n}${oro}${noche}`, () => {
+    const b = mueble(n, oro);
+    return noche ? tenue(b, 0.62, 0.52, 0.5) : tenue(b, 0.84, 0.76, 0.7);
+  });
+const lumbre = (w: number, a: number) =>
+  hecho(`lumbre${w}`, () => {
+    const b = new PixelBuffer(w, a);
+    for (let y = 0; y < a; y++) {
+      const c = CANDIL[Math.min(CANDIL.length - 1, Math.floor((y / a) * CANDIL.length))]!;
+      b.hline(y ? 0 : 1, y, y ? w : w - 2, c);
+    }
+    return b;
+  });
+/** El escudo de verdad de su taberna, para los nidos más grandes. */
+const SUYOS: [keyof typeof CREST_COLORS, string][] = [
+  ['vino', 'jarra'],
+  ['mar', 'llave'],
+  ['bosque', 'estrella'],
+  ['oro', 'dragon'],
+  ['noche', 'luna'],
+  ['mar', 'espada'],
+  ['vino', 'estrella'],
+  ['bosque', 'jarra'],
+];
+const blason = (i: number) =>
+  hecho(`b${i}`, () => {
+    const [c, s] = SUYOS[i % SUYOS.length]!;
+    return shield(CREST_COLORS[c].field, CREST_COLORS[c].dark, s);
   });
 const candil = () =>
   hecho('candil', () => {
@@ -192,8 +234,6 @@ export interface Opciones {
   vista: Vista | { cx: number; cy: number };
   casa?: Casa;
   nivel?: number;
-  /** La ruina, solo un trozo de muro. */
-  muro?: boolean;
   noche?: boolean;
   amigos?: number;
   cerrado?: boolean;
@@ -237,7 +277,6 @@ const mirador = new IntersectionObserver((es) => {
 export class Diorama {
   visible = false;
   nivel: number;
-  muro: boolean;
   noche: boolean;
   amigos: number;
   cerrado: boolean;
@@ -271,7 +310,6 @@ export class Diorama {
   ) {
     this.ctx = canvas.getContext('2d')!;
     this.nivel = o.nivel ?? 1;
-    this.muro = !!o.muro;
     this.noche = !!o.noche;
     this.amigos = o.amigos ?? 5;
     this.cerrado = !!o.cerrado;
@@ -295,12 +333,10 @@ export class Diorama {
         const y = ((e.clientY - r.top) / r.height) * this.vh + this.py;
         let mejor = -1;
         let d = 13;
-        sitios(this.nivel)
-          .nidos.slice(0, this.lejos ? 0 : this.amigos)
-          .forEach((h, i) => {
-            const k = Math.hypot(h.x + 5 - x, h.y + 7 - y);
-            if (k < d) [mejor, d] = [i, k];
-          });
+        this.S.nidos.slice(0, this.lejos ? 0 : this.amigos).forEach((h, i) => {
+          const k = Math.hypot(h.x + h.cx - x, h.y + h.cy + 1 - y);
+          if (k < d) [mejor, d] = [i, k];
+        });
         o.toca!(mejor < 0 ? null : mejor, x, y);
       });
     }
@@ -312,6 +348,9 @@ export class Diorama {
     return { x: ((x - this.px) * this.s) / dpr, y: ((y - this.py) * this.s) / dpr };
   }
 
+  private get S() {
+    return sitios(this.nivel, this.amigos);
+  }
   get lejos() {
     return this.vista === 'lejos';
   }
@@ -398,17 +437,12 @@ export class Diorama {
         zona,
       });
     const S = sitios(this.nivel);
-    if (this.nivel || !this.muro) uno('migas', -1, -46, S.suelo, [-74, 60]);
-    else uno('migas', -1, -32, borde(-32) - RUINA, [-32, -32]);
+    uno('migas', -1, -46, S.suelo, [-74, 60]);
     if (!this.nivel)
-      // En la ruina, los amigos de antes esperan en el alero roto o en lo alto del muro.
+      // En la ruina, los amigos de antes esperan en el alero roto.
       this.gente.slice(0, Math.min(this.amigos, 14)).forEach((a, i) => {
-        if (!this.muro) {
-          const x = (i % 2 ? -1 : 1) * (8 + (i >> 1) * 15);
-          return uno(a.raza, i, x, S.alero - 1, [x, x]);
-        }
-        const x = i < 4 ? -78 + i * 14 : 22 + (i - 4) * 13;
-        if (x < 78) uno(a.raza, i, x, borde(x) - RUINA, [x, x]);
+        const x = (i % 2 ? -1 : 1) * (8 + (i >> 1) * 15);
+        uno(a.raza, i, x, S.alero + 9 - Math.round((x * x) / 1500), [x, x]);
       });
     else if (!this.cerrado) {
       const on = this.gente.slice(0, this.amigos).filter((a) => a.esta);
@@ -467,7 +501,7 @@ export class Diorama {
   }
   /** Retas a un amigo: su paloma sale con tu carta y, al rato, vuelve. */
   reta(i: number, alSalir?: () => void, alVolver?: () => void) {
-    const h = sitios(this.nivel).nidos[i];
+    const h = this.S.nidos[i];
     if (this.fuera.has(i) || !h) return;
     if (quieto()) {
       alSalir?.();
@@ -475,13 +509,13 @@ export class Diorama {
       return;
     }
     this.fuera.add(i);
-    this.pluma(h.x + 5, h.y + 4);
+    this.pluma(h.x + h.cx, h.y + 4);
     const raza = this.gente[i]!.raza;
-    this.sale(raza, h, 'carta', () => {
+    this.sale(raza, { x: h.x + h.cx - 5, y: h.y + h.cy - 6 }, 'carta', () => {
       alSalir?.();
-      this.entra(raza, { x: h.x + 5, y: h.y + 5 }, 'carta', () => {
+      this.entra(raza, { x: h.x + h.cx, y: h.y + h.cy }, 'carta', () => {
         this.fuera.delete(i);
-        this.pluma(h.x + 5, h.y + 4);
+        this.pluma(h.x + h.cx, h.y + 4);
         alVolver?.();
       });
     });
@@ -610,10 +644,7 @@ export class Diorama {
     const { ctx, vw, vh } = this;
     const F = this.fondo;
     const de = (que: 't' | 'l') =>
-      imagen(
-        `${F.pre}${!this.nivel && this.muro ? 'm' : ''}${que}${this.nivel}-${this.noche ? 'noche' : 'dia'}`,
-        () => this.pinta(),
-      );
+      imagen(`${F.pre}${que}${this.nivel}-${this.noche ? 'noche' : 'dia'}`, () => this.pinta());
     const lista = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
     this.px = Math.round(Math.min(F.w - F.eje - vw, Math.max(-F.eje, this.cx - vw / 2)));
     // De lejos, que nunca se corte la veleta.
@@ -673,7 +704,8 @@ export class Diorama {
   /** De lejos, las que están despiertas dan vueltas a la torre. */
   private pintaBando() {
     const on = this.gente.slice(0, this.amigos).filter((a) => a.esta);
-    const y0 = sitios(this.nivel).alero - 46;
+    const y0 = this.S.alero - 46;
+    this.pintaCarbon(y0);
     ['migas' as Raza, ...on.map((a) => a.raza)].slice(0, 7).forEach((r, i) => {
       const a = this.t * 0.55 + i * 0.42 + (i % 2) * 0.13;
       const x = Math.cos(a) * (168 + (i % 3) * 14);
@@ -687,14 +719,54 @@ export class Diorama {
     });
   }
 
+  /** Carbón, a ratos, da una vuelta con las palomas (más ancha y más alta) y se va al letrero. */
+  private pintaCarbon(y0: number) {
+    const a = this.t * 0.42 + 2.4;
+    if (Math.floor(a / (Math.PI * 2)) % 2 || (Math.sin(a) < 0 && Math.abs(Math.cos(a)) < 0.4))
+      return;
+    const c = perfil(
+      'cuervo',
+      RAVEN_F.fly + (Math.floor(this.t * 7) % 2),
+      Math.sin(a) > 0,
+      this.noche,
+    );
+    const y = y0 - 16 + Math.sin(a) * 34;
+    this.ctx.drawImage(
+      c,
+      Math.round(Math.cos(a) * 200 - c.width / 2),
+      Math.round(y - c.height / 2),
+    );
+  }
+
   private pintaNidos() {
     const { ctx } = this;
-    const NIDOS = sitios(this.nivel).nidos;
+    const { nidos: NIDOS, ox, oy } = this.S;
+    const n = tramo(this.amigos);
+    const grande = n > 16 ? null : DENTRO[n as 8 | 16];
+    if (grande) ctx.drawImage(muebles(n as 8 | 16, this.nivel > 2, this.noche), ox, oy);
+    const escudo = (h: { x: number; y: number }, i: number) => {
+      if (!grande) ctx.drawImage(chapa(i), h.x + 2, h.y + 9);
+      else
+        ctx.drawImage(
+          n > 8 ? chapa(i) : blason(i),
+          h.x + grande.escudo[0]!,
+          h.y + grande.escudo[1]!,
+        );
+    };
     if (this.cerrado) {
-      for (const h of NIDOS) ctx.drawImage(postigo(), h.x, h.y);
+      for (const h of NIDOS)
+        if (!grande) ctx.drawImage(postigo(), h.x, h.y);
+        else
+          ctx.drawImage(
+            postigo(),
+            h.x + (n > 8 ? 1 : 3),
+            h.y + 1,
+            n > 8 ? 16 : 21,
+            n > 8 ? 14 : 18,
+          );
       this.gente.slice(0, this.amigos).forEach((a, i) => {
         const h = NIDOS[i]!;
-        ctx.drawImage(chapa(a.escudo), h.x + 2, h.y + 9);
+        escudo(h, a.escudo);
       });
       return;
     }
@@ -702,13 +774,16 @@ export class Diorama {
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = this.noche ? 0.8 : 0.5;
     son.forEach((a, i) => {
-      if (a.esta) ctx.drawImage(halo(), NIDOS[i]!.x - 12, NIDOS[i]!.y - 12);
+      if (a.esta)
+        ctx.drawImage(halo(), NIDOS[i]!.x + NIDOS[i]!.cx - 17, NIDOS[i]!.y + NIDOS[i]!.cy - 18);
     });
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     son.forEach((a, i) => {
       const h = NIDOS[i]!;
-      if (a.esta) ctx.drawImage(candil(), h.x, h.y);
+      if (a.esta && grande)
+        ctx.drawImage(lumbre(n > 8 ? 14 : 19, n > 8 ? 13 : 17), h.x + (n > 8 ? 2 : 4), h.y + 1);
+      else if (a.esta) ctx.drawImage(candil(), h.x, h.y);
       if (!this.fuera.has(i)) {
         // Cada una a su aire: un reloj por paloma.
         const r = this.t * 0.9 + i * 2.37;
@@ -727,9 +802,15 @@ export class Diorama {
           : (this.t * 0.45 + i * 0.37) % 1 < 0.5
             ? NIDO.duerme
             : NIDO.sopla;
-        ctx.drawImage(enNido(a.raza, f, this.noche), h.x + 2, h.y + 1);
+        if (grande)
+          ctx.drawImage(
+            enGrande(a.raza, f, this.noche),
+            h.x + grande.ave[0]!,
+            h.y + grande.ave[1]!,
+          );
+        else ctx.drawImage(enNido(a.raza, f, this.noche), h.x + 2, h.y + 1);
       }
-      ctx.drawImage(chapa(a.escudo), h.x + 2, h.y + 9);
+      escudo(h, a.escudo);
     });
   }
 

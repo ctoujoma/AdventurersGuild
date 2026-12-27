@@ -12,6 +12,8 @@ export interface Decision {
   /** La recomendada. */
   rec: string;
   porque: string;
+  /** Sale de sus notas: aún por contestar. */
+  nueva?: boolean;
 }
 export interface Punto {
   n: number;
@@ -21,6 +23,8 @@ export interface Punto {
   boceto?: string;
   /** Lo que el usuario ya ha decidido en el chat. */
   decidido?: string[];
+  /** Lo que contesto a su nota. */
+  respuesta?: string[];
   decisiones: Decision[];
 }
 
@@ -42,7 +46,7 @@ export const ESTANCIAS: Estancia[] = [
     id: 'nidos',
     nombre: 'Los nidos',
     pestana: 'Amigos',
-    que: 'Arriba del todo. Un nido por amigo, hasta 40, con su escudo. Encendido si está jugando.',
+    que: 'Arriba del todo. Un nido por amigo, con su escudo: 8, y se amplían solos hasta 40. Encendido si está jugando.',
     cosas: [
       ['Quién está', 'De un vistazo, sin abrir nada.', 'ya'],
       ['Invitar y entrar con código', 'Las cinco letras de siempre.', 'ya'],
@@ -95,6 +99,10 @@ export const PUNTOS: Punto[] = [
   {
     n: 1,
     titulo: 'Lo que se hace en él',
+    respuesta: [
+      'Es solo la polea. El resto de la torre está desde que la reparas.',
+      '«Cuando llega» es el día en que el juego se actualice con las visitas o los regalos. Ese día, quien tenga la posta se la encuentra colgada y ya la puede usar. **Nadie tiene que regalarte nada antes.**',
+    ],
     intro:
       'Todo el plan online, repartido por sitios. Cada sitio de la torre es también una pestaña de la ventana, así que solo hay que aprenderse cuatro.',
     boceto: 'estancias',
@@ -152,7 +160,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'crece',
             t: 'Aparece cuando llega',
-            d: 'La polea se cuelga el día que haya regalos, y con ella sale la pestaña «Envíos». (En los dibujos ya está, para que la veas.)',
+            d: 'Solo la polea y su pestaña «Envíos»: salen el día que el juego tenga visitas o regalos. (En los dibujos ya está, para que la veas.)',
           },
           {
             id: 'lona',
@@ -168,6 +176,11 @@ export const PUNTOS: Punto[] = [
   {
     n: 2,
     titulo: 'Dónde va',
+    respuesta: [
+      'Hecho: **una planta más baja**. Ahora empieza justo encima del tejado de su escalera.',
+      'Sí, se mueve desde **Obras**, con «Mover» y gratis: salta de una escalera a otra.',
+      'Y ya es **redonda de verdad, en 3D**: desde abajo se ve la panza de los pisos y del alero; desde arriba, los suelos.',
+    ],
     intro:
       'Una torre que asoma por detrás de la taberna. No ocupa salas y no tapa la puerta. Esta es la tuya; debajo, los casos difíciles.',
     boceto: 'asoma',
@@ -180,7 +193,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'encima',
             t: 'Siempre por encima de toda la taberna',
-            d: 'Sus plantas empiezan más arriba que el tejado más alto. Si construyes más, el fuste de piedra se estira solo y gratis.',
+            d: 'Empieza justo encima del tejado que tiene delante. Si construyes más, el fuste de piedra se estira solo y gratis.',
           },
           {
             id: 'delante',
@@ -189,7 +202,7 @@ export const PUNTOS: Punto[] = [
           },
         ],
         porque:
-          'Ninguna sala la puede tapar, se construya lo que se construya, y no hay que recolocarla nunca. Es una sola cuenta: el tejado más alto.',
+          'Ninguna sala la puede tapar, se construya lo que se construya, y no hay que recolocarla nunca.',
       },
       {
         id: 'asoma',
@@ -199,7 +212,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'mover',
             t: 'Sale sola, y la puedes correr',
-            d: 'Cerca del centro, sin ponerse detrás de la torre del vigía. Con «Mover» se corre a un lado o a otro, gratis. No es obligatorio nunca: vale en cualquier sitio.',
+            d: 'En la escalera más alta que no tenga al vigía al lado. Con «Mover», en Obras, pasa a otra escalera, gratis. No es obligatorio nunca.',
           },
           {
             id: 'fija',
@@ -214,6 +227,10 @@ export const PUNTOS: Punto[] = [
   {
     n: 3,
     titulo: 'Cuándo y cuánto cuesta',
+    respuesta: [
+      'Hecho: la sala rota, **sin el piso de abajo**. Es la de aquí debajo, en tu taberna.',
+      'Con «hacen falta dos torres», a quien le llega un código sin tener la suya se le dice quién le invita y cuánto le falta. La invitación le espera.',
+    ],
     intro: 'Lo que ya has decidido:',
     decidido: [
       'Está en ruinas desde el día 1, y más baja que la torre reparada.',
@@ -301,7 +318,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'noticias',
             t: 'El tablón, la Comarca y la gaceta',
-            d: 'Es justo lo que hay en esa planta. La pregunta de salir en la Comarca se hace ahí, no antes.',
+            d: 'Es justo lo que hay en esa planta. La pregunta de mostrarse al mundo se hace ahí, no antes.',
           },
           {
             id: 'gaceta',
@@ -334,6 +351,10 @@ export const PUNTOS: Punto[] = [
   {
     n: 5,
     titulo: 'Quién sube y por dónde',
+    respuesta: [
+      'La captura no me llegó (esta página solo guarda texto), pero lo he mirado en tu partida y tenías razón: con la torre en cualquier sitio, la escalera no cuadraba.',
+      'Con tu idea se arregla: **la torre va siempre detrás de una escalera**. La escalera sube un tramo más y entra en ella. Aquí está en las dos tuyas.',
+    ],
     intro:
       'La gente puede andar por la torre. Lo de los amigos no depende de nadie: funciona aunque no suba ni un alma.',
     boceto: 'gente',
@@ -363,6 +384,26 @@ export const PUNTOS: Punto[] = [
           'Se entiende sin explicarlo, y no se rompe al cambiar la taberna ni al mover la torre.',
       },
       {
+        id: 'acceso',
+        nueva: true,
+        pregunta: '¿La torre, siempre detrás de una escalera?',
+        rec: 'siempre',
+        opciones: [
+          {
+            id: 'siempre',
+            t: 'Sí, siempre',
+            d: 'Lo que propusiste. La escalera entra en la torre y se entiende sola. Si solo hay una escalera, no se puede mover a otro sitio.',
+          },
+          {
+            id: 'libre',
+            t: 'No: que se pueda poner donde sea',
+            d: 'Más libertad. Fuera de una escalera, la gente no sube: solo palomas.',
+          },
+        ],
+        porque:
+          'Sale bien en tu partida, en las de los dos testers y en las inventadas, y no hay que construir nada.',
+      },
+      {
         id: 'gente',
         pregunta: '¿Quién sube?',
         rec: 'visitas',
@@ -390,6 +431,12 @@ export const PUNTOS: Punto[] = [
   {
     n: 6,
     titulo: 'Las palomas y el cuervo',
+    respuesta: [
+      'Hecho: **8 nidos, luego 16 y luego 40**. Se amplían solos y gratis al llenarse, y con 8 y 16 las palomas son bastante más grandes.',
+      'El escudo es **el de su taberna**, el que cada uno ya hizo: color y símbolo. No hay que pintar otro.',
+      'La paloma sí se puede pintar: pruébalo abajo. Por zonas y con colores del juego, para que no haya dibujos que vigilar.',
+      'Si no tienes a Carbón, la opción de contratarlo sale en la gaceta (punto 8).',
+    ],
     intro:
       'Todo esto pasa en la escena, sin abrir nada. Y quien no quiera animaciones lo tiene igual en la ventana.',
     boceto: 'gestos',
@@ -416,6 +463,31 @@ export const PUNTOS: Punto[] = [
           },
         ],
         porque: 'De noche, un palomar con ventanitas encendidas dice «hay gente» sin una palabra.',
+      },
+      {
+        id: 'pintar',
+        nueva: true,
+        pregunta: '¿Pintamos así la paloma?',
+        rec: 'zonas',
+        opciones: [
+          {
+            id: 'zonas',
+            t: 'Por zonas',
+            d: 'Cuerpo, cuello, alas y lazo, con colores del juego. Gratis, y se cambia cuando quieras. Tus amigos la ven así en su Palomar.',
+          },
+          {
+            id: 'hechas',
+            t: 'Elegir entre unas cuantas hechas',
+            d: 'Cinco plumajes y un lazo. Más corto, y se repetirán.',
+          },
+          {
+            id: 'libre',
+            t: 'Píxel a píxel',
+            d: 'Libertad total. Pero la gente dibuja lo que no debe, y habría que vigilarlo.',
+          },
+        ],
+        porque:
+          'Salen cientos de palomas distintas, no hay nada que vigilar y pesa cuatro letras en el puente.',
       },
       {
         id: 'cuervo',
@@ -509,6 +581,11 @@ export const PUNTOS: Punto[] = [
   {
     n: 8,
     titulo: 'La gaceta',
+    respuesta: [
+      'Sí: Carbón sigue en su cartel de la puerta y, a ratos, **vuela alrededor de la torre** con las demás. Míralo arriba, de lejos.',
+      'Las que vuelan no son de adorno: son **las de tus amigos que están jugando**, más Migas. Sin conexión no vuela ninguna y se cierran los postigos.',
+      'La gaceta llega **cada 24 horas de reloj, como mucho**. Sin noticias, no viene.',
+    ],
     intro: 'Pocas líneas, con lo más sonado de cada amigo. Un número de muestra:',
     boceto: 'gaceta',
     decisiones: [
@@ -579,8 +656,11 @@ export const PUNTOS: Punto[] = [
   {
     n: 9,
     titulo: 'Encender y apagar',
+    respuesta: [
+      'Hecho: la segunda pregunta explica los dos nombres, el que ven tus amigos y el que ve el mundo.',
+    ],
     intro:
-      'Repararla enciende lo online. Son dos preguntas, cada una en su momento: lo de los amigos, al repararla; salir en la Comarca, al estrenar el tablón. Decir que no a la segunda no quita nada de la primera.',
+      'Repararla enciende lo online. Son dos preguntas, cada una en su momento: lo de los amigos, al repararla; mostrarse al mundo, al estrenar el tablón. Decir que no a la segunda no quita nada de la primera.',
     boceto: 'encender',
     decisiones: [
       {
@@ -624,7 +704,10 @@ export const PUNTOS: Punto[] = [
   },
   {
     n: 10,
-    titulo: 'Salir en la Comarca',
+    titulo: 'Mostrarse al mundo',
+    respuesta: [
+      'Cambiado en todas partes: ahora es **«Mostrarme al mundo»** y «Dejar de mostrarme».',
+    ],
     intro:
       'Nadie sale sin decir que sí. Pero la lista la ve todo el mundo, con el puesto en que iría: se calcula en su aparato, sin mandar nada. Tócalo:',
     boceto: 'comarca',
@@ -637,7 +720,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'fila',
             t: 'Su fila, a trazos, en el puesto que le tocaría',
-            d: 'Te ves entre los demás, y el botón «Salir» está en la propia fila.',
+            d: 'Te ves entre los demás, y el botón «Mostrarme al mundo» está en la propia fila.',
           },
           {
             id: 'frase',
@@ -651,7 +734,8 @@ export const PUNTOS: Punto[] = [
   },
   {
     n: 11,
-    titulo: 'Los gremios del juego',
+    titulo: 'Los gremios BOT',
+    respuesta: ['Cambiado: ahora pone **«BOT»**.'],
     intro:
       'Rellenan la Comarca mientras haya poca gente. Están en la lista de arriba, sin número: no quitan puesto ni copa a nadie.',
     decisiones: [
@@ -709,7 +793,7 @@ export const PUNTOS: Punto[] = [
         opciones: [
           {
             id: 'sinnumero',
-            t: 'Sin número, escudo gris y «Del juego»',
+            t: 'Sin número, escudo gris y «BOT»',
             d: 'Mezclados por sus cifras, pero se ve quién es quién. Al tocarlos, dos líneas de su historia.',
           },
           {
@@ -725,10 +809,32 @@ export const PUNTOS: Punto[] = [
   {
     n: 12,
     titulo: 'El menú principal',
+    respuesta: ['Dibujado: **«Duelo rápido»** en el menú. Falta decidir contra quién (abajo).'],
     intro: 'La torre es la cara dentro de la taberna; el menú, el atajo.',
-    decidido: ['«Amigos y tablón» sale en el menú cuando ya tienes la torre reparada.'],
+    decidido: [
+      '«Amigos y tablón» y «Duelo rápido» salen en el menú cuando ya tienes la torre reparada.',
+    ],
     boceto: 'menu',
     decisiones: [
+      {
+        id: 'rapido',
+        nueva: true,
+        pregunta: '«Duelo rápido»: ¿contra quién?',
+        rec: 'amigos',
+        opciones: [
+          {
+            id: 'amigos',
+            t: 'El primer amigo que acepte',
+            d: 'Avisa a la vez a todos los que están jugando, y te toca con el primero que diga que sí. Si no hay nadie, practicas con el muñeco.',
+          },
+          {
+            id: 'mundo',
+            t: 'Cualquiera que también lo esté buscando',
+            d: 'Rivales desconocidos. Con poca gente se espera mucho, y hay que emparejar por nivel: mejor cuando haya bastantes jugadores.',
+          },
+        ],
+        porque: 'Funciona con dos amigos conectados. Lo de los desconocidos se puede añadir luego.',
+      },
       {
         id: 'antiguos',
         pregunta: '¿Y quien ya guardó amigos en las pruebas y aún no tiene la torre?',
@@ -753,6 +859,10 @@ export const PUNTOS: Punto[] = [
   {
     n: 13,
     titulo: 'Mejoras que propongo',
+    respuesta: [
+      'Van las dos formas de retar a quien no está: **pelear ya contra su grupo**, que lleva el juego, o **dejarle un reto en directo**, que ve al conectarse y se juega cuando estéis los dos.',
+      'La meta entre todos queda para más adelante, y lo primero después del Palomar será **visitar su taberna**: eso estrena la polea.',
+    ],
     intro:
       'Repasando el plan veo un hueco: casi todo pide que dos personas estén a la vez, y eso pasa pocas veces. Estas cinco hacen que el Palomar sirva también cuando no hay nadie. Son para debatir.',
     boceto: 'mejoras',
@@ -847,39 +957,37 @@ export const PUNTOS: Punto[] = [
 ];
 
 /** Tabernas difíciles y cómo queda la torre (las imágenes, de `casos.mjs`). */
-export const CASOS: { id: string; t: string; d: string; delante?: string; antes?: boolean }[] = [
-  {
-    id: 'tuya',
-    t: 'La tuya',
-    d: 'Pasa por encima de tus dos bloques.',
-    delante: 'Sale del hueco del medio, con los bloques de los lados subiéndole por la piedra.',
-  },
+export const CASOS: { id: string; t: string; d: string; antes?: boolean }[] = [
+  { id: 'tuya', t: 'La tuya', d: 'Detrás de tu escalera de la derecha, la más alta.' },
   {
     id: 'escalon',
     t: 'De un tester: en escalera',
-    d: 'El bloque del medio es el más alto y ella sale por encima. Con las dos reglas queda igual.',
+    d: 'En la escalera del bloque del medio, el más alto.',
   },
   {
     id: 'siete',
     t: 'De un tester: al tope',
-    d: 'Las siete plantas llenas y el vigía encima. Cabe, pero es la más alta que puede haber: hay que dejar alejar más la vista.',
+    d: 'Las siete plantas llenas. Es la más alta que puede haber: hay que dejar alejar más la vista.',
   },
   {
     id: 'pozo',
     t: 'Inventada: el pozo',
-    d: 'Dos bloques de seis plantas y un hueco en medio, con la torre a nivel 1. El fuste la saca de ahí.',
-    delante: 'Hundida entre los dos bloques: se ve a medias y no destaca nada.',
+    d: 'Dos bloques de seis plantas y un hueco en medio, con la torre a nivel 1. Nunca cae en el hueco.',
   },
   {
     id: 'aguja',
     t: 'Inventada: la aguja',
-    d: 'Una columna de siete plantas al lado de casas bajas. La torre la mira de tú a tú.',
-    delante: 'A la sombra de la aguja: parece un anexo.',
+    d: 'Una columna de siete plantas al lado de casas bajas.',
   },
   {
     id: 'medias',
     t: 'Inventada: media sala delante',
-    d: 'Un bloque alto le pilla solo la mitad del ancho. Tapa piedra del fuste, nunca una planta.',
+    d: 'Un bloque alto le pilla solo la mitad del ancho. Tapa piedra, nunca una planta.',
+  },
+  {
+    id: 'vigia',
+    t: 'Inventada: con el vigía',
+    d: 'El vigía está junto a una escalera: la torre se va sola a la otra.',
   },
   {
     id: 'cambia',
@@ -914,7 +1022,7 @@ export const NIVELES: { t: string; precio: string; cosas: string[] }[] = [
     cosas: [
       'El tablón de amigos y el de la Comarca, con sus podios.',
       'La gaceta, y los últimos 30 números.',
-      'Eliges tu paloma: plumaje y lazo.',
+      'Pintas tu paloma: cuerpo, cuello, alas y lazo.',
       'Más adelante, por la polea: regalos, visitas y caravanas.',
     ],
   },
@@ -929,7 +1037,7 @@ export const NIVELES: { t: string; precio: string; cosas: string[] }[] = [
   },
 ];
 
-/** La Comarca de muestra: puesto (0, del juego), nombre, escudo y fama del mes. */
+/** La Comarca de muestra: puesto (0, un BOT), nombre, escudo y fama del mes. */
 export const COMARCA: [number, string, number, number][] = [
   [1, 'El Dragón Insomne del Norte', 0, 412],
   [0, 'La Hermandad de Sierra Parda', -1, 355],
