@@ -219,7 +219,10 @@ export const nidoTira = (r: Pluma): PixelBuffer[] => {
 export const cosas = () => {
   const c = { s: P.sand, t: P.tan, R: P.red, w: P.white, k: P.slate, m: P.mist };
   return {
-    carta: sprite(['ssssss', 'stssts', 'ssRRss', 'ssssss'], c),
+    carta: sprite(
+      ['wwwwwwwww', 'wtssssstw', 'wstssstsw', 'wsstRtssw', 'wsssRsssw', 'wwwwwwwww'],
+      c,
+    ),
     gaceta: sprite(
       ['wwwwwwww', 'wkkkkkkw', 'wwwwwwww', 'wkkwkkkw', 'wkkwkkmw', 'wkkwkkkw', 'mmmmmmmm'],
       c,

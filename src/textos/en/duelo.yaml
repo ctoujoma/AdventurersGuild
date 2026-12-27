@@ -55,6 +55,9 @@ amigos:
   reta_a: "Challenge {nombre}"
   reto_a: "Challenge to {nombre}"
   retado: "We've let them know. Waiting for {nombre}…"
+  vuela: "{n, plural, one {Their pigeon is on its way with the challenge} other {Their pigeons are on their way with the challenge}}. Waiting for {nombre}…"
+  acepto: "{nombre} accepts!"
+  retira: "Withdraw the challenge"
   ausente: "{nombre} doesn't have the game open right now."
   ocupado: "{nombre} is in another duel."
   "no": "{nombre} can't right now."
@@ -69,6 +72,11 @@ amigos:
   pedido: "Waiting for {nombre} to agree too."
   hecho: "{nombre} is now in your friends list."
   llena: "Your friends list is full ({max})."
+primero:
+  titulo: "Challenge to the straw dummy"
+  va: "Migas is taking the challenge. Waiting for the dummy…"
+  acepta: "The dummy didn't say no. That means yes."
+  ya: "Start now"
 conecta:
   buscando: "Getting your code ready…"
   paso1: "Send this code to your friend"

@@ -55,6 +55,20 @@ describe('las palomas de los amigos', () => {
     expect(vuelan(v)).toEqual([]);
   });
 
+  it('Migas también lleva recados: se va con el primer reto y vuelve a su sitio', () => {
+    const v = new PalomarVida(NADA);
+    const migas = () =>
+      (v as unknown as { aves: { id: string; modo: string }[] }).aves.find(
+        (a) => a.id === 'migas',
+      )!;
+    v.set([], true, 1, pared, en, { van: ['migas'], llega: null });
+    for (let i = 0; i < 400 && migas().modo !== 'fuera'; i++) v.update(0.05);
+    expect(migas().modo).toBe('fuera');
+    v.set([], true, 1, pared, en);
+    for (let i = 0; i < 400 && migas().modo !== 'posada'; i++) v.update(0.05);
+    expect(migas().modo).toBe('posada');
+  });
+
   it('Carbón da una vuelta cuando deja su cartel, también en ruinas, y luego se va', () => {
     const v = new PalomarVida(NADA);
     v.set([], false, 0, pared, en);
@@ -65,6 +79,81 @@ describe('las palomas de los amigos', () => {
     expect(c.modo).toBe('gira');
     for (let i = 0; i < 30; i++) v.update(0.1, false);
     expect(c.modo).toBe('posada');
+  });
+
+  type Vista = {
+    id: string;
+    modo: string;
+    carta: boolean;
+    q: number[];
+    sobre: { visible: boolean };
+  };
+  const ave = (v: PalomarVida, id: string) =>
+    (v as unknown as { aves: Vista[] }).aves.find((a) => a.id === id);
+  const pasa = (v: PalomarVida, s: number) => {
+    for (let i = 0; i < s * 20; i++) v.update(0.05);
+  };
+
+  it('al retar, su paloma se va con la carta, por delante, y vuelve con la respuesta', () => {
+    const lista = [amigo(1), amigo(2)];
+    // Esté como esté al retarla: en el nido, saliendo, dando vueltas o entrando.
+    for (const antes of [0, 3, 9, 14, 15, 16, 17, 21, 26]) {
+      const v = new PalomarVida(NADA);
+      v.set(lista, true, 1, pared, en);
+      pasa(v, antes);
+      const reta = { van: ['amigo1'], llega: null };
+      v.set(lista, true, 1, pared, en, reta);
+      let delante = false;
+      let i = 0;
+      for (; i < 400 && ave(v, 'amigo1')!.modo !== 'fuera'; i++) {
+        v.update(0.05);
+        const a = ave(v, 'amigo1')!;
+        if (a.carta && a.sobre.visible && a.q[2]! < 0) delante = true;
+      }
+      expect(i, `tarda, ${antes}`).toBeLessThan(240);
+      expect(delante, `se ve, ${antes}`).toBe(true);
+      pasa(v, 60);
+      expect(ave(v, 'amigo1')!.modo).toBe('fuera');
+      v.set(lista, true, 1, pared, en);
+      pasa(v, 1);
+      expect(ave(v, 'amigo1')).toMatchObject({ modo: 'vuelve', carta: true });
+      pasa(v, 1);
+      expect(ave(v, 'amigo1')).toMatchObject({ modo: 'posada', carta: false });
+    }
+  });
+
+  it('si contesta antes de que se pierda de vista, da la vuelta', () => {
+    for (const s of [0.5, 2, 4, 5]) {
+      const v = new PalomarVida(NADA);
+      v.set([amigo(1)], true, 1, pared, en, { van: ['amigo1'], llega: null });
+      pasa(v, s);
+      v.set([amigo(1)], true, 1, pared, en);
+      let i = 0;
+      for (; i < 400 && ave(v, 'amigo1')!.modo !== 'posada'; i++) v.update(0.05);
+      expect(i).toBeLessThan(160);
+      expect(ave(v, 'amigo1')!.carta).toBe(false);
+    }
+  });
+
+  it('un reto lo trae una mensajera, que espera con el sobre y se va al contestar', () => {
+    const v = new PalomarVida(NADA);
+    v.set([amigo(1)], true, 1, pared, en);
+    expect(ave(v, 'mensajera')).toBeUndefined();
+    const llega = { van: [], llega: 'amigo1' };
+    v.set([amigo(1)], true, 1, pared, en, llega);
+    pasa(v, 3);
+    // (Aunque mientras cambie la lista.)
+    v.set([amigo(1), amigo(2)], true, 1, pared, en, llega);
+    pasa(v, 60);
+    expect(ave(v, 'mensajera')).toMatchObject({ modo: 'posada', carta: true });
+    expect(ave(v, 'mensajera')!.sobre.visible).toBe(true);
+    v.set([amigo(1), amigo(2)], true, 1, pared, en);
+    pasa(v, 1);
+    expect(ave(v, 'mensajera')!.modo).toBe('va');
+    pasa(v, 1);
+    expect(ave(v, 'mensajera')!.modo).toBe('fuera');
+    v.set([amigo(1)], true, 1, pared, en);
+    expect(ave(v, 'mensajera')).toBeUndefined();
   });
 
   it('cada amigo tiene su nido, y al tocarlo se sabe de quién es', () => {

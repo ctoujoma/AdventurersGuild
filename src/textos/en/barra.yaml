@@ -113,6 +113,7 @@ tips:
   ya_tienes_donde_entrenar: "You now have somewhere to train. Grab a hero who's at home and drop them in the room: the bar over their head shows how far they are from the next point. Each room has a cap; upgrading it lets them go further."
   todo_el_oro_se: "All the gold is kept in the treasure vault, and it's almost full: whatever's left over will be lost. Upgrade it (or, once you can build, make it bigger). Its level is also the lock the bandits would have to pick."
   hace_falta_un_cronista: "If you're reading this, someone has restored the Old Oak. I couldn't: the work cost what I never had. But the tree says nothing on its own; it takes a chronicler to read it. One did offer, Brother Ovidio, a regular at the corner table. He wrote to me and I never answered: I was ashamed to say there wasn't money for the first roof tile. I've left his letter here. You answer him, it's no longer my turn."
+  esa_paloma_vieja_es: "That old pigeon is Migas. When the tower came down they all left but her. Now that you've mended it, give her something to do: challenge the straw dummy. Migas takes the challenge, comes back with the answer and you fight. Friends are challenged the same way, and they answer a good deal more."
 when:
   dias: "{n, plural, one {# day} other {# days}}"
   dias_corto: "{n}d"

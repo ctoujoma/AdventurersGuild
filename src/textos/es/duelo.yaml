@@ -59,6 +59,10 @@ amigos:
   # Al retar.
   reto_a: "Reto a {nombre}"
   retado: "Se lo hemos dicho. Esperando a {nombre}…"
+  # Lo mismo, viendo la torre: las palomas de los retados se han llevado la carta.
+  vuela: "{n, plural, one {Su paloma ya lleva el reto} other {Sus palomas ya llevan el reto}}. Esperando a {nombre}…"
+  acepto: "¡{nombre} acepta!"
+  retira: "Retirar el reto"
   ausente: "{nombre} no tiene ahora el juego delante."
   ocupado: "{nombre} está en otro duelo."
   "no": "{nombre} no puede ahora."
@@ -75,6 +79,12 @@ amigos:
   pedido: "Falta que {nombre} también quiera."
   hecho: "{nombre} ya está en tu lista de amigos."
   llena: "Tu lista de amigos está llena ({max})."
+# El primer reto, para aprender: Migas se lo lleva al muñeco de paja.
+primero:
+  titulo: "Reto al muñeco de paja"
+  va: "Migas lleva el reto. Esperando al muñeco…"
+  acepta: "El muñeco no ha dicho que no. Eso es que sí."
+  ya: "Empezar ya"
 conecta:
   buscando: "Preparando el código…"
   # Quien invita.

@@ -133,17 +133,16 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 **Primero**
 
-- **Probarlo con dos jugadores de verdad**: nidos que se encienden, petición de amistad, duelo y hoja del amigo. Desde
-  el contenedor no se llega al puente; en las capturas, los amigos son inventados.
+- **Probarlo con el puente de verdad y dos móviles.** En local, con el puente de `puente/` (`wrangler dev`, ver su
+  `README.md`) y dos navegadores, van la petición de amistad, los nidos que se encienden, el reto, el sí y el no (27 de
+  diciembre).
 
 **De arte y escena**
 
 - **Puntos de arte del usuario** (27 de diciembre), hechos: la franja de rejilla vieja a los lados de la pared de los
   nidos (era el dibujo repetido en espejo; ahora, tablas), y la torre que iba a otra velocidad que el edificio (de arriba
   abajo se movía como la fachada, no como algo de detrás). Pueden venir más.
-- **Los recados se ven** (prometido en el punto 6, sin hacer): al retar, su paloma sale por el arco con la carta y
-  vuelve con la respuesta; al llegar un reto, entra una con el sobre lacrado y sale el aviso; con la gaceta, Carbón se
-  posa en la torre con el periódico. En `aves.ts` ya están dibujadas la carta y la gaceta.
+- **La gaceta, en la torre:** Carbón se posa con el periódico (ya dibujado en `aves.ts`). Va con la gaceta.
 - **Pintar la paloma** por zonas (cuerpo, cuello, alas y lazo), gratis y desde el nivel 2. Tus amigos la ven así.
 - **El escudo de cada nido, el de la taberna de ese amigo**: hoy es de muestra (pide el puente).
 
@@ -152,7 +151,6 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 - **La gaceta**, en la posta: los nueve hechos (`HECHOS`), los tres más sonados de cada amigo en siete días; una al
   día de reloj como mucho, en el primer amanecer con noticias, y los últimos 30 números guardados. De un caído, solo la
   clase. Con Carbón; sin él, ofrece contratarlo. Con ella, el **brindis**: «¡Salud!», de un toque.
-- **Migas enseña el primer reto** (contra el muñeco de paja). Hoy solo guarda los nidos.
 - **La invitación a un duelo, sin tener la torre:** se dijo que diría quién invita y que esperaría a repararla. Hoy dice
   lo que falta y que se pida un código nuevo. La de amistad sí espera.
 - **La hoja del amigo** crece con cada cosa nueva: visitar, regalar, prestar, asaltar y más estadísticas.
@@ -170,6 +168,18 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 3. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
 4. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
    desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
+
+**Los recados, hechos** (27 de diciembre): al retar se aparta el panel y se ve la torre, con la espera en una tarjeta
+abajo. La paloma del amigo coge la carta, pasa por delante y se pierde a lo lejos; vuelve con la respuesta y, si es que
+sí, el duelo se abre dos segundos después (con «menos movimiento», al momento). Si le retan a él, una mensajera con el
+plumaje de quien reta espera en la barandilla con el sobre lacrado hasta que contesta. En `palomar/vida.ts`; llegan por
+`PalomarScene.recados` (`ui/nidos.ts`) y `DueloApp.onRecado`.
+
+**Migas y el primer reto, hechos** (27 de diciembre): con la torre abierta, una nota de Fausto presenta a Migas y propone
+retar al muñeco de paja; se lleva la carta como las palomas de los amigos, vuelve y se juega un duelo de práctica. Al
+acabar, los nidos y cómo se reta a un amigo. Sale una vez por partida, también a quien ya tenía la torre (nota `migas`
+de `ui/tips.ts`; se apunta en `tips`, sin tocar el guardado); a quien apagó las notas del tío, en una tarjeta en los
+nidos. Vale con retarlo o con «Ahora no»; practicar sigue al pie del panel.
 
 **Los BOT, hechos** (27 de diciembre): `src/core/bots.ts` (cifras del mes en `BOTS`, iguales para todos y sin servidor)
 y sus nombres e historias en `tablon.bots`. Llenan hasta doce filas y se van según entra gente; sin puesto ni copa. Las

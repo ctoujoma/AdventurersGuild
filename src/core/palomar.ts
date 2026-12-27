@@ -97,6 +97,11 @@ export interface AmigoPalomar {
   nombre: string;
   aqui: boolean;
 }
+/** Los recados en el aire: a quién se ha retado y aún no ha contestado, y quién le reta a él. */
+export interface Recados {
+  van: readonly string[];
+  llega: string | null;
+}
 /** Lo que la escena sabe de la torre. */
 export interface PalomarScene {
   /** 0, en ruinas; de 1 a 3, sus alturas. */
@@ -108,6 +113,7 @@ export interface PalomarScene {
   /** Los amigos (los pone la interfaz: el núcleo no sabe de lo online) y si hay conexión. */
   amigos?: readonly AmigoPalomar[];
   conectado?: boolean;
+  recados?: Recados;
 }
 export function palomarScene(s: GameState): PalomarScene {
   const p = palomarDe(s);

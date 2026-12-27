@@ -74,6 +74,12 @@ nidos:
   practica_corto: "Practise"
   anade: "Add"
   mira: "See {nombre}"
+primero:
+  titulo: "Your first challenge"
+  que: "Migas hasn't carried one yet. Challenge the straw dummy and you'll see how it works."
+  reta: "Challenge the dummy"
+  "no": "Not now"
+  luego: "{n, plural, =0 {You challenge a friend the same way, from their nest. Ask for their code to add them.} other {You challenge a friend the same way: tap their nest, then “Challenge”.}}"
 mesa:
   rapido_que: "Challenge the friends who are around and play the first to accept. If nobody is, the straw dummy."
   caras: "Head to head"
