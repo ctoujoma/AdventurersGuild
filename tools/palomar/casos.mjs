@@ -120,8 +120,8 @@ for (const [n, c] of lista) {
       const x = S.x + 20;
       const cumbre = (u) => u.base - u.h;
       const suyo = Math.min(...F.filter((u) => u.x1 > x - 84 && u.x0 < x + 84).map(cumbre));
-      // Justo por encima del tejado de su escalera, y nunca muy por debajo del más alto.
-      const y = Math.min(suyo - 8, Math.min(...F.map(cumbre)) + 72);
+      // Media sala por encima del tejado de su escalera, y nunca muy por debajo del más alto.
+      const y = Math.min(suyo, Math.min(...F.map(cumbre)) + 80) - window.__levanta;
       const q = {
         sitio: 'asoma',
         nivel: c.nivel,

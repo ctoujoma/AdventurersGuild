@@ -710,6 +710,58 @@ export const salaRetos: RoomArt = {
   ownLamp: true,
 };
 
+// ---------- La trampilla ----------
+
+/** Dónde se abre, en el piso de más abajo: respecto al eje, y de delante a atrás. */
+export const TRAMPILLA = { x: -50, w: 36, z0: 10, z1: 34 };
+/** El hueco (visto desde arriba; la primera fila, la del fondo), la tapa abierta y la escala. */
+export function trampilla(ruina: boolean) {
+  const { w, z0, z1 } = TRAMPILLA;
+  const h = z1 - z0;
+  const hueco = new PixelBuffer(w, h);
+  hueco.rect(0, 0, w, h, P.clay);
+  hueco.hline(0, h - 1, w, P.sand);
+  hueco.hline(0, 0, w, P.rust);
+  hueco.rect(3, 2, w - 6, h - 5, P.black);
+  if (!ruina) {
+    // De abajo sube la luz de la escalera.
+    hueco.rect(4, h - 9, w - 8, 5, P.plum);
+    hueco.rect(9, h - 7, w - 18, 3, P.brick);
+  }
+  for (const x of [13, w - 15]) hueco.vline(x, 2, h - 5, P.clay);
+  for (let y = 5; y < h - 3; y += 5) hueco.hline(13, y, w - 27, P.oak);
+  const tapa = new PixelBuffer(w - 4, 23);
+  tapa.rect(0, 0, tapa.w, 23, ruina ? P.rust : P.clay);
+  for (let x = 0; x < tapa.w; x += 9) {
+    tapa.vline(x, 0, 23, P.rust);
+    tapa.vline(x + 1, 0, 23, ruina ? P.oak : P.tan);
+  }
+  tapa.hline(0, 0, tapa.w, P.sand);
+  tapa.vline(tapa.w - 1, 0, 23, P.plum);
+  for (const y of [5, 16]) {
+    tapa.rect(0, y, tapa.w, 3, P.slate);
+    tapa.hline(0, y, tapa.w, P.steel);
+    for (let x = 3; x < tapa.w; x += 9) tapa.set(x, y + 1, P.mist);
+  }
+  // La argolla.
+  const c = tapa.w >> 1;
+  tapa.rect(c - 2, 9, 5, 5, P.fog);
+  tapa.rect(c - 1, 10, 3, 3, P.bark);
+  if (ruina) for (let y = 0; y < 14; y++) for (let x = 0; x < 13 - y; x++) tapa.clear(x, y);
+  // Los dos largueros, que asoman para agarrarse.
+  const escala = new PixelBuffer(14, 17);
+  for (const x of [0, 11]) {
+    escala.rect(x, 0, 3, 17, P.clay);
+    escala.vline(x, 0, 17, P.tan);
+    escala.vline(x + 2, 1, 16, P.rust);
+  }
+  for (const y of [5, 12]) {
+    escala.hline(3, y, 8, P.tan);
+    escala.hline(3, y + 1, 8, P.rust);
+  }
+  return { hueco, tapa, escala };
+}
+
 // ---------- Fuera ----------
 
 /** La muestra de hierro de la posta: la paloma con su carta. */

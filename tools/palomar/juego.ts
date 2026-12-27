@@ -60,13 +60,14 @@ import {
   BARRIGA,
   EJE_Z,
   HONDA,
+  LEVANTA,
   barriga,
   vuelo,
   estancias,
   piezas,
   type Pieza,
 } from './asoma';
-import { paredCurva, salaNidos, salaPosta, salaRetos } from './torre';
+import { TRAMPILLA, paredCurva, salaNidos, salaPosta, salaRetos, trampilla } from './torre';
 
 /** En la sala y el torreón, unos cuantos amigos ya pintados (en el tejado los pone la página). */
 const COLORES = [P.red, P.sky, P.leaf, P.gold, P.rose];
@@ -99,11 +100,13 @@ declare global {
     __roofRuns: typeof roofRuns;
     __parseSave: typeof parseSave;
     __palomar: Que;
+    __levanta: number;
     __palomarEn?: { x: number; base: number; z: number; w: number; h: number };
   }
 }
 window.__parseSave = parseSave;
 window.__roofRuns = roofRuns;
+window.__levanta = LEVANTA;
 window.__palomar ??= { sitio: '', nivel: 2, col: 1 };
 
 /** (La de `RoomScene.ts`, que no se exporta.) */
@@ -211,7 +214,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
       pon('idle', 41);
     } else {
       pon('back', 12);
-      pon('walk', -45);
+      pon('walk', 48);
     }
   };
   /** Cambia las dos paredes de lado, rectas, por dos curvas que abrazan la del fondo. */
@@ -315,8 +318,26 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
     if (i) entero(techo, techo, vuelo(i - 1), 0, y);
     else entero(techo, techo, ALERO, 0, y, !q.nivel);
   };
+  /** La trampilla del piso de abajo: por ella se entra y se sale, por dentro del fuste. */
+  const entrada = (y: number) => {
+    const { w, z0, z1, x } = TRAMPILLA;
+    const { hueco, tapa, escala } = trampilla(q.nivel < 1);
+    const luz = q.nivel ? DENTRO : SALA_ROTA;
+    const V = (dx: number, d: number) => new Vector3(cx + x + dx, GROUND - y + 0.4, -d);
+    this.plane(this.world, hueco, [V(-w / 2, z0), V(w / 2, z0), V(w / 2, z1), V(-w / 2, z1)], {
+      ambient: luz,
+      sun: 0.3,
+      dither: 0,
+    });
+    this.figure(this.world, tapa, cx + x, y, z1, luz, 0.1);
+    this.figure(this.world, escala, cx + x, y, z1 - 3, luz, 0.1);
+    if (!q.nivel || !q.gente) return;
+    // Alguien que sale: de cintura para arriba.
+    const h = heroSprites(generateLook('trampilla', 'explorador', 'm')).idle[0]!;
+    this.figure(this.world, h.crop(0, 0, h.w, Math.round(h.h * 0.78)), cx + x, y, z0 + 8, luz, 0.1);
+  };
   if (!q.nivel || !q.lejos)
-    estancias(q.nivel).forEach((e, i) => {
+    estancias(q.nivel).forEach((e, i, todas) => {
       const room = {
         id: `pal${i}`,
         type: e.type as string as Room['type'],
@@ -331,6 +352,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
       this.roomBox(room, rect, L.b);
       redondea(cx, pie + e.y, e.w, e.h, i, room);
       gente(i);
+      if (i === todas.length - 1) entrada(pie + e.y + e.h);
     });
   const V = ([x, y, z]: readonly [number, number, number]) =>
     new Vector3(cx + x, GROUND - pie - y, -z);

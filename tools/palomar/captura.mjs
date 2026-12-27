@@ -124,7 +124,7 @@ const TOMAS = {
             for (let i = 0; i < 40 && sc.layout.b.rooms.length !== salas; i++)
               await new Promise((r) => setTimeout(r, 100));
             const F = window.__roofRuns(sc.layout).filter((o) => o.x0 < 1082);
-            // Detrás de una escalera (`ESC`; si no, la más alta), justo por encima de su tejado.
+            // Detrás de una escalera (`ESC`; si no, la más alta), media sala por encima de su tejado.
             const E = sc.layout.stairs.filter((o) => o.at <= 7);
             const sube = (o) =>
               Math.max(...s.building.stairs.filter((q) => q.at === o.at).map((q) => q.floor));
@@ -134,7 +134,7 @@ const TOMAS = {
             const suyo = Math.min(
               ...F.filter((o) => o.x1 > t.x - 84 && o.x0 < t.x + 84).map(cumbre),
             );
-            t.y = Math.min(suyo - 8, Math.min(...F.map(cumbre)) + 72);
+            t.y = Math.min(suyo, Math.min(...F.map(cumbre)) + 80) - window.__levanta;
             t.fuste = 300 - t.y;
             t.cx = t.x;
             // El ojo, a media torre (`OJO` en `diorama.ts`).

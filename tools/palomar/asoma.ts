@@ -15,6 +15,8 @@ import { ABAJO, ARRIBA, muestra } from './torre';
 
 export const FORJADO = 16;
 export const PISO = ABAJO.h + FORJADO;
+/** Lo que se levanta el pie por encima del tejado de su escalera: media sala y un poco. */
+export const LEVANTA = 8 + PISO / 2;
 const TEJADO = 132;
 /** Lo que baja el fuste por detrás del tejado de la taberna. */
 export const FUSTE = 120;

@@ -96,9 +96,11 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
   del fondo (`DETRAS`, el sitio de su corte): así el fondo de su escalera da siempre a su centro. Ni al frente de la escalera ni
   a media hondura: las dos se veían descentradas. Los halos de sus faroles, en el mismo grupo.
 - **Sitio:** el eje, el de una escalera (`x + 20`); por defecto, la más alta que no tenga al vigía al lado. El pie,
-  8 por encima del tejado que tiene delante, y como mucho 72 por debajo de la cumbre más alta. El fuste baja hasta el
+  media sala por encima del tejado que tiene delante (`LEVANTA`), y como mucho 19 por debajo de la cumbre más alta. El fuste baja hasta el
   suelo. Es una cuenta del trazado; lo único guardado es en qué escalera está. Probado con tabernas inventadas
   (`casos.mjs`) y con partidas de verdad, hasta las siete plantas llenas.
+- **Entrada:** la escalera sube un tramo más, se sigue por dentro del fuste y se sale por la trampilla del piso de más
+  abajo (`trampilla` en `torre.ts`, `entrada` en `juego.ts`); al crecer la torre, baja con él.
 - **Cámara:** contarla en el alto del mundo (`y0`) y en `minZoom`; con siete plantas y nivel 3 son unos 1050 píxeles
   sobre el suelo.
 - **Por dónde se sube:** un tramo más (`flightArt`) desde el último rellano de una escalera; quien sube
