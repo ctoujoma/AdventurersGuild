@@ -202,7 +202,7 @@ export function MandosEscena({
       const meta = {
         x: Math.max(borde, Math.min(s.w - borde - largo, media - largo / 2)),
         y: Math.min(
-          s.h - borde - 8,
+          s.h - borde * 1.6,
           Math.max(...vivos.map((p) => p.feet)) +
             BAJA * Math.max(...vivos.map((p) => p.feet - p.top)),
         ),
@@ -237,7 +237,7 @@ export function MandosEscena({
       if (p && p.feet - p.top > 90) x += 58;
       x = Math.max(50, Math.min(s.w - 50, x));
       const y = Math.max(TECHO, (p?.top ?? 0) - 26);
-      while (puestos.some((q) => Math.hypot(q.x - x, q.y - y) < 60) && x > 110) x -= 30;
+      while (puestos.some((q) => Math.hypot(q.x - x, q.y - y) < 92) && x > 110) x -= 30;
       puestos.push({ x, y });
       mueve(`a-${a.id}`, x, y, !!p);
       for (const id of a.paran)

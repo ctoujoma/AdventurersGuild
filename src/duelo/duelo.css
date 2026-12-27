@@ -329,7 +329,6 @@
 
 /* ---------- La pelea ---------- */
 .duelo-pelea {
-  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100%;

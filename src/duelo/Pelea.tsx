@@ -454,7 +454,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
         )}
       </div>
       {!enEscena && !d.fin && (
-        <div class="fight-bottom is-encima">
+        <div class="fight-bottom">
           <FightCrew
             crew={crew}
             label={t('duelo.pelea.tuyos')}

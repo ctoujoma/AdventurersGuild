@@ -1355,7 +1355,7 @@ export function BossFight({
         )}
       </div>
       {sim && phase === 'fight' && (
-        <div class={`fight-bottom ${conMandos && (colocando || paused) ? 'is-encima' : ''}`}>
+        <div class="fight-bottom">
           {!wide && controls}
           {tarjetas && (
             <FightCrew

@@ -18516,14 +18516,7 @@ div.item-count {
     animation: none !important;
   }
 }
+/* Con los mandos en la escena, abajo puede no quedar nada. */
 .fight-bottom:empty {
   display: none;
-}
-/* Con los mandos en la escena, las tarjetas de la pausa del principio van encima, sin moverla. */
-.fight-bottom.is-encima {
-  position: absolute;
-  z-index: 4;
-  right: 0;
-  bottom: 0;
-  left: 0;
 }
