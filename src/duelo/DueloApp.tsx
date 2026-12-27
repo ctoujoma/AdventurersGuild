@@ -21,7 +21,7 @@ import type { PorNo } from '../../puente/buzon';
 import { amigos, type Amigo, type Reto } from '../platform/amigos';
 import { ListaAmigos, OfreceAmistad, RetoLlega, useAmigos } from './Amigos';
 import { EntraSala, EsperaSala } from './Puente';
-import { apuntaCara } from './caraACara';
+import { apuntaCara, gestas } from './caraACara';
 import { fichados, guardaGrupo, leeGrupo, type Grupo } from './grupo';
 import { Tablon } from './Tablon';
 import { entrega, recibe } from '../platform/entrega';
@@ -326,7 +326,10 @@ export function DueloApp({
     const id = partida?.otroId;
     if (!acabado?.fin || !id) return;
     const { gana } = acabado.fin;
-    apuntaCara(id, !gana ? 'empate' : gana === partida.yo ? 'gano' : 'pierdo');
+    apuntaCara(id, !gana ? 'empate' : gana === partida.yo ? 'gano' : 'pierdo', {
+      yo: gestas(acabado, partida.yo),
+      el: gestas(acabado, partida.rival),
+    });
   }, [acabado]);
 
   // (Acabada, sigue en pantalla hasta que se ha visto el final.)

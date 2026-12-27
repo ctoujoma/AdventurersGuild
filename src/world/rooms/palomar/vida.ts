@@ -1,7 +1,8 @@
 /**
  * La vida de El Palomar: el nido de cada amigo (encendido y con la paloma despierta si está jugando; a
- * oscuras y dormida si no) y las palomas que vuelan alrededor de la torre. No son adorno: son las de los
- * amigos que están jugando, más Migas, la del tío. Sin conexión no vuela ninguna. En ruinas, las de los
+ * oscuras y dormida si no) y las palomas que vuelan alrededor de la torre: las de los amigos que están
+ * jugando, Migas, la del tío, y unas bravías sin dueño, que dicen de lejos que hay conexión aunque no haya
+ * nadie. Sin conexión no vuela ninguna. En ruinas, las de los
  * amigos de antes esperan dormidas entre los escombros. Carbón, cuando se va de su cartel, da una vuelta por
  * la torre (también en ruinas).
  *
@@ -39,6 +40,11 @@ const SALA = [0.44, 0.38, 0.46] as const;
 const ROTA = [0.44, 0.45, 0.6] as const;
 /** Las que dan vueltas a la vez, como mucho (con Migas). */
 const VUELAN = 13;
+/** Las bravías, aparte de esas. */
+const BRAVIAS = 5;
+/** Lo que tardan en ir del nido a la vuelta (s); las bravías, que vienen de lejos, más. */
+const LLEGA = 1.6;
+const LLEGA_LEJOS = 4;
 
 interface Ave {
   id: string;
@@ -52,6 +58,8 @@ interface Ave {
   /** Lo que le queda en lo que hace (s) y lo que lleva. */
   queda: number;
   t: number;
+  /** Si no sale del arco, a qué lado de la torre se pierde. */
+  lejos: number;
   gesto: number;
   /** La vuelta: el ángulo (0, por delante), el sentido, el radio, la altura y lo deprisa que va. */
   a: number;
@@ -108,12 +116,15 @@ export class PalomarVida {
     if (nivel) this.migas(conectado);
     this.aves.push(this.ave('carbon', 'carbon', null));
     this.aves.at(-1)!.queda = Infinity;
+    // (De lejos, por el lado de su cartel.)
+    this.aves.at(-1)!.lejos = -420;
     for (const a of this.aves) {
       const b = antes.get(a.id);
       if (!b || !(conectado || a.id === 'carbon')) continue;
       const { modo, queda, t, a: ang, fin, sentido, radio, alto, vel, fase } = b;
       Object.assign(a, { modo, queda, t, a: ang, fin, sentido, radio, alto, vel, fase });
     }
+    if (nivel) this.bravias(conectado, antes);
     old.dispose();
     this.update(0);
   }
@@ -217,6 +228,37 @@ export class PalomarVida {
     this.aves.push(a);
   }
 
+  /** Las bravías: llegan de lejos al haber conexión, dan vueltas mientras dure y se van al perderla. */
+  private bravias(conectado: boolean, antes: ReadonlyMap<string, Ave>): void {
+    for (let i = 0; i < BRAVIAS; i++) {
+      const b = antes.get(`bravia${i}`);
+      const estaba = b && b.modo !== 'posada';
+      if (!conectado && !estaba) continue;
+      const a = this.ave(`bravia${i}`, 'bravia', null);
+      a.lejos = i % 2 ? 460 : -460;
+      a.queda = Infinity;
+      if (estaba) {
+        const { modo, t, a: ang, fin, sentido, radio, alto, vel, fase } = b;
+        Object.assign(a, { modo, t, a: ang, fin, sentido, radio, alto, vel, fase });
+        // (Si se corta mientras llegaba, da la vuelta desde donde iba.)
+        if (!conectado && modo === 'sale') Object.assign(a, { modo: 'entra', t: LLEGA_LEJOS - t });
+        else if (conectado && modo === 'entra')
+          Object.assign(a, { modo: 'sale', t: LLEGA_LEJOS - t });
+        a.fin = conectado ? Infinity : 0;
+      } else {
+        // En dos grupos sueltos, cada uno hacia un lado, y por fuera de las demás.
+        this.echa(a);
+        a.sentido = i % 2 ? 1 : -1;
+        a.a = Math.PI + (i >> 1) * 0.42 + entre(-0.08, 0.08);
+        a.radio = entre(180, 225);
+        a.alto = (i % 2 ? 20 : 85) + entre(-14, 14);
+        a.vel = i % 2 ? 0.4 : 0.34;
+        a.fin = Infinity;
+      }
+      this.aves.push(a);
+    }
+  }
+
   private ave(id: string, raza: Raza | 'carbon', posada: Ave['posada']): Ave {
     const tira = tiraVuelo(raza);
     const [w, h] = [tira.w / 2, tira.h / 2];
@@ -241,6 +283,7 @@ export class PalomarVida {
       posada,
       modo: 'posada',
       queda: entre(2, 14),
+      lejos: 0,
       t: 0,
       gesto: 0,
       a: 0,
@@ -319,10 +362,10 @@ export class PalomarVida {
   }
 
   private vuela(a: Ave, dt: number, p: Pared): void {
-    // De dónde sale: del arco; Carbón, de lejos, por el lado de su cartel.
+    // De dónde sale: del arco o de lejos.
     const cuervo = a.id === 'carbon';
     const arco: [number, number, number] = [
-      cuervo ? -420 : 0,
+      a.lejos,
       p.suelo - (p.h - p.dy - (ARCO.y0 + ARCO.y1) / 2) / p.k,
       DEPTH + 10,
     ];
@@ -338,13 +381,14 @@ export class PalomarVida {
       }
       q = this.vuelta(a, p);
     } else {
-      const k = suave(Math.min(1, a.t / 1.6));
+      const dura = a.lejos && !cuervo ? LLEGA_LEJOS : LLEGA;
+      const k = suave(Math.min(1, a.t / dura));
       const lejos = a.modo === 'sale' ? k : 1 - k;
       q = [0, 1, 2].map((i) => arco[i]! + (q[i]! - arco[i]!) * lejos) as typeof q;
-      if (a.t >= 1.6) {
+      if (a.t >= dura) {
         if (a.modo === 'entra') {
           a.modo = 'posada';
-          a.queda = a.id === 'carbon' ? Infinity : entre(8, 30);
+          a.queda = a.lejos ? Infinity : entre(8, 30);
         } else a.modo = 'gira';
         a.t = 0;
       }

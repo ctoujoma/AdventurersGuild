@@ -7,6 +7,8 @@ import type { SceneHero } from '../../scene';
 import { Crowd, SUBE } from '../crowd';
 import type { Shared } from '../gl';
 import { roomsLayout } from '../layout';
+import { eyeOf, project, scaleAt } from '../view3d';
+import { DETRAS, PalomarArt } from './index';
 import { estancias } from './forma';
 import { sitioPalomar } from './sitio';
 import { PalomarVida, type Pared } from './vida';
@@ -27,11 +29,22 @@ function vuelan(v: PalomarVida): string[] {
   return [...out].sort();
 }
 
+const BRAVIAS = [0, 1, 2, 3, 4].map((i) => `bravia${i}`);
+
 describe('las palomas de los amigos', () => {
-  it('vuelan las de quienes están jugando, y Migas', () => {
+  it('vuelan las de quienes están jugando, Migas y las bravías', () => {
     const v = new PalomarVida(NADA);
     v.set([amigo(1), amigo(2, false), amigo(3)], true, 1, pared, en);
-    expect(vuelan(v)).toEqual(['amigo1', 'amigo3', 'migas']);
+    expect(vuelan(v)).toEqual(['amigo1', 'amigo3', ...BRAVIAS, 'migas']);
+  });
+
+  it('sin nadie jugando, las bravías siguen; al cortarse la conexión, se van', () => {
+    const v = new PalomarVida(NADA);
+    v.set([], true, 1, pared, en);
+    expect(vuelan(v)).toEqual([...BRAVIAS, 'migas']);
+    v.set([], false, 1, pared, en);
+    for (let i = 0; i < 100; i++) v.update(0.05);
+    expect(vuelan(v)).toEqual([]);
   });
 
   it('sin conexión, o en ruinas, no vuela ninguna', () => {
@@ -66,6 +79,27 @@ describe('las palomas de los amigos', () => {
           if (q) vistos.add(q.id);
         }
       expect(vistos.size).toBe(n);
+    }
+  });
+});
+
+describe('el sitio de la torre', () => {
+  it('es un punto fijo del mundo: se corre lo que toca a su hondura, de lado y de arriba abajo', () => {
+    const torre = new PalomarArt(NADA);
+    const s = { x: 300, y: -400, fuste: 800, rellano: 2 };
+    (torre as unknown as { sitio: typeof s }).sitio = s;
+    const k = scaleAt(DETRAS);
+    for (const [px, py] of [
+      [0, 0],
+      [-500, -900],
+      [420, 130],
+    ] as const) {
+      const v = { px, py, vw: 640, vh: 480 };
+      const c = torre.corre(eyeOf(v));
+      // Una esquina suya, a 90 de su eje y 200 por encima de su pie, en el mundo de verdad.
+      const p = project(v, s.x + 90 / k, s.y - 200 / k, DETRAS);
+      expect(p.x + px).toBeCloseTo(s.x + 90 + c.x, 6);
+      expect(p.y + py).toBeCloseTo(s.y - 200 + c.y, 6);
     }
   });
 });

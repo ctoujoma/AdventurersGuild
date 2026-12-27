@@ -162,7 +162,7 @@ import { ObrasPanel } from './panels/ObrasPanel';
 import { WorksBar, WorksDrawer } from './WorksBar';
 import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
-import { PalomarPanel } from './PalomarPanel';
+import { ANADE, PalomarPanel, type Pestana } from './PalomarPanel';
 import { AvisoAmistad, invitacion } from './AmistadPalomar';
 import { conAmigos, useNidos } from './nidos';
 import { RobleVentana } from './RobleVentana';
@@ -424,10 +424,10 @@ export function App() {
   const [dueloOpen, setDueloOpen] = useState(false);
   /** Lo que se le pide al duelo desde El Palomar (retar a alguien, un código, uno rápido). */
   const [pide, setPide] = useState<Pide | null>(null);
-  /** El amigo cuyo nido se ha tocado en la escena. */
+  /** El amigo que se mira en El Palomar (al tocar su nido), o que se está añadiendo a otro. */
   const [nido, setNido] = useState('');
   /** La pestaña de El Palomar: la planta que se mira. */
-  const [planta, setPlanta] = useState<Estancia>('nidos');
+  const [planta, setPlanta] = useState<Pestana>('nidos');
   /** El reto de un amigo que se ha aceptado desde la taberna. */
   const [reto, setReto] = useState<Reto | null>(null);
   const conPartida = hasGame || screen === 'game';
@@ -991,8 +991,9 @@ export function App() {
     setBubble(null);
   };
 
-  /** Abre el panel de El Palomar por una planta, con la vista en ella. */
-  const openPalomar = (p: Estancia = 'nidos') => {
+  /** Abre el panel de El Palomar por una planta (o un amigo), con la vista en ella. */
+  const openPalomar = (p: Estancia = 'nidos', hoja = '') => {
+    setNido(hoja);
     setCardRoom(null);
     setPlanta(p);
     openPanel('palomar');
@@ -1080,8 +1081,7 @@ export function App() {
       if (works.planning) return works.startPick({ kind: 'palomar' });
       if (tutorialOn(gameRef.current)) return;
       const [, p, amigo] = id.split(':');
-      setNido(amigo ?? '');
-      return openPalomar(p === 'tejado' || amigo ? 'nidos' : (p as Estancia));
+      return openPalomar(p === 'tejado' || amigo ? 'nidos' : (p as Estancia), amigo);
     }
     if (id.startsWith('sala:')) {
       // En el modo obras, tocar una sala la elige (menú de obras junto a ella).
@@ -2731,26 +2731,23 @@ export function App() {
           </Panel>
         )}
         {panel === 'palomar' && settings.beta && (
-          <Panel title={t('palomar.nombre')} variant="cork" half onClose={() => openPanel(null)}>
-            <PalomarPanel
-              key={nido}
-              game={game}
-              planta={planta}
-              amigo={nido}
-              onPlanta={(p) => {
-                audio.play('select', 0.5);
-                setPlanta(p);
-                scene.current?.focus(`palomar:${p}`);
-              }}
-              onAct={actPalomar}
-              onMover={() => {
-                openPanel(null);
-                works.startPlan();
-                works.startPick({ kind: 'palomar' });
-              }}
-              onDuelo={duelo}
-            />
-          </Panel>
+          <PalomarPanel
+            game={game}
+            pestana={planta}
+            hoja={nido}
+            onPestana={(p) => {
+              audio.play('select', 0.5);
+              setPlanta(p);
+              scene.current?.focus(p === 'sala' ? 'palomar' : `palomar:${p}`);
+            }}
+            onHoja={(h) => {
+              audio.play('select', 0.5);
+              setNido(h);
+            }}
+            onAct={actPalomar}
+            onDuelo={duelo}
+            onClose={() => openPanel(null)}
+          />
         )}
         {panel === 'sala' && roomId && (
           <Panel
@@ -3624,7 +3621,11 @@ export function App() {
         !dueloOpen &&
         !raidLive &&
         !watching && (
-          <AvisoAmistad online={online} beta={settings.beta} onVer={() => openPalomar()} />
+          <AvisoAmistad
+            online={online}
+            beta={settings.beta}
+            onVer={() => openPalomar('nidos', ANADE)}
+          />
         )}
       {dueloOpen && settings.beta && (
         <div class="duelo-pantalla">
