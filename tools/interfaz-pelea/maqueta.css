@@ -437,54 +437,203 @@ body {
     sans-serif;
 }
 
-/* Los botones en fila: siempre a la vista; en gris, con el arco de su recarga. */
-.cp-burbuja.en-fila {
-  width: 42px;
-  height: 42px;
-  margin: -21px 0 0 -21px;
+/* Los botones en fila: siempre a la vista. El estilo, en `Boton.tsx`. */
+.cp-boton {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  background: none;
 }
-.cp-burbuja.is-gris {
-  background: #3a4466;
+.cp-boton::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
 }
-.cp-burbuja.is-caido {
+.cp-boton.is-caido {
   opacity: 0.3;
 }
-.cp-arco {
-  position: absolute;
-  inset: -3px;
-  fill: none;
-  stroke-width: 4;
-  transform: rotate(-90deg);
-}
-.cp-burbuja small {
-  position: absolute;
-  right: -7px;
-  bottom: -7px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #181425;
-}
-.cp-burbuja small .cp-arco {
-  inset: 0;
+.cp-boton.is-para {
+  z-index: 2;
+  animation: cp-late 0.45s ease-in-out infinite alternate;
 }
 .cp-tallo {
   stroke-width: 2;
   opacity: 0.7;
 }
+.bt {
+  --pix: polygon(
+    0 25%,
+    8% 25%,
+    8% 8%,
+    25% 8%,
+    25% 0,
+    75% 0,
+    75% 8%,
+    92% 8%,
+    92% 25%,
+    100% 25%,
+    100% 75%,
+    92% 75%,
+    92% 92%,
+    75% 92%,
+    75% 100%,
+    25% 100%,
+    25% 92%,
+    8% 92%,
+    8% 75%,
+    0 75%
+  );
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.bt-oro {
+  --pix: circle(50%);
+}
+.bt i {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--pix);
+}
+/* El borde: con la recarga dando la vuelta; entero al estar listo. */
+.bt-aro {
+  background: conic-gradient(#8b9bb4 var(--q), #181425 0);
+}
+.bt i.bt-fondo {
+  inset: 4px;
+  background: #262b44;
+}
+.bt-icono {
+  position: relative;
+  display: grid;
+}
+.bt.is-listo > .bt-aro {
+  background: #181425;
+}
+.bt.is-listo > .bt-fondo {
+  background: var(--c);
+}
+.bt.is-para > .bt-aro {
+  background: #fff;
+}
+.bt.is-para > .bt-fondo {
+  background: var(--c);
+}
+.bt-oscuro.is-listo > .bt-aro,
+.bt-cara.is-listo > .bt-aro {
+  background: #fff;
+}
+.bt-oscuro.is-listo > .bt-fondo {
+  background: #181425;
+}
+.bt-cara .portrait-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: translate(-50%, -46%);
+}
+.bt-cara.is-gris .portrait-frame {
+  filter: grayscale(1) brightness(0.55);
+}
+.bt-cara:not(.is-para) .bt-icono {
+  position: absolute;
+  left: -6px;
+  bottom: -6px;
+  padding: 2px;
+  background: #181425;
+}
+.bt-suelto > .bt-fondo,
+.bt-suelto:not(.is-gris) > .bt-aro {
+  display: none;
+}
+.bt-suelto.is-gris > .bt-aro {
+  inset: auto 6px -2px;
+  height: 5px;
+  background: linear-gradient(90deg, #8b9bb4 var(--p), #181425 0);
+  clip-path: none;
+}
+.bt-suelto.is-gris .bt-icono {
+  opacity: 0.65;
+}
+.bt em {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 16px;
+  padding: 1px 3px;
+  background: #181425;
+  color: #fff;
+  font:
+    700 13px/1.1 'Alegreya Sans',
+    sans-serif;
+  text-align: center;
+}
+.bt small {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+.bt small .bt-aro {
+  background: conic-gradient(var(--c) var(--q), #3a4466 0);
+}
+.bt small i.bt-fondo {
+  inset: 3px;
+  background: #181425;
+}
+.bt small svg {
+  position: relative;
+}
+.mq .mq-estilos button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 12px 14px;
+  background: #6f7f8f;
+  text-align: left;
+}
+.mq .mq-estilos button[aria-pressed='true'] {
+  outline: 3px solid #fff;
+}
+.mq-estilos p {
+  margin: 0 0 8px;
+}
+.mq-estilos button > span:last-child {
+  color: #0e0c14;
+}
+.mq-estilos button > span:last-child small {
+  display: block;
+  color: #0e0c14;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.mq-muestra {
+  display: flex;
+  flex: none;
+  gap: 12px;
+}
+@media (max-width: 699px) {
+  .mq .mq-estilos button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
 @media (min-width: 700px) {
-  .cp-burbuja.en-fila {
-    width: 54px;
-    height: 54px;
-    margin: -27px 0 0 -27px;
-  }
-  .cp-burbuja.en-fila > svg:not(.cp-arco) {
-    scale: 1.3;
-  }
-  .cp-burbuja small {
-    width: 28px;
-    height: 28px;
+  .cp-boton {
+    scale: 1.25;
   }
 }

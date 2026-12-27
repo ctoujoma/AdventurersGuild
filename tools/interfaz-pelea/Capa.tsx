@@ -3,7 +3,7 @@
  * burbujas sobre los héroes, la ficha al dejar el dedo y los momentos clave. Lee la pelea en
  * marcha (`__combat`, `__escena`, `__impact`) y le da órdenes de verdad.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FAMILY_HEX, INK, intentIcon, type IconId } from '../../src/art/intenciones';
 import { audio } from '../../src/audio/audio';
 import type { CombatRun } from '../../src/core/motor';
@@ -17,6 +17,7 @@ import { actsOf, type ActView } from '../../src/ui/intenciones';
 import { PixIcon } from '../../src/ui/PixIcon';
 import { Portrait } from '../../src/ui/Portrait';
 import { fighterLook } from '../../src/ui/view';
+import { Boton, LISTO, type Estilo } from './Boton';
 import type { Caja } from '../../src/world/visor/gente';
 import type { Guion } from '../../src/world/visor/replay';
 import type { Visor } from '../../src/world/visor/escena';
@@ -91,6 +92,7 @@ export function Capa({
   vidas,
   directo,
   fila,
+  estilo,
   fight,
   game,
 }: {
@@ -100,10 +102,15 @@ export function Capa({
   directo: boolean;
   /** Los botones, en fila a la misma altura (o cada uno sobre su héroe y solo cuando toca). */
   fila: boolean;
+  estilo: Estilo;
   fight: BossFight;
   game: GameState;
 }) {
   const caja = useRef<HTMLDivElement>(null);
+  const caras = useMemo(
+    () => new Map(fight.heroes.map((f) => [f.id, fighterLook(game, f)])),
+    [fight],
+  );
   const [foto, setFoto] = useState<Foto | null>(null);
   const [momento, setMomento] = useState<{ foe: string; queda: number } | null>(null);
   const [eco, setEco] = useState<{ id: number; x: number; y: number; color: string } | null>(null);
@@ -439,7 +446,7 @@ export function Capa({
                   key={`t-${h.id}`}
                   class="cp-tallo"
                   d={`M${boton(h).x} ${boton(h).y + 20}L${h.en.x} ${h.en.top + 2}`}
-                  stroke={h.para?.color ?? (h.listos.length ? '#feae34' : '#5a6988')}
+                  stroke={h.para?.color ?? (h.listos.length ? LISTO[estilo] : '#5a6988')}
                 />
               ),
           )}
@@ -508,22 +515,25 @@ export function Capa({
           return (
             <button
               key={`f-${h.id}`}
-              class={`cp-burbuja en-fila ${estado} ${a ? '' : 'is-caido'}`}
-              style={{ left: b.x, top: b.y, '--c': h.para?.color ?? '#feae34' }}
+              class={`cp-boton ${estado} ${a ? '' : 'is-caido'}`}
+              style={{ left: b.x, top: b.y }}
               disabled={!a}
               aria-label={`${h.nombre}: ${a?.name ?? ''}`}
               {...enHeroe(h)}
             >
-              {estado === 'is-gris' && a && <Arco q={h.carga} color="#8b9bb4" />}
               {a && (
-                <PixIcon id={a.icon} color={estado === 'is-gris' ? '#8b9bb4' : INK} size={22} />
-              )}
-              {estado === 'is-listo' && h.listos.length > 1 && <em>2</em>}
-              {h.tarde && (
-                <small aria-label={`${h.tarde.name}: aún recarga`}>
-                  <Arco q={h.tarde.charge} color={h.tarde.color!} />
-                  <PixIcon id={h.tarde.icon} color={h.tarde.color!} size={12} />
-                </small>
+                <Boton
+                  estilo={estilo}
+                  estado={estado}
+                  icon={a.icon}
+                  color={h.para?.color ?? LISTO[estilo]}
+                  carga={h.carga}
+                  dos={h.listos.length > 1}
+                  look={caras.get(h.id)}
+                  tarde={
+                    h.tarde && { icon: h.tarde.icon, color: h.tarde.color!, carga: h.tarde.charge }
+                  }
+                />
               )}
             </button>
           );
@@ -591,15 +601,6 @@ export function Capa({
         </footer>
       )}
     </div>
-  );
-}
-
-/** El arco de una recarga: se cierra al estar lista (`q`, de 0 a 1). */
-function Arco({ q, color }: { q: number; color: string }) {
-  return (
-    <svg class="cp-arco" viewBox="0 0 40 40" aria-hidden="true">
-      <circle cx="20" cy="20" r="17" pathLength="1" stroke={color} stroke-dasharray={`${q} 1`} />
-    </svg>
   );
 }
 
