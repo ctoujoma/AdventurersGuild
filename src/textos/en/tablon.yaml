@@ -6,18 +6,18 @@ vista:
 pestana:
   amigos: "Friends"
   comarca: "Region"
-temporada: "{mes} season · {dias, plural, =0 {ends today} one {# day left} other {# days left}}"
-que_es: "It counts what you earn this month, not what you already had: everyone starts from zero on the 1st."
+temporada: "{mes} season"
+quedan: "{dias, plural, =0 {ends today} one {# day left} other {# days left}}"
 cifras:
   fama: "Fame"
   jefes: "Bosses"
   asaltos: "Raids"
   encargos: "Quests"
 cifras_que:
-  fama: "Fame earned this month. Losing it doesn't subtract."
-  jefes: "Bosses beaten this month."
-  asaltos: "Raids repelled this month."
-  encargos: "Quests that went well this month."
+  fama: "Fame earned since the 1st. Losing it doesn't subtract."
+  jefes: "Bosses beaten since the 1st."
+  asaltos: "Raids repelled since the 1st."
+  encargos: "Quests that went well since the 1st."
 tu: "{nombre} (you)"
 trayendo: "Checking the board…"
 fallo: "Can't reach the board. Check your internet."
@@ -107,6 +107,7 @@ bots:
     nombre: "The Friends of the Frogs"
     historia: "They went into the marsh to hunt them and came out with the guild papers signed. Nobody knows who by."
 privado:
+  resumen: "What is kept about you"
   no_te_ven: "Your friends can't see how you're doing yet."
   que: "If you show yourself, the bridge keeps your crest, your rank, your figures for this month and the last, and some marks to know who you have as a friend. Your friends see you only if you both have each other. You can delete it whenever you like."
   sal: "Let my friends see me"

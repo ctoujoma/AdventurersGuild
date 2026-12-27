@@ -81,16 +81,25 @@ interface Linea {
   bot?: BotId;
 }
 
-function Lista({ lineas, onEntra }: { lineas: Linea[]; onEntra?: () => void }) {
+function Lista({
+  lineas,
+  espera,
+  onEntra,
+}: {
+  lineas: Linea[];
+  /** Es lo de antes: lo nuevo está al llegar. */
+  espera?: boolean;
+  onEntra?: () => void;
+}) {
   const n = new Intl.NumberFormat(currentLang());
   /** El BOT del que se lee la historia. */
   const [lee, setLee] = useState<string | null>(null);
   return (
-    <ol class="tablon-lista">
+    <ol class={`tablon-lista ${espera ? 'is-espera' : ''}`} aria-busy={espera}>
       {lineas.map((x) => (
         <li
           key={x.clave}
-          class={`${x.yo ? 'is-yo' : ''} ${x.seria ? 'is-seria' : ''} ${x.bot ? 'is-bot' : ''} ${x.puesto && x.puesto < 4 ? 'is-podio' : ''}`}
+          class={`${x.yo ? 'is-yo' : ''} ${x.seria ? 'is-seria' : ''} ${x.bot ? 'is-bot' : ''} ${x.puesto && x.puesto < 4 ? `is-podio is-p${x.puesto}` : ''}`}
         >
           <b class="tablon-puesto">{x.bot ? '' : (x.puesto ?? '–')}</b>
           <Escudo escudo={x.escudo} />
@@ -108,7 +117,7 @@ function Lista({ lineas, onEntra }: { lineas: Linea[]; onEntra?: () => void }) {
             ) : (
               <b>{x.nombre}</b>
             )}
-            {(!x.bot || lee === x.clave) && <small>{x.debajo}</small>}
+            {!x.seria && (!x.bot || lee === x.clave) && <small>{x.debajo}</small>}
             {x.seria && onEntra && (
               <button class="btn btn-gold" onClick={onEntra}>
                 {t('tablon.comarca.entra')}
@@ -141,7 +150,9 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
   const [pestana, setPestana] = useState<'amigos' | 'comarca'>('amigos');
   const [cual, setCual] = useState<Cual>('fama');
   const [pref, setPref] = useState<Preferencias>(preferencias);
-  const [res, setRes] = useState<Respuesta | null>(null);
+  /** Lo que ha contestado el puente y de qué cifra (al cambiar, la de antes sigue hasta que llega). */
+  const [llega, setLlega] = useState<{ cual: Cual; r: Respuesta } | null>(null);
+  const res = llega?.r ?? null;
   const [pasado, setPasado] = useState<Puesto[]>([]);
   const [fallo, setFallo] = useState(false);
   const [vez, setVez] = useState(0);
@@ -156,7 +167,7 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
     let vale = true;
     setFallo(false);
     miraTablon(juego, cual).then(
-      (r) => vale && setRes(r),
+      (r) => vale && setLlega({ cual, r }),
       () => vale && setFallo(true),
     );
     return () => void (vale = false);
@@ -177,6 +188,9 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
     setPref(p);
     setBorrado(null);
   };
+
+  /** La cifra que enseña la lista. */
+  const ve = pestana === 'comarca' && llega ? llega.cual : cual;
 
   const entreAmigos = (): Linea[] => {
     const c = juego ? customOf(juego) : null;
@@ -221,7 +235,7 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
   // Quien no se muestra ve su fila donde le tocaría, a trazos, con el botón.
   if (pestana === 'comarca' && res && juego && mia && !pref.comarca && !mia.trucos) {
     const c = customOf(juego);
-    const valor = mia[cual];
+    const valor = mia[ve];
     const i = lineas.filter((x) => (x.valor ?? 0) >= valor).length;
     // (Fuera de los que se ven, no se sabe cuál sería.)
     const visto = i < lineas.length || lineas.length >= res.total;
@@ -238,7 +252,7 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
   }
   // Con poca gente, los BOT hacen compañía: entre los demás por sus cifras, sin quitar puesto.
   const nadie = !lineas.length;
-  const bots = pestana === 'comarca' && res ? botsPara(cual, lineas.length, Date.now()) : [];
+  const bots = pestana === 'comarca' && res ? botsPara(ve, lineas.length, Date.now()) : [];
   for (const { id, valor } of bots) {
     const i = lineas.findIndex((x) => (x.valor ?? 0) < valor);
     lineas.splice(i < 0 ? lineas.length : i, 0, {
@@ -255,17 +269,13 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
 
   return (
     <section class="tablon">
-      <p class="tablon-mes">{t('tablon.temporada', { mes: nombreMes(mes), dias })}</p>
-      <p class="duelo-lema">{t('tablon.que_es')}</p>
-      <div class="duelo-botones" role="tablist">
+      <p class="tablon-mes">
+        {t('tablon.temporada', { mes: nombreMes(mes) })}{' '}
+        <small>{t('tablon.quedan', { dias })}</small>
+      </p>
+      <div class="tablon-quienes" role="tablist">
         {(['amigos', 'comarca'] as const).map((p) => (
-          <button
-            key={p}
-            class="btn btn-wood"
-            role="tab"
-            aria-selected={pestana === p}
-            onClick={() => setPestana(p)}
-          >
+          <button key={p} role="tab" aria-selected={pestana === p} onClick={() => setPestana(p)}>
             {t(`tablon.pestana.${p}`)}
           </button>
         ))}
@@ -294,13 +304,15 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
       {pestana === 'comarca' && res && nadie && (
         <p class="duelo-lema">{t('tablon.comarca.nadie')}</p>
       )}
-      {lineas.length > 0 && <Lista lineas={lineas} onEntra={() => setEntra(true)} />}
-      {bots.length > 0 && <p class="duelo-lema">{t('tablon.bot.que')}</p>}
-      {pestana === 'comarca' && res && res.total > 0 && (
-        <p class="duelo-lema">{t('tablon.comarca.total', { n: res.total })}</p>
+      {lineas.length > 0 && (
+        <Lista lineas={lineas} espera={ve !== cual} onEntra={() => setEntra(true)} />
       )}
-      {pestana === 'comarca' && cual === 'fama' && (
-        <p class="duelo-lema">{t('tablon.copa.promesa')}</p>
+      {pestana === 'comarca' && res && (
+        <div class="tablon-notas">
+          {cual === 'fama' && <p>{t('tablon.copa.promesa')}</p>}
+          {bots.length > 0 && <p>{t('tablon.bot.que')}</p>}
+          {res.total > 0 && <p>{t('tablon.comarca.total', { n: res.total })}</p>}
+        </div>
       )}
       {pestana === 'comarca' && juego && (pref.comarca || entra || !!mia?.trucos) && (
         <Comarca
@@ -434,26 +446,31 @@ function Privado({
   onBorra: () => void;
 }) {
   const [seguro, setSeguro] = useState(false);
-  return (
-    <footer class="tablon-privado">
-      {!sale && <p>{t('tablon.privado.no_te_ven')}</p>}
-      <small>{t('tablon.privado.que')}</small>
-      {!sale ? (
+  // Antes de aceptar, a la vista; después, plegado.
+  if (!sale)
+    return (
+      <footer class="tablon-privado">
+        <p>{t('tablon.privado.no_te_ven')}</p>
+        <small>{t('tablon.privado.que')}</small>
         <button class="btn btn-gold" onClick={onSale}>
           {t('tablon.privado.sal')}
         </button>
-      ) : (
-        <button
-          class="btn btn-wood"
-          onBlur={() => setSeguro(false)}
-          onClick={() => {
-            setSeguro(!seguro);
-            if (seguro) onBorra();
-          }}
-        >
-          {t(seguro ? 'tablon.privado.seguro' : 'tablon.privado.borra')}
-        </button>
-      )}
-    </footer>
+      </footer>
+    );
+  return (
+    <details class="tablon-privado set-fold">
+      <summary>{t('tablon.privado.resumen')}</summary>
+      <small>{t('tablon.privado.que')}</small>
+      <button
+        class="btn btn-wood"
+        onBlur={() => setSeguro(false)}
+        onClick={() => {
+          setSeguro(!seguro);
+          if (seguro) onBorra();
+        }}
+      >
+        {t(seguro ? 'tablon.privado.seguro' : 'tablon.privado.borra')}
+      </button>
+    </details>
   );
 }

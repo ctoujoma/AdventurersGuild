@@ -175,4 +175,8 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 y sus nombres e historias en `tablon.bots`. Llenan hasta doce filas y se van según entra gente; sin puesto ni copa. Las
 cifras son a ojo: cuando haya un mes entero de gente de verdad, compararlas y ajustarlas.
 
+**El panel de Noticias, pulido** (27 de diciembre): la temporada en una línea, «Amigos | Comarca» subrayadas (que no
+parezcan las pestañas del panel), filas más bajas, tu fila siempre a la vista al pie, las notas juntas debajo y lo que
+se guarda de ti, plegado una vez aceptado. Cuando llegue la gaceta irá encima del tablón.
+
 **Hecho que estaba prometido:** hacerse amigos sin jugar antes un duelo, con apodo, código fijo y peticiones (PR 468).
