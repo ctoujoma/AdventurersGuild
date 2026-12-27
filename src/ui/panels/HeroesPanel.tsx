@@ -20,6 +20,7 @@ import { GestaEspera } from '../EligeGesta';
 import { Portrait } from '../Portrait';
 import { LifeBar } from '../LifeBar';
 import { Luego } from '../Luego';
+import { PorTandas } from '../PorTandas';
 import { Tabs } from '../Tabs';
 import { lookOf, marksOf, heroFrame } from '../view';
 import { t, tx } from '../../textos';
@@ -243,7 +244,7 @@ export function HeroesPanel({
           },
         ]}
       />
-      <Luego key={filter}>
+      <Luego key={filter} ya={filter === 'todos' || filter === 'trabajadores'}>
         {() =>
           filter === 'equipo' ? (
             equipo
@@ -276,7 +277,9 @@ export function HeroesPanel({
                   ))}
                 </div>
               )}
-              <div class="rows">{mine.map((h) => row(h, false))}</div>
+              <PorTandas class="rows" n={mine.length} tanda={10} forma="hueco-fila">
+                {(i) => row(mine[i]!, false)}
+              </PorTandas>
               {!mine.length && <EmptyNote text={t('paneles.heroes.no_te_queda_nadie')} />}
               {mine.length > 0 && (
                 <p class="row-foot" {...help(t('paneles.heroes.los_salarios_se_pagan'))}>

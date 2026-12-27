@@ -1,7 +1,7 @@
 # Lo importante, ya; el detalle, después
 
 Idea del usuario (27 dic 2026): enseñar cuanto antes lo que se pueda, aunque sea una tarjeta vacía, e ir
-llenando el detalle. **Estado: fase 1 hecha.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
+llenando el detalle. **Estado: fases 1 y 2 hechas.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
 
 ## Las reglas
 
@@ -63,15 +63,24 @@ Del toque al primer pintado, la misma partida y el procesador ×6 (dos tandas de
 **Queda para la fase 3:** la hoja del encargo y la ficha de héroe, que toman el alto de lo de dentro. El mapa
 (0,5 s) y el modo obras (0,6 s) no se han tocado. El parón de 1 s al cerrar Héroes no ha vuelto a salir.
 
-### 2. Las listas largas, por tandas y con tarjetas vacías
-- Una pieza común, sacada de lo que ya hace `ItemGrid`: monta lo que cabe, deja tarjetas vacías en el
-  resto y las llena en los fotogramas siguientes. Si se baja deprisa, primero las que están a la vista.
-- La usan Equipo, Héroes, Tareas, el historial y el bestiario (en los dos últimos, midiendo antes si hace
-  falta).
-- **Hecho cuando:** al bajar de golpe hasta el final, la barra no salta y no se ve ningún hueco sin
-  tarjeta.
+### 2. Las listas largas, por tandas y con tarjetas vacías (hecha)
+- **`PorTandas`** (`ui/PorTandas.tsx`), y `useTandas` para lo que no es una lista simple: todo sale desde el
+  principio como tarjeta vacía (`Hueco`, clases `hueco-*`) del alto de verdad y se va llenando. Si se baja
+  deprisa, **primero lo que se ve**.
+- La usan Héroes, Tareas, Equipo (y las demás rejillas de piezas, `ItemGrid`) y el historial. El bestiario,
+  no: entero sale en 0,1 s.
+- Lo que no se ve entra en tandas más gordas si el aparato puede (`RATO`): cada fotograma tiene un coste
+  fijo y, de poco en poco, llenar una lista tardaba el doble.
+- La tarjeta asoma a la décima, así que en un móvil rápido no llega a verse; late solo con `opacity`.
+
+Con el procesador ×6: Héroes llena lo que se ve en 0,25 s; las 219 piezas de Equipo, de unos 4,9 a 3,9 s.
+Tareas, casi igual que antes (0,45 s), pero con los títulos y los huecos desde 0,15 s. Al bajar de golpe al
+final, Héroes y Equipo no cambian de largo; Tareas y el historial, menos de un 2 % (alguna tarjeta tiene
+una línea más).
 
 ### 3. Dentro de cada fila y de cada ficha, por importancia
+- **Lo primero, el tablón**: las notas salen y luego sus probabilidades. Probar los grupos de cada nota es
+  ahora el tirón más largo que queda al abrir un panel (0,45 s seguidos con el procesador ×6).
 - Primero el retrato, el nombre, la vida y el estado; luego el consejo de equipo y las comparaciones.
 - El consejo guarda su sitio, para que la fila no cambie de alto al llegar.
 - **Hecho cuando:** Héroes enseña sus filas sin esperar al consejo (0,36 s de los 0,9).
@@ -96,7 +105,7 @@ Del toque al primer pintado, la misma partida y el procesador ×6 (dos tandas de
 
 ## Por decidir con el usuario
 
-- **CP1. El aspecto de la tarjeta vacía:** la misma tarjeta en gris con un brillo que pasa (recomendado), o
-  con un símbolo pequeño del juego (la jarra) en el centro.
+- **CP1. El aspecto de la tarjeta vacía:** hecha en gris y latiendo (lo recomendado); si no convence, con un
+  símbolo pequeño del juego (la jarra) en el centro.
 - **CP2. La fase 4:** ¿solo en el modo rendimiento (recomendado para empezar) o para todos los que vayan
   justos?
