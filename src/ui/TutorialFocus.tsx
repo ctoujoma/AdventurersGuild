@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ActId } from '../world/rooms/salas/kit';
 import type { Focus } from './tutorialFocus';
 import type { GameScene } from './SceneView';
+import { porEntrar } from './Luego';
 
 interface Props {
   focus: Focus;
@@ -167,6 +168,11 @@ export function TutorialFocus({ focus, scene, onSpot }: Props) {
     let lastClosing = false;
     let lastClip = '';
     const loop = () => {
+      // Lo que hay que señalar puede estar aún entrando en su panel: un momento más como estaba.
+      if (porEntrar()) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       const W = innerWidth;
       const H = innerHeight;
       // Nada a la vista (o tapado): lo que haya abierto se puede cerrar. Y si hay un cuadro

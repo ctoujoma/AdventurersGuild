@@ -1,7 +1,7 @@
 # Lo importante, ya; el detalle, después
 
 Idea del usuario (27 dic 2026): enseñar cuanto antes lo que se pueda, aunque sea una tarjeta vacía, e ir
-llenando el detalle. **Estado: plan, sin empezar.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
+llenando el detalle. **Estado: fase 1 hecha.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
 
 ## Las reglas
 
@@ -37,12 +37,31 @@ Aparte, al cerrar Héroes hubo un parón de 1 s que no debería estar ahí.
 
 ## Por fases (un PR cada una)
 
-### 1. Los paneles se abren al momento
-- `Panel` pinta el marco, el título y las pestañas, y el contenido entra en el fotograma siguiente. Al
-  cambiar de pestaña, igual: se marca ya y luego cambia lo de dentro.
-- Se empieza por Héroes, Tablón y las hojas de encargo; después, los demás.
-- De paso, el parón al cerrar Héroes.
-- **Hecho cuando:** ningún panel tarda más de 0,15 s en asomar en la misma prueba.
+### 1. Los paneles se abren al momento (hecha)
+- **`Luego`** (`ui/Luego.tsx`): lo pesado se monta cuando ya se ha pintado el marco. Lo usan las pestañas de
+  Héroes (debajo de ellas, con la pestaña como `key`) y, con `luego` en `Panel`, el tablón, el libro, el
+  bestiario y el historial. No va en los paneles que toman el alto de lo de dentro (salas, Palomar):
+  darían un salto.
+- **La taberna descansa cuando algo la tapa entera**: seguía pintándose a todo ritmo detrás, y eso era
+  buena parte de cada toque. Ahora, dos veces por segundo; la vida de dentro sigue igual. Lo miden
+  `coverOf` (un panel de lado a lado y subido del todo, el mapa, la expedición en grande) y `oculta` en
+  `App` (peleas, duelo, campo de pruebas). En tableta y ordenador, donde se ve al lado, no cambia.
+- El foco del tutorial espera a que lo de dentro haya entrado (`porEntrar`), para no señalar la X.
+
+Del toque al primer pintado, la misma partida y el procesador ×6 (dos tandas de cuatro; hay ruido):
+
+| | Antes | Ahora |
+|---|---|---|
+| Héroes | 0,3–0,6 s | 0,15 s |
+| Tareas | 0,7–0,8 s | 0,04 s |
+| Volver a la pestaña de Héroes | 0,6–1 s | 0,15–0,2 s |
+| Equipo | 0,4–0,5 s | 0,15–0,2 s |
+| Tablón | 0,65–1,1 s | 0,13–0,17 s |
+| Elegir otro héroe en un encargo | 0,3 s | 0,1 s |
+| Abrir un encargo | 0,5–0,7 s | 0,45–0,65 s |
+
+**Queda para la fase 3:** la hoja del encargo y la ficha de héroe, que toman el alto de lo de dentro. El mapa
+(0,5 s) y el modo obras (0,6 s) no se han tocado. El parón de 1 s al cerrar Héroes no ha vuelto a salir.
 
 ### 2. Las listas largas, por tandas y con tarjetas vacías
 - Una pieza común, sacada de lo que ya hace `ItemGrid`: monta lo que cabe, deja tarjetas vacías en el

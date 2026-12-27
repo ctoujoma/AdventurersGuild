@@ -20,6 +20,7 @@ import { GanaChapa, VaChapa, ganaTexto } from './Provecho';
 import { PiezaCifras } from './PiezaCifras';
 import { ROOMS } from '../data/rooms';
 import { haptic } from '../platform/haptics';
+import { trasPintar } from './Luego';
 import { ItemImage, itemProps, modeloDe } from './ItemImage';
 import { ARMAS, armaDeObjeto } from '../core/armas';
 import { ArmaLinea, TipoIcon } from './armaVista';
@@ -357,14 +358,7 @@ export function ItemGrid({
   const faltan = hasta < entries.length;
   useEffect(() => {
     if (!faltan) return;
-    let wait = 0;
-    const frame = requestAnimationFrame(() => {
-      wait = window.setTimeout(() => setHasta((n) => n + TANDA));
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(wait);
-    };
+    return trasPintar(() => setHasta((n) => n + TANDA));
   }, [hasta, faltan]);
   return (
     <>

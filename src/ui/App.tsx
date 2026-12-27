@@ -1679,6 +1679,11 @@ export function App() {
   }, [visitaSuelta]);
   const openTrip = game.missions.find((m) => m.id === tripId) ?? null;
   const openExp = game.expeditions?.find((x) => x.id === expId) ?? null;
+  // Lo que tapa la taberna entera por fuera de ella (lo de dentro lo mide `coverOf`): casi no se pinta.
+  const oculta = dueloOpen || campoOpen || (!!watching && settings.beta);
+  useEffect(() => {
+    if (scene.current) scene.current.oculta = oculta;
+  }, [oculta]);
   // M9: la expedición que espera respuesta, con su globo sobre la puerta (el recibidor).
   const askExp = game.expeditions?.find((x) => !!x.pending) ?? null;
   const doorId = game.building.rooms.find((r) => r.type === 'recibidor')?.id;
@@ -2672,6 +2677,7 @@ export function App() {
             title={t('pantallas.app.tablon_de_encargos')}
             onClose={() => openPanel(null)}
             variant="cork"
+            luego
           >
             <HistoryButton game={game} onClick={() => openHistory('tablon')} />
             <TablonPanel
@@ -2930,6 +2936,7 @@ export function App() {
             title={t('pantallas.app.libro_de_hazanas')}
             back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
+            luego
           >
             <LibroPanel game={game} records={records} onHistory={() => openHistory('libro')} />
           </Panel>
@@ -2939,6 +2946,7 @@ export function App() {
             title={t('bestiario.titulo')}
             back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
+            luego
           >
             <BestiaryPanel game={game} calm={settings.calm} abre={ficha} />
           </Panel>
@@ -2951,6 +2959,7 @@ export function App() {
               onBack: () => openPanel(histFrom),
             }}
             onClose={() => openPanel(null)}
+            luego
           >
             <HistoryPanel
               game={game}
