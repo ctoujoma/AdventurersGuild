@@ -20,7 +20,7 @@ import { GanaChapa, VaChapa, ganaTexto } from './Provecho';
 import { PiezaCifras } from './PiezaCifras';
 import { ROOMS } from '../data/rooms';
 import { haptic } from '../platform/haptics';
-import { trasPintar } from './Luego';
+import { PorTandas } from './PorTandas';
 import { ItemImage, itemProps, modeloDe } from './ItemImage';
 import { ARMAS, armaDeObjeto } from '../core/armas';
 import { ArmaLinea, TipoIcon } from './armaVista';
@@ -353,26 +353,31 @@ export function ItemGrid({
   const [tip, setTip] = useState<{ key: string; at: DOMRect } | null>(null);
   useCierraTip(tip, () => setTip(null));
   const shown = tip && entries.find((e) => e.key === tip.key);
-  // Las que caben a la vista, ya; las demás, por tandas en los fotogramas siguientes.
-  const [hasta, setHasta] = useState(TANDA);
-  const faltan = hasta < entries.length;
-  useEffect(() => {
-    if (!faltan) return;
-    return trasPintar(() => setHasta((n) => n + TANDA));
-  }, [hasta, faltan]);
   return (
     <>
-      <div class="item-grid" role="group" aria-label={label} data-tut={tut}>
-        {entries.slice(0, hasta).map((e) => (
-          <ItemTile
-            key={e.key}
-            e={e}
-            selected={selected === e.key}
-            onPick={() => onPick(selected === e.key ? null : e.key)}
-            onTip={(el) => setTip(el ? { key: e.key, at: el.getBoundingClientRect() } : null)}
-          />
-        ))}
-      </div>
+      <PorTandas
+        class="item-grid"
+        role="group"
+        aria-label={label}
+        data-tut={tut}
+        n={entries.length}
+        tanda={TANDA}
+        forma="hueco-casilla"
+        ya
+      >
+        {(i) => {
+          const e = entries[i]!;
+          return (
+            <ItemTile
+              key={e.key}
+              e={e}
+              selected={selected === e.key}
+              onPick={() => onPick(selected === e.key ? null : e.key)}
+              onTip={(el) => setTip(el ? { key: e.key, at: el.getBoundingClientRect() } : null)}
+            />
+          );
+        }}
+      </PorTandas>
       {/* Fuera del panel: dentro, su animación descoloca lo que va en posición fija. */}
       {shown && tip && createPortal(<ItemTip e={shown} at={tip.at} />, document.body)}
     </>

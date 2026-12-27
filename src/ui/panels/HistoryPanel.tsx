@@ -7,6 +7,7 @@ import { dawnIn } from '../when';
 import { t, tx } from '../../textos';
 import { placeName } from '../../data/places';
 import { EmptyNote } from '../EmptyNote';
+import { PorTandas } from '../PorTandas';
 
 interface Props {
   game: GameState;
@@ -68,8 +69,9 @@ export function HistoryPanel({ game, onTrip, onReport }: Props) {
       <section>
         <h3 class="sec-title">{t('paneles.history.cumplidos', { length: done.length })}</h3>
         {done.length ? (
-          <div class="rows">
-            {done.map((e) => {
+          <PorTandas class="rows" n={done.length} tanda={20} forma="hueco-fila is-baja" ya>
+            {(i) => {
+              const e = done[i]!;
               const has = kept.has(e.report);
               const body = (
                 <>
@@ -111,8 +113,8 @@ export function HistoryPanel({ game, onTrip, onReport }: Props) {
                   {body}
                 </div>
               );
-            })}
-          </div>
+            }}
+          </PorTandas>
         ) : (
           <p class="panel-note">{t('paneles.history.todavia_no_ha_vuelto')}</p>
         )}

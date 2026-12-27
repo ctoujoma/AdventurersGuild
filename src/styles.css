@@ -1570,6 +1570,74 @@ button:focus-visible {
   flex: none;
 }
 
+/*
+ * Tarjetas vacías de las listas que se llenan por tandas (ui/PorTandas.tsx), con el alto de las de
+ * verdad: el retrato y las dos líneas. Asoman si tardan (en un móvil rápido no llegan a verse) y laten.
+ */
+.hueco {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  animation:
+    hueco-entra 0.2s 0.12s both,
+    hueco-late 0.7s 0.32s ease-in-out infinite alternate;
+}
+.hueco::before,
+.hueco::after {
+  content: '';
+  position: absolute;
+  background: currentColor;
+  opacity: 0.16;
+}
+.hueco-fila {
+  height: 70px;
+}
+.hueco-fila.is-baja {
+  height: 62px;
+}
+.hueco-puesto {
+  height: 58px;
+}
+.hueco-casilla {
+  height: 112px;
+}
+.hueco:is(.hueco-fila, .hueco-puesto)::before {
+  left: 4px;
+  top: calc(50% - 24px);
+  width: 48px;
+  height: 48px;
+}
+.hueco-fila.is-baja::before {
+  top: calc(50% - 14px);
+  width: 28px;
+  height: 28px;
+}
+.hueco:is(.hueco-fila, .hueco-puesto)::after {
+  left: 64px;
+  top: calc(50% - 16px);
+  width: 42%;
+  height: 10px;
+  box-shadow: 0 20px 0 currentColor;
+}
+.hueco-casilla::before {
+  inset: 4px;
+}
+@keyframes hueco-entra {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hueco-late {
+  to {
+    opacity: 0.45;
+  }
+}
+/* Solo agrupa (para saber qué hueco se ve): los avisos y los grupos siguen siendo del panel. */
+.crew-list {
+  display: contents;
+}
+
 /* Retrato de la lista con la vida debajo, en una barra fina. */
 .row-face {
   flex: none;
