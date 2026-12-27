@@ -173,8 +173,8 @@ proto.yard = function (L: RoomsLayout, model: SceneModel) {
  * al mover la cámara, se corre menos que ella. La luz se calcula donde se pintó.
  */
 const FONDO_Z = DEPTH + 40;
-/** Dónde está de verdad su eje: detrás de la pared del fondo, a lo que mide media torre de honda. */
-const DETRAS = DEPTH + 28;
+/** Dónde cae de verdad su corte: así su eje da justo detrás de la pared del fondo de la taberna. */
+const DETRAS = DEPTH + 8 - EJE_Z;
 const rebuild = proto.rebuild;
 proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
   rebuild.call(this, L, model);
@@ -226,7 +226,8 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
       // (Los lados, y el suelo y el techo, que se rehacen hasta el borde redondo.)
       const lado = max.x - min.x < 1;
       const raso = max.y - min.y < 1 && max.x - min.x > w - 2;
-      if (alla && (lado || raso) && max.z - min.z > 20) this.world.remove(o);
+      // Las de fuera (la fachada de lado, más alta que la sala) sobran: la torre pone la suya.
+      if (max.z - min.z > 20 && ((lado && !antes.has(o)) || (alla && raso))) this.world.remove(o);
     }
     const N = 14;
     const largo = 70;
@@ -402,8 +403,7 @@ proto.draw = function () {
     const e = eyeOf(this.camera);
     const s = 1 / scaleAt(FONDO_Z);
     const m = t.g.matrix.identity().elements;
-    m[8] = ((e.x - t.x) * (1 - LEJOS.x)) / EYE;
-    m[9] = ((t.y - e.y) * (1 - LEJOS.y)) / EYE;
+    m[9] = ((t.y - e.y) * (1 - LEJOS)) / EYE;
     t.fuera.scale.setScalar(s);
     // De lado se corre lo que le toca a algo que está pegado por detrás a la taberna: así sigue al
     // fondo de su escalera, y no a su frente.

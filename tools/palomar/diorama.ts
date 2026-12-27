@@ -48,7 +48,7 @@ export function sitios(nivel: number, amigos = 40) {
   const e = estancias(nivel)[0]!;
   const ox = -76;
   const c = centro(nivel);
-  const ojo = c + LEJOS.y * (OJO[nivel]! - c);
+  const ojo = c + LEJOS * (OJO[nivel]! - c);
   const oy = Math.round(ojo + 0.8 * (e.y - ojo));
   return {
     ox,

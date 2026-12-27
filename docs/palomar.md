@@ -84,14 +84,14 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
 
 - **La forma:** cada pieza es un dibujo plano y la forma en que se dobla: cilindro, cono o disco (`piezas` en
   `asoma.ts`; `dobla` en `juego.ts` hace la malla). La curva la pone la cámara. La sombra de la vuelta va en el dibujo.
-- **La perspectiva, suavizada:** el ojo del juego está muy cerca y, de lado, la torre parecería caerse. A la torre le
-  llega solo una parte de lo que se mueve el ojo (`LEJOS`), con una cizalla en la matriz del grupo; el plano del
-  corte no se mueve.
+- **La perspectiva:** de lado, la de verdad, como en cualquier sala: la pared del lado de la cámara tapa su costado y se
+  ve por fuera el muro, que da la vuelta. De arriba abajo es tan alta que parecería caerse: del subir y bajar del ojo
+  le llega solo una parte (`LEJOS`), con una cizalla en la matriz del grupo.
 - **Las estancias:** la sala de siempre (`roomBox`) con las dos paredes de lado cambiadas por dos curvas pintadas
   (`redondea` en `juego.ts`, `paredCurva` en `torre.ts`). El suelo y el techo, de una pieza hasta el borde redondo.
 - **Por detrás de la taberna:** se pinta en el corte y se aleja desde el ojo, siguiendo a la cámara (`FONDO_Z`): la
   taberna la tapa por delante. De lado se corre lo que le toca a algo pegado por detrás a la pared
-  del fondo (`DETRAS`, `DEPTH + 28`): así el fondo de su escalera da siempre a su centro. Ni al frente de la escalera ni
+  del fondo (`DETRAS`, el sitio de su corte): así el fondo de su escalera da siempre a su centro. Ni al frente de la escalera ni
   a media hondura: las dos se veían descentradas. Los halos de sus faroles, en el mismo grupo.
 - **Sitio:** el eje, el de una escalera (`x + 20`); por defecto, la más alta que no tenga al vigía al lado. El pie,
   8 por encima del tejado que tiene delante, y como mucho 72 por debajo de la cumbre más alta. El fuste baja hasta el

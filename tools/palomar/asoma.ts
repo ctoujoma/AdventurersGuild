@@ -36,10 +36,10 @@ export const alturas = (nivel: number) => Math.max(1, nivel);
 export const alto = (nivel: number) => 8 + ARRIBA.h + FORJADO + (alturas(nivel) - 1) * PISO;
 
 /**
- * La cámara del juego está muy cerca: mirada tal cual, la torre parecería caerse. Se ve como desde más
- * lejos: del movimiento del ojo le llega solo una parte (de lado, menos), contado desde su centro.
+ * De lado gira como cualquier otra sala. De arriba abajo es tan alta que, mirada tal cual, parecería
+ * caerse: del subir y bajar del ojo le llega solo esta parte, contada desde su centro.
  */
-export const LEJOS = { x: 0.22, y: 0.4 };
+export const LEJOS = 0.4;
 export const centro = (nivel: number) => -alto(nivel) / 2 - 60;
 /** Dónde cae cada estancia respecto al pie (`y` hacia arriba, negativa) y al eje. */
 export function estancias(nivel: number) {
@@ -381,15 +381,39 @@ export function piezas(c: Cara): Pieza[] {
         const jamba = muro.crop(8, 0, w, h);
         jamba.vline(s > 0 ? 0 : w - 1, 0, h, P.black);
         out.push(lamina(jamba, s * (r - w / 2), suelo, 0));
-        if (s > 0) oscurece(muro);
+        // Da la vuelta hacia atrás, cada vez más en sombra, y con él, el canto del forjado.
+        const vuelta = (tex: PixelBuffer, y: number, sale: number) => {
+          for (let x = 0; x < tex.w; x++)
+            for (let yy = 0; yy < tex.h; yy++) {
+              const k = (s > 0 ? x : tex.w - 1 - x) / tex.w;
+              const trama = [0.2, 0.7, 0.95, 0.45][(x & 1) + (yy & 1) * 2]!;
+              const i = yy * tex.w + x;
+              for (let n = Math.floor(k * 2 + (s > 0 ? 2 : 1) - trama); n > 0; n--)
+                tex.data[i] = OSCURO.get(tex.data[i]!) ?? tex.data[i]!;
+            }
+          out.push({
+            tex,
+            cols: 14,
+            filas: 1,
+            en: (u, t) => {
+              const k = s > 0 ? u : 1 - u;
+              return [s * (m + 7 + sale + barriga(k * 0.97)), y + t * tex.h, k * 62];
+            },
+          });
+        };
+        vuelta(muro, e.y - 8, 0);
+        const canto = new PixelBuffer(70, FORJADO);
+        viga(canto, 0, 0, 70, oro);
+        const sale = vuelo(i) - r - 0.5;
+        vuelta(canto, suelo, sale);
+        // (Y su panza, que se ve desde abajo.)
+        const panza = new PixelBuffer(70, 24);
+        panza.rect(0, 0, 70, 24, P.plum);
         out.push({
-          tex: muro,
+          tex: panza,
           cols: 14,
           filas: 1,
-          en: (u, t) => {
-            const k = s > 0 ? u : 1 - u;
-            return [s * (m + 7 + barriga(k * 0.97)), e.y - 8 + t * h, k * 62];
-          },
+          en: (u, t) => [s * (m + 7 + sale - 24 * t + barriga(u * 0.97)), suelo + FORJADO, u * 62],
         });
       }
     }
@@ -565,6 +589,3 @@ const rgb = (c: string) => {
 };
 /** La misma escalera de sombra, por el número de cada color (el de los búferes). */
 const OSCURO = new Map([...SOMBRA].map(([a, z]) => [rgb(a), rgb(z)]));
-const oscurece = (b: PixelBuffer) => {
-  for (let i = 0; i < b.data.length; i++) b.data[i] = OSCURO.get(b.data[i]!) ?? b.data[i]!;
-};
