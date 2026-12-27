@@ -10,6 +10,7 @@ import {
   fuerzaRevancha,
   heroUnit,
   jefeFuerza,
+  jefePara,
   questFoes,
   setupCombat,
 } from '../src/core/combat';
@@ -54,7 +55,7 @@ const A_NIVEL = [1, 3, 5, 8, 11, 15];
 for (const b of (js ? js.split(',') : Object.keys(JEFE_PESO)) as BossKind[])
   for (const nv of nvs ? nvs.split(',').map(Number) : A_NIVEL) {
     const de = (nombre: string, a: Arbol, eq = true, n = 4) => {
-      const x = mide(b, jefeFuerza(b, Array(n).fill(nv))!, nv, a, eq, n);
+      const x = mide(b, jefeFuerza(b, Array(n).fill(nv), jefePara(b, { slots: 4 }))!, nv, a, eq, n);
       return `${nombre} ${x.p}%/${x.s}s`;
     };
     console.log(

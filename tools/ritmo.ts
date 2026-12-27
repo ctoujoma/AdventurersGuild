@@ -11,7 +11,7 @@
  */
 import { generateHero, generateQuest, homeFight, homePower } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
-import { heroUnit, jefeFuerza, questFoes, setupCombat } from '../src/core/combat';
+import { heroUnit, jefeFuerza, jefePara, questFoes, setupCombat } from '../src/core/combat';
 import { JEFE_PESO } from '../src/core/balance';
 import { newGame } from '../src/core/game';
 import { battleSetup } from '../src/core/expedition';
@@ -182,6 +182,7 @@ function jefe(b: BossKind, lvl: number): Punto {
       jefeFuerza(
         b,
         hs.map((h) => h.lvl),
+        jefePara(b, { slots: 4 }),
       ),
     );
     const r = replayCombat(setupCombat(seed, b, us, foes));

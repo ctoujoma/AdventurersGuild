@@ -54,6 +54,7 @@ import {
   CACHE,
   CARAVAN_REP,
   GUARIDA_FAMA,
+  JEFE_PLAZAS,
   LEVEL_MAX,
   PAGA_ALTA,
   levelRaise,
@@ -99,7 +100,7 @@ import { bossOf } from './chains';
 import { questPlan } from './pruebas';
 import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo, poderPara } from './poder';
 import { ARMAS, armaDe, ventaja } from './armas';
-import { fuerzaRevancha, jefeFuerza, nivelGrupo } from './combat';
+import { fuerzaRevancha, jefeFuerza, jefePara, nivelGrupo } from './combat';
 import { tipoDe } from '../data/enemigos';
 import type { BossKind } from '../data/bosses';
 
@@ -167,7 +168,7 @@ export function questEstimate(
     const r = riesgoJefe(
       boss,
       party.map((m) => contraJefe(m, boss, fac)),
-      q.revancha,
+      q,
     );
     const rows = est.rows.map((x) =>
       x.skill === 'Combate' ? { ...x, power: r.poder, diff: r.pide, p: r.p } : { ...x, p: r.p },
@@ -206,13 +207,15 @@ const contraJefe = (m: Member & { worn?: Gear }, boss: BossKind, fac?: Facilitie
 });
 
 /** Con Beta, la probabilidad de ganar a un jefe de historia, con la fuerza que toca a su nivel. */
-function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], vez?: number) {
+function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], q: Quest) {
+  const vez = q.revancha;
   const n = grupo.length;
   const media = (f: (x: ContraJefe) => number) => grupo.reduce((a, x) => a + f(x), 0) / n;
   const pide =
     (jefeFuerza(
       boss,
       grupo.map((x) => x.lvl),
+      jefePara(boss, q),
     ) ?? 1) * fuerzaRevancha(vez);
   const g = {
     cuantos: n,
@@ -222,13 +225,15 @@ function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], vez?: number) 
     revancha: !!vez,
   };
   const sano = media((x) => x.sano) * n;
+  const entero = poderPara(boss, { ...g, cuantos: JEFE_PLAZAS, vida: 1, arma: 0 }, FACIL);
   return {
     poder: media((x) => x.poder) * n,
     pide,
     p: bossChance(boss, { ...g, poder: sano / pide }),
-    // Para la hoja: lo que puede el grupo y lo que haría falta para que fuera «Pan comido» (la
-    // fuerza del jefe a secas engañaba: igualarla no es ganar).
-    barra: { poder: sano, pide: pide * poderPara(boss, g, FACIL) },
+    // Para la hoja: lo que haría falta para que fuera «Pan comido» (la fuerza del jefe a secas
+    // engañaba: igualarla no es ganar) y lo que puede el grupo. Lo que pide es siempre lo de un
+    // grupo entero y sano: ir menos, heridos o con el arma en contra resta de lo vuestro.
+    barra: { poder: (sano * entero) / poderPara(boss, g, FACIL), pide: pide * entero },
   };
 }
 
@@ -261,7 +266,7 @@ export function partyScorer(
     return {
       push(i) {
         van.push(uno[i]!);
-        return riesgoJefe(boss, van, q.revancha).p;
+        return riesgoJefe(boss, van, q).p;
       },
       pop() {
         van.pop();

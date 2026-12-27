@@ -80,22 +80,22 @@ export const CUENTA: Readonly<Record<number, number>> = { 1: 1.04, 2: 0.95, 3: 1
  */
 export const JEFE_RIESGO = {
   jefe: {
-    bestia: -2.18,
-    archivero: -1.82,
-    ahogado: -2.78,
-    sierpe: -2.11,
-    jabali: -2.34,
-    reina: -3.63,
-    dragona: -1.83,
+    bestia: -2.3,
+    archivero: -1.94,
+    ahogado: -2.85,
+    sierpe: -2.27,
+    jabali: -2.48,
+    reina: -3.79,
+    dragona: -1.82,
   } as Readonly<Partial<Record<BossKind, number>>>,
-  cuantos: { 1: -2.89, 2: -0.99, 3: -0.42, 4: 0 } as Readonly<Record<number, number>>,
-  poder: 6.56,
-  vida: 3.7,
-  arma: 0.83,
+  cuantos: { 1: -2.52, 2: -1.19, 3: -0.29, 4: 0 } as Readonly<Record<number, number>>,
+  poder: 6.62,
+  vida: 4.07,
+  arma: 0.88,
   /** Por nivel (la media de los tres más altos): con más, más habilidades y mejor llevadas. */
-  nivel: 0.125,
+  nivel: 0.135,
   /** Quien vuelve a por él ya sabe a lo que va, y va mejor preparado. */
-  revancha: 0.41,
+  revancha: 0.33,
 };
 
 /** Lo que cuenta de un grupo contra un jefe, aparte de su poder. */

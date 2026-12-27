@@ -562,10 +562,13 @@ export const JEFE_NIVEL_MIN: Readonly<Record<string, number>> = {
   dragona: 12,
 };
 /**
- * Y por cuántos van: con menos de tres, como si fueran tres (mandar a uno solo no lo abarata). Con
- * cuatro, 0,85 (usuario, 26 dic): con 1, el cuarto héroe bajaba la victoria entre 10 y 19 puntos.
+ * Y para cuántos está pensada la pelea, vayan los que vayan (usuario, 27 dic): los tres primeros
+ * jefes, en su historia, para tres (el cuarto la hace más fácil); los últimos (`JEFES_DE_CUATRO`)
+ * y todas las revanchas, para cuatro (ir con menos cuesta más). Un encargo sin sitio para cuatro
+ * (los de antes) es siempre de tres.
  */
-export const JEFE_CUANTOS = { 3: 0.66, 4: 0.85 } as const;
+export const JEFE_GRUPO = { 3: 0.66, 4: 0.85 } as const;
+export const JEFES_DE_CUATRO: readonly string[] = ['sierpe', 'jabali', 'reina', 'dragona'];
 /** Con Beta, las plazas del encargo de un jefe de historia (antes, al azar: a veces una sola). */
 export const JEFE_PLAZAS = 4;
 /**
