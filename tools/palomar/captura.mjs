@@ -17,7 +17,7 @@ const [out, solo] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 
 /** La torre, detrás de una escalera; `lejos`, cerrada. */
-const asoma = (nivel, lejos = false) => ({ sitio: 'asoma', nivel, lejos, col: 0, recto: true });
+const asoma = (nivel, lejos = false) => ({ sitio: 'asoma', nivel, lejos, col: 0 });
 /** `cx`, `cy`: el centro de la vista en el mundo. */
 const TOMAS = {
   t0: asoma(0),

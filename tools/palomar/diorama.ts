@@ -10,7 +10,9 @@ import { NIDO, RAZA_IDS, VUELO, cosas, nidoGrande, nidoTira, palomaTira, type Ra
 import { CREST_COLORS } from '../../src/data/custom';
 import { shield } from '../../src/world/props';
 import { CANDIL } from './dibujo';
-import { alto, estancias } from './asoma';
+import { DEPTH } from '../../src/world/rooms/layout';
+import { scaleAt } from '../../src/world/rooms/view3d';
+import { APLASTA, alto, estancias } from './asoma';
 import { ARCO, DENTRO, escudito, mueble, nidosDe, tramo } from './torre';
 
 export interface Amigo {
@@ -48,7 +50,9 @@ export function sitios(nivel: number, amigos = 40) {
   const e = estancias(nivel)[0]!;
   const ox = -76;
   const ojo = OJO[nivel]!;
-  const oy = Math.round(ojo + 0.8 * (e.y - ojo));
+  // El fondo está a `DEPTH * APLASTA`; su dibujo (el de la sala, a 0,8) va pegado al suelo.
+  const k = scaleAt(DEPTH * APLASTA);
+  const oy = Math.round(ojo + k * (e.y - ojo)) + Math.round(e.h * k) - Math.round(e.h * 0.8);
   return {
     ox,
     oy,

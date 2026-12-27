@@ -354,7 +354,9 @@ export const PUNTOS: Punto[] = [
     respuesta: [
       'La captura no me llegó (esta página solo guarda texto), pero lo he mirado en tu partida y tenías razón: con la torre en cualquier sitio, la escalera no cuadraba.',
       'Con tu idea se arregla: **la torre va siempre detrás de una escalera**. La escalera sube un tramo más y entra en ella. Aquí está en las dos tuyas.',
-      'La torre ya tiene **el mismo punto de fuga que el edificio**, de lado y de arriba abajo. Con eso, abajo tienes los dos cortes para elegir. Las demás imágenes de la página van con el recto.',
+      'Corte **redondo**, y la torre rehecha: ahora es **una sola pieza**, con la misma forma para muros, pisos y tejado. Lo que rodeaste era la pared saliéndose por detrás del alero. Dale la vuelta abajo.',
+      'Lo raro de la perspectiva: no es isométrica. Es de verdad, pero con la cámara **muy cerca**, como un gran angular, y a algo tan alto lo deforma mucho. La torre sigue el punto de fuga del edificio y le he quitado fondo para que se deforme menos.',
+      'En las paredes de los lados ya **no hay nidos**: hay sacos de grano, cestas y espigas. Todos los nidos de la pared del fondo se pueden llenar.',
       'Y sube **media sala más**, para no chocar con el tejado de la escalera. Se entra por dentro del fuste y se sale por **una trampilla en el suelo de la planta de abajo**.',
     ],
     intro:
@@ -387,7 +389,6 @@ export const PUNTOS: Punto[] = [
       },
       {
         id: 'corte',
-        nueva: true,
         pregunta: 'Por dentro, ¿cómo se corta la torre?',
         rec: 'recto',
         opciones: [
@@ -407,7 +408,6 @@ export const PUNTOS: Punto[] = [
       },
       {
         id: 'acceso',
-        nueva: true,
         pregunta: '¿La torre, siempre detrás de una escalera?',
         rec: 'siempre',
         opciones: [
@@ -456,7 +456,7 @@ export const PUNTOS: Punto[] = [
     respuesta: [
       'Hecho: **8 nidos, luego 16 y luego 40**. Se amplían solos y gratis al llenarse, y con 8 y 16 las palomas son bastante más grandes.',
       'El escudo es **el de su taberna**, el que cada uno ya hizo: color y símbolo. No hay que pintar otro.',
-      'La paloma sí se puede pintar: pruébalo abajo. Por zonas y con colores del juego, para que no haya dibujos que vigilar.',
+      'La paloma se pinta **por zonas**: pruébalo abajo. Píxel a píxel queda apuntado para más adelante.',
       'Si no tienes a Carbón, la opción de contratarlo sale en la gaceta (punto 8).',
     ],
     intro:
@@ -488,7 +488,6 @@ export const PUNTOS: Punto[] = [
       },
       {
         id: 'pintar',
-        nueva: true,
         pregunta: '¿Pintamos así la paloma?',
         rec: 'zonas',
         opciones: [
@@ -831,7 +830,9 @@ export const PUNTOS: Punto[] = [
   {
     n: 12,
     titulo: 'El menú principal',
-    respuesta: ['Dibujado: **«Duelo rápido»** en el menú. Falta decidir contra quién (abajo).'],
+    respuesta: [
+      '**«Duelo rápido»** va con el primer amigo que acepte. Contra desconocidos que también busquen, apuntado para más adelante.',
+    ],
     intro: 'La torre es la cara dentro de la taberna; el menú, el atajo.',
     decidido: [
       '«Amigos y tablón» y «Duelo rápido» salen en el menú cuando ya tienes la torre reparada.',
@@ -840,7 +841,6 @@ export const PUNTOS: Punto[] = [
     decisiones: [
       {
         id: 'rapido',
-        nueva: true,
         pregunta: '«Duelo rápido»: ¿contra quién?',
         rec: 'amigos',
         opciones: [

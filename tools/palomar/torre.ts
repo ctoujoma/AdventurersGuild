@@ -807,10 +807,47 @@ export function paredCurva(type: string, nivel: number, w: number, h: number): P
     b.hline(0, y + 3, w, P.plum);
   }
   if (type === 'palNidos') {
-    for (let i = 0; i * 13 + 14 < w; i++)
-      for (let j = 0; j < 5; j++)
-        nido(b, { x: 2 + i * 13, y: 5 + j * 16 }, ruina ? (i + j) % 4 : 0);
-    if (oro) for (let j = 0; j < 5; j++) b.hline(0, 4 + j * 16, w, P.gold);
+    // Sin nidos: los de los amigos van todos en la pared del fondo. Aquí, lo de cuidarlos.
+    b.rect(2, 13, w - 4, 3, P.oak);
+    b.hline(2, 13, w - 4, P.tan);
+    for (let x = 9, i = 0; x < w - 9; x += 15, i++) {
+      b.set(x, 16, P.steel);
+      if (ruina && i % 2) continue;
+      if (i % 3 === 0) {
+        // Un manojo de espigas, cabeza abajo.
+        b.rect(x - 2, 17, 5, 5, P.amber);
+        b.hline(x - 2, 19, 5, P.wine);
+        for (let k = -3; k <= 3; k++) {
+          b.vline(x + k, 22, 7 - Math.abs(k), k % 2 ? P.gold : P.amber);
+          b.set(x + k, 29 - Math.abs(k), P.lemon);
+        }
+      } else if (i % 3 === 1) {
+        // Un rollo de cuerda.
+        b.ellipse(x, 23, 5, 6, P.tan);
+        b.ellipse(x, 23, 3, 4, P.clay);
+        b.ellipse(x, 23, 2, 3, P.bark);
+      } else {
+        // Una cesta de viaje, con su tapa.
+        b.vline(x - 3, 17, 5, P.tan);
+        b.vline(x + 3, 17, 5, P.tan);
+        b.rect(x - 5, 21, 11, 9, P.clay);
+        for (let y = 23; y < 30; y += 2) b.hline(x - 5, y, 11, P.oak);
+        b.hline(x - 5, 21, 11, P.sand);
+      }
+    }
+    shelf(b, 2, 48, w - 4);
+    for (let x = 6, i = 0; x < w - 8; x += 9, i++)
+      if (!ruina || i % 3 === 0) jar(b, x, 48, i % 4, i % 2 === 0);
+    // Los sacos de grano, contra el zócalo.
+    for (let x = 3, i = 0; x < w - 12 && !ruina; x += 17, i++) {
+      b.ellipse(x + 7, 69, 7, 8, P.clay);
+      b.rect(x, 69, 15, 9, P.clay);
+      b.ellipse(x + 6, 68, 5, 6, P.tan);
+      b.rect(x + 4, 58, 6, 4, P.sand);
+      b.hline(x + 4, 62, 6, i % 2 ? P.wine : P.ocean);
+      b.rect(x, 77, 15, 1, P.bark);
+    }
+    if (oro) b.hline(2, 13, w - 4, P.gold);
   } else if (type === 'palPosta') {
     casillas(b, 4, 10, Math.floor((w - 8) / 9), 4, 2);
     shelf(b, 2, 50, w - 4);

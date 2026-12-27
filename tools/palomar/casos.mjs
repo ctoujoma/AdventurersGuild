@@ -1,7 +1,7 @@
 /**
  * Casos difíciles para la torre: tabernas inventadas (alturas por hueco). Con
- * `PARTIDA=<json> NOMBRE=<n> ESC=<escalera> [NIVEL=<n>] [CORTE=1] [DX=<n>] [DY=<n>] [REDONDO=1]`, una guardada (no se suben).
- * `DX` y `DY` corren la vista; `REDONDO` deja asomar el borde redondo de los pisos.
+ * `PARTIDA=<json> NOMBRE=<n> ESC=<escalera> [NIVEL=<n>] [CORTE=1] [DX=<n>] [DY=<n>]`, una guardada (no se suben).
+ * `DX` y `DY` corren la vista.
  * `node tools/palomar/casos.mjs <carpeta> [casos]`, con `npx vite --port 4174` en marcha.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -50,7 +50,6 @@ const lista = Object.entries(
     : CASOS,
 ).filter(([n]) => !solo || solo.split(',').includes(n));
 for (const [n, c] of lista) {
-  c.recto ??= !process.env.REDONDO;
   const r = await p.evaluate(
     async ([c, raw]) => {
       const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -131,7 +130,6 @@ for (const [n, c] of lista) {
         lejos: !c.corte,
         // Hasta el suelo: en una escalera del borde se le ve un lado entero.
         fuste: 300 - y,
-        recto: c.recto,
       };
       if (c.corte) {
         const tramos = s.building.stairs.filter((o) => o.at === c.sigue).map((o) => o.floor);

@@ -57,8 +57,8 @@ import {
 } from './dibujo';
 import {
   ALERO,
+  APLASTA,
   BARRIGA,
-  EJE_Z,
   HONDA,
   LEVANTA,
   barriga,
@@ -88,8 +88,6 @@ interface Que {
   x?: number;
   y?: number;
   lejos?: boolean;
-  /** Cortada en recto, por la mitad. */
-  recto?: boolean;
   fuste?: number;
   /** Gente por la torre, y la escalera que sube a ella desde el último rellano de la columna `at`. */
   gente?: { at: number; floor: number };
@@ -177,7 +175,7 @@ proto.yard = function (L: RoomsLayout, model: SceneModel) {
  */
 const FONDO_Z = DEPTH + 40;
 /** Dónde cae de verdad su corte: así su eje da justo detrás de la pared del fondo de la taberna. */
-const DETRAS = DEPTH + 8 - EJE_Z;
+const DETRAS = DEPTH - 12;
 const rebuild = proto.rebuild;
 proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
   rebuild.call(this, L, model);
@@ -195,8 +193,31 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
     escudo: shield(field, dark, symbol),
     cerrada: q.lejos,
     fuste: q.fuste,
-    recto: q.recto,
   });
+  // La torre va aplastada (`APLASTA`): cada figura se encoge lo justo para salir con sus píxeles.
+  const figura = this.figure;
+  this.figure = (
+    g: Group,
+    img: PixelBuffer,
+    x: number,
+    base: number,
+    z: number,
+    ...mas: unknown[]
+  ) => {
+    const n = g.children.length;
+    const pins = this.pins.length;
+    const res = figura.call(this, g, img, x, base, z, ...mas);
+    // (Sin el ajuste de la escena a la pared, que cuenta con la hondura de siempre.)
+    this.pins.length = pins;
+    const k = scaleAt(z) / scaleAt(z * APLASTA);
+    for (const o of g.children.slice(n)) {
+      o.position.x = x + (o.position.x - x) * k;
+      o.position.y = GROUND - base + (o.position.y - GROUND + base) * k;
+      o.scale.x *= k;
+      o.scale.y *= k;
+    }
+    return res;
+  };
   const gente = (i: number) => {
     if (!q.gente || q.lejos || !q.nivel) return;
     const e = estancias(q.nivel)[i]!;
@@ -229,10 +250,39 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
       const alla = GROUND - y - h - 2 < min.y && max.y < GROUND - y + 2;
       // (Los lados, y el suelo y el techo, que se rehacen hasta el borde redondo.)
       const lado = max.x - min.x < 1;
+      const fondo = max.z - min.z < 1 && max.x - min.x > w - 2 && Math.abs(max.z + DEPTH) < 1;
       const raso = max.y - min.y < 1 && max.x - min.x > w - 2;
       // Las de fuera (la fachada de lado, más alta que la sala) sobran: la torre pone la suya.
       if (max.z - min.z > 20 && ((lado && !antes.has(o)) || (alla && raso))) this.world.remove(o);
+      else if (alla && fondo && !antes.has(o)) this.world.remove(o);
     }
+    // La pared del fondo, a la hondura de la torre: los mismos píxeles, con un poco más de tabla a los
+    // lados y una viga arriba.
+    const { back } = this.boxes.get(room.id) as { back: PixelBuffer };
+    const s = scaleAt(DEPTH * APLASTA);
+    const f = new PixelBuffer(Math.round(w * s), Math.round(h * s));
+    const [dx, dy] = [(f.w - back.w) >> 1, f.h - back.h];
+    for (let yy = dy; yy < f.h; yy++)
+      for (let x = 0; x < f.w; x++) {
+        const u = x - dx;
+        const v = u < 0 ? -1 - u : u >= back.w ? 2 * back.w - 1 - u : u;
+        f.data[yy * f.w + x] = back.data[(yy - dy) * back.w + v]!;
+      }
+    f.rect(0, 0, f.w, dy, P.bark);
+    f.hline(0, dy - 1, f.w, P.plum);
+    f.hline(0, dy - 2, f.w, q.nivel ? P.oak : P.rust);
+    const [W2, H2] = [f.w / s / 2, f.h / s];
+    this.plane(
+      this.world,
+      f,
+      [
+        new Vector3(cx - W2, GROUND - y - h, -DEPTH),
+        new Vector3(cx + W2, GROUND - y - h, -DEPTH),
+        new Vector3(cx + W2, GROUND - y - h + H2, -DEPTH),
+        new Vector3(cx - W2, GROUND - y - h + H2, -DEPTH),
+      ],
+      { ambient: q.nivel ? SALA : SALA_ROTA, sun: q.nivel ? 0.55 : 0.25 },
+    );
     const N = 14;
     const largo = 70;
     const luz = {
@@ -279,7 +329,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
       yy: number,
       falta = false,
     ) => {
-      const sale = q.recto ? 0 : Math.ceil(radio * HONDA) - eje;
+      const sale = Math.ceil(radio * HONDA) - eje;
       const esSuelo = yy > y + 1;
       let b = new PixelBuffer(radio * 2, DEPTH + sale);
       const espejo = (k: number, n: number) => (k < 0 ? -1 - k : k >= n ? 2 * n - 1 - k : k);
@@ -287,8 +337,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
         for (let u = 0; u < b.w; u++) {
           const [x, z] = [u + 0.5 - radio, v + 0.5 - sale];
           const fuera = Math.abs(x) > m + 3 + (z > 0 ? barriga(z / DEPTH) : BARRIGA);
-          const borde =
-            !q.recto && z < eje && Math.hypot(x / radio, (z - eje) / (radio * HONDA)) < 1;
+          const borde = z < eje && Math.hypot(x / radio, (z - eje) / (radio * HONDA)) < 1;
           if (z > 0 ? fuera && !borde : !borde || (falta && x > -8)) continue;
           const src = z > 0 && Math.abs(x) < m ? sala : liso;
           const k = Math.min(src.h - 1, Math.floor(Math.abs(z) / 2));
@@ -354,6 +403,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
       gente(i);
       if (i === todas.length - 1) entrada(pie + e.y + e.h);
     });
+  delete this.figure;
   const V = ([x, y, z]: readonly [number, number, number]) =>
     new Vector3(cx + x, GROUND - pie - y, -z);
   for (const p of torre) {
@@ -380,6 +430,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
   }
   const g = new Group();
   for (const o of [...this.world.children]) if (!antes.has(o)) g.add(o);
+  g.scale.z = APLASTA;
   const fuera = new Group().add(g);
   this.world.add(fuera);
   this.palomar = { g, fuera, x: cx, y: pie };

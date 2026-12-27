@@ -2,11 +2,9 @@
 
 Encargo: [`encargos/palomar.md`](encargos/palomar.md). Plan del online: [`online.md`](online.md).
 
-- **Paso 1 (bocetos y opciones):** contestado (27 de diciembre), 32 de 32. De sus notas salen **cuatro
-  preguntas nuevas** (`corte`, `acceso`, `pintar`, `rapido`), por contestar. Página «El Palomar: decisiones»:
+- **Paso 1 (bocetos y opciones):** contestado entero (27 de diciembre), 36 de 36. Página «El Palomar: decisiones»:
   https://claude.ai/artifact/EGzzfv6zFjxTcesSgBLuhC
-- **Paso 2 (código del juego):** sin empezar. No se toca `src/` hasta que dé el visto bueno a la torre redonda y a
-  esas tres.
+- **Paso 2 (código del juego):** sin empezar. No se toca `src/` hasta que dé el visto bueno a la torre redonda.
 
 **Cómo se trabaja en cada vuelta:** leer las respuestas y las notas → apuntarlas aquí → bocetos → contestar cada nota
 en su punto (`respuesta`, en `puntos.ts`) → comprobar, subir y actualizar la página. Los ids de las decisiones no se
@@ -23,14 +21,14 @@ Las respuestas están en la base de datos del artefacto (`6b82b30c-1e53-4348-a74
 | 2. Dónde    | `crece` por encima de todo · `asoma` sale sola y se puede mover                                    |
 | 3. Cuándo   | `ruina` la sala rota · `cuenta` una vez abierta, para siempre · `invitado` **no: dos torres**      |
 | 4. Niveles  | `reparto` noticias en el 2 · `nivel3` comodidades                                                  |
-| 5. Gente    | `subida` la escalera, un tramo más · `gente` héroes de visita                                      |
-| 6. Palomas  | `nidos` luz · `cuervo` reparto · `migas` sí                                                        |
+| 5. Gente    | `subida` la escalera, un tramo más · `acceso` siempre tras una · `corte` **redondo** · `gente` de visita                                      |
+| 6. Palomas  | `nidos` luz · `cuervo` reparto · `migas` sí · `pintar` por zonas                                                        |
 | 7. Ventana  | `ficha` pestañas · `poramigo` sí                                                                   |
 | 8. Gaceta   | `mensajero` **hay que tener a Carbón** · `cada` día de verdad · `hechos` todos                     |
 | 9. Encender | `privacidad` antes de pagar · `cerrar` postigos                                                    |
 | 10. Comarca | `irias` su fila a trazos                                                                           |
 | 11. BOT     | `cuantos` hasta doce filas · `quienes` pueblos · `marca` sin número                                |
-| 12. Menú    | `antiguos` esperan en la ruina                                                                     |
+| 12. Menú    | `rapido` el primer amigo que acepte · `antiguos` esperan en la ruina                                                                     |
 | 13. Mejoras | `guardarse` sí · `brindis` sí · `entretodos` **luego** · `dejareto` luego · `primero` **visitar**  |
 
 De sus notas:
@@ -40,12 +38,13 @@ De sus notas:
 - **Forma:** redonda, en 3D de verdad, y por dentro con las paredes curvas y con cosas pintadas. El dibujo de las
   estancias le gusta: no cambiarlo.
 - **Nidos:** 8, 16 y 40; se amplían solos y gratis, con palomas grandes en los dos primeros. El escudo es el de la
-  taberna de cada uno. Pintar la paloma: propuesto por zonas (`pintar`).
+  taberna de cada uno. Los de dentro van solo en la pared del fondo: en las de lado
+  engañan, porque no se llenan. Pintar la paloma, por zonas; píxel a píxel, en un futuro.
 - **Carbón:** sigue en su cartel y a ratos vuela alrededor de la torre. Si no se tiene, la gaceta ofrece contratarlo.
 - **Gaceta:** cada 24 horas de reloj como mucho; sin noticias, no viene.
 - **Nombres:** al preguntar, explicar que hay un nombre público (por piezas) y el de siempre, que solo ven los amigos.
 - **Palabras:** «Mostrarme al mundo» y «Dejar de mostrarme» (nunca «salir en la Comarca»); «BOT», no «del juego».
-- **Menú:** «Duelo rápido» (`rapido`: contra quién).
+- **Menú:** «Duelo rápido», con el primer amigo que acepte. En un futuro, con desconocidos que también busquen.
 - **Retar a quien no está**, de dos formas: contra su grupo, llevado por el juego (tras el combate nuevo), o un reto que
   ve al conectarse y se juega en directo.
 
@@ -85,10 +84,13 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
 - **La forma:** cada pieza es un dibujo plano y la forma en que se dobla: cilindro, cono o disco (`piezas` en
   `asoma.ts`; `dobla` en `juego.ts` hace la malla). La curva la pone la cámara. La sombra de la vuelta va en el dibujo.
 - **La perspectiva:** la de verdad, con el punto de fuga del edificio, de lado y de arriba abajo. Suavizarla (se probó en
-  los dos sentidos) se nota: los suelos y paredes de la torre no casan con los de la taberna. Para que no se tuerza,
-  la torre es menos honda que ancha (`HONDA`).
-- **El corte** (pregunta `corte`): recto por la mitad, como las demás salas y con un hastial de entramado por tejado
-  (`hastial`, `espalda`), o con el borde redondo de los pisos por delante (`REDONDO=1` en `casos.mjs`).
+  los dos sentidos) se nota: los suelos y paredes de la torre no casan con los de la taberna. El ojo está muy cerca
+  (`EYE`, 240) y a algo tan alto lo deforma mucho: por eso la torre entera va aplastada hacia el corte (`APLASTA`).
+- **Un solo sólido:** muros, pisos, alero, tejado y fuste salen de la misma planta (`planta` en `asoma.ts`): poco
+  redonda por delante (`HONDA`) y, por detrás, lo bastante honda para que quepan las esquinas de las estancias (`ATRAS`).
+  Con una hondura por pieza, la pared se salía por detrás del alero. El corte es redondo: asoma el borde de los pisos.
+- **Sus píxeles:** al ir aplastada, el fondo y los muebles se agrandarían; `redondea` rehace la pared del fondo a su
+  hondura y `figure` encoge cada figura lo justo (sin `pins`, que cuentan con la hondura de las salas).
 - **Las estancias:** la sala de siempre (`roomBox`) con las dos paredes de lado cambiadas por dos curvas pintadas
   (`redondea` en `juego.ts`, `paredCurva` en `torre.ts`). El suelo y el techo, de una pieza hasta el borde.
 - **Por detrás de la taberna:** se pinta en el corte y se aleja desde el ojo, siguiendo a la cámara (`FONDO_Z`): la
