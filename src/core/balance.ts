@@ -1468,3 +1468,10 @@ export const ROBLE_DEVUELVE = 0.5;
 
 /** Desde lo que paga un encargo, el codicioso rinde más (moral al volver y, en la pelea, golpe). */
 export const PAGA_ALTA = 200;
+
+/**
+ * El Palomar, la torre de lo online (`core/palomar.ts`, usuario): repararla y sus dos mejoras; se puede
+ * al tener estos héroes al nivel máximo. Mover la torre es gratis.
+ */
+export const PALOMAR_COSTE = [2500, 1000, 1000] as const;
+export const PALOMAR_HEROES = 4;

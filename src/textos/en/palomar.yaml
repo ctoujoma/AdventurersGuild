@@ -1,0 +1,8 @@
+# The Pigeon Post, the tower for everything played with others (core/palomar.ts, ui/PalomarVentana.tsx).
+
+nombre: "Pigeon Post"
+# Why it can't be repaired, upgraded or moved.
+veto:
+  al_maximo: "The Pigeon Post is already whole."
+  heroes: "It takes {n} level {nivel} heroes: you have {llevas}."
+  ahi: "There's no staircase there to climb up to the tower."

@@ -1,0 +1,8 @@
+# El Palomar, la torre de lo que se juega con otros (core/palomar.ts, ui/PalomarVentana.tsx).
+
+nombre: "El Palomar"
+# Por qué no se puede reparar, mejorar o mover.
+veto:
+  al_maximo: "El Palomar ya está entero."
+  heroes: "Hacen falta {n} héroes de nivel {nivel}: llevas {llevas}."
+  ahi: "Ahí no hay escalera por la que subir a la torre."

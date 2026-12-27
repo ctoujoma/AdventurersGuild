@@ -44,6 +44,7 @@ const CHEATS: { kind: Cheat; label: string }[] = [
   { kind: 'pesadilla', label: t('pantallas.settingsmenu.pesadilla') },
   { kind: 'gato', label: t('pantallas.settingsmenu.gato_cazador') },
   { kind: 'arbol', label: t('pantallas.settingsmenu.investigar_arbol') },
+  { kind: 'palomar', label: t('pantallas.settingsmenu.subir_palomar') },
 ];
 
 const SPEEDS: Settings['speed'][] = [1, 1.5, 2];

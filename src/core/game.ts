@@ -188,6 +188,14 @@ import {
   robleDe,
   stepRoble,
 } from './roble';
+import {
+  abrePalomar,
+  costePalomar,
+  escaleraPalomar,
+  palomarDe,
+  palomarVeto,
+  puedeMoverPalomar,
+} from './palomar';
 import { outcomeMsg, resolveMission } from './resolve';
 import {
   applyPlan,
@@ -310,6 +318,10 @@ export type Action =
   | { type: 'robleQuita'; i: number }
   | { type: 'robleAdelanta'; i: number }
   | { type: 'robleAyuda'; heroId: string | null }
+  /** El Palomar: repararlo o mejorarlo, moverlo a otra escalera (en obras, gratis) y los postigos. */
+  | { type: 'palomarMejora' }
+  | { type: 'palomarMueve'; at: number }
+  | { type: 'palomarPostigos'; cerrados: boolean }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
@@ -575,6 +587,11 @@ export function canWork(s: GameState, a: Action): string | null {
 
 /** Hace una obra sobre una copia del estado, o dice por qué no se puede. */
 export function tryWork(s: GameState, a: Action): GameState | { error: string } {
+  // El Palomar no es una sala: moverlo no toca el edificio (y es gratis).
+  if (a.type === 'palomarMueve')
+    return puedeMoverPalomar(s, a.at)
+      ? { ...s, palomar: { ...palomarDe(s), at: a.at } }
+      : { error: t('palomar.veto.ahi') };
   const plan = planOf(s, a);
   if (!plan) return { error: t('partida.error.no_es_obra') };
   if ('error' in plan) return plan;
@@ -762,7 +779,7 @@ export function reduce(state: GameState, action: Action): GameState {
  */
 function conAlcanzado(s: GameState): GameState {
   const arbol = alcanza(s.arbol, s.heroes);
-  return arbol === s.arbol ? s : { ...s, arbol };
+  return abrePalomar(arbol === s.arbol ? s : { ...s, arbol });
 }
 
 function reduceAction(state: GameState, action: Action): GameState {
@@ -1545,6 +1562,26 @@ function reduceAction(state: GameState, action: Action): GameState {
       const h = action.heroId ? state.heroes.find((x) => x.id === action.heroId) : null;
       if (action.heroId && h?.status !== 'ok') return state;
       return { ...state, roble: { ...robleDe(state), ayuda: action.heroId ?? undefined } };
+    }
+    case 'palomarMejora': {
+      if (palomarVeto(state)) return state;
+      const p = palomarDe(state);
+      // Al repararla se queda donde está, aunque luego haya una escalera más alta.
+      const at = escaleraPalomar(state.building, p.at) ?? undefined;
+      return {
+        ...state,
+        gold: state.gold - costePalomar(state)!,
+        palomar: { ...p, at, abierto: true, nivel: p.nivel + 1 },
+      };
+    }
+    case 'palomarMueve': {
+      const s = tryWork(state, action);
+      return 'error' in s ? state : s;
+    }
+    case 'palomarPostigos': {
+      const { cerrado, ...p } = palomarDe(state);
+      if (!p.nivel || !!cerrado === action.cerrados) return state;
+      return { ...state, palomar: action.cerrados ? { ...p, cerrado: true } : p };
     }
     case 'cancelPaint': {
       if (!state.paints?.some((p) => p.id === action.id)) return state;
