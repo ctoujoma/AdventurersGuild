@@ -432,7 +432,7 @@ en medio, para que los edificios salgan más interesantes (y, más adelante, pas
   **jardín de 3 huecos** en medio donde no se construye. En el anexo se construye igual que en
   el edificio (no hace falta diferenciarlo; `NOT_IN_WING` en `balance.ts` por si un día se
   quieren prohibir salas). Bajo tierra (cambiado el 26 dic) se excava seguido, también bajo el
-  jardín y el anexo, y un hueco más a cada lado (`bajoSuelo`). Crece con solares hasta 5 huecos. Al anexo
+  jardín y el anexo, y un hueco más a cada lado (`bajoSuelo`); justo debajo del jardín, la primera planta es tierra y no se toca (`bajoJardin`). Crece con solares hasta 5 huecos. Al anexo
   se llega por la planta baja, cruzando el jardín. El jardín se adorna (`GardenLook`: suelo,
   una pieza por trozo, borde, faroles y claustro); solo se ve.
 - **Hecho (núcleo):** `Building.wing`, `planWing` (acción `buyWing`), `planPlot` sigue por el
