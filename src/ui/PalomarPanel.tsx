@@ -1,13 +1,13 @@
 /**
  * El panel de El Palomar (con Beta; `docs/palomar.md`), al lado de la torre. En ruinas: qué es, qué trae,
- * lo que falta y, antes de pagar, lo que se acepta al conectarse. Reparado, una pestaña por planta (los
- * amigos, las noticias y los retos), y abajo, la torre: levantar otra, moverla y echar los postigos.
- * Los duelos se juegan a pantalla completa (`DueloApp`, con `onDuelo`).
+ * lo que falta y, antes de pagar, lo que se acepta al conectarse. Reparado, la pestaña de la sala (nivel,
+ * mejorar y postigos, como en las demás) y una por planta: los amigos, las noticias y el grupo de duelo.
+ * Cada amigo (`HojaAmigo.tsx`) y añadir a otro se abren encima, con «←» para volver. Mover la torre, en
+ * «Obras». Los duelos se juegan a pantalla completa (`DueloApp`, con `onDuelo`).
  */
-import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { DURA_PETICION } from '../../puente/buzon';
-import { LEVEL_MAX, PALOMAR_HEROES } from '../core/balance';
+import { PALOMAR_HEROES } from '../core/balance';
 import type { Action } from '../core/game';
 import type { GameState } from '../core/model';
 import {
@@ -17,11 +17,8 @@ import {
   palomarAbierto,
   palomarDe,
   palomarVeto,
-  puedeMoverPalomar,
 } from '../core/palomar';
 import { customOf } from '../core/custom';
-import { shafts } from '../core/rooms';
-import { carasACara } from '../duelo/caraACara';
 import type { Pide } from '../duelo/DueloApp';
 import { EligeEquipo } from '../duelo/EligeEquipo';
 import { fichados, guardaGrupo, leeGrupo } from '../duelo/grupo';
@@ -34,33 +31,74 @@ import type { Estancia } from '../world/rooms/palomar/estancias';
 import { nidoDe, nidoVacio } from '../world/rooms/palomar/nidos';
 import { CampoApodo, Peticiones, PideAmistad, PonApodo, TuCodigo } from './AmistadPalomar';
 import { BufferImage } from './BufferImage';
+import { HojaAmigo } from './HojaAmigo';
 import { Icon, type IconName } from './icons';
 import { guardados } from './nidos';
+import { Panel } from './Panel';
 import { Tabs } from './Tabs';
-import { apagado, Why } from './Why';
+import { PideMejora, TarjetaNivel } from './TarjetaNivel';
 
 /** Las plantas, en el orden en que llegan (una por nivel). */
 const PLANTAS: readonly Estancia[] = ['nidos', 'posta', 'mesa'];
 const ICONO: Record<Estancia, IconName> = { nidos: 'pata', posta: 'pergamino', mesa: 'espadas' };
 
+/** Las pestañas: la sala (cómo está y mejorarla) y una por planta. */
+export type Pestana = 'sala' | Estancia;
+/** Lo que se abre encima de los nidos: un amigo (su id), añadir a alguien o nada. */
+export const ANADE = 'anade';
+
 interface Props {
   game: GameState;
-  planta: Estancia;
-  /** El amigo cuyo nido se ha tocado en la escena: se abre ya elegido. */
-  amigo?: string;
-  onPlanta: (p: Estancia) => void;
+  pestana: Pestana;
+  /** El amigo que se mira (también al tocar su nido en la escena), `ANADE` o nada. */
+  hoja: string;
+  onPestana: (p: Pestana) => void;
+  onHoja: (h: string) => void;
   onAct: (a: Action) => void;
-  /** A «Obras», a elegir detrás de qué escalera. */
-  onMover: () => void;
   onDuelo: (p: Pide) => void;
+  onClose: () => void;
 }
 
 export function PalomarPanel(props: Props) {
+  useAmigos();
+  const { hoja, onHoja } = props;
   const { nivel, cerrado } = palomarDe(props.game);
+  const abierto = nivel > 0 && !cerrado;
+  const amigo = abierto ? amigos.lista.find((a) => a.id === hoja) : undefined;
+  const anade = abierto && hoja === ANADE;
+  const dentro = !!amigo || anade;
+  const ref = useRef<HTMLDivElement>(null);
+  // Lo que se abre, desde arriba.
+  useEffect(() => {
+    ref.current?.closest('.panel-body')?.scrollTo(0, 0);
+  }, [dentro && hoja, props.pestana]);
   return (
-    <div class="palomar">
-      {!nivel ? <Ruina {...props} /> : cerrado ? <Cerrado {...props} /> : <Abierto {...props} />}
-    </div>
+    <Panel
+      title={amigo ? amigo.nombre : t(anade ? 'palomar.amistad.anade' : 'palomar.nombre')}
+      variant="cork"
+      half
+      {...(dentro ? { back: { label: t('palomar.nombre'), onBack: () => onHoja('') } } : {})}
+      onClose={props.onClose}
+    >
+      <div class="palomar" ref={ref}>
+        {!nivel ? (
+          <Ruina {...props} />
+        ) : cerrado ? (
+          <Sala {...props} />
+        ) : amigo ? (
+          <HojaAmigo
+            key={amigo.id}
+            game={props.game}
+            amigo={amigo}
+            onReta={() => props.onDuelo({ que: 'reta', amigo })}
+          />
+        ) : anade ? (
+          <Anade {...props} />
+        ) : (
+          <Abierto {...props} />
+        )}
+      </div>
+    </Panel>
   );
 }
 
@@ -99,34 +137,36 @@ function Ruina({ game, onAct }: Props) {
         </div>
       </section>
     );
-  const why = palomarVeto(game);
   return (
     <>
-      <p>{t('palomar.ruina.que')}</p>
+      <p class="room-desc">{t('palomar.ruina.que')}</p>
+      <TarjetaNivel
+        nivel={0}
+        max={PALOMAR_MAX}
+        estado={t('palomar.ruina.estado')}
+        coste={costePalomar(game)}
+        verbo={t('palomar.ruina.repara')}
+        oro
+        why={palomarVeto(game)}
+        label={t('palomar.ruina.repara_por', { coste: costePalomar(game) ?? 0 })}
+        onMejora={() => setPregunta(true)}
+      >
+        <p class="room-gain">
+          <b>{t('palomar.ruina.trae')}</b> {t('palomar.trae.n1')}
+        </p>
+        {/* (Cuántos faltan lo dice debajo el porqué del botón.) */}
+        <div class="palomar-heroes">
+          <span aria-hidden="true">
+            {Array.from({ length: PALOMAR_HEROES }, (_, i) => (
+              <i key={i} class={abierto || i < llevas ? 'is-si' : ''}>
+                <Icon name="heroes" size={16} />
+              </i>
+            ))}
+          </span>
+          {abierto && <small>{t('palomar.ruina.lista')}</small>}
+        </div>
+      </TarjetaNivel>
       {esperan > 0 && <p class="palomar-aviso">{t('palomar.ruina.esperan', { n: esperan })}</p>}
-      <section>
-        <h3>{t('palomar.ruina.trae')}</h3>
-        <p>{t('palomar.trae.n1')}</p>
-      </section>
-      <div class="palomar-heroes">
-        <span aria-hidden="true">
-          {Array.from({ length: PALOMAR_HEROES }, (_, i) => (
-            <i key={i} class={abierto || i < llevas ? 'is-si' : ''}>
-              <Icon name="heroes" size={16} />
-            </i>
-          ))}
-        </span>
-        <b>
-          {abierto
-            ? t('palomar.ruina.lista')
-            : t('palomar.ruina.heroes', { nivel: LEVEL_MAX, llevas, n: PALOMAR_HEROES })}
-        </b>
-      </div>
-      <button class="btn btn-gold" {...apagado(why)} onClick={() => setPregunta(true)}>
-        {t('palomar.ruina.repara')} <Coste game={game} />
-      </button>
-      {/* (Los héroes que faltan ya se cuentan arriba.) */}
-      {abierto && <Why why={why} />}
     </>
   );
 }
@@ -139,154 +179,225 @@ function Coste({ game }: { game: GameState }) {
   );
 }
 
-// ---------- Con los postigos echados ----------
-
-function Cerrado(props: Props) {
-  return (
-    <>
-      <p>{t('palomar.estado.cerrado')}</p>
-      <button
-        class="btn btn-gold"
-        onClick={() => props.onAct({ type: 'palomarPostigos', cerrados: false })}
-      >
-        {t('palomar.torre.abre')}
-      </button>
-      <Torre {...props} />
-    </>
-  );
-}
-
 // ---------- Reparado ----------
 
 function Abierto(props: Props) {
-  const { game, planta, onPlanta, onDuelo } = props;
+  const { game, pestana, onPestana } = props;
   const { nivel } = palomarDe(game);
-  useAmigos();
   const plantas = PLANTAS.slice(0, nivel);
-  const vista = plantas.includes(planta) ? planta : 'nidos';
-  const cerca = amigos.lista.filter((a) => amigos.aqui.has(a.id)).length;
+  const vista = pestana === 'sala' || plantas.includes(pestana) ? pestana : 'nidos';
   return (
     <>
-      <p class="palomar-estado" role="status">
-        {!amigos.lista.length
-          ? t('palomar.estado.sin_amigos')
-          : amigos.dentro
-            ? t('palomar.estado.cerca', { n: cerca })
-            : t('palomar.estado.buscando')}
-      </p>
-      {plantas.length > 1 && (
-        <Tabs
-          tabs={plantas.map((p) => ({
-            id: p,
-            label: t(`palomar.pestana.${p}`),
-            icon: ICONO[p],
-          }))}
+      <div class="room-tabs">
+        <Tabs<Pestana>
+          tabs={[
+            {
+              id: 'sala',
+              label: t('paneles.room.sala'),
+              icon: 'puerta',
+              // Con más de dos, solo el icono: que quepan las demás.
+              mudo: plantas.length > 1,
+            },
+            ...plantas.map((p) => ({
+              id: p,
+              label: t(`palomar.pestana.${p}`),
+              icon: ICONO[p],
+              alert: p === 'nidos' && amigos.apodo ? amigos.piden.length : 0,
+            })),
+          ]}
           value={vista}
-          onChange={onPlanta}
+          onChange={onPestana}
           label={t('palomar.nombre')}
         />
-      )}
-      {vista === 'nidos' && (
-        <Nidos
-          amigo={props.amigo ?? ''}
-          conRapido={nivel < 3}
-          casa={customOf(game).name}
-          onDuelo={onDuelo}
-        />
-      )}
+      </div>
+      {vista === 'sala' && <Sala {...props} />}
+      {vista === 'nidos' && <Nidos {...props} />}
       {vista === 'posta' && <Tablon juego={game} nombre={customOf(game).name} />}
-      {vista === 'mesa' && <Mesa game={game} onDuelo={onDuelo} />}
-      <Torre {...props} />
+      {vista === 'mesa' && <Grupo game={game} />}
     </>
   );
 }
 
-function Rapido({ onDuelo }: Pick<Props, 'onDuelo'>) {
+/** La torre: qué es, su nivel y mejorarla, lo que hay en cada planta y los postigos. */
+function Sala({ game, onPestana, onAct }: Props) {
+  const { nivel, cerrado } = palomarDe(game);
+  const [pide, setPide] = useState(false);
+  const why = palomarVeto(game);
+  const coste = costePalomar(game);
+  const sala = t('palomar.nombre');
+  const sube = {
+    verbo: t('paneles.room.mejorar'),
+    label: t('paneles.room.mejorar_por', { arreglar: false, sala, coste: coste ?? 0 }),
+  };
+  const trae = (n: number) => t(`palomar.trae.n${n as 1 | 2 | 3}`);
   return (
-    <div class="palomar-rapido">
-      <button class="btn btn-gold" onClick={() => onDuelo({ que: 'rapido' })}>
-        <Icon name="espadas" size={14} /> {t('palomar.menu.rapido')}
-      </button>
-      <small>{t('palomar.mesa.rapido_que')}</small>
-    </div>
+    <>
+      <p class="room-desc">{t('palomar.que')}</p>
+      <TarjetaNivel
+        nivel={nivel}
+        max={PALOMAR_MAX}
+        coste={coste}
+        {...sube}
+        why={why}
+        onMejora={() => setPide(true)}
+      >
+        {coste !== null ? (
+          <p class="room-gain">
+            <b>{t('paneles.room.al_nivel', { n: nivel + 1 })}</b> {trae(nivel + 1)}
+          </p>
+        ) : (
+          <p class="room-now">
+            <b>{t('paneles.room.ahora')}</b> {t('palomar.entera')}
+          </p>
+        )}
+      </TarjetaNivel>
+      {pide && coste !== null && (
+        <PideMejora
+          titulo={t('paneles.room.mejorar_a', { sala, n: nivel + 1 })}
+          {...sube}
+          coste={coste}
+          why={why}
+          onNo={() => setPide(false)}
+          onSi={() => {
+            setPide(false);
+            onAct({ type: 'palomarMejora' });
+          }}
+        >
+          <p>{trae(nivel + 1)}</p>
+        </PideMejora>
+      )}
+      {!cerrado && (
+        <section>
+          <h3>{t('palomar.plantas')}</h3>
+          <ul class="palomar-plantas">
+            {PLANTAS.map((p, i) => (
+              <li key={p} class={i < nivel ? '' : 'is-luego'}>
+                <Icon name={ICONO[p]} size={18} />
+                <span>
+                  <b>{t(`palomar.planta.${p}`)}</b>
+                  <small>
+                    {i < nivel
+                      ? t(`palomar.planta_que.${p}`)
+                      : t('palomar.planta_luego', { n: i + 1 })}
+                  </small>
+                </span>
+                {i < nivel && (
+                  <button
+                    class="linklike"
+                    aria-label={t('palomar.ve_a', { planta: t(`palomar.planta.${p}`) })}
+                    onClick={() => onPestana(p)}
+                  >
+                    {t('palomar.ver')}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section>
+        <h3>
+          {t('palomar.conexion.titulo')}
+          <small>{t(cerrado ? 'palomar.conexion.cerrado' : 'palomar.conexion.abierto')}</small>
+        </h3>
+        <div class="palomar-fila">
+          <span>{t(cerrado ? 'palomar.estado.cerrado' : 'palomar.torre.cierra_que')}</span>
+          <button
+            class={`btn ${cerrado ? 'btn-gold' : 'btn-wood'}`}
+            onClick={() => onAct({ type: 'palomarPostigos', cerrados: !cerrado })}
+          >
+            {t(cerrado ? 'palomar.torre.abre' : 'palomar.torre.cierra')}
+          </button>
+        </div>
+      </section>
+    </>
   );
 }
 
-/** Un nido por amigo, encendido si está jugando; al tocarlo, lo que se puede hacer con él. */
-function Nidos({
-  amigo,
-  conRapido,
-  casa,
-  onDuelo,
-}: { amigo: string; conRapido: boolean; casa: string } & Pick<Props, 'onDuelo'>) {
-  const [mira, setMira] = useState(amigo);
-  const [quita, setQuita] = useState(false);
+/** Un nido por amigo, encendido si está jugando; al tocarlo, su hoja. En el primero vacío, añadir. */
+function Nidos({ onHoja, onDuelo }: Props) {
   const esta = (a: Amigo) => amigos.aqui.has(a.id);
   const lista = [...amigos.lista].sort(
     (a, b) => Number(esta(b)) - Number(esta(a)) || a.nombre.localeCompare(b.nombre),
   );
-  const sel = lista.find((a) => a.id === mira);
-  const huecos = Math.max(0, 8 - lista.length);
+  const cabe = !amigos.lleno;
+  const llenos = lista.length + Number(cabe);
+  // Filas enteras, y dos por lo menos.
+  const huecos = Math.max(8, Math.ceil(llenos / 4) * 4) - llenos;
   return (
     <>
-      {!amigos.apodo && <PonApodo />}
       <Peticiones />
+      <p class="palomar-estado" role="status">
+        {!lista.length
+          ? t('palomar.nidos.vacio')
+          : amigos.dentro
+            ? t('palomar.estado.cerca', { n: lista.filter(esta).length })
+            : t('palomar.estado.buscando')}
+      </p>
       <ul class="palomar-nidos">
         {lista.map((a) => (
           <li key={a.id}>
             <button
               class={esta(a) ? 'is-aqui' : ''}
-              aria-pressed={a === sel}
               aria-label={t('palomar.nidos.mira', { nombre: a.nombre })}
-              onClick={() => {
-                setMira(a === sel ? '' : a.id);
-                setQuita(false);
-              }}
+              onClick={() => onHoja(a.id)}
             >
               <BufferImage buf={nidoDe(a.id, esta(a))} scale={3} />
               <span>{a.nombre}</span>
             </button>
           </li>
         ))}
+        {cabe && (
+          <li>
+            <button
+              class="is-mas"
+              aria-label={t('palomar.amistad.anade')}
+              onClick={() => onHoja(ANADE)}
+            >
+              <i>
+                <BufferImage buf={nidoVacio(!lista.length)} scale={3} />
+                {lista.length > 0 && <b aria-hidden="true">+</b>}
+              </i>
+              <span>{t('palomar.nidos.anade')}</span>
+            </button>
+          </li>
+        )}
         {Array.from({ length: huecos }, (_, i) => (
           <li key={`vacio${i}`} class="is-vacio" aria-hidden="true">
-            <BufferImage buf={nidoVacio(!lista.length && !i)} scale={3} />
+            <BufferImage buf={nidoVacio(false)} scale={3} />
           </li>
         ))}
       </ul>
-      {sel && (
-        <section class="palomar-amigo">
-          <div>
-            <b>{sel.nombre}</b>
-            {sel.casa && <small>{sel.casa}</small>}
-            <small class={esta(sel) ? 'is-aqui' : ''}>
-              {!amigos.dentro
-                ? t('duelo.amigos.mirando')
-                : t(esta(sel) ? 'duelo.amigos.esta' : 'duelo.amigos.no_esta')}
-            </small>
-          </div>
-          <button
-            class="btn btn-wood"
-            aria-label={t('duelo.amigos.quita_de', { nombre: sel.nombre })}
-            onBlur={() => setQuita(false)}
-            onClick={() => (quita ? amigos.quita(sel.id) : setQuita(true))}
-          >
-            {t(quita ? 'duelo.amigos.quita_seguro' : 'duelo.amigos.quita')}
-          </button>
-          <button
-            class="btn btn-gold"
-            aria-label={t('duelo.amigos.reta_a', { nombre: sel.nombre })}
-            disabled={!esta(sel)}
-            onClick={() => onDuelo({ que: 'reta', amigo: sel })}
-          >
-            {t('duelo.amigos.reta')}
-          </button>
-        </section>
+      {!lista.length && (
+        <button class="btn btn-gold" onClick={() => onHoja(ANADE)}>
+          {t('palomar.amistad.anade')}
+        </button>
       )}
-      {!lista.length && <p>{t('palomar.nidos.vacio')}</p>}
+      {/* Jugar ya: al pie del panel, siempre a la vista. */}
+      <div class="palomar-pie">
+        {lista.length > 0 && <small>{t('palomar.mesa.rapido_que')}</small>}
+        <div class="palomar-botones">
+          {lista.length > 0 && (
+            <button class="btn btn-gold" onClick={() => onDuelo({ que: 'rapido' })}>
+              <Icon name="espadas" size={14} /> {t('palomar.menu.rapido')}
+            </button>
+          )}
+          <button class="btn btn-wood" onClick={() => onDuelo({ que: 'practica' })}>
+            {t(lista.length ? 'palomar.nidos.practica_corto' : 'palomar.nidos.practica')}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Añadir a alguien: pedirle amistad con su código, darle el tuyo o jugar un duelo suelto. */
+function Anade({ game, onDuelo }: Props) {
+  return (
+    <>
+      {!amigos.apodo && <PonApodo />}
       <PideAmistad />
-      <TuCodigo casa={casa} />
-      {conRapido && lista.length > 0 && <Rapido onDuelo={onDuelo} />}
+      <TuCodigo casa={customOf(game).name} />
       <section>
         <h3>{t('palomar.nidos.sueltos')}</h3>
         <p>{t('palomar.nidos.sueltos_que')}</p>
@@ -297,57 +408,13 @@ function Nidos({
           <button class="btn btn-wood" onClick={() => onDuelo({ que: 'entra' })}>
             {t('palomar.nidos.codigo')}
           </button>
-          <button class="btn btn-wood" onClick={() => onDuelo({ que: 'practica' })}>
-            {t('palomar.nidos.practica')}
-          </button>
         </div>
       </section>
     </>
   );
 }
 
-/** La mesa: duelo rápido, el cara a cara (con la revancha de un toque) y el grupo preparado. */
-function Mesa({ game, onDuelo }: Pick<Props, 'game' | 'onDuelo'>) {
-  const caras = carasACara();
-  const con = amigos.lista
-    .flatMap((a) => (caras[a.id] ? [{ a, c: caras[a.id]! }] : []))
-    .sort((x, y) => y.c.t - x.c.t);
-  return (
-    <>
-      <Rapido onDuelo={onDuelo} />
-      <section>
-        <h3>{t('palomar.mesa.caras')}</h3>
-        {!con.length && <p>{t('palomar.mesa.caras_nada')}</p>}
-        <ul class="palomar-caras">
-          {con.map(({ a, c }) => (
-            <li key={a.id}>
-              <BufferImage buf={nidoDe(a.id, amigos.aqui.has(a.id))} scale={2} />
-              <span>
-                <b>{a.nombre}</b>
-                <small>
-                  {t('palomar.mesa.va', {
-                    va: c.g > c.p ? 'gana' : c.g < c.p ? 'pierde' : 'igual',
-                  })}
-                </small>
-              </span>
-              <b class="palomar-cara">{t('palomar.mesa.cara', { g: c.g, p: c.p })}</b>
-              <button
-                class="btn btn-wood"
-                aria-label={t('palomar.mesa.revancha_de', { nombre: a.nombre })}
-                disabled={!amigos.aqui.has(a.id)}
-                onClick={() => onDuelo({ que: 'reta', amigo: a })}
-              >
-                {t('palomar.mesa.revancha')}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <Grupo game={game} />
-    </>
-  );
-}
-
+/** La mesa: el grupo de duelo, preparado. */
 function Grupo({ game }: { game: GameState }) {
   const [g, setG] = useState(() =>
     leeGrupo(customOf(game).name.slice(0, 20), game.heroes, game.arbol),
@@ -368,64 +435,6 @@ function Grupo({ game }: { game: GameState }) {
           guardaGrupo(n);
         }}
       />
-    </section>
-  );
-}
-
-// ---------- La torre ----------
-
-function Torre({ game, onAct, onMover }: Props) {
-  const { nivel, cerrado } = palomarDe(game);
-  const [seguro, setSeguro] = useState(false);
-  useEffect(() => setSeguro(false), [nivel, cerrado]);
-  const why = palomarVeto(game);
-  const otra = shafts(game.building).some((at) => puedeMoverPalomar(game, at));
-  const fila = (texto: ComponentChildren, boton: ComponentChildren) => (
-    <div class="palomar-fila">
-      <span>{texto}</span>
-      {boton}
-    </div>
-  );
-  return (
-    <section class="palomar-torre">
-      <h3>
-        {t('palomar.torre.titulo')}
-        <small>{t('palomar.estado.nivel', { n: nivel, max: PALOMAR_MAX })}</small>
-      </h3>
-      {nivel < PALOMAR_MAX &&
-        fila(
-          <>
-            {t(`palomar.trae.n${(nivel + 1) as 2 | 3}`)}
-            <Why why={why} />
-          </>,
-          <button
-            class="btn btn-gold"
-            {...apagado(why)}
-            aria-label={t('palomar.torre.sube')}
-            onClick={() => onAct({ type: 'palomarMejora' })}
-          >
-            <Icon name="mejorar" size={12} /> <Coste game={game} />
-          </button>,
-        )}
-      {fila(
-        otra ? t('palomar.torre.mueve_que') : t('palomar.mueve.una'),
-        <button class="btn btn-wood" disabled={!otra} onClick={onMover}>
-          <Icon name="mover" size={12} /> {t('palomar.torre.mueve')}
-        </button>,
-      )}
-      {!cerrado &&
-        fila(
-          t('palomar.torre.cierra_que'),
-          <button
-            class="btn btn-wood"
-            onBlur={() => setSeguro(false)}
-            onClick={() =>
-              seguro ? onAct({ type: 'palomarPostigos', cerrados: true }) : setSeguro(true)
-            }
-          >
-            {seguro ? t('tablon.privado.seguro') : t('palomar.torre.cierra')}
-          </button>,
-        )}
     </section>
   );
 }

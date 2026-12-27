@@ -1,6 +1,25 @@
 # El Palomar, la torre de lo que se juega con otros (core/palomar.ts, ui/PalomarPanel.tsx).
 
 nombre: "El Palomar"
+# La pestaña de la sala.
+que: "La torre de lo que se juega con otros: tus amigos, el tablón y los duelos."
+plantas: "Las plantas"
+planta:
+  nidos: "Los nidos"
+  posta: "La posta"
+  mesa: "La mesa"
+planta_que:
+  nidos: "Tus amigos, quién está jugando y los duelos."
+  posta: "El tablón de fama, entre amigos y en la Comarca."
+  mesa: "Tu grupo de duelo; y en cada amigo, vuestro cara a cara."
+entera: "con sus tres plantas, todo lo que se juega con otros."
+planta_luego: "Al nivel {n}"
+ver: "Ver"
+ve_a: "Ir a {planta}"
+conexion:
+  titulo: "Conexión"
+  abierto: "Abierto"
+  cerrado: "Cerrado"
 # Por qué no se puede reparar, mejorar o mover.
 veto:
   al_maximo: "El Palomar ya está entero."
@@ -17,13 +36,13 @@ mueve:
   una: "Solo hay una escalera: construye otra para poder moverlo."
 ruina:
   que: "Una torre vieja asoma por detrás de la taberna, con los nidos vacíos y medio tejado en el suelo. Reparada, sus palomas llevan recados a las tabernas de tus amigos."
-  trae: "Al repararla"
-  # Los héroes de nivel 15 que lleva.
-  heroes: "Héroes de nivel {nivel}: {llevas} de {n}"
+  trae: "Al repararla:"
   lista: "Ya tienes a quien hace falta para subir ahí arriba."
   # Con amigos guardados de antes.
   esperan: "{n, plural, one {La paloma de tu amigo te espera} other {Las palomas de tus # amigos te esperan}} entre los escombros."
-  repara: "Reparar la torre"
+  estado: "En ruinas"
+  repara: "Reparar"
+  repara_por: "Reparar El Palomar por {coste} monedas"
 # Lo que se acepta antes de pagar.
 privacidad:
   titulo: "Antes de abrir los nidos"
@@ -40,25 +59,19 @@ privacidad:
 trae:
   n1: "Los nidos: tus amigos, quién está jugando y los duelos."
   n2: "La posta: el tablón de fama, entre amigos y en la Comarca."
-  n3: "La mesa: el cara a cara con cada amigo y tu grupo de duelo preparado."
+  n3: "La mesa: el cara a cara con cada amigo, su MVP y tu grupo de duelo preparado."
 pestana:
   nidos: "Amigos"
   posta: "Noticias"
-  mesa: "Retos"
+  mesa: "Grupo"
 # Cómo está la torre.
 estado:
-  nivel: "Nivel {n} de {max}"
-  sin_amigos: "Los nidos esperan a tu primer amigo."
   cerca: "{n, plural, =0 {Ningún amigo jugando ahora} one {# amigo jugando ahora} other {# amigos jugando ahora}}"
   buscando: "Buscando a tus amigos…"
   cerrado: "Con los postigos echados: sin conexión, y tus amigos no te ven."
 torre:
-  titulo: "La torre"
-  sube: "Levantar otra planta"
-  mueve: "Mover"
-  mueve_que: "Ponerla detrás de otra escalera. Es gratis."
-  cierra: "Cerrar el Palomar"
-  cierra_que: "Echa los postigos: te desconecta y conserva tus amigos. Se vuelve a abrir gratis."
+  cierra: "Echar los postigos"
+  cierra_que: "Echar los postigos te desconecta y conserva tus amigos. Se vuelve a abrir gratis."
   abre: "Abrir los postigos"
 nidos:
   vacio: "Migas, la paloma del tío, guarda los nidos. Dale tu código a alguien o pídele el suyo: no hace falta que estéis a la vez."
@@ -68,18 +81,44 @@ nidos:
   invita: "Invitar a un duelo"
   codigo: "Entrar en un duelo"
   practica: "Practicar con el muñeco de paja"
+  practica_corto: "Practicar"
+  anade: "Añadir"
   # Al tocar a un amigo.
   mira: "Ver a {nombre}"
 mesa:
   rapido_que: "Reta a los amigos que estén y juega con el primero que acepte. Si no hay nadie, el muñeco de paja."
   caras: "Cara a cara"
-  caras_nada: "Aún no has acabado ningún duelo con un amigo."
   cara: "{g} a {p}"
   va: "{va, select, gana {Le vas ganando} pierde {Te va ganando} other {Vais empatados}}"
-  revancha: "Revancha"
-  revancha_de: "Revancha con {nombre}"
   grupo: "Tu grupo de duelo"
   grupo_que: "Déjalo preparado: con él entras en el próximo duelo."
+# La hoja de un amigo (ui/HojaAmigo.tsx).
+hoja:
+  reta: "Retar a un duelo"
+  # Sin la mesa todavía.
+  con_mesa: "Con la mesa (nivel 3) verás aquí vuestro cara a cara, su MVP y quién cura más de su grupo."
+  nada: "Aún no habéis acabado ningún duelo."
+  duelos: "{n, plural, one {# duelo} other {# duelos}}"
+  racha: "{va, select, gana {Llevas {n} seguidos.} other {Lleva {n} seguidos.}}"
+  # Cómo acabaron los últimos: la letra que se ve y lo que quiere decir.
+  ultimos: "Los últimos duelos, del más antiguo al más reciente"
+  letra: "{como, select, gano {G} pierdo {P} other {E}}"
+  como: "{como, select, gano {Ganaste} pierdo {Perdiste} other {Empate}}"
+  ultimo: "Último: {cuando}"
+  heroes: "Quién destaca"
+  sin_heroes: "Se sabrá con vuestro próximo duelo."
+  mvp: "Su MVP"
+  # El que más vida ha quitado y curado de su grupo.
+  mvp_que: "MVP en {mvp} de {n, plural, one {# duelo} other {# duelos}}"
+  sanador: "{sexo, select, f {Su mejor sanadora} other {Su mejor sanador}}"
+  sanador_que: "{cura} de vida curada"
+  tuyo: "Tu MVP en estos duelos"
+  hizo: "{quita} de daño{hay, select, si { · {tumba, plural, one {# rival tumbado} other {# rivales tumbados}}} other {}}"
+  mes: "Este mes"
+  mes_nada: "Aún no hay cifras suyas de este mes."
+  quita: "Quitar de mis amigos"
+  quita_seguro: "¿Quitar a {nombre}? Toca otra vez"
+  quita_que: "Dejará de verte y no podrá retarte."
 # Hacerse amigos con el código de siempre, sin tener que coincidir (ui/AmistadPalomar.tsx).
 amistad:
   apodo: "Tu apodo"
@@ -101,6 +140,7 @@ amistad:
   rechaza: "Rechazar"
   rechaza_a: "Rechazar a {nombre}"
   anade: "Añadir a un amigo"
+  con_el_suyo: "¿Tienes su código?"
   su_codigo: "Su código"
   pide: "Pedir amistad"
   de_duelo: "Ese es el código de un duelo, de cinco letras. Va en «Entrar en un duelo»."

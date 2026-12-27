@@ -2050,8 +2050,19 @@ export class RoomScene {
   private focusPalomar(id: string): void {
     const eje = this.palomar.eje;
     if (eje === null) return;
-    const zonas = this.palomar.zonas(eje);
-    const z = zonas.find((x) => id === `palomar:${x.id}`) ?? zonas[0]!;
+    // Se corre al moverse la cámara: se busca dónde caerá con ella ya en su sitio.
+    const { right, bottom } = this.covered;
+    const zoom = this.zoomAnim?.to ?? this.camera.zoom;
+    const mira = (ojo: { x: number; y: number }) => {
+      const zonas = this.palomar.zonas(ojo);
+      return zonas.find((x) => id === `palomar:${x.id}`) ?? zonas[0]!;
+    };
+    let z = mira({ x: eje, y: 0 });
+    for (let i = 0; i < 5; i++)
+      z = mira({
+        x: z.x + z.w / 2 + right / 2 / zoom,
+        y: z.y + z.h / 2 + bottom / 2 / zoom - LIFT,
+      });
     this.aim = { room: id };
     this.aimAt({ x: z.x + z.w / 2, y: z.y + z.h / 2 }, z);
   }
@@ -6611,15 +6622,21 @@ export class RoomScene {
     this.roble.draw({ x0, x1 }, { lamp: lampK, night: nightK }, 1 - dl.day, this.moodLight);
     this.terreno.draw({ x0, x1 }, this.moodLight, t, (x) => this.gust(x, t));
     this.palomar.draw(e, this.coverFade, nightK);
+    const cerca =
+      (dx: number, dy: number) =>
+      ({ zone: [a, b, c, d] }: Lamp) =>
+        c + dx > x0 && a + dx < x1 && d + dy > y0 && b + dy < y1;
+    // (Los de la torre, contando con lo que se corre.)
+    const torre = this.palomar.corre(e);
     let near = [
       ...this.lamps,
-      ...this.palomar.lamps,
       ...this.roble.lamps,
       ...this.incidentLamps,
       ...this.raidLamps(),
       ...this.nightLamps(),
     ]
-      .filter((l) => l.zone[2] > x0 && l.zone[0] < x1 && l.zone[3] > y0 && l.zone[1] < y1)
+      .filter(cerca(0, 0))
+      .concat(this.palomar.lamps.filter(cerca(torre.x, -torre.y)))
       .filter((l) => !l.off && (!l.sun || sunLampK > 0.02) && (!l.night || nightK > 0.02))
       .sort(
         (a, b) => Math.hypot(a.pos.x - cx, a.pos.y - cy) - Math.hypot(b.pos.x - cx, b.pos.y - cy),
@@ -7120,13 +7137,14 @@ export class RoomScene {
   /** La parte de El Palomar que se ve en ese punto (se corre un poco al mover la cámara). */
   private palomarAt(wx: number, wy: number): Spot | null {
     const { px, py, vw, vh } = this.camera;
-    const n = this.palomar.nido(wx, wy, { x: px + vw / 2, y: py + vh / 2 });
+    const ojo = eyeOf({ px, py, vw, vh });
+    const n = this.palomar.nido(wx, wy, ojo);
     if (n) {
       const nombre = this.model?.palomar?.amigos?.find((a) => a.id === n.id)?.nombre;
       return { id: `palomar:amigo:${n.id}`, label: nombre ?? t('palomar.nombre'), rect: n };
     }
     const z = this.palomar
-      .zonas(px + vw / 2)
+      .zonas(ojo)
       .find((r) => wx >= r.x && wx < r.x + r.w && wy >= r.y && wy < r.y + r.h);
     return z ? { id: `palomar:${z.id}`, label: t('palomar.nombre'), rect: z } : null;
   }
@@ -7290,8 +7308,7 @@ export class RoomScene {
     const { camera } = this;
     const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
     const [x, y] = [cssX / camera.zoom, cssY / camera.zoom];
-    const ojo = { x: v.px + v.vw / 2, y: v.py + v.vh / 2 };
-    return this.crowd.hit(v, x, y) ?? this.palomar.visita(v.px + x, v.py + y, ojo);
+    return this.crowd.hit(v, x, y) ?? this.palomar.visita(v.px + x, v.py + y, eyeOf(v));
   }
 
   /** El animal que hay bajo un punto de la pantalla (no mientras se elige sitio para una obra). */

@@ -16,9 +16,13 @@ export const RAZAS = {
   azulona: { w: P.steel, g: P.slate, n: P.leaf, a: P.navy },
   /** Migas, la paloma vieja del tío (no la puede elegir nadie). */
   migas: { w: P.fog, g: P.steel, n: P.clay, a: P.plum },
+  /** Las bravías, sin dueño: gris sobre gris, para que no parezcan la de nadie. */
+  bravia: { w: P.mist, g: P.fog, n: P.steel, a: P.steel },
 } as const;
 export type Raza = keyof typeof RAZAS;
-export const RAZA_IDS = (Object.keys(RAZAS) as Raza[]).filter((r) => r !== 'migas');
+export const RAZA_IDS = (Object.keys(RAZAS) as Raza[]).filter(
+  (r) => r !== 'migas' && r !== 'bravia',
+);
 
 /** Una paloma pintada por su dueño: cuerpo, cuello, alas y lazo (cada uno, color y sombra). */
 export interface Pintada {

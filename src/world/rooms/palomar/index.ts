@@ -3,9 +3,10 @@
  * estancias, en corte) y por fuera. Va aparte del edificio, con su grupo y sus materiales: solo se rehace
  * si cambia ella (de nivel, de sitio, de tejado o de escudo), no con cada obra.
  *
- * Se pinta como si estuviera en el plano de corte y en cada fotograma se aleja **desde el ojo**: sale con
- * sus píxeles justos, pero la taberna la tapa y, de lado, se corre lo que le toca a algo pegado a su
- * espalda. Va aplastada hacia el corte (`APLASTA`): la cámara está muy cerca y a algo tan alto lo
+ * Está en un sitio fijo del mundo, pegada a la espalda de la taberna (`DETRAS`), y ampliada lo que ahí
+ * encoge la perspectiva, para que salga con sus píxeles justos; al mover la cámara, de lado o de arriba
+ * abajo, se corre lo que le toca. Para que la taberna la tape, en cada fotograma se aleja además **desde
+ * el ojo** (`FONDO`), que no cambia lo que se ve. Va aplastada hacia el corte (`APLASTA`): la cámara está muy cerca y a algo tan alto lo
  * deformaría mucho. De lejos (`cover`) la cierran por delante las piezas con `tapa`, con las ventanas
  * huecas: por ellas se ve lo de dentro.
  */
@@ -23,6 +24,7 @@ import type { Room } from '../../../core/model';
 import type { PalomarScene } from '../../../core/palomar';
 import type { RoofId } from '../../../data/custom';
 import { GROUND } from '../../geometry';
+import { planksV } from '../../paint';
 import { shield } from '../../props';
 import { costados } from '../cuerpo';
 import { Look, mesh, quad, type Corners, type Shared, type SurfaceOpts } from '../gl';
@@ -70,13 +72,23 @@ export interface CasaPalomar {
   simbolo: string;
 }
 
-/** Lo que se aleja del ojo, y dónde cae de verdad su corte: su eje, pegado al fondo de la taberna. */
+/**
+ * Lo que se aleja del ojo, y dónde está de verdad su corte: al fondo de la taberna, a medio camino entre la
+ * escalera que entra en ella (`FLIGHT_Z`) y el canto de atrás del tejado, para que case con las dos cosas.
+ */
 const FONDO = DEPTH + 40;
-const DETRAS = DEPTH - 12;
+export const DETRAS = (FLIGHT_Z + DEPTH + 6) / 2;
+/** Lo que se corre por cada píxel que se mueve el ojo, por estar tan atrás. */
+const CORRE = 1 - scaleAt(DETRAS);
 /** La hondura de una estancia, ya aplastada, y la escala de su pared del fondo. */
 const D = DEPTH * APLASTA;
 const K = scaleAt(D);
 
+/** Dónde está la cámara, en el mundo (`eyeOf`). */
+interface Ojo {
+  x: number;
+  y: number;
+}
 type Tinte = SurfaceOpts['ambient'];
 const SALA: Tinte = [0.44, 0.38, 0.46];
 /** (Más clara que las demás salas rotas: ahí arriba entra la luz por el tejado.) */
@@ -84,6 +96,10 @@ const SALA_ROTA: Tinte = [0.44, 0.45, 0.6];
 const CURVA: Tinte = [1.25, 1.1, 0.95];
 const CURVA_ROTA: Tinte = [0.58, 0.52, 0.6];
 const FUERA: Tinte = [0.3, 0.28, 0.42];
+
+/** Las tablas de la pared del fondo, a los lados del dibujo de cada estancia. */
+const TABLA = [P.plum, P.bark, P.rust, P.oak];
+const TABLA_ROTA = [P.black, P.plum, P.bark, P.rust];
 
 const ARTE: Record<Estancia, RoomArt> = { nidos: salaNidos(), posta: salaPosta, mesa: salaMesa };
 
@@ -181,33 +197,34 @@ export class PalomarArt {
   }
 
   /** Lo que hay a `hondo` del corte en un punto de la vista: respecto al eje y al mundo. */
-  private encoge(wx: number, wy: number, ojo: { x: number; y: number }, hondo: number) {
+  private encoge(wx: number, wy: number, ojo: Ojo, hondo: number) {
     const k = scaleAt(hondo);
+    const c = this.corre(ojo);
     return {
-      x: ojo.x + (wx - this.corre(ojo.x) - ojo.x) / k - this.sitio!.x,
-      y: ojo.y + (wy - ojo.y) / k,
+      x: ojo.x - c.x + (wx - ojo.x) / k - this.sitio!.x,
+      y: ojo.y - c.y + (wy - ojo.y) / k,
     };
   }
 
   /** El héroe de visita que se ve en ese punto (id). */
-  visita(wx: number, wy: number, ojo: { x: number; y: number }): string | null {
+  visita(wx: number, wy: number, ojo: Ojo): string | null {
     if (!this.sitio) return null;
     return this.visitas.quien((d) => this.encoge(wx, wy, ojo, d));
   }
 
   /** El amigo cuyo nido se ve en ese punto, con la cámara en `ojo`. */
-  nido(wx: number, wy: number, ojo: { x: number; y: number }) {
+  nido(wx: number, wy: number, ojo: Ojo) {
     const s = this.sitio;
     if (!s) return null;
-    const corre = this.corre(ojo.x);
+    const c = this.corre(ojo);
     // (La pared está al fondo: se ve encogida hacia el ojo.)
     const p = this.encoge(wx, wy, ojo, D);
     const n = this.vida.quien(p.x, p.y);
     if (!n) return null;
     return {
       id: n.id,
-      x: ojo.x + (n.x + s.x - ojo.x) * K + corre,
-      y: ojo.y + (n.y - ojo.y) * K,
+      x: ojo.x + (n.x + s.x - ojo.x + c.x) * K,
+      y: ojo.y + (n.y - ojo.y + c.y) * K,
       w: n.w * K,
       h: n.h * K,
     };
@@ -218,22 +235,25 @@ export class PalomarArt {
     return this.sitio?.x ?? null;
   }
 
-  /** Lo más alto que se ve de ella (la veleta), en el mundo; nulo si no está. */
+  /** Lo más alto que se ve de ella (la veleta, con el ojo a su altura); nulo si no está. */
   get techo(): number | null {
-    return this.sitio && this.data ? this.sitio.y - alto(this.data.nivel) - TEJADO - 24 : null;
+    if (!this.sitio || !this.data) return null;
+    const y = this.sitio.y - alto(this.data.nivel) - TEJADO - 24;
+    return y + this.corre({ x: 0, y }).y;
   }
 
   /** Dónde se ve cada estancia (y el tejado), con la cámara en `ojo`: para tocarla y mirarla. */
-  zonas(ojo: number): { id: Estancia | 'tejado'; x: number; y: number; w: number; h: number }[] {
+  zonas(ojo: Ojo): { id: Estancia | 'tejado'; x: number; y: number; w: number; h: number }[] {
     const { sitio: s, data } = this;
     if (!s || !data) return [];
-    const x = s.x + this.corre(ojo);
-    const a = s.y - alto(data.nivel);
+    const c = this.corre(ojo);
+    const [x, pie] = [s.x + c.x, s.y + c.y];
+    const a = pie - alto(data.nivel);
     return [
       ...estancias(data.nivel).map((e) => ({
         id: e.type,
         x: x - e.w / 2 - BARRIGA,
-        y: s.y + e.y,
+        y: pie + e.y,
         w: e.w + 2 * BARRIGA,
         h: e.h,
       })),
@@ -241,19 +261,24 @@ export class PalomarArt {
     ];
   }
 
-  /** De lado se corre lo que le toca a algo que está pegado por detrás a la taberna. */
-  private corre(ojo: number): number {
-    return this.sitio ? (ojo - this.sitio.x) * (1 - scaleAt(DETRAS)) : 0;
+  /**
+   * Lo que se corre su corte respecto al de la taberna, con la cámara en `ojo`: lo que le toca a algo que
+   * está ahí detrás. Con el ojo frente a su eje y a la altura de su pie, nada.
+   */
+  corre(ojo: Ojo): Ojo {
+    const s = this.sitio;
+    return s ? { x: (ojo.x - s.x) * CORRE, y: (ojo.y - s.y) * CORRE } : { x: 0, y: 0 };
   }
 
   /** Antes de pintar: la coloca según el ojo. `cover`: lo cerrada que se ve (0 a 1); `night`, lo de noche. */
-  draw(ojo: { x: number; y: number }, cover: number, night: number): void {
+  draw(ojo: Ojo, cover: number, night: number): void {
     if (!this.sitio) return;
     const s = 1 / scaleAt(FONDO);
     this.group.scale.setScalar(s);
+    const c = this.corre(ojo);
     this.group.position.set(
-      ojo.x * (1 - s) + this.corre(ojo.x) * s,
-      (GROUND - ojo.y) * (1 - s),
+      ojo.x * (1 - s) + c.x * s,
+      (GROUND - ojo.y) * (1 - s) - c.y * s,
       -FONDO,
     );
     this.tapaG.visible = cover > 0.01;
@@ -401,9 +426,12 @@ export class PalomarArt {
       const back = backWall(sala, w, h, undefined, arte);
       const f = new PixelBuffer(Math.round(w * K), Math.round(h * K));
       const [dx, dy] = [(f.w - back.w) >> 1, f.h - back.h];
-      for (let v = dy; v < f.h; v++)
-        for (let x = 0; x < f.w; x++)
-          f.data[v * f.w + x] = back.data[(v - dy) * back.w + espejo(x - dx, back.w)]!;
+      // (Lo de los lados, solo tabla: ahí el dibujo de la sala no llega y repetido dejaba medios nidos.)
+      planksV(f, 0, 0, f.w, f.h, `palomar-${type}-lados`, ruina ? TABLA_ROTA : TABLA, 7);
+      // (Copiado tal cual: el arco es un hueco de verdad.)
+      for (let v = 0; v < back.h; v++)
+        for (let x = 0; x < back.w; x++)
+          f.data[(v + dy) * f.w + x + dx] = back.data[v * back.w + x]!;
       f.rect(0, 0, f.w, dy, P.bark);
       f.hline(0, dy - 1, f.w, P.plum);
       f.hline(0, dy - 2, f.w, ruina ? P.rust : P.oak);

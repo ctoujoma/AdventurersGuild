@@ -671,6 +671,7 @@
 
 /* El panel de El Palomar (`ui/PalomarPanel.tsx`). */
 .palomar {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -752,6 +753,25 @@
 .palomar-botones .btn {
   flex: 1 1 auto;
 }
+/* (Que llene el panel, para que el pie llegue abajo.) */
+.panel-body:has(> .palomar) {
+  flex: 1 1 auto;
+}
+/* Al pie del panel, como la bandeja del tablón: aunque haya muchos nidos, no se va. */
+.palomar-pie {
+  position: sticky;
+  bottom: -16px;
+  z-index: 3;
+  display: grid;
+  gap: 6px;
+  margin: auto -10px -16px;
+  padding: 8px 10px 10px;
+  background: var(--ink);
+  border-top: 1px solid var(--filo);
+}
+.palomar-pie .btn {
+  flex: 1 1 0;
+}
 .palomar-nidos {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -777,10 +797,6 @@
   border: 0;
   cursor: pointer;
 }
-.palomar-nidos button[aria-pressed='true'] {
-  color: var(--letra-clara);
-  box-shadow: 0 0 0 2px var(--gold);
-}
 .palomar-nidos .is-aqui {
   color: var(--letra-clara);
 }
@@ -794,57 +810,122 @@
   padding-top: 4px;
   opacity: 0.6;
 }
-.palomar .palomar-amigo {
-  flex-direction: row;
-  align-items: center;
-  padding: 8px 10px;
-  background: #262b44;
+.palomar-nidos .is-mas {
+  color: var(--gold);
 }
-.palomar-amigo div {
-  flex: 1;
-  min-width: 0;
-}
-.palomar-amigo b,
-.palomar-amigo small,
-.palomar-caras small,
-.palomar-caras span b {
+.palomar-nidos i {
+  position: relative;
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.palomar small.is-aqui {
-  color: #63c74d;
-}
-.palomar-rapido {
+.palomar-nidos i b {
+  position: absolute;
+  inset: 0;
   display: grid;
-  gap: 6px;
+  place-items: center;
+  font: 700 26px/1 var(--pixel);
 }
-.palomar-caras {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.palomar-nidos button:hover span {
+  text-decoration: underline;
 }
-.palomar-caras li,
-.palomar-fila {
+.palomar-fila,
+.palomar-plantas li,
+.palomar-heroe li {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 0;
-  border-top: 1px solid var(--filo);
 }
-.palomar-caras span,
-.palomar-fila > span {
+.palomar-fila > span,
+.palomar-plantas span,
+.palomar-heroe li > span:last-child {
   flex: 1;
   min-width: 0;
-}
-.palomar-cara {
-  font: 700 18px var(--pixel);
-  color: var(--gold);
 }
 .palomar-fila .btn {
   flex: none;
 }
-.palomar-torre {
+.palomar-plantas,
+.palomar-heroe {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.palomar-plantas b,
+.palomar-plantas small,
+.palomar-heroe b,
+.palomar-heroe small {
+  display: block;
+}
+.palomar-plantas .is-luego {
+  opacity: 0.55;
+}
+/* La hoja de un amigo (ui/HojaAmigo.tsx). */
+.palomar-quien {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.palomar-quien div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.palomar-quien .is-aqui {
+  color: #63c74d;
+}
+.palomar-marcador {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.palomar-cara {
+  flex: none;
+  font: 700 26px/1.1 var(--pixel);
+  color: var(--gold);
+}
+.palomar-marcador small {
+  display: block;
+}
+.palomar h3 small::first-letter {
+  text-transform: uppercase;
+}
+.palomar-ult {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.palomar-ult ol {
+  display: flex;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.palomar-ult li {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font: var(--t-s) var(--pixel);
+  color: var(--letra-clara);
+  background: #3a4466;
+}
+.palomar-ult .is-gano {
+  background: #265c42;
+}
+.palomar-ult .is-pierdo {
+  background: #a22633;
+}
+.palomar small.palomar-de {
+  color: var(--gold);
+}
+.palomar-quita {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
   padding-top: 6px;
 }
 /* Hacerse amigos (ui/AmistadPalomar.tsx). */

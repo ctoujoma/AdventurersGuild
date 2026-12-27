@@ -1,4 +1,3 @@
-import { createPortal } from 'preact/compat';
 import { MatShelf } from '../mats';
 import { queueOf, readyIn, tillReady } from '../../core/collect';
 import {
@@ -43,7 +42,6 @@ import { listNames } from '../../core/text';
 import { hasPosts, isTrainRoom, staffBeds, workerCap } from '../../core/workers';
 import type { ComponentChildren } from 'preact';
 import { help } from '../HoldHelp';
-import { apagado, Why } from '../Why';
 import { Icon, type IconName } from '../icons';
 import { CrewGroup, Face } from './CrewList';
 import { WorkshopInfo, workshopTabs, type WorkTab } from './WorkshopInfo';
@@ -56,6 +54,7 @@ import { dawnIn } from '../when';
 import { nodo } from '../../core/arboles';
 import { quedan, robleDe } from '../../core/roble';
 import { nombreNodo } from '../nodos';
+import { PideMejora, TarjetaNivel } from '../TarjetaNivel';
 import { diasTexto, parada } from '../robleVista';
 import { RoomCustom, canCustomize, feastPending } from './RoomCustom';
 import { Tabs, type TabItem } from '../Tabs';
@@ -755,6 +754,12 @@ export function RoomPanel({
       : room.type === 'torre'
         ? t('paneles.room.levantada')
         : t('paneles.room.arreglada');
+  const verbo = room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar');
+  const askLabel = t('paneles.room.mejorar_por', {
+    arreglar: room.level === 0,
+    sala: def.name,
+    coste: cost ?? 0,
+  });
   const nowText = room.level > 0 ? roomEffect(room.type, room.level, cells) : null;
   const nextText = cost !== null ? roomEffect(room.type, room.level + 1, cells) : null;
   // La línea verde de la tarjeta de nivel: lo que cambia al mejorar (lo dos primero, y cuántos más).
@@ -830,50 +835,20 @@ export function RoomPanel({
       {bar}
       {shelf}
       <p class="room-desc">{def.desc}</p>
-      {/* La tarjeta de nivel: puntos, nivel, mejorar (pequeño) y, en verde, lo que se gana. */}
-      <div class="room-lvl">
-        <div class="room-top">
-          <div class="room-head" {...(info ? help(info.levels[room.level]) : {})}>
-            <span class="pips" aria-label={t('paneles.room.nivel_de', { nivel: room.level, max })}>
-              {Array.from({ length: max }, (_, i) => (
-                <i key={i} class={i < room.level ? 'on' : ''} />
-              ))}
-            </span>
-            <span class="row-sub">
-              <span class="nowrap">
-                {room.level
-                  ? t('paneles.room.nivel_de', { nivel: room.level, max })
-                  : t('paneles.room.sin_arreglar')}
-              </span>
-              {size > 1 && (
-                <>
-                  {' · '}
-                  <span class="nowrap">{t('paneles.room.huecos', { n: size })}</span>
-                </>
-              )}
-            </span>
-          </div>
-          {cost !== null ? (
-            <button
-              // Arreglar es lo que toca con una sala rota (de oro); mejorar, sin prisa (madera).
-              class={`btn ${room.level === 0 && !dayAction ? 'btn-gold' : 'btn-wood'} room-up`}
-              data-tut={`mejorar-${room.type}`}
-              aria-label={t('paneles.room.mejorar_por', {
-                arreglar: room.level === 0,
-                sala: def.name,
-                coste: cost,
-              })}
-              {...apagado(why)}
-              onClick={() => setAsking(room.id)}
-            >
-              <Icon name="mejorar" size={12} />{' '}
-              {room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar')} ·{' '}
-              <Icon name="coin" size={10} /> {cost}
-            </button>
-          ) : (
-            <span class="pill pill-ok room-max">{t('paneles.room.al_maximo')}</span>
-          )}
-        </div>
+      <TarjetaNivel
+        nivel={room.level}
+        max={max}
+        estado={room.level ? undefined : t('paneles.room.sin_arreglar')}
+        extra={size > 1 ? t('paneles.room.huecos', { n: size }) : undefined}
+        ayuda={info ? help(info.levels[room.level]) : undefined}
+        coste={cost}
+        verbo={verbo}
+        oro={room.level === 0 && !dayAction}
+        why={why}
+        label={askLabel}
+        tut={`mejorar-${room.type}`}
+        onMejora={() => setAsking(room.id)}
+      >
         {gains.length > 0 && (
           <p class="room-gain">
             <b>{room.level > 0 ? t('paneles.room.al_nivel', { n: room.level + 1 }) : nextLabel}</b>{' '}
@@ -897,8 +872,7 @@ export function RoomPanel({
             <b>{t('paneles.room.ahora')}</b> {nowText}.
           </p>
         )}
-        {cost !== null && <Why why={why} />}
-      </div>
+      </TarjetaNivel>
       {state && <p class="room-state">{state}</p>}
       {room.type === 'salon' && room.level > 0 && <SalonInfo game={game} onAct={onAct} />}
       {(room.type === 'cocina' || room.type === 'despensa' || room.type === 'bodega') &&
@@ -971,52 +945,27 @@ export function RoomPanel({
           ))}
         </p>
       )}
-      {/* Al cuerpo de la página: dentro de la ficha (corta, con su propio recorte) se cortaba y no
-          se veían los botones. */}
-      {asking === room.id &&
-        cost !== null &&
-        nextText &&
-        createPortal(
-          <div class="room-ask-scrim" onClick={() => setAsking(null)}>
-            <div
-              class="room-ask"
-              role="dialog"
-              aria-label={t('paneles.room.mejorar_por', {
-                arreglar: room.level === 0,
-                sala: def.name,
-                coste: cost,
-              })}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h4>
-                {room.level === 0
-                  ? t('paneles.room.arreglar_sala', { sala: def.name })
-                  : t('paneles.room.mejorar_a', { sala: def.name, n: room.level + 1 })}
-              </h4>
-              <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
-              <div class="room-ask-btns">
-                <button class="btn btn-wood" data-tut="cerrar" onClick={() => setAsking(null)}>
-                  {t('paneles.room.cancelar')}
-                </button>
-                <button
-                  class="btn btn-gold"
-                  data-tut={`mejorar-ok-${room.type}`}
-                  {...apagado(why)}
-                  onClick={() => {
-                    setAsking(null);
-                    onUpgrade(room.id);
-                  }}
-                >
-                  <Icon name="mejorar" size={14} />{' '}
-                  {room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar')} ·{' '}
-                  <Icon name="coin" size={10} /> {cost}
-                </button>
-              </div>
-              <Why why={why} class="room-ask-why" />
-            </div>
-          </div>,
-          document.body,
-        )}
+      {asking === room.id && cost !== null && nextText && (
+        <PideMejora
+          titulo={
+            room.level === 0
+              ? t('paneles.room.arreglar_sala', { sala: def.name })
+              : t('paneles.room.mejorar_a', { sala: def.name, n: room.level + 1 })
+          }
+          label={askLabel}
+          coste={cost}
+          verbo={verbo}
+          why={why}
+          tut={`mejorar-ok-${room.type}`}
+          onNo={() => setAsking(null)}
+          onSi={() => {
+            setAsking(null);
+            onUpgrade(room.id);
+          }}
+        >
+          <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
+        </PideMejora>
+      )}
     </>
   );
 }

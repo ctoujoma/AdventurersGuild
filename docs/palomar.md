@@ -33,20 +33,23 @@ De sus notas:
 
 - **Altura:** una planta menos; justo encima del tejado de su escalera. Se mueve desde Obras, de escalera en escalera.
 - **Escalera:** nada de escaleras por fuera. La torre se alinea con una escalera de la taberna, que entra en ella.
+- **Entrada:** por una trampilla en el suelo de la planta más baja. La torre, media sala por encima del tejado de su
+  escalera, para no chocar con él.
 - **Forma:** redonda, en 3D de verdad, y por dentro con las paredes curvas y con cosas pintadas. El dibujo de las
   estancias le gusta: no cambiarlo.
 - **Nidos:** 8, 16 y 40; se amplían solos y gratis, con palomas grandes en los dos primeros. El escudo es el de la
   taberna de cada uno. Los de dentro van solo en la pared del fondo: en las de lado
   engañan, porque no se llenan. Pintar la paloma, por zonas; píxel a píxel, en un futuro.
 - **Carbón:** sigue en su cartel y a ratos vuela alrededor de la torre. Si no se tiene, la gaceta ofrece contratarlo.
-- **Las que vuelan** alrededor de la torre no son adorno: son las palomas de los amigos que están jugando, más Migas.
-  Sin conexión no vuela ninguna y se cierran los postigos.
+- **Las que vuelan** alrededor de la torre: las de los amigos que están jugando, con sus colores, Migas y cinco grises sin
+  dueño, que están siempre que haya conexión (usuario, 27 de diciembre). Sin conexión se van todas y se cierran los postigos.
 - **La polea** no debe complicar: sale con lo que llegue.
 - **De lejos**, con la torre cerrada, las ventanas son huecos de verdad: se ve lo de dentro.
 - **Gaceta:** cada 24 horas de reloj como mucho; sin noticias, no viene.
 - **Nombres:** al preguntar, explicar que hay un nombre público (por piezas) y el de siempre, que solo ven los amigos.
 - **Palabras:** «Mostrarme al mundo» y «Dejar de mostrarme» (nunca «salir en la Comarca»); «BOT», no «del juego».
 - **Menú:** «Duelo rápido», con el primer amigo que acepte. En un futuro, con desconocidos que también busquen.
+- **Calidad:** si algo sale rico, puede ser el nuevo listón del proyecto. Y no se enseña nada que no se pueda usar.
 - **Retar a quien no está**, de dos formas: contra su grupo, llevado por el juego (tras el combate nuevo), o un reto que
   ve al conectarse y se juega en directo.
 
@@ -64,9 +67,10 @@ sitio es también una pestaña de la ventana:
 
 | Sitio                 | Pestaña  | Qué                                                               |
 | --------------------- | -------- | ----------------------------------------------------------------- |
+| (La torre entera)     | Sala     | Nivel, mejorar, qué hay en cada planta y los postigos             |
 | Los nidos (arriba)    | Amigos   | Un nido por amigo (40), encendido si juega; añadir, retar, quitar |
 | La posta              | Noticias | Tablón de amigos y de la Comarca, gaceta                          |
-| La mesa de la comarca | Retos    | Duelos y práctica; más adelante, expedición conjunta y torneo     |
+| La mesa de la comarca | Grupo    | El grupo de duelo; más adelante, expedición conjunta y torneo     |
 | La polea (por fuera)  | Envíos   | Más adelante: regalos, visitas y caravanas. No sale hasta que haya |
 
 **Decidido por el usuario en el chat** (26 y 27 de diciembre):
@@ -89,10 +93,22 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
 | La torre: `sitio` (dónde), `forma` (3D), `estancias` y `aves` (dibujos)    | `world/rooms/palomar/`; lo monta `index.ts` (`PalomarArt`)                   |
 | Los nidos con los amigos, las que vuelan, Migas y Carbón                   | `palomar/vida.ts`; quién hay, `ui/nidos.ts` (`SceneModel.palomar`)           |
 | Los héroes libres que suben un rato                                        | `Crowd.subeTorre` hasta el último tramo; de ahí, `palomar/visitas.ts`        |
-| La ventana, con una pestaña por planta                                     | `ui/PalomarPanel.tsx`; los duelos, a pantalla completa (`duelo/DueloApp.tsx`) |
+| La ventana: la sala y una pestaña por planta                               | `ui/PalomarPanel.tsx`; los duelos, a pantalla completa (`duelo/DueloApp.tsx`) |
+| La tarjeta de nivel y la ventana de «Mejorar», las de todas las salas      | `ui/TarjetaNivel.tsx` (la usa también `RoomPanel.tsx`)                       |
+| La hoja de cada amigo: retar, cara a cara, quién destaca y su mes          | `ui/HojaAmigo.tsx`                                                           |
 | Apodo, código fijo y peticiones de amistad (con o sin la otra persona)     | `ui/AmistadPalomar.tsx`, `platform/amigos.ts`; [`online.md`](online.md)       |
-| Cara a cara y grupo preparado (en el navegador, no en la partida)          | `duelo/caraACara.ts`, `duelo/grupo.ts`                                       |
+| Cara a cara, MVP y sanador; grupo preparado (en el navegador)              | `duelo/caraACara.ts`, `duelo/grupo.ts`                                       |
 | Quien abre un enlace sin tener la torre                                    | `duelo/Invitado.tsx`                                                         |
+
+**El panel** (rehecho el 27 de diciembre; elegidas la propuesta B y la pestaña de sala de la C):
+
+- **Sala**, la primera, con la misma tarjeta de nivel que las demás salas. Con tres pestañas o más, solo el icono. «Mover»
+  está solo en Obras.
+- **Amigos:** los nidos; al tocar uno, su hoja (con «←»). «Añadir» es el primer nido vacío y abre otra hoja: el código de
+  alguien, el tuyo y los duelos sueltos. «Duelo rápido» y «Practicar», al pie, siempre a la vista.
+- **La hoja del amigo** crecerá con lo que haya: hoy, el marcador, los diez últimos, la racha, su MVP, su mejor sanador, tu
+  MVP y sus cifras del mes. El MVP de un duelo es quien más vida ha quitado y curado de su grupo. Se apunta en cada duelo
+  acabado, desde cualquier nivel; de los duelos de antes solo hay ganados y perdidos.
 
 Lo que hay que saber para tocar la torre:
 
@@ -100,8 +116,10 @@ Lo que hay que saber para tocar la torre:
   pisos, alero, tejado y fuste salen de la misma planta (`planta`). El corte es redondo.
 - **La perspectiva:** la de verdad, con el punto de fuga del edificio. El ojo está muy cerca y a algo tan alto lo
   deforma: por eso la torre entera va aplastada hacia el corte (`APLASTA`). Suavizarla de otra forma se nota.
-- **Por detrás de la taberna:** se pinta en el corte y en cada fotograma se aleja desde el ojo (`draw`, `FONDO`). De lado
-  se corre lo que le toca a algo pegado por detrás a la pared del fondo (`DETRAS`): así casa con su escalera.
+- **Por detrás de la taberna:** está en un punto fijo del mundo, a `DETRAS` de hondo (entre su escalera y el canto de
+  atrás del tejado), y ampliada lo que ahí encoge la perspectiva, para salir con sus píxeles justos. `corre` dice lo que
+  se mueve con la cámara, **igual de lado que de arriba abajo**: cualquier cuenta de dónde se ve algo suyo pasa por ahí.
+  Además, `draw` la aleja desde el ojo (`FONDO`): no cambia lo que se ve, solo hace que la taberna la tape.
 - **Sitio:** el eje de una escalera; lo único guardado es cuál. El pie, media sala por encima del tejado que tiene
   delante (`LEVANTA`). El fuste baja hasta el suelo y se estira solo.
 - **Cerrada:** las piezas con `tapa` aparecen de lejos (`coverFade`) y sus ventanas son huecos (`vano`).
@@ -110,10 +128,49 @@ Lo que hay que saber para tocar la torre:
 
 ## Lo que falta
 
-- **La gaceta** (con Carbón, cada día de verdad, los nueve hechos) y los **BOT** de la Comarca.
-- **Pintar la paloma** por zonas.
-- **Retar a quien no está**, contra su grupo: tras el combate nuevo.
-- **Del puente** (de quien lleva el online): el escudo y la paloma de cada amigo (hoy salen de su id), el brindis, y que
-  la invitación a un duelo diga quién invita.
-- Para más adelante: la polea con las visitas, la expedición conjunta, el reto que espera, la paloma píxel a píxel y el
-  duelo rápido con desconocidos.
+Repasado el 27 de diciembre: el chat entero, las 36 respuestas, sus notas y lo que prometía la página (lo contado en
+cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en `tools/palomar/` del commit `823fe7f`).
+
+**Primero**
+
+- **Probarlo con dos jugadores de verdad**: nidos que se encienden, petición de amistad, duelo y hoja del amigo. Desde
+  el contenedor no se llega al puente; en las capturas, los amigos son inventados.
+
+**De arte y escena**
+
+- **Puntos de arte del usuario** (27 de diciembre), hechos: la franja de rejilla vieja a los lados de la pared de los
+  nidos (era el dibujo repetido en espejo; ahora, tablas), y la torre que iba a otra velocidad que el edificio (de arriba
+  abajo se movía como la fachada, no como algo de detrás). Pueden venir más.
+- **Los recados se ven** (prometido en el punto 6, sin hacer): al retar, su paloma sale por el arco con la carta y
+  vuelve con la respuesta; al llegar un reto, entra una con el sobre lacrado y sale el aviso; con la gaceta, Carbón se
+  posa en la torre con el periódico. En `aves.ts` ya están dibujadas la carta y la gaceta.
+- **Pintar la paloma** por zonas (cuerpo, cuello, alas y lazo), gratis y desde el nivel 2. Tus amigos la ven así.
+- **El escudo de cada nido, el de la taberna de ese amigo**: hoy es de muestra (pide el puente).
+
+**De juego**
+
+- **La gaceta**, en la posta: los nueve hechos (`HECHOS`), los tres más sonados de cada amigo en siete días; una al
+  día de reloj como mucho, en el primer amanecer con noticias, y los últimos 30 números guardados. De un caído, solo la
+  clase. Con Carbón; sin él, ofrece contratarlo. Con ella, el **brindis**: «¡Salud!», de un toque.
+- **Los BOT** de la Comarca: los que falten para doce filas, gremios de los pueblos con cifras en escalera (iguales para
+  todos, sin servidor), sin número, con escudo gris y dos líneas de historia al tocarlos.
+- **Migas enseña el primer reto** (contra el muñeco de paja). Hoy solo guarda los nidos.
+- **La invitación a un duelo, sin tener la torre:** se dijo que diría quién invita y que esperaría a repararla. Hoy dice
+  lo que falta y que se pida un código nuevo. La de amistad sí espera.
+- **La hoja del amigo** crece con cada cosa nueva: visitar, regalar, prestar, asaltar y más estadísticas.
+
+**Del puente** (de quien lleva el online; no tocarlo desde aquí)
+
+- El escudo y la paloma de cada amigo (hoy salen de su id), los hechos de la gaceta y el brindis.
+- Que la invitación a un duelo diga quién invita y espere.
+
+**Más adelante, por este orden**
+
+1. **Visitar la taberna de un amigo**: elegido como lo primero después de El Palomar. Estrena la polea y su pestaña «Envíos».
+2. **Retar a quien no está**, tras el combate nuevo: contra su grupo, llevado por el juego, o un reto en directo que ve
+   al conectarse.
+3. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
+4. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
+   desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
+
+**Hecho que estaba prometido:** hacerse amigos sin jugar antes un duelo, con apodo, código fijo y peticiones (PR 468).
