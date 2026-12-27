@@ -160,7 +160,7 @@ export const inPaso = (b: Building, c: number) => pasos(b).some((p) => c >= p.de
 /**
  * Los huecos que se pueden excavar, de `desde` a `hasta` (sin contarlo): seguidos, de uno a la
  * izquierda de la casa (bajo el patio) a uno a la derecha del último solar comprado. Bajo el jardín
- * también: ahí las dos casas se unen (usuario, 26 dic).
+ * también, menos en la primera planta (`bajoJardin`): más abajo, las dos casas se unen.
  */
 export const bajoSuelo = (b: Building) => {
   const last = lotes(b)
@@ -169,11 +169,18 @@ export const bajoSuelo = (b: Building) => {
   return { desde: -1, hasta: last.desde + last.w + 1 };
 };
 
-/** En el hueco `c`, bajo tierra, se puede excavar y construir. */
-export const underLot = (b: Building, c: number) => {
+/**
+ * Justo debajo del jardín (la primera planta bajo tierra) queda tierra: ni se excava ni se construye
+ * (usuario, 27 dic). También antes de comprar el patio trasero, que luego será jardín.
+ */
+export const bajoJardin = (c: number, f: number) => f === -1 && c >= MAX_COLS && c < WING_COL;
+
+/** Por qué no se puede excavar ni construir en el hueco `c` de la planta `f`, bajo tierra (o null). */
+function underIssue(b: Building, c: number, f: number): string | null {
   const { desde, hasta } = bajoSuelo(b);
-  return c >= desde && c < hasta;
-};
+  if (c < desde || c >= hasta) return t('obras.fuera_solar');
+  return bajoJardin(c, f) ? t('obras.bajo_jardin') : null;
+}
 
 /** Los huecos de una planta, del primero al último (bajo tierra se sale de los solares). */
 export function colsAt(b: Building, floor: number): number[] {
@@ -183,7 +190,7 @@ export function colsAt(b: Building, floor: number): number[] {
 
 /** Por qué no se construye en el hueco `c` de la planta `f` por el solar que es (o null). */
 function lotIssue(b: Building, type: RoomType, c: number, f: number): string | null {
-  if (f < 0) return underLot(b, c) && type !== 'roble' ? null : t('obras.fuera_solar');
+  if (f < 0) return type === 'roble' ? t('obras.fuera_solar') : underIssue(b, c, f);
   if (inPaso(b, c)) return t(inGarden(b, c) ? 'obras.jardin' : 'obras.fuera_solar');
   if (!onLot(b, c)) return t('obras.fuera_solar');
   // El solar de El Roble es solo suyo, y El Roble no sale de él.
@@ -599,6 +606,21 @@ export function fixRoomIds(b: Building): void {
 }
 
 /**
+ * Partidas del 26 dic, cuando se podía excavar justo debajo del jardín: vuelve a ser tierra y las
+ * salas que lo pisen se quitan (las que no pueden faltar van en la planta baja). Devuelve si ha tocado algo.
+ */
+export function clearBajoJardin(b: Building): boolean {
+  const dug = b.dug.filter((k) => {
+    const [c, f] = k.split(',').map(Number) as [number, number];
+    return !bajoJardin(c, f);
+  });
+  if (dug.length === b.dug.length) return false;
+  b.dug = dug;
+  b.rooms = b.rooms.filter((r) => !cellsOf(r).some(([c, f]) => bajoJardin(c, f)));
+  return true;
+}
+
+/**
  * Dos salas del mismo tipo y nivel que se tocan en la misma planta se juntan en una (si no se
  * pasan del ancho máximo y no hay una escalera entre ellas). Las que están en obras esperan.
  */
@@ -942,7 +964,9 @@ export function planDemolish(s: GameState, id: string): Plan {
 export function planDig(s: GameState, col: number, floor: number): Plan {
   if (!worksOpen(s)) return { error: LOCKED };
   const b = structuredClone(s.building);
-  if (floor >= 0 || floor < -MAX_DOWN || !underLot(b, col)) return { error: t('obras.no_excavar') };
+  if (floor >= 0 || floor < -MAX_DOWN) return { error: t('obras.no_excavar') };
+  if (bajoJardin(col, floor)) return { error: t('obras.bajo_jardin') };
+  if (underIssue(b, col, floor)) return { error: t('obras.no_excavar') };
   if (isDug(b, col, floor)) return { error: t('obras.excavado') };
   const sides = [col, col + 1];
   const byStair = sides.some((x) => landing(b, x, floor));
