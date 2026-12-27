@@ -1445,6 +1445,10 @@ button:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Solo el icono (la sala, en El Palomar): lo justo, y el sitio para las demás. */
+.seg.is-mudo {
+  flex: 0 0 48px;
+}
 /* Con cinco pestañas o más, el icono encima de la palabra (al lado no cabe). */
 .segs:has(> .seg:nth-child(5)) .seg {
   flex-direction: column;
@@ -1460,7 +1464,7 @@ button:focus-visible {
   .segs:has(> .seg:nth-child(4)):not(:has(> .seg:nth-child(5))) .seg {
     padding: 0 4px;
   }
-  .segs:has(> .seg:nth-child(4)):not(:has(> .seg:nth-child(5))) .seg > .icon {
+  .segs:has(> .seg:nth-child(4)):not(:has(> .seg:nth-child(5))) .seg:not(.is-mudo) > .icon {
     display: none;
   }
 }

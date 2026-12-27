@@ -361,8 +361,8 @@ palomar:
     titulo: "Un nido por amigo"
     texto: "Si el nido está encendido, tu amigo está jugando. Tócalo para retarle a un duelo. Los amigos que ya tenías te esperan ahí."
   plantas:
-    titulo: "Noticias y retos"
-    texto: "La primera mejora trae el tablón de fama. La segunda, el cara a cara con cada amigo, la revancha y tu grupo de duelo preparado."
+    titulo: "Noticias y duelos"
+    texto: "La primera mejora trae el tablón de fama. La segunda, el cara a cara con cada amigo, quién destaca en su grupo y el tuyo, preparado para el próximo duelo."
   postigos:
     titulo: "Tú decides cuándo"
     texto: "Echa los postigos y te quedas sin conexión, sin perder a tus amigos. Si te tapa algo, muévela gratis desde Obras a otra escalera."

@@ -4,7 +4,7 @@ import { newGame } from '../core/game';
 import { tutorialFocus } from './tutorialFocus';
 
 /** Los botones con `data-tut` que hay en la interfaz (literales y plantillas). */
-const SRC = ['panels/RoomPanel.tsx', 'HeroCard.tsx']
+const SRC = ['panels/RoomPanel.tsx', 'TarjetaNivel.tsx', 'HeroCard.tsx']
   .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8'))
   .join('\n');
 
@@ -15,8 +15,10 @@ describe('el foco del tutorial', () => {
     const f = tutorialFocus(s, 'sala')!;
     expect(f.targets[0]).toBe('[data-tut="mejorar-ok-enfermeria"]');
     expect(f.targets[1]).toBe('[data-tut="mejorar-enfermeria"]');
-    // Y ese botón existe en la confirmación de la ficha de la sala.
-    expect(SRC).toContain('data-tut={`mejorar-ok-${room.type}`}');
+    // Y esos botones existen: la ficha de sala les da la marca y la tarjeta y la confirmación la ponen.
+    expect(SRC).toContain('tut={`mejorar-${room.type}`}');
+    expect(SRC).toContain('tut={`mejorar-ok-${room.type}`}');
+    expect(SRC.match(/data-tut=\{tut\}/g)).toHaveLength(2);
   });
 
   it('en el equipo señala «Ponérselo» antes que el arcón, y la ventana de equipar se puede cerrar', () => {

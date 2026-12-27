@@ -127,7 +127,7 @@ export function PideAmistad() {
   const deDuelo = !!leeCodigo(x);
   return (
     <section>
-      <h3>{t('palomar.amistad.anade')}</h3>
+      <h3>{t('palomar.amistad.con_el_suyo')}</h3>
       {amigos.invita && <p class="palomar-aviso">{t('palomar.amistad.te_invitan')}</p>}
       <form
         class="palomar-pide"

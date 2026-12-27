@@ -64,9 +64,10 @@ sitio es también una pestaña de la ventana:
 
 | Sitio                 | Pestaña  | Qué                                                               |
 | --------------------- | -------- | ----------------------------------------------------------------- |
+| (La torre entera)     | Sala     | Nivel, mejorar, qué hay en cada planta y los postigos             |
 | Los nidos (arriba)    | Amigos   | Un nido por amigo (40), encendido si juega; añadir, retar, quitar |
 | La posta              | Noticias | Tablón de amigos y de la Comarca, gaceta                          |
-| La mesa de la comarca | Retos    | Duelos y práctica; más adelante, expedición conjunta y torneo     |
+| La mesa de la comarca | Grupo    | El grupo de duelo; más adelante, expedición conjunta y torneo     |
 | La polea (por fuera)  | Envíos   | Más adelante: regalos, visitas y caravanas. No sale hasta que haya |
 
 **Decidido por el usuario en el chat** (26 y 27 de diciembre):
@@ -89,10 +90,22 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
 | La torre: `sitio` (dónde), `forma` (3D), `estancias` y `aves` (dibujos)    | `world/rooms/palomar/`; lo monta `index.ts` (`PalomarArt`)                   |
 | Los nidos con los amigos, las que vuelan, Migas y Carbón                   | `palomar/vida.ts`; quién hay, `ui/nidos.ts` (`SceneModel.palomar`)           |
 | Los héroes libres que suben un rato                                        | `Crowd.subeTorre` hasta el último tramo; de ahí, `palomar/visitas.ts`        |
-| La ventana, con una pestaña por planta                                     | `ui/PalomarPanel.tsx`; los duelos, a pantalla completa (`duelo/DueloApp.tsx`) |
+| La ventana: la sala y una pestaña por planta                               | `ui/PalomarPanel.tsx`; los duelos, a pantalla completa (`duelo/DueloApp.tsx`) |
+| La tarjeta de nivel y la ventana de «Mejorar», las de todas las salas      | `ui/TarjetaNivel.tsx` (la usa también `RoomPanel.tsx`)                       |
+| La hoja de cada amigo: retar, cara a cara, quién destaca y su mes          | `ui/HojaAmigo.tsx`                                                           |
 | Apodo, código fijo y peticiones de amistad (con o sin la otra persona)     | `ui/AmistadPalomar.tsx`, `platform/amigos.ts`; [`online.md`](online.md)       |
-| Cara a cara y grupo preparado (en el navegador, no en la partida)          | `duelo/caraACara.ts`, `duelo/grupo.ts`                                       |
+| Cara a cara, MVP y sanador; grupo preparado (en el navegador)              | `duelo/caraACara.ts`, `duelo/grupo.ts`                                       |
 | Quien abre un enlace sin tener la torre                                    | `duelo/Invitado.tsx`                                                         |
+
+**El panel** (rehecho el 27 de diciembre; elegidas la propuesta B y la pestaña de sala de la C):
+
+- **Sala**, la primera, con la misma tarjeta de nivel que las demás salas. Con tres pestañas o más, solo el icono. «Mover»
+  está solo en Obras.
+- **Amigos:** los nidos; al tocar uno, su hoja (con «←»). «Añadir» es el primer nido vacío y abre otra hoja: el código de
+  alguien, el tuyo y los duelos sueltos. «Duelo rápido» y «Practicar», al pie, siempre a la vista.
+- **La hoja del amigo** crecerá con lo que haya: hoy, el marcador, los diez últimos, la racha, su MVP, su mejor sanador, tu
+  MVP y sus cifras del mes. El MVP de un duelo es quien más vida ha quitado y curado de su grupo. Se apunta en cada duelo
+  acabado, desde cualquier nivel; de los duelos de antes solo hay ganados y perdidos.
 
 Lo que hay que saber para tocar la torre:
 

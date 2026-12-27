@@ -12,6 +12,8 @@ export interface TabItem<T extends string> {
   alert?: number;
   /** Explicación al mantener pulsado. */
   help?: string;
+  /** Sin palabra, solo el icono (la palabra, para quien no lo ve). */
+  mudo?: boolean;
 }
 
 interface Props<T extends string> {
@@ -29,14 +31,15 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: Props<T
         <button
           key={tab.id}
           role="tab"
-          class="seg"
+          class={`seg ${tab.mudo ? 'is-mudo' : ''}`}
+          {...(tab.mudo ? { 'aria-label': tab.label, title: tab.label } : {})}
           data-tut={`seg-${tab.id}`}
           aria-selected={value === tab.id}
           onClick={() => onChange(tab.id)}
           {...(tab.help ? help(tab.help) : {})}
         >
           {tab.icon && <Icon name={tab.icon} size={14} />}
-          <span>{tab.label}</span>
+          {!tab.mudo && <span>{tab.label}</span>}
           {tab.count !== undefined && <b class="seg-n">{tab.count}</b>}
           {!!tab.alert && (
             <span class="seg-alert" aria-label={t('barra.tabs.pendientes', { n: tab.alert })}>
