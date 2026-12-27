@@ -416,7 +416,7 @@ function paseo(): HTMLElement {
   const fotos = [0, 1, 2, 3, 4].map((i) =>
     h('img', {
       src: `img/paseo${i}.webp`,
-      width: 480,
+      width: 540,
       height: 780,
       hidden: i !== 2,
       alt: [
@@ -442,7 +442,11 @@ function paseo(): HTMLElement {
     {},
     ...fotos,
     barra,
-    h('p.sub-b', {}, 'Corre la vista: la torre y su escalera se mueven juntas.'),
+    h(
+      'p.sub-b',
+      {},
+      'Corre la vista: la torre está pegada por detrás, y el fondo de la escalera da siempre a su centro.',
+    ),
   );
 }
 

@@ -173,6 +173,8 @@ proto.yard = function (L: RoomsLayout, model: SceneModel) {
  * al mover la cámara, se corre menos que ella. La luz se calcula donde se pintó.
  */
 const FONDO_Z = DEPTH + 40;
+/** Dónde está de verdad su eje: detrás de la pared del fondo, a lo que mide media torre de honda. */
+const DETRAS = DEPTH + 28;
 const rebuild = proto.rebuild;
 proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
   rebuild.call(this, L, model);
@@ -403,9 +405,9 @@ proto.draw = function () {
     m[8] = ((e.x - t.x) * (1 - LEJOS.x)) / EYE;
     m[9] = ((t.y - e.y) * (1 - LEJOS.y)) / EYE;
     t.fuera.scale.setScalar(s);
-    // Se corre lo mismo que el centro de su escalera (a media hondura), no que su frente: si no, de
-    // lado se queda descentrada respecto a ella.
-    const corre = (e.x - t.x) * (1 - scaleAt(DEPTH / 2));
+    // De lado se corre lo que le toca a algo que está pegado por detrás a la taberna: así sigue al
+    // fondo de su escalera, y no a su frente.
+    const corre = (e.x - t.x) * (1 - scaleAt(DETRAS));
     t.fuera.position.set(e.x * (1 - s) + corre * s, (GROUND - e.y) * (1 - s), -FONDO_Z);
   }
   draw.call(this);
