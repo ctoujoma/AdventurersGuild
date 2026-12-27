@@ -53,8 +53,13 @@ export interface Settings {
   tips: boolean;
   /** Vibración en los momentos con peso (si el móvil la tiene). */
   vibrate: boolean;
-  /** Pocas luces en la escena (solo las más cercanas al centro), para móviles lentos. */
-  fewLights: boolean;
+  /**
+   * Modo rendimiento, para móviles lentos: menos luces, relieve sencillo, menos resolución de lejos y
+   * paneles sin desenfoque (antes era solo «Pocas luces» y se guardaba como `fewLights`).
+   */
+  ligero: boolean;
+  /** Ya se le ha propuesto al ver que iba lento (`platform/vigia.ts`): no se insiste. */
+  ligeroVisto: boolean;
   /** Fotogramas por segundo como mucho: en las pantallas de 90 o 120 Hz, ir más allá solo gasta. */
   fps: Fps;
   /**
@@ -123,7 +128,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dawnAll: false,
   tips: true,
   vibrate: true,
-  fewLights: false,
+  ligero: false,
+  ligeroVisto: false,
   fps: 60,
   moodLight: true,
   moodLightV: MOOD_LIGHT_V,
@@ -156,7 +162,8 @@ export function parseSettings(raw: unknown): Settings {
     dawnAll: r.dawnAll === true,
     tips: r.tips !== false,
     vibrate: r.vibrate !== false,
-    fewLights: r.fewLights === true,
+    ligero: (r.ligero ?? (r as { fewLights?: unknown }).fewLights) === true,
+    ligeroVisto: r.ligeroVisto === true,
     fps: r.fps === 30 ? 30 : 60,
     moodLight: r.moodLight !== false || r.moodLightV !== MOOD_LIGHT_V,
     moodLightV: MOOD_LIGHT_V,
@@ -196,4 +203,5 @@ export function applyLook(s: Settings): void {
   const html = document.documentElement;
   html.classList.toggle('text-grande', s.bigText);
   html.classList.toggle('calma', s.calm);
+  html.classList.toggle('ligero', s.ligero);
 }

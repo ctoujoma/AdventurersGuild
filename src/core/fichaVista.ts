@@ -317,7 +317,22 @@ export function consejoFicha(
  * Lo que da una pieza en la pelea, en su ranura, a quien mejor le va (el arcón no sabe quién se la
  * pondrá): lo que cambia cada cifra de un héroe de nivel 1 con 5 en todo al ponérsela.
  */
-export function piezaDa(it: Item): Partial<Record<Cifra, number>> {
+export function piezaDa(it: Item): Readonly<Partial<Record<Cifra, number>>> {
+  let da = DA.get(it);
+  if (!da) {
+    da = cuentaPieza(it);
+    DA.set(it, da);
+  }
+  return da;
+}
+
+/**
+ * Lo ya contado de cada pieza (no cambia: la partida no toca un objeto, pone otro). Son unas veinte
+ * fichas enteras por pieza, y el arcón las pedía varias veces por casilla.
+ */
+const DA = new WeakMap<Item, Readonly<Partial<Record<Cifra, number>>>>();
+
+function cuentaPieza(it: Item): Partial<Record<Cifra, number>> {
   const slot = slotOf(it);
   const out: Partial<Record<Cifra, number>> = {};
   if (!slot) return out;

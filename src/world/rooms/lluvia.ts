@@ -41,7 +41,7 @@ const FRAG = /* glsl */ `
   uniform float uSlant;    // téxeles en x por cada uno que baja
   uniform float uNear;     // 1: las capas de cerca (con máscara); 0: la de lejos
   uniform float uCover;    // la tapa de la vista desde fuera: sin máscara de salas
-  uniform float uSplash;   // 0 con «pocas luces»
+  uniform float uSplash;   // 0 en el modo rendimiento
   uniform vec3 uColor;
   uniform vec3 uHead;
   uniform sampler2D uMask;

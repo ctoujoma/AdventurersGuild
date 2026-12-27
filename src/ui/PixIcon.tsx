@@ -7,26 +7,45 @@ import { INK, iconCells, iconInk, type IconId } from '../art/intenciones';
 import type { Quien } from '../core/clases';
 import { t } from '../textos';
 
-/** Un icono de la pelea, del color de su familia (`color`), con su contorno oscuro. */
+/** Las casillas de un dibujo en un solo trazo: cada tira de una fila, un rectángulo. */
+const trazo = (celdas: readonly (readonly [number, number])[]): string => {
+  let d = '';
+  for (let i = 0; i < celdas.length;) {
+    const [x, y] = celdas[i]!;
+    let n = 1;
+    while (celdas[i + n]?.[1] === y && celdas[i + n]![0] === x + n) n++;
+    d += `M${x} ${y}h${n}v1h${-n}z`;
+    i += n;
+  }
+  return d;
+};
+
+/** Cada icono, una vez: su tamaño y los trazos del contorno, del color y de lo blanco. */
+const hechos = new Map<IconId, { w: number; h: number; ink: string; tinta: string; luz: string }>();
+function trazosDe(id: IconId) {
+  let r = hechos.get(id);
+  if (!r) {
+    const { w, h, at } = iconCells(id);
+    const tinta: [number, number][] = [];
+    const luz: [number, number][] = [];
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const c = at(x, y);
+        if (c) (c === 'w' ? luz : tinta).push([x, y]);
+      }
+    r = { w, h, ink: trazo(iconInk(id)), tinta: trazo(tinta), luz: trazo(luz) };
+    hechos.set(id, r);
+  }
+  return r;
+}
+
+/**
+ * Un icono de la pelea, del color de su familia (`color`), con su contorno oscuro. En tres trazos y
+ * no en un rectángulo por píxel: en el arcón hay cientos de iconos a la vez.
+ */
 export function PixIcon({ id, color, size = 14 }: { id: IconId; color: string; size?: number }) {
-  const { w, h, at } = iconCells(id);
+  const { w, h, ink, tinta, luz } = trazosDe(id);
   const k = size / (Math.max(w, h) + 2);
-  const fill: preact.JSX.Element[] = [];
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const c = at(x, y);
-      if (c)
-        fill.push(
-          <rect
-            key={`${x}.${y}`}
-            x={x}
-            y={y}
-            width={1}
-            height={1}
-            fill={c === 'w' ? '#fff' : color}
-          />,
-        );
-    }
   return (
     <svg
       class="pix-ic"
@@ -36,10 +55,9 @@ export function PixIcon({ id, color, size = 14 }: { id: IconId; color: string; s
       shape-rendering="crispEdges"
       aria-hidden="true"
     >
-      {iconInk(id).map(([x, y]) => (
-        <rect key={`i${x}.${y}`} x={x} y={y} width={1} height={1} fill={INK} />
-      ))}
-      {fill}
+      <path d={ink} fill={INK} />
+      {tinta && <path d={tinta} fill={color} />}
+      {luz && <path d={luz} fill="#fff" />}
     </svg>
   );
 }

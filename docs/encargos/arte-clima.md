@@ -20,7 +20,7 @@ viento y tormenta. **De momento, solo se ve; no afecta a la partida.**
     semilla de la partida. Es determinista, no se guarda y sale igual al volver a abrir.
   - Las transiciones duran un rato; nunca hay un cambio de golpe.
   - Si más adelante se quiere que afecte al juego, va aparte, con el agente principal.
-- **Todo detrás de «Luz con ambiente».** Con «Pocas luces», sin lo caro (charcos con reflejo y
+- **Todo detrás de «Luz con ambiente».** En el modo rendimiento, sin lo caro (charcos con reflejo y
   salpicaduras).
 - **Ajuste nuevo:** «Clima: normal / siempre despejado».
 - **En `#debug`:** una forma de forzar cada tiempo (para las capturas).

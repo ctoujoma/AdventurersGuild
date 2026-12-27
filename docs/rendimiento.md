@@ -46,6 +46,28 @@ Los probadores con 20 héroes o más esperaban más de 10 segundos en el móvil 
   - La tarjeta que vuela al cajón va con `transform` y sale antes de rehacer la escena (`flyCard.ts`,
     `works.ts`): se mueve aunque el juego esté ocupado.
 
+- **Moverse por la taberna** (usuario, 27 dic: nunca ha ido fluido en su móvil). Con la partida del
+  tester y ×6, el procesador dedicaba a cada fotograma 85 ms de cerca y 328 de lejos moviendo la cámara;
+  ahora 50 y 121. Con la misma imagen (comparada píxel a píxel, con lluvia, con nieve y de noche):
+  - El cielo y las chispas van en lienzos aparte, debajo y encima del de la escena, que es transparente
+    donde se ve el cielo (`skyCanvas` y `top` en `RoomScene`; `.scene-lamina`). Antes se mandaban enteros
+    a la gráfica en cada fotograma. **Lo que sume luz tiene que usar `LUZ_SUMADA`** (`gl.ts`), no el
+    `AdditiveBlending` de three.js, que dejaría un borde negro sobre el cielo.
+  - Lo de delante se pinta primero (`setOpaqueSort`): lo tapado ya no se alumbra. De lejos, casi un 30 %
+    menos de gráfica, y el Palomar, que añadía un 15–20 % estando casi todo detrás de la taberna, ya no
+    pesa cuando lo tapa ella.
+  - En la pantalla de carga se mandan a la gráfica los dibujos de toda la taberna (`calienta`): antes iba
+    cada uno la primera vez que salía en la vista, y explorar daba tirones.
+- **La pestaña Equipo** con Beta, de 5 s a 0,75 con ×6: cada pieza contaba sus cifras de pelea cuatro
+  veces y pintaba sus iconos con un rectángulo por píxel. Ahora se cuentan una vez (`piezaDa`), cada
+  icono son tres trazos (`PixIcon`) y las casillas que no caben en la pantalla se montan después
+  (`ItemGrid`).
+- **Modo rendimiento** (Ajustes › Rendimiento; antes «Pocas luces», y quien la tenía sigue con él): las
+  tres luces grandes de cada sala (`pocasLuces`), el relieve sin sombras (`uMarch`), dos tercios de
+  resolución de lejos (`LITE_RES`), sin charcos ni salpicaduras y sin desenfoque en los paneles
+  (`.ligero`). La gráfica trabaja la mitad de cerca y un tercio de lejos. Si la taberna va por debajo de
+  22 fotogramas un buen rato, se propone una vez (`platform/vigia.ts`).
+
 **Si se toca `estimate` o `canSend`, hay que tocar también `partyScorer`** (el test avisa).
 
 ## Lo que queda
@@ -56,9 +78,7 @@ Los probadores con 20 héroes o más esperaban más de 10 segundos en el móvil 
   `index.html`, y animado solo con `transform` y `opacity`, o se para con el procesador ocupado).
 - **El historial de los héroes no tiene límite**: en esa partida es más de la mitad de lo guardado
   (0,55 de 0,96 MB). Aún no se nota al jugar, pero crece con los días.
-- La escena hace unos 1000 dibujos por fotograma, casi igual con la taberna grande que con la
-  mediana. Juntarlos es lo que más fluidez daría en reposo.
-- En cada fotograma se sube a la gráfica la lámina de delante (chispas, humo, barras): un tercio de lo
-  que gasta el procesador en la escena.
+- La escena hace unos 400 dibujos por fotograma de cerca y 1700 de lejos.
+  Juntarlos es lo que más fluidez daría ya, y es una obra grande.
 - Con un panel abierto, la escena de detrás se sigue pintando a todo ritmo. Bajarla a la mitad daría
   aire a los menús, pero se notaría algo en lo que asoma.

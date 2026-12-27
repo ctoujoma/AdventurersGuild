@@ -328,6 +328,9 @@ export function ItemTip({ e, at }: { e: Omit<GridEntry, 'key'>; at: DOMRect }) {
   );
 }
 
+/** Cuántas casillas se montan de cada vez: algo más de lo que cabe en un móvil sin deslizar. */
+const TANDA = 28;
+
 /**
  * La rejilla. `selected` y `onPick` son la casilla elegida (un toque); el recuadro lo lleva ella
  * sola (pulsación larga en el móvil, ratón encima en el ordenador) y se va con el siguiente toque.
@@ -349,10 +352,24 @@ export function ItemGrid({
   const [tip, setTip] = useState<{ key: string; at: DOMRect } | null>(null);
   useCierraTip(tip, () => setTip(null));
   const shown = tip && entries.find((e) => e.key === tip.key);
+  // Las que caben a la vista, ya; las demás, por tandas en los fotogramas siguientes.
+  const [hasta, setHasta] = useState(TANDA);
+  const faltan = hasta < entries.length;
+  useEffect(() => {
+    if (!faltan) return;
+    let wait = 0;
+    const frame = requestAnimationFrame(() => {
+      wait = window.setTimeout(() => setHasta((n) => n + TANDA));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(wait);
+    };
+  }, [hasta, faltan]);
   return (
     <>
       <div class="item-grid" role="group" aria-label={label} data-tut={tut}>
-        {entries.map((e) => (
+        {entries.slice(0, hasta).map((e) => (
           <ItemTile
             key={e.key}
             e={e}

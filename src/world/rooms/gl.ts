@@ -8,8 +8,8 @@
  * con la pantalla, y la imagen no «bulle» al mover la cámara.
  */
 import {
-  AdditiveBlending,
   BufferGeometry,
+  CustomBlending,
   DataTexture,
   DoubleSide,
   Float32BufferAttribute,
@@ -18,14 +18,17 @@ import {
   Matrix4,
   Mesh,
   NearestFilter,
+  OneFactor,
   RGBAFormat,
   RedFormat,
   RepeatWrapping,
   ShaderMaterial,
+  SrcAlphaFactor,
   UnsignedByteType,
   Vector2,
   Vector3,
   Vector4,
+  ZeroFactor,
   type Side,
   type Texture,
 } from 'three';
@@ -49,8 +52,33 @@ export const MAX_BOXES = 16;
  * (`lightGrid.ts`).
  */
 export const MAX_LIGHTS = 256;
-/** Con «pocas luces» en Ajustes: solo los más cercanos al centro de la vista. */
-export const FEW_LIGHTS = 16;
+/** En el modo rendimiento, cuántos focos se quedan de cada sala. */
+export const FEW_LIGHTS = 3;
+
+/**
+ * En el modo rendimiento, los focos que más alumbran de cada sala (los que comparten zona), en el
+ * mismo orden. Solo los del centro de la vista no: dejaba salas enteras a oscuras.
+ */
+export function pocasLuces<
+  T extends { zone: readonly number[]; r: number; power: number; fire?: boolean },
+>(focos: readonly T[], max = FEW_LIGHTS): T[] {
+  const salas = new Map<number, T[]>();
+  for (const f of focos) {
+    const sala = f.zone[0]! * 8192 + f.zone[1]!;
+    const de = salas.get(sala);
+    if (de) de.push(f);
+    else salas.set(sala, [f]);
+  }
+  // (El fuego, antes que la luz de una ventana: una chimenea sin su resplandor parece apagada.)
+  const fuerza = (f: T) => f.r * f.power * (f.fire ? 1.5 : 1);
+  const fuera = new Set<T>();
+  for (const de of salas.values())
+    if (de.length > max)
+      for (const f of de.sort((a, b) => fuerza(b) - fuerza(a)).slice(max)) fuera.add(f);
+  return focos.filter((f) => !fuera.has(f));
+}
+/** Lo que se busca por el relieve la sombra de un saliente, en téxeles (0: sin esas sombras). */
+export const RELIEF_MARCH = 16;
 
 const rgb = (hex: string) =>
   new Vector3(
@@ -131,7 +159,7 @@ const SURFACE_FRAG = /* glsl */ `
   uniform sampler2D uRainMask;
   uniform vec4 uRainMaskAt;
   uniform float uWetCover;
-  // Charcos en el suelo de fuera (sin «pocas luces»): reflejan el cielo (uSkyRefl) y les caen gotas.
+  // Charcos en el suelo de fuera (no en el modo rendimiento): reflejan el cielo (uSkyRefl) y les caen gotas.
   uniform float uPuddle;
   // La nieve posada (0–1): manchas que crecen en lo plano y copetes en lo que mira arriba.
   uniform float uSnowCover;
@@ -155,6 +183,7 @@ const SURFACE_FRAG = /* glsl */ `
   // Relieve de la textura (cuánto sale cada píxel, en píxeles: rojo × 255).
   uniform sampler2D uRelief;
   uniform float uHasRelief;
+  uniform int uMarch;
   varying vec2 vUv;
   float distAt(float d) {
     // Profundidad del búfer (0-1) a distancia a la cámara.
@@ -224,7 +253,8 @@ const SURFACE_FRAG = /* glsl */ `
     vec2 dir = sd / lsd;
     float slope = max(dot(L, n0), 0.05) / lsd;
     float shadow = 1.0;
-    for (int k = 1; k <= 16; k++) {
+    for (int k = 1; k <= ${RELIEF_MARCH}; k++) {
+      if (k > uMarch) break;
       float fk = float(k);
       float hk = relAt(uvc + dir * fk / size);
       if (hk - h0 > fk * slope + 0.5) { shadow = 0.35; break; }
@@ -577,6 +607,18 @@ const OUTLINE_FRAG = /* glsl */ `
   }
 `;
 
+/**
+ * Luz que se suma a lo de detrás (halos, rayos de sol) sin tapar nada: el lienzo es transparente
+ * donde se ve el cielo, que va en una lámina aparte, y ahí también tiene que sumarse.
+ */
+export const LUZ_SUMADA = {
+  blending: CustomBlending,
+  blendSrc: SrcAlphaFactor,
+  blendDst: OneFactor,
+  blendSrcAlpha: ZeroFactor,
+  blendDstAlpha: OneFactor,
+} as const;
+
 const HALO_FRAG = /* glsl */ `
   // El mismo halo que se pinta en las superficies (ver SURFACE_FRAG): cae con el cuadrado de la
   // distancia y va en cinco escalones con el borde mellado en grumos de 2 téxeles.
@@ -593,24 +635,6 @@ const HALO_FRAG = /* glsl */ `
     vec3 hq = max(floor(min(halo, vec3(0.7)) * 5.0 + jit), vec3(0.0)) / 5.0;
     if (max(max(hq.r, hq.g), hq.b) <= 0.0) discard;
     gl_FragColor = vec4(hq, 1.0);
-  }
-`;
-
-const SCREEN_VERT = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }
-`;
-
-const SCREEN_FRAG = /* glsl */ `
-  uniform sampler2D map;
-  varying vec2 vUv;
-  void main() {
-    vec4 c = texture2D(map, vUv);
-    if (c.a < 0.01) discard;
-    gl_FragColor = c;
   }
 `;
 
@@ -730,6 +754,7 @@ export function sharedUniforms() {
     uSnowCover: { value: 0 },
     uSkyRefl: { value: new Vector3(0.5, 0.55, 0.65) },
     uClock: { value: 0 },
+    uMarch: { value: RELIEF_MARCH },
     uBox: { value: new Float32Array(MAX_BOXES * 4) },
     uBoxN: { value: 0 },
     uBoxZ: { value: new Vector2() },
@@ -902,7 +927,7 @@ export class Look {
         fragmentShader: HALO_FRAG,
         transparent: true,
         depthWrite: false,
-        blending: AdditiveBlending,
+        ...LUZ_SUMADA,
       }),
     );
   }
@@ -929,7 +954,7 @@ export class Look {
         fragmentShader: SHAFT_FRAG,
         transparent: true,
         depthWrite: false,
-        blending: AdditiveBlending,
+        ...LUZ_SUMADA,
         side: DoubleSide,
       }),
     );
@@ -964,20 +989,6 @@ export class Look {
         vertexShader: FLAT_VERT,
         fragmentShader: FLAT_FRAG,
         side: DoubleSide,
-      }),
-    );
-  }
-
-  /** Lámina a pantalla completa con una textura (el cielo detrás y las partículas delante). */
-  screen(map: Texture, overlay: boolean): ShaderMaterial {
-    return this.own(
-      new ShaderMaterial({
-        uniforms: { map: { value: map } },
-        vertexShader: SCREEN_VERT,
-        fragmentShader: SCREEN_FRAG,
-        depthTest: false,
-        depthWrite: false,
-        transparent: overlay,
       }),
     );
   }

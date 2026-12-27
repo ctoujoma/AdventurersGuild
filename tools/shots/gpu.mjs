@@ -113,9 +113,9 @@ for (const f of files) {
     out.push('actores ' + s.crowd.actors.size);
     out.push('mitad día   ' + one(0.4));
     out.push('mitad noche ' + one(0.95));
-    s.fewLights = true;
-    out.push('noche pocas ' + one(0.95));
-    s.fewLights = false;
+    s.ligero = true;
+    out.push('noche ligero' + one(0.95));
+    s.ligero = false;
     s.moodLight = false;
     s.zoomTo(3);
     s.stepZoomAnim(now() + 1e4);
