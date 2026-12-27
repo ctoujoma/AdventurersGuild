@@ -1,7 +1,7 @@
 # Lo importante, ya; el detalle, después
 
 Idea del usuario (27 dic 2026): enseñar cuanto antes lo que se pueda, aunque sea una tarjeta vacía, e ir
-llenando el detalle. **Estado: fases 1 y 2 hechas.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
+llenando el detalle. **Estado: fases 1, 2 y 3 hechas.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
 
 ## Las reglas
 
@@ -60,7 +60,7 @@ Del toque al primer pintado, la misma partida y el procesador ×6 (dos tandas de
 | Elegir otro héroe en un encargo | 0,3 s | 0,1 s |
 | Abrir un encargo | 0,5–0,7 s | 0,45–0,65 s |
 
-**Queda para la fase 3:** la hoja del encargo y la ficha de héroe, que toman el alto de lo de dentro. El mapa
+**Quedó para la fase 3:** la hoja del encargo y la ficha de héroe, que toman el alto de lo de dentro. El mapa
 (0,5 s) y el modo obras (0,6 s) no se han tocado. El parón de 1 s al cerrar Héroes no ha vuelto a salir.
 
 ### 2. Las listas largas, por tandas y con tarjetas vacías (hecha)
@@ -78,12 +78,29 @@ Tareas, casi igual que antes (0,45 s), pero con los títulos y los huecos desde 
 final, Héroes y Equipo no cambian de largo; Tareas y el historial, menos de un 2 % (alguna tarjeta tiene
 una línea más).
 
-### 3. Dentro de cada fila y de cada ficha, por importancia
-- **Lo primero, el tablón**: las notas salen y luego sus probabilidades. Probar los grupos de cada nota es
-  ahora el tirón más largo que queda al abrir un panel (0,45 s seguidos con el procesador ×6).
-- Primero el retrato, el nombre, la vida y el estado; luego el consejo de equipo y las comparaciones.
-- El consejo guarda su sitio, para que la fila no cambie de alto al llegar.
-- **Hecho cuando:** Héroes enseña sus filas sin esperar al consejo (0,36 s de los 0,9).
+### 3. Lo importante primero, dentro de cada nota y de cada hoja (hecha)
+- **Cómo saldría cada encargo** se cuenta en un solo sitio (`ui/outlooks.ts`), a ratos cortos, y se
+  recuerda mientras no cambie nada de lo que cuenta. Lo usan el tablón, «Sugerir» y el consejo «¿Qué hago
+  ahora?», que antes lo contaba entero de golpe cada vez que alguien salía o volvía.
+- **El tablón**: salen las notas y la chapa de cómo saldría llega luego (vacía mientras, `hueco-cuenta`),
+  antes las que se ven. Si cambia algo, se deja la cifra de antes solo si ese grupo sigue libre e igual.
+- **La bandeja del tablón** y **quién va** en la hoja de encargo, por tandas. «Sugerir» se cuenta al tocarlo.
+- **La ficha de héroe** ya era ligera: lo que pesaba era rehacer la lista de detrás. Ahora las filas de
+  Héroes no se rehacen mientras no cambie la partida.
+- Si la cuenta empieza a mirar algo nuevo de un héroe, va también en `loSuyo` (lo vigila una prueba).
+
+Con el procesador ×6 y la partida de un tester (50 héroes libres), hasta verse lleno lo que cabe en pantalla:
+
+| | Antes | Después |
+| --- | --- | --- |
+| Tablón | 0,75 s | 0,22 s |
+| Tablón, recién cargada la partida | 1,6 s | 0,33 s |
+| Hoja de encargo | 0,85 s | 0,3 s |
+| Mandar un grupo | 1,0 s | 0,75 s |
+| Ficha de héroe | 0,35 s | 0,3 s |
+
+El tablón, medido cinco veces; lo demás, tres (orientativo). El tirón más largo al abrirlo baja de 0,42 a
+unos 0,15 s. El gasto con un panel abierto y sin tocar nada no ha cambiado de forma que se note.
 
 ### 4. La cámara: suelta al mover, nítida al parar (prueba)
 - Lo 3D, a menos resolución mientras se mueve y entera al parar (`fitCanvas` ya sabe hacerlo para el modo

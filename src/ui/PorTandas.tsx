@@ -27,11 +27,11 @@ const RATO = 80;
 const MUCHAS = 4;
 
 /** El primer hueco (`data-hueco`, su sitio en la lista) que cae en la pantalla. */
-function huecoALaVista(caja: HTMLElement | null): number | undefined {
+export function huecoALaVista(caja: HTMLElement | null): number | undefined {
   for (const e of caja?.querySelectorAll<HTMLElement>('[data-hueco]') ?? []) {
     const b = e.getBoundingClientRect();
     if (b.top >= innerHeight) return undefined;
-    if (b.bottom > 0) return Number(e.dataset.hueco);
+    if (b.bottom > 0 && b.right > 0 && b.left < innerWidth) return Number(e.dataset.hueco);
   }
   return undefined;
 }
