@@ -5,6 +5,7 @@ import { faltaCronista } from '../core/cronista';
 import { hungryTonight } from '../core/larder';
 import { slotsOf, isTrainRoom } from '../core/workers';
 import type { GameState } from '../core/model';
+import { palomarOnline } from '../core/palomar';
 import { MORALE_LOW } from '../core/party';
 import { t } from '../textos';
 
@@ -19,7 +20,14 @@ export interface Tip {
   /** Sitio de la escena al que mirar mientras se lee. */
   focus?: string;
   when: (s: GameState) => boolean;
+  /** Propone algo: con su botón, además de cerrarla. */
+  reto?: boolean;
 }
+
+/** El primer reto, contra el muñeco: se ofrece una vez a quien tenga El Palomar, aunque sea de antes. */
+export const PRIMER_RETO = 'migas';
+export const faltaPrimerReto = (s: GameState): boolean =>
+  palomarOnline(s) && !(s.tips ?? []).includes(PRIMER_RETO);
 
 const seen = (s: GameState, id: string) => (s.tips ?? []).includes(id);
 /** Días desde que se pagó la deuda (o -1 si aún no). */
@@ -132,6 +140,13 @@ export const TIPS: readonly Tip[] = [
     focus: 'cofres',
     text: t('barra.tips.todo_el_oro_se'),
     when: (s) => vaultFull(s),
+  },
+  {
+    id: PRIMER_RETO,
+    focus: 'palomar:nidos',
+    text: t('barra.tips.esa_paloma_vieja_es'),
+    when: faltaPrimerReto,
+    reto: true,
   },
   // El Roble arreglado y vacío (con Beta): al cerrarla, la carta que guardaba.
   {

@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { newGame, reduce } from '../core/game';
-import { TIPS, nextTip } from './tips';
+import { setBeta } from '../core/motor/beta';
+import { PRIMER_RETO, TIPS, faltaPrimerReto, nextTip } from './tips';
+
+afterEach(() => setBeta(false));
 
 describe('notas del tío', () => {
   it('salen una vez cada una y se pueden apagar', () => {
@@ -64,5 +67,24 @@ describe('notas del tío', () => {
     const cook = v.workers.find((w) => w.village === 'cocinera')!;
     const hungry = reduce({ ...v, food: 0 }, { type: 'assign', who: cook.id, room: null });
     expect(nextTip(hungry)?.id).toBe('comida');
+  });
+
+  it('el primer reto, una vez y con El Palomar abierto, aunque sea de antes', () => {
+    setBeta(true);
+    const s = newGame('reto');
+    s.tips = TIPS.map((x) => x.id).filter((id) => id !== PRIMER_RETO);
+    expect(nextTip(s)).toBeNull();
+    s.palomar = { nivel: 3 };
+    expect(nextTip(s)?.id).toBe(PRIMER_RETO);
+    expect(nextTip({ ...s, palomar: { nivel: 3, cerrado: true } })).toBeNull();
+    // Sin las notas del tío, se ofrece en los nidos.
+    const sinNotas = { ...s, tips: ['*'] };
+    expect(nextTip(sinNotas)).toBeNull();
+    expect(faltaPrimerReto(sinNotas)).toBe(true);
+    const hecho = reduce(sinNotas, { type: 'tip', id: PRIMER_RETO });
+    expect(faltaPrimerReto(hecho)).toBe(false);
+    // Sin Beta, nada.
+    setBeta(false);
+    expect(faltaPrimerReto(s)).toBe(false);
   });
 });

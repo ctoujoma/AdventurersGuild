@@ -117,6 +117,8 @@ tips:
   ya_tienes_donde_entrenar: "Ya tienes donde entrenar. Coge con el dedo a un héroe que esté en casa y suéltalo en la sala: la barra sobre su cabeza dice cuánto le falta para el siguiente punto. Cada sala tiene un tope; mejorándola, se llega más lejos."
   todo_el_oro_se: "Todo el oro se guarda en la cámara del tesoro, y ya casi no cabe más: lo que sobre se perderá. Mejórala (o, cuando puedas hacer obras, hazla más grande). Su nivel es también la cerradura que tendrían que forzar los bandidos."
   hace_falta_un_cronista: "Si estás leyendo esto es que alguien ha arreglado El Roble. Yo no pude: la obra costaba lo que nunca tuve. Pero el árbol solo no cuenta nada, hace falta un cronista que sepa leerlo. Hubo uno que se ofreció, fray Ovidio, de los de la mesa del rincón. Me escribió y no le contesté: me daba apuro decirle que no había dinero ni para la primera teja. Aquí te dejo su carta. Contéstale tú, que a mí ya no me toca."
+  # El primer reto (El Palomar, con Beta).
+  esa_paloma_vieja_es: "Esa paloma vieja es Migas. Cuando se hundió la torre se fueron todas menos ella. Ya que la has arreglado, dale algo que hacer: reta al muñeco de paja. Migas lleva el reto, vuelve con la respuesta y peleáis. A los amigos se les reta igual, y contestan bastante más."
 when:
   dias: "{n, plural, one {# día} other {# días}}"
   dias_corto: "{n}d"

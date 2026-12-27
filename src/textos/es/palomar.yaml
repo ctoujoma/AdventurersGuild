@@ -85,6 +85,13 @@ nidos:
   anade: "Añadir"
   # Al tocar a un amigo.
   mira: "Ver a {nombre}"
+# El primer reto, contra el muñeco: en la nota del tío y, si no las lee, en los nidos. {n}: sus amigos.
+primero:
+  titulo: "Tu primer reto"
+  que: "Migas aún no ha llevado ninguno. Reta al muñeco de paja y verás cómo se hace."
+  reta: "Retar al muñeco"
+  "no": "Ahora no"
+  luego: "{n, plural, =0 {A un amigo se le reta igual, desde su nido. Pídele su código para añadirlo.} other {A un amigo se le reta igual: toca su nido y «Retar».}}"
 mesa:
   rapido_que: "Reta a los amigos que estén y juega con el primero que acepte. Si no hay nadie, el muñeco de paja."
   caras: "Cara a cara"

@@ -55,19 +55,23 @@ type Donde =
       noes?: string[];
       si?: boolean;
     }
+  /** El primer reto: Migas va (y vuelve, `si`) con el muñeco de paja. */
+  | { en: 'migas'; si?: boolean }
   | { en: 'partida' };
 
 /** Lo que se espera conectando antes de decir que quizá no se pueda (ms). */
 const PACIENCIA = 30000;
 /** Lo que se espera a que se vea volver la paloma con el sí (ms). */
 const VUELVE = 2000;
+/** Lo que tarda Migas en perderse de vista (ms). */
+const MIGAS_VA = 6400;
 
 /** Lo que se le pide al abrir desde El Palomar: va derecho a ello y, al volver, se cierra. */
 export type Pide =
-  { que: 'crea' | 'entra' | 'practica' | 'rapido' } | { que: 'reta'; amigo: Amigo };
+  { que: 'crea' | 'entra' | 'practica' | 'rapido' | 'primero' } | { que: 'reta'; amigo: Amigo };
 
 /** Los que se esperan viendo la torre. */
-const ALLI = { reta: 1, rapido: 1 };
+const ALLI = { reta: 1, rapido: 1, primero: 1 };
 const nombres = (xs: Amigo[]) =>
   list(
     xs.map((a) => a.nombre),
@@ -326,7 +330,11 @@ export function DueloApp({
   /** La torre a la vista, con la espera en una tarjeta. */
   const enTorre = !!onRecado && donde.en === 'sala' && !!donde.reta;
   const van = !enTorre
-    ? null
+    ? donde.en === 'migas'
+      ? donde.si
+        ? []
+        : ['migas']
+      : null
     : retado && donde.e.estado !== 'roto'
       ? retado.filter((a) => !donde.noes?.includes(a.id)).map((a) => a.id)
       : [];
@@ -361,6 +369,18 @@ export function DueloApp({
     setDonde({ en: 'partida' });
   };
 
+  /** El primer reto, contra el muñeco: como los de verdad, con Migas llevándolo. */
+  const primero = () => (onRecado && !enCalma() ? setDonde({ en: 'migas' }) : solo());
+  const migas = donde.en === 'migas' ? (donde.si ? 'vuelve' : 'va') : null;
+  useEffect(() => {
+    if (!migas) return;
+    const id = setTimeout(
+      () => (migas === 'va' ? setDonde({ en: 'migas', si: true }) : solo()),
+      migas === 'va' ? MIGAS_VA : VUELVE,
+    );
+    return () => clearTimeout(id);
+  }, [migas]);
+
   /** El primer amigo que acepte de los que están; si no hay nadie, el muñeco. */
   const rapido = () => {
     const estan = amigos.lista.filter((a) => amigos.aqui.has(a.id));
@@ -372,6 +392,7 @@ export function DueloApp({
     if (pide.que === 'reta') porPuente('a', undefined, [pide.amigo]);
     else if (pide.que === 'rapido') rapido();
     else if (pide.que === 'practica') solo();
+    else if (pide.que === 'primero') primero();
     else acciones[pide.que]();
   }, [pide]);
   const acabado = partida?.fase === 'fin' ? partida.duelo : null;
@@ -409,6 +430,29 @@ export function DueloApp({
           onLargos={conLargos}
           onRetira={vuelve}
         />
+      </div>
+    );
+
+  if (migas)
+    return (
+      <div class="duelo-recado">
+        <RetoLlega onAcepta={aceptaReto} />
+        <section class="duelo-codigo">
+          <h2>{t('duelo.primero.titulo')}</h2>
+          <p class="duelo-lema" role="status">
+            {t(migas === 'va' ? 'duelo.primero.va' : 'duelo.primero.acepta')}
+          </p>
+          {migas === 'va' && (
+            <div class="duelo-botones">
+              <button class="btn btn-wood" onClick={vuelve}>
+                {t('duelo.amigos.retira')}
+              </button>
+              <button class="btn btn-gold" onClick={solo}>
+                {t('duelo.primero.ya')}
+              </button>
+            </div>
+          )}
+        </section>
       </div>
     );
 

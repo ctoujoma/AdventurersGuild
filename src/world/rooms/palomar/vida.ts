@@ -117,6 +117,7 @@ export class PalomarVida {
   private aves: Ave[] = [];
   private hecha = '';
   private pared: Pared | null = null;
+  private conectado = false;
   private en: En = () => new Vector3();
   /** Los nidos con dueño, en el dibujo de la pared (para tocarlos). */
   private sitios: { id: string; x: number; y: number; w: number; h: number }[] = [];
@@ -137,6 +138,7 @@ export class PalomarVida {
     if (key === this.hecha) return;
     this.hecha = key;
     this.pared = pared;
+    this.conectado = conectado;
     this.en = en;
     this.group.clear();
     const old = this.look;
@@ -152,7 +154,7 @@ export class PalomarVida {
     this.aves.at(-1)!.lejos = -420;
     for (const a of this.aves) {
       const b = antes.get(a.id);
-      if (!b || !(conectado || a.id === 'carbon')) continue;
+      if (!b || !(conectado || a.id === 'carbon' || b.recado || b.carta)) continue;
       Object.assign(a, sigue(b));
     }
     for (const a of this.aves) this.manda(a, recados.van.includes(a.id));
@@ -538,7 +540,7 @@ export class PalomarVida {
         a.t = 0;
         if (llega && !a.casa) {
           a.carta = false;
-          a.queda = a.recado ? 0 : entre(8, 30);
+          a.queda = a.recado ? 0 : this.conectado ? entre(8, 30) : Infinity;
         }
       }
     } else {

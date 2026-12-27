@@ -79,6 +79,12 @@ amigos:
   pedido: "Falta que {nombre} también quiera."
   hecho: "{nombre} ya está en tu lista de amigos."
   llena: "Tu lista de amigos está llena ({max})."
+# El primer reto, para aprender: Migas se lo lleva al muñeco de paja.
+primero:
+  titulo: "Reto al muñeco de paja"
+  va: "Migas lleva el reto. Esperando al muñeco…"
+  acepta: "El muñeco no ha dicho que no. Eso es que sí."
+  ya: "Empezar ya"
 conecta:
   buscando: "Preparando el código…"
   # Quien invita.

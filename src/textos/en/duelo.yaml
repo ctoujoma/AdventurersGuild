@@ -72,6 +72,11 @@ amigos:
   pedido: "Waiting for {nombre} to agree too."
   hecho: "{nombre} is now in your friends list."
   llena: "Your friends list is full ({max})."
+primero:
+  titulo: "Challenge to the straw dummy"
+  va: "Migas is taking the challenge. Waiting for the dummy…"
+  acepta: "The dummy didn't say no. That means yes."
+  ya: "Start now"
 conecta:
   buscando: "Getting your code ready…"
   paso1: "Send this code to your friend"

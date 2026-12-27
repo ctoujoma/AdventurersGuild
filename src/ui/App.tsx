@@ -117,7 +117,7 @@ import {
 } from '../platform/settings';
 import { Splash } from './Splash';
 import { Title } from './Title';
-import { nextTip } from './tips';
+import { PRIMER_RETO, nextTip } from './tips';
 import { canDrag, planDrop, planTask, type Drop, type Task } from './drop';
 import { UncleNote } from './UncleNote';
 import { TripSheet } from './TripSheet';
@@ -664,13 +664,16 @@ export function App() {
           '--works-top',
           `${bar ? Math.round(innerHeight - bar.top) : 0}px`,
         );
-        // Esa nota también tapa: lo señalado se encuadra por encima de ella.
-        const note = document.querySelector<HTMLElement>('.notebook.is-docked');
+        // Esa nota también tapa: lo señalado se encuadra por encima de ella. Igual la que propone un
+        // reto y la espera de los recados: hablan de lo que se ve en la torre.
+        const note = document.querySelector<HTMLElement>(
+          '.notebook.is-docked, .notebook.is-reto, .duelo-recado',
+        );
         if (note) {
           const n = note.getBoundingClientRect();
           const st = stage.getBoundingClientRect();
           // De pie, encima de la barra (tapa por abajo); tumbado, en una columna a la derecha.
-          if (n.left > st.left + st.width * 0.3)
+          if (note.classList.contains('is-docked') && n.left > st.left + st.width * 0.3)
             c.right = Math.max(c.right, Math.round(st.right - n.left));
           else c.bottom = Math.max(c.bottom, Math.round(st.bottom - n.top));
         }
@@ -1036,6 +1039,8 @@ export function App() {
     setTimeout(() => scene.current?.focus(`palomar:${nueva}`), 60);
   };
   const duelo = (p: Pide | null) => {
+    // (Empezado, ya no se ofrece más.)
+    if (p?.que === 'primero') dispatch({ type: 'tip', id: PRIMER_RETO });
     setPide(p);
     setDueloOpen(true);
   };
@@ -1680,7 +1685,7 @@ export function App() {
   const openTrip = game.missions.find((m) => m.id === tripId) ?? null;
   const openExp = game.expeditions?.find((x) => x.id === expId) ?? null;
   // Lo que tapa la taberna entera por fuera de ella (lo de dentro lo mide `coverOf`): casi no se pinta.
-  const oculta = dueloOpen || campoOpen || (!!watching && settings.beta);
+  const oculta = (dueloOpen && !recado) || campoOpen || (!!watching && settings.beta);
   useEffect(() => {
     if (scene.current) scene.current.oculta = oculta;
   }, [oculta]);
@@ -1916,6 +1921,7 @@ export function App() {
   useEffect(() => {
     if (tip?.focus) scene.current?.focus(tip.focus);
   }, [tip?.id]);
+  useEffect(() => measureCover.current(), [!!tip?.reto, enEspera]);
   useEffect(() => {
     const at = lesson?.focus?.(gameRef.current);
     if (at && lesson?.zoom) scene.current?.closeUp(at);
@@ -2514,7 +2520,7 @@ export function App() {
           />
         )}
         {/* F6: con una nota del tío o del tutorial, ningún otro cartel. */}
-        {hint && !notice && !tip && !lesson && (
+        {hint && !notice && !tip && !lesson && !recado && (
           <div class="hint-toast" role="status">
             {t('pantallas.app.arrastra_para_mirar_toca')}
           </div>
@@ -2644,6 +2650,7 @@ export function App() {
           !passing &&
           !cardRoom &&
           !tip &&
+          !recado &&
           !lesson && (
             <NextStep
               steps={steps}
@@ -3631,6 +3638,7 @@ export function App() {
             audio.play('close');
             dispatch({ type: 'tip', id: tip.id });
           }}
+          onReto={() => duelo({ que: 'primero' })}
           onOff={() => dispatch({ type: 'tip', id: '*' })}
         />
       )}
@@ -3675,6 +3683,11 @@ export function App() {
             juego={conPartida ? game : null}
             onSalir={() => {
               setDueloOpen(false);
+              // Tras el primer reto (jugado), a los nidos: con los amigos es igual.
+              if (pide?.que === 'primero' && !recado) {
+                openPalomar('nidos');
+                toast(t('palomar.primero.luego', { n: amigos.lista.length }));
+              }
               setReto(null);
               setPide(null);
             }}

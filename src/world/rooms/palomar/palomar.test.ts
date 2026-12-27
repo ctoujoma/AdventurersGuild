@@ -55,6 +55,20 @@ describe('las palomas de los amigos', () => {
     expect(vuelan(v)).toEqual([]);
   });
 
+  it('Migas también lleva recados: se va con el primer reto y vuelve a su sitio', () => {
+    const v = new PalomarVida(NADA);
+    const migas = () =>
+      (v as unknown as { aves: { id: string; modo: string }[] }).aves.find(
+        (a) => a.id === 'migas',
+      )!;
+    v.set([], true, 1, pared, en, { van: ['migas'], llega: null });
+    for (let i = 0; i < 400 && migas().modo !== 'fuera'; i++) v.update(0.05);
+    expect(migas().modo).toBe('fuera');
+    v.set([], true, 1, pared, en);
+    for (let i = 0; i < 400 && migas().modo !== 'posada'; i++) v.update(0.05);
+    expect(migas().modo).toBe('posada');
+  });
+
   it('Carbón da una vuelta cuando deja su cartel, también en ruinas, y luego se va', () => {
     const v = new PalomarVida(NADA);
     v.set([], false, 0, pared, en);

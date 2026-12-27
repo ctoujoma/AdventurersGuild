@@ -36,6 +36,7 @@ import { Icon, type IconName } from './icons';
 import { guardados } from './nidos';
 import { Panel } from './Panel';
 import { Tabs } from './Tabs';
+import { PRIMER_RETO, faltaPrimerReto } from './tips';
 import { PideMejora, TarjetaNivel } from './TarjetaNivel';
 
 /** Las plantas, en el orden en que llegan (una por nivel). */
@@ -315,7 +316,7 @@ function Sala({ game, onPestana, onAct }: Props) {
 }
 
 /** Un nido por amigo, encendido si está jugando; al tocarlo, su hoja. En el primero vacío, añadir. */
-function Nidos({ onHoja, onDuelo }: Props) {
+function Nidos({ game, onHoja, onDuelo, onAct }: Props) {
   const esta = (a: Amigo) => amigos.aqui.has(a.id);
   const lista = [...amigos.lista].sort(
     (a, b) => Number(esta(b)) - Number(esta(a)) || a.nombre.localeCompare(b.nombre),
@@ -327,6 +328,20 @@ function Nidos({ onHoja, onDuelo }: Props) {
   return (
     <>
       <Peticiones />
+      {faltaPrimerReto(game) && (
+        <section class="palomar-aviso">
+          <h3>{t('palomar.primero.titulo')}</h3>
+          <p>{t('palomar.primero.que')}</p>
+          <div class="palomar-botones">
+            <button class="btn btn-wood" onClick={() => onAct({ type: 'tip', id: PRIMER_RETO })}>
+              {t('palomar.primero.no')}
+            </button>
+            <button class="btn btn-gold" onClick={() => onDuelo({ que: 'primero' })}>
+              {t('palomar.primero.reta')}
+            </button>
+          </div>
+        </section>
+      )}
       <p class="palomar-estado" role="status">
         {!lista.length
           ? t('palomar.nidos.vacio')
