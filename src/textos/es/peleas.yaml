@@ -509,6 +509,11 @@ camara:
   pista_titulo: "La cámara"
   pista_raton: "Con la *rueda del ratón* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
   pista_dedos: "Con *dos dedos* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
+# Los mandos en la escena: la vida de cada uno y el aviso (para lectores de pantalla) y, en la ficha, lo que ya se puede usar.
+mandos:
+  vida: "{nombre}, vida {n} %"
+  parar: "{nombre}: pararlo"
+  lista: "lista"
 # En cola (T4.5): la habilidad tocada mientras recarga sale sola en cuanto esté lista.
 cola:
   marca: "En cola"

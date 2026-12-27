@@ -4,15 +4,52 @@ import { useState } from 'preact/hooks';
 const CLAVE = 'ojos-pelea-v1';
 const PREGUNTAS: { id: string; p: string; mia: string; ops: [string, string][] }[] = [
   {
-    id: 'camino',
-    p: '¿Con cuál seguimos?',
-    mia: 'mezcla',
+    id: 'freno',
+    p: 'Sin conexión, cuando un jefe prepara un golpe que podéis parar',
+    mia: 'suave',
     ops: [
-      ['mezcla', 'La 1, con el freno de la 3 solo en los golpes más fuertes'],
-      ['tocar', '1. Tocar en la escena, sin más'],
-      ['pulgares', '2. Dos botones para los pulgares'],
-      ['momentos', '3. Momentos clave'],
-      ['hoy', 'Ninguna: como hoy'],
+      ['suave', 'Se frena dos segundos y la cámara se acerca un poco, como aquí'],
+      ['poco', 'Que frene menos'],
+      ['mas', 'Que frene más'],
+      ['no', 'Sin freno, igual que en línea'],
+    ],
+  },
+  {
+    id: 'fila',
+    p: 'Los botones',
+    mia: 'fila',
+    ops: [
+      ['fila', 'En fila, a la misma altura y siempre a la vista'],
+      ['sobre', 'Sobre cada héroe, solo cuando toca'],
+    ],
+  },
+  {
+    id: 'tarde',
+    p: 'Si la reacción que lo pararía aún recarga',
+    mia: 'marca',
+    ops: [
+      ['marca', 'Una marca pequeña en su botón, con su arco'],
+      ['grande', 'Que se vea más: el botón entero en ese color, apagado'],
+      ['nada', 'Nada: solo se encienden los que pueden'],
+    ],
+  },
+  {
+    id: 'dos',
+    p: 'Con dos especiales listos (nivel 15)',
+    mia: 'una',
+    ops: [
+      ['una', 'Un botón con un «2»: lanzas uno y aparece el otro'],
+      ['elige', 'Quiero poder elegir cuál sale'],
+    ],
+  },
+  {
+    id: 'dejar',
+    p: 'Al dejar el dedo sobre un héroe',
+    mia: 'para',
+    ops: [
+      ['para', 'Sale su ficha y, sin conexión, la pelea espera'],
+      ['sigue', 'Sale su ficha y la pelea sigue'],
+      ['nada', 'Nada: lo que lleva se mira solo al pausar'],
     ],
   },
   {
@@ -59,7 +96,7 @@ const PREGUNTAS: { id: string; p: string; mia: string; ops: [string, string][] }
     p: 'Las tarjetas de hoy, con todos los detalles',
     mia: 'pausa',
     ops: [
-      ['pausa', 'Al pausar o al dejar el dedo sobre un héroe'],
+      ['pausa', 'Solo al pausar'],
       ['fuera', 'Fuera del todo'],
       ['ajuste', 'Quien las quiera, en Ajustes'],
     ],
@@ -89,7 +126,7 @@ export function Decidir() {
     return n ? ` · nota: ${n}` : '';
   };
   const texto = [
-    'Los ojos en la pelea',
+    'Los ojos en la pelea: tocar en la escena',
     ...PREGUNTAS.map(
       (q) => `${q.p}: ${q.ops.find((o) => o[0] === (st[q.id] ?? q.mia))![1]}${nota(q.id)}`,
     ),
@@ -97,9 +134,9 @@ export function Decidir() {
   ].join('\n');
   return (
     <main class="mq-hoja">
-      <h1>¿Qué te ha parecido?</h1>
+      <h1>Afinar «Tocar en la escena»</h1>
       <p>
-        Pruébalas antes con el dedo, en el móvil. Los dibujos, los avisos y las recargas son los del
+        Pruébala antes con el dedo, en el móvil. Los dibujos, los avisos y las recargas son los del
         juego; lo nuevo es solo cómo se manda. Viene marcada mi propuesta.
       </p>
       {PREGUNTAS.map((q) => (

@@ -327,6 +327,17 @@ bandas:
   ficha:
     titulo: "See who is coming"
     texto: "When you get word of a raid, tap the notice in the Guild or on the map. If you already know the band, you'll see who is coming and what weapon to bring."
+escena:
+  nombre: "Fights, right in the scene (Beta)"
+  tocar:
+    titulo: "Tap your heroes"
+    texto: "The buttons at the bottom are gone. Each hero now has one at their feet, in the colour of their special: dark while it recharges, glowing when it's ready. Tap it, or tap the hero, to use it."
+  parar:
+    titulo: "The shield stops the blow"
+    texto: "When an enemy readies an attack, a warning appears with a closing ring. If someone can stop it, their button turns into a shield in the colour of the attack: tap it before the ring closes."
+  ficha:
+    titulo: "Hold or drag"
+    texto: "Hold a hero to see what each ability does. Drag them onto an enemy to send them after it."
 sotano:
   nombre: "The basement reaches further"
   lados:

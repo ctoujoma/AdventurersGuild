@@ -8,6 +8,7 @@ import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import '../../src/styles.css';
 import './maqueta.css';
+import { ATK_ICON, FAMILY_HEX, RESP_ICON } from '../../src/art/intenciones';
 import { audio } from '../../src/audio/audio';
 import { grupoMano, peleaPrueba, type HeroeMano, type Prueba } from '../../src/core/campo';
 import { newGame } from '../../src/core/game';
@@ -17,6 +18,7 @@ import { NOTA_CAMARA } from '../../src/ui/FightHelp';
 import { verLeccion } from '../../src/ui/leyenda';
 import { installPixelUi } from '../../src/ui/pixelui';
 import { Capa, type Modo, type Vidas } from './Capa';
+import { Boton, colorDe } from './Boton';
 import { Decidir } from './Decidir';
 
 installPixelUi('cristal');
@@ -30,6 +32,13 @@ const alguien = (cls: HeroeMano['cls'], respuesta: HeroeMano['respuesta']): Hero
   lvl: 11,
   respuesta,
 });
+/** A nivel 15, con sus dos especiales. */
+const dos = (
+  cls: HeroeMano['cls'],
+  respuesta: HeroeMano['respuesta'],
+  ataque: HeroeMano['ataque'],
+  ataque2: HeroeMano['ataque2'],
+): HeroeMano => ({ cls, lvl: 15, respuesta, ataque, ataque2 });
 /** Cada pelea, con un grupo que para casi todo lo que avisa y, a menudo, con dos que pueden. */
 const PELEAS: { id: string; nombre: string; pelea: Prueba; grupo: HeroeMano[] }[] = [
   {
@@ -45,13 +54,13 @@ const PELEAS: { id: string; nombre: string; pelea: Prueba; grupo: HeroeMano[] }[
   },
   {
     id: 'dragona',
-    nombre: 'La dragona',
+    nombre: 'La dragona (nivel 15)',
     pelea: { kind: 'jefe', boss: 'dragona' },
     grupo: [
-      alguien('guerrero', 'desviar'),
-      alguien('mago', 'escudo_arcano'),
-      alguien('clerigo', 'egida'),
-      alguien('explorador', 'rodar'),
+      dos('guerrero', 'interponerse', 'escudazo', 'tajo'),
+      dos('mago', 'escudo_arcano', 'bola', 'rayo'),
+      dos('clerigo', 'escudo_fe', 'curar', 'castigo'),
+      dos('explorador', 'cuerpo_tierra', 'disparo_apuntado', 'lluvia'),
     ],
   },
   {
@@ -76,28 +85,19 @@ const MODOS: { id: Modo; corto: string; titulo: string; como: string[] }[] = [
   },
   {
     id: 'tocar',
-    corto: '1 Tocar',
-    titulo: '1. Tocar en la escena',
+    corto: 'Tocar',
+    titulo: 'Tocar en la escena',
     como: [
       'El enemigo prepara un ataque: un anillo se cierra sobre él.',
       'El héroe que puede pararlo se enciende del mismo color. Tócalo a él, o toca el aviso.',
-      'Una burbuja dorada sobre un héroe es su especial, listo para lanzarse. Tócalo.',
-    ],
-  },
-  {
-    id: 'pulgares',
-    corto: '2 Pulgares',
-    titulo: '2. Dos botones, sin mirarlos',
-    como: [
-      'Pulgar derecho: reaccionar. Se enciende cuando el anillo del enemigo se puede parar.',
-      'Pulgar izquierdo: lanzar el siguiente especial listo.',
-      'El juego elige al héroe. Tú miras la pelea y decides el momento.',
+      'Cada héroe tiene su botón, del color de su especial. Oscuro, el arco dice cuánto le falta; si brilla, está listo. Al tocarlo, el arco se deshace al revés hasta que sale.',
+      'Si el botón se vuelve un escudo, ese héroe puede parar el ataque. Un escudo pequeño: podría, pero su reacción aún recarga.',
     ],
   },
   {
     id: 'momentos',
-    corto: '3 Momentos',
-    titulo: '3. Momentos clave',
+    corto: 'Momentos',
+    titulo: 'Momentos clave: la idea del tutorial',
     como: [
       'Los héroes pelean solos, con sus especiales. Tú miras.',
       'Ante un golpe gordo, todo se frena: toca a quien quieras que lo pare.',
@@ -106,11 +106,54 @@ const MODOS: { id: Modo; corto: string; titulo: string; como: string[] }[] = [
   },
 ];
 
+/** Los cuatro momentos de un botón, para verlos juntos. */
+const MUESTRA = [
+  {
+    estado: 'is-gris',
+    que: 'Recargando',
+    icon: ATK_ICON.escudazo,
+    color: colorDe('escudazo'),
+    carga: 0.6,
+  },
+  {
+    estado: 'is-listo',
+    que: 'Listo',
+    icon: ATK_ICON.escarcha,
+    color: colorDe('escarcha'),
+    carga: 1,
+    dos: true,
+  },
+  {
+    estado: 'is-lanza',
+    que: 'Elegido: a punto de salir',
+    icon: ATK_ICON.rayo,
+    color: colorDe('rayo'),
+    carga: 0.6,
+  },
+  {
+    estado: 'is-para',
+    que: 'Puede parar el ataque',
+    icon: RESP_ICON.escudo_fe,
+    color: FAMILY_HEX.azul,
+    carga: 1,
+  },
+  {
+    estado: 'is-listo',
+    que: 'Listo, pero su reacción aún no',
+    icon: ATK_ICON.flecha_fuego,
+    color: colorDe('flecha_fuego'),
+    carga: 1,
+    tarde: { icon: RESP_ICON.cuerpo_tierra, color: FAMILY_HEX.azul, carga: 0.4 },
+  },
+] as const;
+
 function App() {
   const [modo, setModo] = useState<Modo | 'decidir'>('tocar');
   const [cual, setCual] = useState(0);
   const [vez, setVez] = useState(0);
   const [empezada, setEmpezada] = useState(false);
+  const [directo, setDirecto] = useState(false);
+  const [fila, setFila] = useState(true);
   const [vidas, setVidas] = useState<Vidas>('escena');
   const { fight, game } = useMemo(() => {
     const heroes = grupoMano(PELEAS[cual]!.grupo);
@@ -146,7 +189,17 @@ function App() {
           {empezada ? (
             <Fragmento key={`${m.id}-${cual}-${vez}`}>
               <BossFight fight={fight} game={game} onClose={otra} onResult={() => {}} />
-              {m.id !== 'hoy' && <Capa modo={m.id} vidas={vidas} fight={fight} game={game} />}
+              {m.id !== 'hoy' && (
+                <Capa
+                  modo={m.id}
+                  vidas={vidas}
+                  directo={directo}
+                  fila={fila}
+
+                  fight={fight}
+                  game={game}
+                />
+              )}
             </Fragmento>
           ) : (
             <div class="mq-antes">
@@ -156,6 +209,16 @@ function App() {
                   <li key={c}>{c}</li>
                 ))}
               </ul>
+              {m.id === 'tocar' && fila && (
+                <ul class="mq-muestra">
+                  {MUESTRA.map(({ que, ...x }) => (
+                    <li key={que}>
+                      <Boton {...x} />
+                      {que}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <fieldset>
                 <legend>Contra quién</legend>
                 {PELEAS.map((p, i) => (
@@ -164,6 +227,28 @@ function App() {
                   </button>
                 ))}
               </fieldset>
+              {m.id === 'tocar' && (
+                <fieldset>
+                  <legend>Cómo se juega</legend>
+                  <button aria-pressed={!directo} onClick={() => setDirecto(false)}>
+                    Sin conexión: frena en los golpes del jefe
+                  </button>
+                  <button aria-pressed={directo} onClick={() => setDirecto(true)}>
+                    En línea: sin freno
+                  </button>
+                </fieldset>
+              )}
+              {m.id === 'tocar' && (
+                <fieldset>
+                  <legend>Los botones</legend>
+                  <button aria-pressed={fila} onClick={() => setFila(true)}>
+                    En fila, siempre a la vista
+                  </button>
+                  <button aria-pressed={!fila} onClick={() => setFila(false)}>
+                    Sobre cada héroe, solo cuando toca
+                  </button>
+                </fieldset>
+              )}
               {m.id !== 'hoy' && (
                 <fieldset>
                   <legend>Las vidas del grupo</legend>

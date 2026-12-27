@@ -327,6 +327,17 @@ bandas:
   ficha:
     titulo: "Mira quién viene"
     texto: "Cuando te avisen de un asalto, toca el aviso en el Gremio o en el mapa. Si ya conoces a la banda, verás quién viene y qué arma llevar."
+escena:
+  nombre: "Las peleas, en la escena (Beta)"
+  tocar:
+    titulo: "Toca a tus héroes"
+    texto: "Los botones de abajo se han ido. Cada héroe tiene ahora el suyo bajo los pies, del color de su especial: oscuro mientras recarga y brillante cuando está listo. Tócalo, o toca al héroe, y lo lanza."
+  parar:
+    titulo: "El escudo para el golpe"
+    texto: "Cuando un enemigo prepara un ataque sale su aviso, con un anillo que se cierra. Si alguien puede pararlo, su botón se vuelve un escudo del color del ataque: tócalo antes de que se cierre."
+  ficha:
+    titulo: "Mantén pulsado o arrastra"
+    texto: "Mantén pulsado a un héroe para ver qué hace cada habilidad. Arrástralo hasta un enemigo para que vaya a por él."
 sotano:
   nombre: "El sótano sale de la casa"
   lados:
