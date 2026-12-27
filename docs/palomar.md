@@ -90,7 +90,8 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
 - **Las estancias:** la sala de siempre (`roomBox`) con las dos paredes de lado cambiadas por dos curvas pintadas
   (`redondea` en `juego.ts`, `paredCurva` en `torre.ts`). El suelo y el techo, de una pieza hasta el borde redondo.
 - **Por detrás de la taberna:** se pinta en el corte y se aleja desde el ojo, siguiendo a la cámara (`FONDO_Z`): la
-  taberna la tapa por delante y no se corre respecto a ella. Los halos de sus faroles, en el mismo grupo.
+  taberna la tapa por delante. De lado se corre lo mismo que el centro de su escalera (`DEPTH / 2`), no que su
+  frente: si no, se descentra unos 45 píxeles con la vista muy corrida. Los halos de sus faroles, en el mismo grupo.
 - **Sitio:** el eje, el de una escalera (`x + 20`); por defecto, la más alta que no tenga al vigía al lado. El pie,
   8 por encima del tejado que tiene delante, y como mucho 72 por debajo de la cumbre más alta. El fuste baja hasta el
   suelo. Es una cuenta del trazado; lo único guardado es en qué escalera está. Probado con tabernas inventadas

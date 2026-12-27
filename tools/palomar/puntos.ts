@@ -354,6 +354,7 @@ export const PUNTOS: Punto[] = [
     respuesta: [
       'La captura no me llegó (esta página solo guarda texto), pero lo he mirado en tu partida y tenías razón: con la torre en cualquier sitio, la escalera no cuadraba.',
       'Con tu idea se arregla: **la torre va siempre detrás de una escalera**. La escalera sube un tramo más y entra en ella. Aquí está en las dos tuyas.',
+      'Y al mover la vista de lado, la torre se corre con ella: pruébalo con la barra de abajo.',
     ],
     intro:
       'La gente puede andar por la torre. Lo de los amigos no depende de nadie: funciona aunque no suba ni un alma.',

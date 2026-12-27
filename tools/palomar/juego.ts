@@ -403,7 +403,10 @@ proto.draw = function () {
     m[8] = ((e.x - t.x) * (1 - LEJOS.x)) / EYE;
     m[9] = ((t.y - e.y) * (1 - LEJOS.y)) / EYE;
     t.fuera.scale.setScalar(s);
-    t.fuera.position.set(e.x * (1 - s), (GROUND - e.y) * (1 - s), -FONDO_Z);
+    // Se corre lo mismo que el centro de su escalera (a media hondura), no que su frente: si no, de
+    // lado se queda descentrada respecto a ella.
+    const corre = (e.x - t.x) * (1 - scaleAt(DEPTH / 2));
+    t.fuera.position.set(e.x * (1 - s) + corre * s, (GROUND - e.y) * (1 - s), -FONDO_Z);
   }
   draw.call(this);
 };

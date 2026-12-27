@@ -1,6 +1,7 @@
 /**
  * Casos difíciles para la torre: tabernas inventadas (alturas por hueco). Con
- * `PARTIDA=<json> NOMBRE=<n> ESC=<escalera> [NIVEL=<n>] [CORTE=1]`, una guardada (no se suben).
+ * `PARTIDA=<json> NOMBRE=<n> ESC=<escalera> [NIVEL=<n>] [CORTE=1] [DX=<n>]`, una guardada (no se suben).
+ * `DX` corre la vista hacia un lado.
  * `node tools/palomar/casos.mjs <carpeta> [casos]`, con `npx vite --port 4174` en marcha.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -42,6 +43,7 @@ const lista = Object.entries(
           nivel: +(process.env.NIVEL ?? 3),
           sigue: +process.env.ESC,
           corte: !!process.env.CORTE,
+          dx: +(process.env.DX ?? 0),
         },
       }
     : CASOS,
@@ -144,7 +146,7 @@ for (const [n, c] of lista) {
         Object.assign(sc.camera.world, { y0: -1600, x0: -900, x1: 9000 });
         sc.minZoom = () => 1;
         sc.resize(sc.cssW, sc.cssH, 1);
-        sc.camera.centerOn(c.corte ? x : mitad, (techo + 330) / 2, false);
+        sc.camera.centerOn((c.corte ? x : mitad) + (c.dx ?? 0), (techo + 330) / 2, false);
         sc.weatherMode = 'clear';
         sc.outside = !c.corte;
         await espera(ms);

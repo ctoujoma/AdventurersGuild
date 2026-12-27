@@ -411,6 +411,41 @@ function pintapalomas(): HTMLElement {
   return h('div.pinta', {}, h('div', {}, cara, azar), h('div', {}, ...zonas));
 }
 
+/** La vista corrida de lado a lado: la torre sigue al centro de su escalera. */
+function paseo(): HTMLElement {
+  const fotos = [0, 1, 2, 3, 4].map((i) =>
+    h('img', {
+      src: `img/paseo${i}.webp`,
+      width: 480,
+      height: 780,
+      hidden: i !== 2,
+      alt: [
+        'Vista muy desde la izquierda',
+        'Vista desde la izquierda',
+        'De frente',
+        'Vista desde la derecha',
+        'Vista muy desde la derecha',
+      ][i],
+    }),
+  );
+  const barra = h<HTMLInputElement>('input', {
+    type: 'range',
+    min: 0,
+    max: 4,
+    step: 1,
+    value: 2,
+    'aria-label': 'Correr la vista de lado',
+    oninput: () => fotos.forEach((x, i) => (x.hidden = i !== Number(barra.value))),
+  });
+  return h(
+    'div.paseo',
+    {},
+    ...fotos,
+    barra,
+    h('p.sub-b', {}, 'Corre la vista: la torre y su escalera se mueven juntas.'),
+  );
+}
+
 const BOCETOS: Record<string, () => HTMLElement> = {
   estancias: () =>
     h(
@@ -446,8 +481,8 @@ const BOCETOS: Record<string, () => HTMLElement> = {
         ),
       ),
     ),
-  gente: () =>
-    h(
+  gente: () => {
+    const f = h(
       'div.sube',
       {},
       ...(
@@ -488,7 +523,9 @@ const BOCETOS: Record<string, () => HTMLElement> = {
           h('figcaption', {}, h('b', {}, t), h('small', {}, d)),
         ),
       ),
-    ),
+    );
+    return h('div', {}, f, h('h3.sub-h', {}, 'Al mover la vista de lado'), paseo());
+  },
   asoma: () => {
     const c = vivo(
       { vista: 'lejos', casa: 'tuya', nivel: 3, amigos: 9 },
