@@ -45,7 +45,7 @@ todo lo que eso cambia a la vista: el cielo, la luz, el patio, los tejados y la 
     (lo que mira hacia arriba coge nieve; lo mojado, más oscuro y con brillo);
   - el sonido: lluvia, viento y trueno en la capa de ambiente.
 - **Todo detrás de «Luz con ambiente»** al principio (como el resto de este estilo), y con
-  «Pocas luces» se quitan las capas caras (charcos con reflejo y salpicaduras).
+  el modo rendimiento se quitan las capas caras (charcos con reflejo y salpicaduras).
 - **En los ajustes:** «Clima: normal / siempre despejado», para quien no lo quiera, y un
   selector en `#debug` para forzar cada tiempo y hacer las capturas.
 

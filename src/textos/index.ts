@@ -27,6 +27,8 @@ const ALL = TEXTOS as Record<string, Tree>;
 export const LANGS = [SOURCE, ...Object.keys(ALL).filter((l) => l !== SOURCE && l !== 'xx')];
 
 let code = SOURCE;
+/** Los formatos de `numero` (hacer uno cuesta más que usarlo mil veces), por sus decimales. */
+const formatos = new Map<number, Intl.NumberFormat>();
 let tree: Tree = ALL[SOURCE]!;
 let fallback: Tree = tree;
 
@@ -79,6 +81,7 @@ export function setLang(l: string | undefined): void {
   tree = ALL[code]!;
   fallback = ALL[SOURCE]!;
   lang.code = code;
+  formatos.clear();
   const rules = new Intl.PluralRules(code);
   lang.plural = (n) => rules.select(n);
   const lists = new Intl.ListFormat(code, { type: 'conjunction' });
@@ -113,7 +116,9 @@ export function list(items: readonly string[], kind: 'y' | 'o' = 'y'): string {
  */
 export function numero(v: number, dec = 1, signo = false): string {
   const r = Math.round(v * 10 ** dec) / 10 ** dec;
-  const s = new Intl.NumberFormat(code, { maximumFractionDigits: dec }).format(Math.abs(r));
+  let f = formatos.get(dec);
+  if (!f) formatos.set(dec, (f = new Intl.NumberFormat(code, { maximumFractionDigits: dec })));
+  const s = f.format(Math.abs(r));
   return r < 0 ? `−${s}` : signo && r > 0 ? `+${s}` : s;
 }
 

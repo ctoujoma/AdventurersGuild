@@ -16,6 +16,7 @@ import { hideLoader } from './loader';
 import { useMapAhead } from './mapAhead';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useBackButton } from '../platform/back';
+import { Vigia } from '../platform/vigia';
 import { Held } from './held';
 import { HoldHelp } from './HoldHelp';
 import { setFpsCap } from '../platform/frames';
@@ -391,6 +392,10 @@ export function App() {
   const whenFree = (fn: () => void) => held.when(busyRef.current, fn);
   /** Nada delante: ni paneles, ni cartas, ni notas. */
   const libreRef = useRef(false);
+  /** La taberna va lenta desde hace un rato (`platform/vigia.ts`). */
+  const [lento, setLento] = useState(false);
+  const vigilarRef = useRef(false);
+  const [vigia] = useState(() => new Vigia(() => setLento(true)));
   /** Salas cuya obra acaba de terminar: la campanita lo dice durante ese día. */
   const [worksDone, setWorksDone] = useState<string[]>([]);
   const prevGame = useRef(game);
@@ -467,7 +472,7 @@ export function App() {
     setAvisarPeleas(settings.avisaPeleas);
     if (scene.current) {
       scene.current.speed = settings.speed;
-      scene.current.fewLights = settings.fewLights;
+      scene.current.ligero = settings.ligero;
       scene.current.moodLight = settings.moodLight;
       scene.current.weatherMode = settings.weather;
       scene.current.calm = settings.calm;
@@ -887,7 +892,10 @@ export function App() {
   // El mapa se dibuja de una vez durante la pantalla de carga (que no se para por ello); si luego cambia,
   // poco a poco mientras se juega.
   const [ready, setReady] = useState(screen !== 'splash');
-  useMapAhead(game, ready ? 8 : Infinity, () => setReady(true));
+  useMapAhead(game, ready ? 8 : Infinity, () => {
+    if (!ready) scene.current?.calienta();
+    setReady(true);
+  });
   const draft = works.planning ? works.view : null;
   // Con un borrador guardado, la escena pinta su corte en un rato libre: al abrir obras ya está
   // hecho (pintarlo al tocar el martillo congelaba el móvil más de un segundo).
@@ -1846,6 +1854,11 @@ export function App() {
   const tip = calm && !premio && !game.event && !busy && !tutorialOn(game) ? nextTip(game) : null;
   libreRef.current =
     calm && !busy && !game.event && !premio && !naming && !news && !newsGuide && !tip && !lesson;
+  // Va lento desde hace un rato: se propone el modo rendimiento, una vez y con todo tranquilo.
+  const proponible =
+    libreRef.current && !tutorialOn(game) && !settings.ligero && !settings.ligeroVisto;
+  vigilarRef.current = proponible && !lento;
+  const proponLigero = proponible && lento;
   // Las cartas (historias, fray Ovidio, el veterano) se abren solas, de una en una y las últimas de
   // la fila: con la taberna tranquila y sin nada más que contar ni que atender. Al abrirse queda
   // leída; la siguiente, al cerrarla.
@@ -1859,6 +1872,7 @@ export function App() {
     !news &&
     !newsGuide &&
     !tip &&
+    !proponLigero &&
     !tutorialOn(game) &&
     !bye &&
     !expIntro &&
@@ -2192,11 +2206,12 @@ export function App() {
             s.setTime(clockRef.current / DAY_SECONDS);
             s.speed = settings.speed;
             s.pace = pace;
-            s.fewLights = settings.fewLights;
+            s.ligero = settings.ligero;
             s.moodLight = settings.moodLight;
             s.weatherMode = settings.weather;
             s.calm = settings.calm;
             s.forceWeather = forcedWeather;
+            s.onTick = (now) => vigia.fotograma(now, vigilarRef.current);
           }}
           onHotspot={onHotspot}
           onHero={(id, at) => {
@@ -3666,6 +3681,33 @@ export function App() {
       )}
       {screen === 'splash' && <Splash ready={ready} onDone={() => setScreen('title')} />}
       {settings.tester && settings.perf && <PerfMeter scene={scene} />}
+      {proponLigero && (
+        <div class="card-backdrop confirm-backdrop">
+          <article
+            class="herocard confirm-card"
+            role="alertdialog"
+            aria-label={t('pantallas.ligero.titulo')}
+          >
+            <h3>{t('pantallas.ligero.titulo')}</h3>
+            <p>{t('pantallas.ligero.texto')}</p>
+            <p class="row-sub">{t('pantallas.ligero.donde')}</p>
+            <div class="herocard-actions">
+              <button
+                class="btn btn-gold"
+                onClick={() => setSettings((x) => ({ ...x, ligero: true, ligeroVisto: true }))}
+              >
+                {t('pantallas.ligero.activar')}
+              </button>
+              <button
+                class="btn btn-wood"
+                onClick={() => setSettings((x) => ({ ...x, ligeroVisto: true }))}
+              >
+                {t('pantallas.ligero.ahora_no')}
+              </button>
+            </div>
+          </article>
+        </div>
+      )}
       {sellIt && (
         <div class="card-backdrop confirm-backdrop" onClick={() => setSelling(null)}>
           <article

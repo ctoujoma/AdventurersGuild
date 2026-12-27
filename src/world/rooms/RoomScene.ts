@@ -31,13 +31,11 @@ import { Rng } from '../../core/rng';
 import { inPaso, isShaft } from '../../core/rooms';
 import {
   BufferGeometry,
-  CanvasTexture,
   DataTexture,
   DoubleSide,
   Float32BufferAttribute,
   Group,
   Mesh,
-  NearestFilter,
   Object3D,
   OrthographicCamera,
   PerspectiveCamera,
@@ -183,7 +181,8 @@ import {
   hasWalk,
 } from './pasarela';
 import {
-  FEW_LIGHTS,
+  pocasLuces,
+  RELIEF_MARCH,
   Look,
   MAX_BOXES,
   MAX_LIGHTS,
@@ -276,6 +275,8 @@ const RAID_SLOW = 0.3;
 /** La vista previa de un color en una sala: lo que dura y lo que tarda el fundido. */
 const PREVIEW_S = 3.5;
 const FADE_S = 0.6;
+/** La parte de la resolución a la que se pinta lo 3D de lejos en el modo rendimiento. */
+const LITE_RES = 0.67;
 /** Lo que ruedan los dados de los de guardia al tirarlos (s). */
 const DICE_ROLL = 0.5;
 /** Hasta dónde llega la luz de cada antorcha del asalto. */
@@ -700,8 +701,19 @@ export class RoomScene {
   pace = 1;
   /** Segundos de mundo vistos (corren con `pace`). */
   private wt = 0;
-  /** «Pocas luces» en Ajustes: solo los focos más cercanos al centro (para móviles lentos). */
-  fewLights = false;
+  /**
+   * El modo rendimiento (Ajustes), para móviles lentos: las luces grandes de cada sala, el
+   * relieve sin sombras, sin charcos ni salpicaduras y, de lejos, menos resolución.
+   */
+  private lite = false;
+  get ligero(): boolean {
+    return this.lite;
+  }
+  set ligero(on: boolean) {
+    if (on === this.lite) return;
+    this.lite = on;
+    if (this.cssW) this.fitCanvas();
+  }
   /** Luz con ambiente (Ajustes): menos luz de fondo en las salas y focos más fuertes. */
   moodLight = false;
   /** Clima (Ajustes): el que toque o siempre despejado. Solo con luz con ambiente. */
@@ -891,16 +903,18 @@ export class RoomScene {
   /** Muebles anclados a la pared del fondo de su sala (ver `pin`) y la vista con la que se ajustaron. */
   private pins: Pin[] = [];
   private pinnedAt = '';
+  /**
+   * El cielo y las chispas van en láminas aparte, debajo y encima del lienzo (que es transparente
+   * donde se ve el cielo): las junta el navegador. Dentro de la escena había que mandarlas enteras a
+   * la gráfica en cada fotograma, y de lejos era más de la mitad del trabajo.
+   */
   private skyCanvas = document.createElement('canvas');
   private skyCtx = this.skyCanvas.getContext('2d')!;
-  private skyTex = new CanvasTexture(this.skyCanvas);
   private skyScene = new Scene();
   private skyAt = '';
   private top = document.createElement('canvas');
   private topCtx = this.top.getContext('2d')!;
-  private topTex = new CanvasTexture(this.top);
-  private topScene = new Scene();
-  /** La lluvia: la capa de lejos va con el cielo; las de cerca, en su lámina tras lo 3D. */
+  /** La lluvia: la capa de lejos va detrás de lo 3D, sobre el cielo; las de cerca, en su lámina tras lo 3D. */
   private rainMask = emptyMask();
   private rainFar = rainMaterial(false, this.rainMask);
   private rainNear = rainMaterial(true, this.rainMask);
@@ -1091,7 +1105,7 @@ export class RoomScene {
     this.renderer = new WebGLRenderer({
       canvas,
       antialias: false,
-      alpha: false,
+      alpha: true,
       stencil: false,
       powerPreference: 'low-power',
     });
@@ -1099,15 +1113,20 @@ export class RoomScene {
     this.renderer.autoClear = false;
     // Las cuentas de lo dibujado se suman en todo el fotograma (para el medidor de rendimiento).
     this.renderer.info.autoReset = false;
-    this.renderer.setClearColor(P.black, 1);
-    for (const tex of [this.skyTex, this.topTex]) {
-      tex.magFilter = NearestFilter;
-      tex.minFilter = NearestFilter;
-      tex.generateMipmaps = false;
+    this.renderer.setClearColor(P.black, 0);
+    // Lo de delante, primero: lo que queda tapado ya no se alumbra (el orden de serie de three.js
+    // va por material, y aquí cada pieza tiene el suyo).
+    this.renderer.setOpaqueSort(
+      (a, b) =>
+        a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id,
+    );
+    for (const c of [this.skyCanvas, this.top]) {
+      c.classList.add('pixel', 'scene-lamina');
+      c.setAttribute('aria-hidden', 'true');
     }
+    canvas.before(this.skyCanvas);
+    canvas.after(this.top);
     const sheet = this.keep.own(new PlaneGeometry(2, 2));
-    this.skyScene.add(new Mesh(sheet, this.keep.screen(this.skyTex, false)));
-    this.topScene.add(new Mesh(sheet, this.keep.screen(this.topTex, true)));
     this.skyScene.add(new Mesh(sheet, this.keep.own(this.rainFar)));
     this.rainScene.add(new Mesh(sheet, this.keep.own(this.rainNear)));
     this.scene.add(this.world);
@@ -1786,19 +1805,22 @@ export class RoomScene {
   /** El lienzo y lo que va a su tamaño, al de la vista de ahora (si ha cambiado). */
   private fitCanvas(): void {
     const { vw, vh, zoom: z } = this.camera;
-    this.canvas.style.width = `${vw * z}px`;
-    this.canvas.style.height = `${vh * z}px`;
+    for (const c of [this.skyCanvas, this.canvas, this.top]) {
+      c.style.width = `${vw * z}px`;
+      c.style.height = `${vh * z}px`;
+    }
+    // En el modo rendimiento, de lejos, lo 3D se pinta a menos resolución (y se estira).
+    const k = this.lite ? Math.min(1, Math.max(LITE_RES, z)) : 1;
+    const w = Math.round(vw * k);
+    const h = Math.round(vh * k);
+    if (this.canvas.width !== w || this.canvas.height !== h) this.renderer.setSize(w, h, false);
     if (vw === this.canvasW && vh === this.canvasH) return;
     this.canvasW = vw;
     this.canvasH = vh;
-    this.renderer.setSize(vw, vh, false);
     for (const c of [this.skyCanvas, this.top]) {
       c.width = vw;
       c.height = vh;
     }
-    // Las texturas cambian de tamaño: three.js tiene que crearlas de nuevo.
-    this.skyTex.dispose();
-    this.topTex.dispose();
     this.skyAt = '';
     this.topLive = true;
     this.topDirty = true;
@@ -1917,7 +1939,8 @@ export class RoomScene {
     const y = moving ? (c.py - c.y) * c.zoom : 0;
     if (x === this.shift.x && y === this.shift.y) return;
     this.shift = { x, y };
-    this.canvas.style.transform = x || y ? `translate(${x}px, ${y}px)` : '';
+    const at = x || y ? `translate(${x}px, ${y}px)` : '';
+    for (const c of [this.skyCanvas, this.canvas, this.top]) c.style.transform = at;
   }
 
   /** Punto del mundo junto al techo de una sala (para colgar de él un aviso), o null. */
@@ -2158,6 +2181,9 @@ export class RoomScene {
     this.camera.centerOn(p.x, p.y, true, true);
   }
 
+  /** Cada fotograma pintado (para saber si va lento, `platform/vigia.ts`). */
+  onTick: ((now: number) => void) | null = null;
+
   start(): void {
     if (this.raf) return;
     const due = frameGate();
@@ -2172,6 +2198,7 @@ export class RoomScene {
       this.update(dt * this.speed);
       this.placeCanvas();
       this.draw();
+      this.onTick?.(now);
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
@@ -2223,6 +2250,23 @@ export class RoomScene {
   }
 
   /**
+   * En la pantalla de carga: manda a la gráfica los dibujos de toda la taberna y compila los
+   * sombreadores. Si no, cada pieza iba la primera vez que salía en la vista, y explorar daba tirones.
+   */
+  calienta(): void {
+    this.warmPrograms();
+    const vistas = new Set<Texture>();
+    this.scene.traverse((o) => {
+      const m = (o as Mesh).material as ShaderMaterial | undefined;
+      for (const u of Object.values(m?.uniforms ?? {})) {
+        if (!(u.value instanceof Texture) || vistas.has(u.value)) continue;
+        vistas.add(u.value);
+        this.renderer.initTexture(u.value);
+      }
+    });
+  }
+
+  /**
    * Compila de antemano los sombreadores de lo que aún no se ve (halos de farol, la tapa...):
    * compilarlos el día que aparecen, como al pagar obras con la cámara yendo a la sala, congelaba.
    */
@@ -2248,8 +2292,9 @@ export class RoomScene {
     this.roble.dispose();
     this.terreno.dispose();
     this.incidents.dispose();
-    this.skyTex.dispose();
-    this.topTex.dispose();
+    this.skyCanvas.remove();
+    this.top.remove();
+    this.capa?.remove();
     this.rainMask.dispose();
     this.renderer.dispose();
   }
@@ -2470,9 +2515,14 @@ export class RoomScene {
         return;
       }
       const shot = document.createElement('canvas');
-      shot.width = src.width;
-      shot.height = src.height;
-      shot.getContext('2d')?.drawImage(src, 0, 0);
+      shot.width = this.top.width;
+      shot.height = this.top.height;
+      const ctx = shot.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingEnabled = false;
+        for (const c of [this.skyCanvas, src, this.top])
+          ctx.drawImage(c, 0, 0, shot.width, shot.height);
+      }
       const at = host.getBoundingClientRect();
       Object.assign(shot.style, {
         position: 'absolute',
@@ -2877,7 +2927,7 @@ export class RoomScene {
       u.uWind!.value = wx.wind;
       u.uSlant!.value = 0.22 + wx.wind * 0.4;
       u.uCover!.value = this.coverFade > 0.5 ? 1 : 0;
-      u.uSplash!.value = this.fewLights ? 0 : 1;
+      u.uSplash!.value = this.lite ? 0 : 1;
       // Del color de la luz que hay: gris claro de día, azul apagado de noche.
       const lum = Math.min(1.3, 0.36 + 0.64 * day + this.flashK() * 0.6);
       u.uColor!.value.set(0.72 * lum, 0.77 * lum, (0.86 * lum + 0.06) * (1 - day * 0.06));
@@ -2901,8 +2951,8 @@ export class RoomScene {
     }
     this.rainFar.visible = on;
     this.shared.uWetCover.value = this.coverFade > 0.5 ? 1 : 0;
-    // Los charcos: sin «pocas luces». Reflejan el cielo de la hora (gris de día, oscuro de noche).
-    this.shared.uPuddle.value = this.fewLights ? 0 : 1;
+    // Los charcos: sin el modo rendimiento. Reflejan el cielo de la hora (gris de día, oscuro de noche).
+    this.shared.uPuddle.value = this.lite ? 0 : 1;
     this.shared.uClock.value = performance.now() / 1000;
     this.shared.uSkyRefl.value.set(
       0.12 + (0.5 + 0.12 * dl.dusk) * day,
@@ -6561,7 +6611,7 @@ export class RoomScene {
     this.roble.draw({ x0, x1 }, { lamp: lampK, night: nightK }, 1 - dl.day, this.moodLight);
     this.terreno.draw({ x0, x1 }, this.moodLight, t, (x) => this.gust(x, t));
     this.palomar.draw(e, this.coverFade, nightK);
-    const near = [
+    let near = [
       ...this.lamps,
       ...this.palomar.lamps,
       ...this.roble.lamps,
@@ -6574,7 +6624,9 @@ export class RoomScene {
       .sort(
         (a, b) => Math.hypot(a.pos.x - cx, a.pos.y - cy) - Math.hypot(b.pos.x - cx, b.pos.y - cy),
       );
-    const n = Math.min(near.length, this.fewLights ? FEW_LIGHTS : MAX_LIGHTS);
+    if (this.lite) near = pocasLuces(near);
+    const n = Math.min(near.length, MAX_LIGHTS);
+    s.uMarch.value = this.lite ? 0 : RELIEF_MARCH;
     const tex = s.uLights.value;
     const data = tex.image.data as unknown as Float32Array;
     const row = MAX_LIGHTS * 4;
@@ -6667,7 +6719,6 @@ export class RoomScene {
       }
       this.sky.draw(this.skyCtx, view.px, view.vw, view.vh, t, dl, nl, hz);
       dropFondo();
-      this.skyTex.needsUpdate = true;
     }
 
     // Partículas y la marca de la sala señalada, en una lámina por delante.
@@ -6750,7 +6801,7 @@ export class RoomScene {
         const r = this.cronRect(view);
         if (r) this.brackets({ x: r.x + view.px, y: r.y + view.py, w: r.w, h: r.h });
       }
-      this.topTex.needsUpdate = true;
+      this.top.style.visibility = live ? '' : 'hidden';
       this.topLive = live;
     }
 
@@ -6837,12 +6888,13 @@ export class RoomScene {
     } else this.shared.uShadows.value = 0;
     const raining = this.stepRain(view, wx);
     r.clear();
-    r.render(this.skyScene, this.flat);
-    r.clearDepth();
+    if (raining) {
+      r.render(this.skyScene, this.flat);
+      r.clearDepth();
+    }
     r.render(this.scene, this.cam3);
     if (raining) r.render(this.rainScene, this.flat);
     if (shadows) this.shared.uDepth.value = this.noDepth;
-    if (live) r.render(this.topScene, this.flat);
     if (this.lookFresh) {
       this.lookFresh = false;
       this.look.dropPrev();

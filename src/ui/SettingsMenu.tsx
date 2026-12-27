@@ -317,11 +317,12 @@ export function SettingsMenu({
           <label class="set-check">
             <input
               type="checkbox"
-              checked={s.fewLights}
-              onChange={(e) => set({ fewLights: e.currentTarget.checked })}
+              checked={s.ligero}
+              onChange={(e) => set({ ligero: e.currentTarget.checked })}
             />
-            <span>{t('pantallas.settingsmenu.pocas_luces_solo_las')}</span>
+            <span>{t('pantallas.settingsmenu.modo_rendimiento')}</span>
           </label>
+          <p class="tiny">{t('pantallas.settingsmenu.modo_rendimiento_ayuda')}</p>
           <div class="set-row">
             <span>{t('pantallas.settingsmenu.fotogramas')}</span>
             <div
