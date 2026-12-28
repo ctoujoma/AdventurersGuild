@@ -366,3 +366,17 @@ palomar:
   postigos:
     titulo: "Tú decides cuándo"
     texto: "Echa los postigos y te quedas sin conexión, sin perder a tus amigos. Si te tapa algo, muévela gratis desde Obras a otra escalera."
+gaceta:
+  nombre: "La Gaceta de la Comarca (Beta)"
+  carbon:
+    titulo: "Carbón trae noticias"
+    texto: "Al amanecer, y una vez al día como mucho, el cuervo deja la gaceta en El Palomar. Te espera en la posta hasta que la leas. Si aún no tienes a Carbón, allí mismo lo puedes traer."
+  noticias:
+    titulo: "Lo más sonado de tus amigos"
+    texto: "Jefes caídos, asaltos, ascensos, historias acabadas… aunque no coincidáis jugando. Toca «¡Salud!» para brindar por una noticia: la jarra lleva la cuenta."
+  brindis:
+    titulo: "Y brindan por ti"
+    texto: "En «Lo que leen de ti» están tus noticias, con los brindis que llevan y de quién. Los demás solo ven el número."
+  tuyo:
+    titulo: "Tú decides si se cuenta"
+    texto: "Nadie lee nada de tu taberna hasta que tocas «Contar lo mío», en Noticias. Puedes dejarlo cuando quieras."

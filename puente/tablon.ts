@@ -6,8 +6,8 @@
  * la Comarca. De la Comarca no sale quién es cada uno: solo el nombre por piezas, el escudo y las cifras.
  *
  * Con la gaceta (`docs/palomar.md`), además, lo más sonado de cada uno: qué ha pasado, cuál y cuándo, en
- * claves cortas (nunca texto) y solo para sus amigos. Va en otra tabla, y con él, por qué noticias de sus
- * amigos ha brindado: cada brindis lo ve solo aquel por quien se brinda.
+ * claves cortas (nunca texto) y solo para sus amigos. Va en otra tabla, y en otra, por qué noticias de sus
+ * amigos ha brindado: quién brinda lo ve solo el dueño de la noticia; los demás, cuántos van.
  *
  * Las cifras las manda cada juego, así que se pueden falsear: aquí solo se vigila que no suban más
  * deprisa de lo posible (`TOPES`). Lo que se pase un poco se recorta; quien se pase mucho, fuera de la
@@ -59,8 +59,8 @@ export interface DeAmigo extends Omit<Tarjeta, 'nombre'> {
   id: string;
   /** Cuándo lo mandó (ms). */
   t: number;
-  /** Lo sonado de su casa, y lo de la tuya por lo que ha brindado. */
-  hechos?: Noticia[];
+  /** Lo sonado de su casa (con cuántos han brindado), y lo de la tuya por lo que ha brindado. */
+  hechos?: (Noticia & { n?: number })[];
   brindis?: Noticia[];
 }
 export interface Peticion {
@@ -139,7 +139,12 @@ export class Tablon {
        grado INTEGER, fama INTEGER, jefes INTEGER, asaltos INTEGER, encargos INTEGER,
        comarca INTEGER, fuera INTEGER, lazos TEXT, t INTEGER)`,
     );
-    sql.exec('CREATE TABLE IF NOT EXISTS gaceta (id TEXT PRIMARY KEY, hechos TEXT, brindis TEXT)');
+    sql.exec('CREATE TABLE IF NOT EXISTS gaceta (id TEXT PRIMARY KEY, hechos TEXT)');
+    sql.exec(
+      `CREATE TABLE IF NOT EXISTS brindis (de TEXT, a TEXT, k TEXT, q TEXT, t INTEGER,
+       PRIMARY KEY (de, a, k, q, t))`,
+    );
+    sql.exec('CREATE INDEX IF NOT EXISTS brindis_por ON brindis (t, k, q, a)');
     for (const c of CUALES)
       sql.exec(
         `CREATE INDEX IF NOT EXISTS por_${c} ON fila (${c} DESC, t) WHERE comarca = 1 AND fuera = 0`,
@@ -148,6 +153,7 @@ export class Tablon {
 
   calla(id: string): void {
     this.sql.exec('DELETE FROM gaceta WHERE id = ?', id);
+    this.sql.exec('DELETE FROM brindis WHERE de = ?', id);
   }
 
   borra(id: string): void {
@@ -190,26 +196,41 @@ export class Tablon {
     const brindis = noticias(m.brindis, MAX_BRINDIS, t)
       .filter((x) => lazos.includes(x.a))
       .map((x) => ({ ...noticia(x), a: x.a }));
-    if (!hechos.length && !brindis.length) return this.calla(id);
-    this.sql.exec(
-      'INSERT OR REPLACE INTO gaceta (id, hechos, brindis) VALUES (?, ?, ?)',
-      id,
-      JSON.stringify(hechos),
-      JSON.stringify(brindis),
-    );
+    this.calla(id);
+    if (hechos.length)
+      this.sql.exec('INSERT INTO gaceta (id, hechos) VALUES (?, ?)', id, JSON.stringify(hechos));
+    for (const x of brindis)
+      this.sql.exec(
+        'INSERT OR IGNORE INTO brindis (de, a, k, q, t) VALUES (?, ?, ?, ?, ?)',
+        ...[id, x.a, x.k, x.q, x.t],
+      );
   }
 
-  /** Lo de la gaceta de un amigo que ve quien tiene ese lazo con él. */
-  private suyo(id: string, a: string): Pick<DeAmigo, 'hechos' | 'brindis'> {
-    const g = this.sql.exec('SELECT * FROM gaceta WHERE id = ?', id).toArray()[0];
-    if (!g) return {};
-    const lee = <T extends Noticia>(x: unknown, max: number) =>
-      noticias(JSON.parse(String(x)) as T[], max, this.ahora());
+  /** Lo de la gaceta de un amigo que ve quien tiene ese lazo con él; `lazos`: los de ese amigo. */
+  private suyo(id: string, a: string, lazos: string): Pick<DeAmigo, 'hechos' | 'brindis'> {
+    const g = this.sql.exec('SELECT hechos FROM gaceta WHERE id = ?', id).toArray()[0];
+    const hechos = g ? (JSON.parse(String(g.hechos)) as Noticia[]) : [];
     return {
-      hechos: lee(g.hechos, MAX_NOTICIAS),
-      brindis: lee<Noticia & { a: string }>(g.brindis, MAX_BRINDIS)
-        .filter((x) => x.a === a)
-        .map(noticia),
+      // De cuántos amigos suyos han brindado, solo el número: quiénes, lo ve él.
+      hechos: noticias(hechos, MAX_NOTICIAS, this.ahora()).map((x) => ({
+        ...x,
+        n: Number(
+          this.sql
+            .exec(
+              `SELECT COUNT(*) AS n FROM brindis WHERE k = ? AND q = ? AND t = ?
+               AND a IN (SELECT value FROM json_each(?))`,
+              ...[x.k, x.q, x.t, lazos],
+            )
+            .toArray()[0]!.n,
+        ),
+      })),
+      brindis: this.sql
+        .exec(
+          'SELECT k, q, t FROM brindis WHERE de = ? AND a = ? AND t > ? ORDER BY t DESC',
+          ...[id, a, this.ahora() - DURA_NOTICIA],
+        )
+        .toArray()
+        .map((x) => ({ k: String(x.k), q: String(x.q), t: Number(x.t) })),
     };
   }
 
@@ -252,7 +273,7 @@ export class Tablon {
         grado: Number(f.grado),
         cifras: Object.fromEntries(CUALES.map((k) => [k, Number(f[k])])) as Cifras,
         t: Number(f.t),
-        ...this.suyo(a, nudo),
+        ...this.suyo(a, nudo, String(f.lazos)),
       });
     }
     return {

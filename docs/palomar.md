@@ -197,7 +197,9 @@ se guarda de ti, plegado una vez aceptado.
   en su cartel. Sin él, la gaceta ofrece contratarlo.
 - **Permiso aparte:** salir en el tablón no era aceptar contar lo que pasa en casa, así que se pregunta en la propia
   gaceta. Leer no lo exige; brindar, sí. Al dejarlo se borra del puente en el acto.
-- **El brindis** lo lee su dueño en su siguiente número; un brindis ya es noticia y basta para que haya gaceta.
+- **El contador:** la jarra de cada noticia lleva cuántos han brindado, y se ve al día al abrir la posta. En «Lo que
+  leen de ti», las tuyas, con los que llevan y de quién. Los demás ven solo el número; los nombres, su dueño.
+- **El brindis** lo lee además su dueño en su siguiente número; un brindis ya es noticia y basta para que haya gaceta.
 - **Las frases**, en `textos/<idioma>/gaceta.yaml`: varias por hecho, siempre la misma para cada noticia. Si llega un
   hecho de una versión más nueva que no se sabe contar, no se enseña.
 

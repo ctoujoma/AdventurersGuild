@@ -106,8 +106,16 @@ describe('el tablón del puente', () => {
       },
     );
     const [suyo] = (await mira(ana!, [leo!])).amigos;
-    expect(suyo?.hechos).toEqual([n('jefe', 'bestia'), n('rango', '7'), n('asalto', '2')]);
+    expect(suyo?.hechos).toMatchObject([n('jefe', 'bestia'), n('rango', '7'), n('asalto', '2')]);
     expect(suyo?.brindis).toEqual([n('copa', 'oro-2026-11')]);
+    // Los brindis se cuentan (solo de amigos suyos); quiénes, no se dice.
+    const suyoDe = (k: string, q: string, a: string) => ({ ...n(k, q), a });
+    pon(ana!, {}, { lazos: [con], brindis: [suyoDe('jefe', 'bestia', con)] });
+    pon(eva!, {}, { lazos: [conEva], brindis: [suyoDe('jefe', 'bestia', conEva)] });
+    pon('x', {}, { lazos: ['y'.repeat(10)], brindis: [suyoDe('jefe', 'bestia', 'y'.repeat(10))] });
+    const van = (await mira(ana!, [leo!])).amigos[0]!.hechos!;
+    expect(van.map((x) => x.n)).toEqual([2, 0, 0]);
+    expect((await mira(leo!, [ana!])).amigos[0]?.brindis).toEqual([n('jefe', 'bestia')]);
     // En la Comarca no se ve nada de esto, y a los siete días ya no sale.
     expect(JSON.stringify((await mira(ana!)).arriba)).not.toContain('bestia');
     ahora += 8 * 24 * HORA;
@@ -116,11 +124,11 @@ describe('el tablón del puente', () => {
     pon(leo!, {}, { lazos: [con], hechos: [n('jefe', 'reina', ahora)] });
     expect((await mira(ana!, [leo!])).amigos[0]?.hechos).toHaveLength(1);
     tablon.calla(leo!);
-    expect((await mira(ana!, [leo!])).amigos[0]).not.toHaveProperty('hechos');
+    expect((await mira(ana!, [leo!])).amigos[0]).toMatchObject({ hechos: [], brindis: [] });
     // Un juego de antes no las manda: también se borran.
     pon(leo!, {}, { lazos: [con], hechos: [n('jefe', 'reina', ahora)] });
     pon(leo!, {}, { lazos: [con] });
-    expect((await mira(ana!, [leo!])).amigos[0]).not.toHaveProperty('hechos');
+    expect((await mira(ana!, [leo!])).amigos[0]).toMatchObject({ hechos: [], brindis: [] });
   });
 
   it('recorta lo que sube demasiado deprisa y echa lo imposible', async () => {

@@ -11,8 +11,24 @@ import type { Action } from '../core/game';
 import type { GameState } from '../core/model';
 import { RAVEN_PRICE } from '../data/custom';
 import { amigos } from '../platform/amigos';
-import { brinda, lee, numeros, oyeGaceta, type Linea, type Numero } from '../platform/gaceta';
-import { callaGaceta, guardaPreferencias, mandaTablon, preferencias } from '../platform/tablon';
+import {
+  brinda,
+  brindanPor,
+  cuentaBrindis,
+  lee,
+  misNoticias,
+  numeros,
+  oyeGaceta,
+  type Linea,
+  type Numero,
+} from '../platform/gaceta';
+import {
+  callaGaceta,
+  guardaPreferencias,
+  mandaTablon,
+  miraGaceta,
+  preferencias,
+} from '../platform/tablon';
 import { currentLang, list, t } from '../textos';
 import { BufferImage } from '../ui/BufferImage';
 import { Icon, type IconName } from '../ui/icons';
@@ -56,6 +72,11 @@ export function Gaceta({
 }) {
   useGaceta();
   const [mal, setMal] = useState(false);
+  // Al abrir, los brindis al día (sin red, los últimos que se supieron).
+  useEffect(() => {
+    if (customOf(game).raven && amigos.lista.length)
+      void miraGaceta(game).then(cuentaBrindis, () => {});
+  }, []);
   const si = preferencias().cuenta;
   const acepta = () => {
     guardaPreferencias({ ...preferencias(), cuenta: true, sale: true });
@@ -117,15 +138,50 @@ export function Gaceta({
           </section>
         )
       ) : (
-        <p class="gaceta-mio">
-          {t('gaceta.tuyo.cuentas')}{' '}
-          <button class="linklike" onClick={() => void deja()}>
-            {t('gaceta.tuyo.deja')}
-          </button>
-          {mal && <span role="status"> {t('tablon.fallo')}</span>}
-        </p>
+        <section class="gaceta-mio">
+          <h3>{t('gaceta.tuyo.leen')}</h3>
+          <Mias game={game} />
+          <p>
+            <button class="linklike" onClick={() => void deja()}>
+              {t('gaceta.tuyo.deja')}
+            </button>
+            {mal && <span role="status"> {t('tablon.fallo')}</span>}
+          </p>
+        </section>
       )}
     </>
+  );
+}
+
+/** Lo tuyo, como lo leen tus amigos, con los brindis que lleva. */
+function Mias({ game }: { game: GameState }) {
+  const mias = misNoticias(game).filter(seCuenta);
+  if (!mias.length) return <p>{t('gaceta.tuyo.nada')}</p>;
+  return (
+    <ul>
+      {mias.map((x) => {
+        const van = brindanPor(x);
+        return (
+          <li key={x.k + x.t}>
+            <Icon name={ICONO[x.k]} size={18} />
+            <div>
+              <p>{cuenta({ ...x, de: amigos.id ?? '', nombre: amigos.apodo })}</p>
+              {van.length > 0 && <small>{list(van)}</small>}
+            </div>
+            <Van n={van.length} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** La jarra con los brindis que lleva. */
+function Van({ n }: { n: number }) {
+  return (
+    <span class="gaceta-van" role="img" aria-label={t('gaceta.van', { n })}>
+      <Icon name="jarra" size={14} /> {n}
+    </span>
   );
 }
 
@@ -181,20 +237,27 @@ function Pliego({
             <li key={`${x.de}${x.k}${x.t}`}>
               <Icon name={ICONO[x.k]} size={18} />
               <p>{cuenta(x)}</p>
-              {(brindo || x.salud) && (
+              {brindo || x.salud ? (
                 <button
                   class={x.salud ? 'is-si' : ''}
                   disabled={x.salud}
-                  aria-label={t(x.salud ? 'gaceta.brindado' : 'gaceta.brinda', { casa: x.nombre })}
+                  aria-label={t(x.salud ? 'gaceta.brindado' : 'gaceta.brinda', {
+                    casa: x.nombre,
+                    n: x.n ?? 0,
+                  })}
                   onClick={() => {
                     audio.play('cheer', 0.6);
                     brinda(x);
                     onBrinda();
                   }}
                 >
-                  <Icon name="jarra" size={14} />
+                  <b>
+                    <Icon name="jarra" size={14} /> {x.n || ''}
+                  </b>
                   <span>{t('gaceta.salud')}</span>
                 </button>
+              ) : (
+                !!x.n && <Van n={x.n} />
               )}
             </li>
           ))}

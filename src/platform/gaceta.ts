@@ -32,8 +32,9 @@ export interface Linea extends Hecho {
   nombre: string;
   /** Es lo tuyo, y él ha brindado. */
   mio?: true;
-  /** Has brindado por ella. */
+  /** Has brindado por ella, y cuántos lo han hecho (contigo), que se sepa. */
   salud?: true;
+  n?: number;
 }
 export interface Numero {
   n: number;
@@ -91,10 +92,43 @@ export function brinda(cual: Linea): void {
   guarda(
     numeros().map((n) => ({
       ...n,
-      lineas: n.lineas.map((x) => (clave(x) === clave(cual) ? { ...x, salud: true } : x)),
+      lineas: n.lineas.map((x) =>
+        clave(x) === clave(cual) && !x.salud ? { ...x, salud: true, n: (x.n ?? 0) + 1 } : x,
+      ),
     })),
   );
 }
+
+const misma = (x: Noticia) => [x.k, x.q, x.t].join('|');
+
+/** Pone al día los brindis: los de cada noticia y, por las tuyas, quiénes (con lo que se acaba de traer). */
+let mios = new Map<string, string[]>();
+export function cuentaBrindis(suyos: readonly DeAmigo[]): void {
+  const van = new Map<string, number>();
+  mios = new Map();
+  for (const a of suyos) {
+    const nombre = amigos.lista.find((x) => x.id === a.id)?.nombre;
+    if (!nombre) continue;
+    for (const x of a.hechos ?? []) {
+      const k = clave({ ...x, de: a.id });
+      // (A primeros de mes viene dos veces: del que empieza y del que acaba.)
+      van.set(k, Math.max(van.get(k) ?? 0, x.n ?? 0));
+    }
+    for (const x of a.brindis ?? [])
+      mios.set(misma(x), [...new Set([...(mios.get(misma(x)) ?? []), nombre])]);
+  }
+  guarda(
+    numeros().map((n) => ({
+      ...n,
+      lineas: n.lineas.map((x) => {
+        const hay = x.mio ? undefined : van.get(clave(x));
+        return hay === undefined ? x : { ...x, n: Math.max(hay, x.salud ? 1 : 0) };
+      }),
+    })),
+  );
+}
+/** Quiénes han brindado por esa noticia tuya. */
+export const brindanPor = (x: Noticia): readonly string[] => mios.get(misma(x)) ?? [];
 
 // ---------- Traerla ----------
 
@@ -170,20 +204,25 @@ export function sumaRacha(perdido: boolean, t: number): void {
   }
 }
 
+/** Lo tuyo que leen ahora tus amigos. */
+export function misNoticias(s: GameState): Hecho[] {
+  const r = racha();
+  const duelos: Hecho[] = r.n >= RACHA_SONADA ? [{ k: 'duelos', q: String(r.n), t: r.t }] : [];
+  return sonados([...(s.hechos ?? []), ...duelos], Date.now());
+}
+
 /** Lo que cuenta esta taberna a sus amigos, y por qué ha brindado (solo si lo ha aceptado). */
 export async function loMio(
   s: GameState,
   yo: string,
 ): Promise<{ hechos: Hecho[]; brindis: (Noticia & { a: string })[] }> {
   const ahora = Date.now();
-  const r = racha();
-  const duelos: Hecho[] = r.n >= RACHA_SONADA ? [{ k: 'duelos', q: String(r.n), t: r.t }] : [];
   const brindo = numeros()
     .flatMap((n) => n.lineas)
     .filter((x) => x.salud && x.t > ahora - DURA_HECHO)
     .slice(0, MAX_BRINDIS);
   return {
-    hechos: sonados([...(s.hechos ?? []), ...duelos], ahora),
+    hechos: misNoticias(s),
     brindis: await Promise.all(
       brindo.map(async ({ k, q, t, de }) => ({ k, q, t, a: await lazo(yo, de) })),
     ),

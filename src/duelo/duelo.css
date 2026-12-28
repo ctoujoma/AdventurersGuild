@@ -1194,8 +1194,37 @@
   padding: 8px;
   background: #3a4466;
 }
-.gaceta-mio {
+.gaceta li button b,
+.gaceta-van {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font: 700 16px/1 var(--body);
+}
+.gaceta-van {
+  align-self: start;
+  padding: 5px 8px;
+  color: #262b44;
+  background: #ead4aa;
+  border: 1px solid #b86f50;
+}
+.gaceta-van > :first-child {
+  flex: none;
+}
+.gaceta-mio ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gaceta-mio li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+}
+.gaceta-mio p {
   margin: 0;
   font-size: 15px;
-  color: var(--letra-suave);
+  line-height: 1.35;
 }

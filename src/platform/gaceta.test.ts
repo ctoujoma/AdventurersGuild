@@ -82,6 +82,12 @@ describe('los números de la gaceta', () => {
     const [linea, mio] = g.numeros()[0]!.lineas;
     expect(mio).toMatchObject({ k: 'rango', mio: true });
     g.brinda(linea!);
+    // El contador: el tuyo al momento; luego, lo que diga el puente. Por lo tuyo, quiénes.
+    expect(g.numeros()[0]!.lineas[0]).toMatchObject({ salud: true, n: 1 });
+    g.cuentaBrindis(de([{ ...jefe, n: 4 } as Noticia], [n('rango', '6')]));
+    expect(g.numeros()[0]!.lineas[0]).toMatchObject({ salud: true, n: 4 });
+    expect(g.brindanPor(n('rango', '6'))).toEqual(['Leo']);
+    expect(g.brindanPor(n('rango', '7'))).toEqual([]);
     for (const pierde of [false, true, false, false, false]) g.sumaRacha(pierde, T0);
     expect(await g.loMio(s, 'yo')).toEqual({
       hechos: [n('duelos', '3')],

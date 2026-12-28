@@ -19,13 +19,15 @@ falta:
 # Lo que se acepta para salir en la de los demás.
 tuyo:
   titulo: "¿Y lo tuyo?"
-  que: "Si quieres, tus amigos leerán lo más sonado de tu taberna: jefes, asaltos, rangos, piezas legendarias, expediciones, historias, duelos, copas y héroes caídos (solo su clase, nunca el nombre). Y podréis brindar por las noticias de los demás. Con eso te ven también en el tablón de amigos."
+  que: "Si quieres, tus amigos leerán lo más sonado de tu taberna: jefes, asaltos, rangos, piezas legendarias, expediciones, historias, duelos, copas y héroes caídos (solo su clase, nunca el nombre). Y podrás brindar por las suyas: los demás ven cuántos brindis lleva cada noticia; quién ha brindado, solo su dueño. Con eso te ven también en el tablón de amigos."
   si: "Contar lo mío"
   deja: "Dejar de contar lo mío"
-  cuentas: "Tus amigos leen lo más sonado de tu taberna."
+  leen: "Lo que leen de ti"
+  nada: "Esta semana, nada sonado. Tumba a un jefe, echa a una banda o vuelve de una expedición larga."
 salud: "¡Salud!"
-brinda: "Brindar por la noticia de {casa}"
-brindado: "Has brindado"
+brinda: "Brindar por la noticia de {casa}{n, plural, =0 {} one { (lleva # brindis)} other { (lleva # brindis)}}"
+brindado: "Has brindado{n, plural, =0 {} one {} other { ({n} brindis en total)}}"
+van: "{n, plural, =0 {Sin brindis aún} one {# brindis} other {# brindis}}"
 # {quienes}: «Nerea y Tomás». {por}: una de las de abajo.
 brindis: "{n, plural, one {{quienes} ha brindado} other {{quienes} han brindado}} por {por}. ¡Salud!"
 por:
