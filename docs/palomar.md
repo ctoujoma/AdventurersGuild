@@ -180,6 +180,12 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
   juego (el muñeco de paja o el grupo de un amigo). Y nombres llanos en la torre: «Envíos» → «Visitas», las plantas como sus
   pestañas (Amigos, Noticias, Grupo) y «Echar los postigos» → «Desconectarme».
 
+- **La hoja del amigo, en bloques** (nota suya: todo apilado a lo ancho no deja ver qué va con qué; pidió el héroe y su botón
+  en la misma fila). Uno por cosa: título, a la izquierda lo suyo y a la derecha su botón, los tres en la misma columna; los
+  datos, dentro. Visitar (héroe y «Visitar»), Duelo en directo (texto y «Retar» o «Pedir»; marcador y últimos) y Practicar
+  contra su grupo (las cuatro caras y «Practicar»; las veces vencido y, si la hay, «Bea practicó contra el tuyo»). El orden no
+  cambia nunca. En dorado, solo lo que se puede jugar ahora. Boceto enseñado el 28 de diciembre, sin responder.
+
 **Retar a quien no está: lo comprobado** con el motor real, 80 peleas por caso, sin tocar `core/duelo*`:
 
 - La máquina del muñeco de paja contra otra igual (`tino` 0,6) gana el 49 %; una pelea dura 62 s de mediana. Con mejores
