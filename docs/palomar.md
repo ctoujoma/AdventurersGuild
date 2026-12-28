@@ -6,6 +6,9 @@ Encargo: [`encargos/palomar.md`](encargos/palomar.md). Plan del online: [`online
   https://claude.ai/artifact/EGzzfv6zFjxTcesSgBLuhC
 - **Paso 2 (en el juego, con Beta):** hecho lo de «En el juego». Falta lo de «Lo que falta», en PR aparte.
 
+- **Visitar tabernas:** propuestas hechas el 28 de diciembre, **a la espera de que el usuario elija**. Página «Visitar
+  tabernas: decisiones» (privada): https://claude.ai/artifact/Sc5v1qtPgco4T4154Ugxgd. Abajo, «Las visitas, en propuesta».
+
 Los ids de las decisiones no se cambian nunca: con ellos se guardan las respuestas.
 
 ## Lo decidido
@@ -156,6 +159,17 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 3. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
 4. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
    desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
+
+**Las visitas, en propuesta** (28 de diciembre). No programar hasta tener las respuestas: están en la base de datos de la
+página (`cf5a86de-c596-4eb9-94af-b688ccc3655e`), colección `respuestas`, un documento por decisión y las notas en
+`nota-p<n>` y `nota-final`. Las opciones, en `tools/palomar/visitas/puntos.js`; las imágenes, solo en la página. Lo
+comprobado:
+
+- La escena pinta la taberna de otro sin tocar el motor: basta con darle su `SceneModel` a `setModel`.
+- Ese modelo ocupa de 24 a 64 KB, y de 4 a 7 comprimido (tres partidas grandes, de 33 a 125 personas): cabe por el puente.
+  Lleva cosas que no hacen falta (`craftEnds`, `incidentEnds`, `gear`) y lo que quizá no se quiera enseñar (`vault`, `mats`).
+- La escena dibuja a 30 personas como mucho (`MAX_ACTORS` en `crowd.ts`) y se queda con las primeras: en una taberna llena,
+  el héroe que va de visita tiene que ir el primero de la lista o no sale.
 
 **La paloma pintada y los escudos, hechos** (28 de diciembre):
 
