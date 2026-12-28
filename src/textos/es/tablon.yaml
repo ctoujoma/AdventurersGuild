@@ -25,7 +25,7 @@ fallo: "No se llega al tablón. Mira si tienes internet."
 otra_vez: "Probar otra vez"
 sin_partida: "Empieza una partida para salir en el tablón."
 amigos:
-  ninguno: "Aún no tienes amigos guardados. En la planta de los nidos puedes añadirlos con su código."
+  ninguno: "Aún no tienes amigos guardados. En la pestaña «Amigos» puedes añadirlos con su código."
   sin_noticias: "Sin noticias este mes"
 comarca:
   nadie: "Aún no ha salido nadie este mes. ¡Puedes ser el primer gremio!"

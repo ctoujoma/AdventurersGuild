@@ -4,9 +4,9 @@ hoja:
   visita: "Visit their tavern"
   ahora: "You'll see it as it is right now."
   dejo: "You'll see it as they last left it."
-  va: "Going visiting"
+  boton: "Visit"
   elige: "Who goes visiting"
-  heroe: "{nombre}, level {nivel} {clase}"
+  heroe: "{nombre} · level {nivel}"
   nadie: "You have no healthy hero at home to send."
   sin_red: "You need to be online to go."
 viaje:

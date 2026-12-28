@@ -7,7 +7,7 @@ numero: "Número {n} · {fecha}"
 antes: "Número anterior"
 luego: "Número siguiente"
 vacia: "Aún no hay noticias. Carbón trae la gaceta al amanecer, una vez al día como mucho."
-sin_amigos: "La gaceta cuenta lo que pasa en las tabernas de tus amigos. Añade a alguien en la planta de los nidos."
+sin_amigos: "La gaceta cuenta lo que pasa en las tabernas de tus amigos. Añade a alguien en la pestaña «Amigos»."
 amanecer: "Carbón ha dejado la gaceta en El Palomar."
 lee: "Leer la gaceta"
 # Sin el cuervo no hay quien la traiga.

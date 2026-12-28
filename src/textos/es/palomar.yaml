@@ -3,24 +3,24 @@
 nombre: "El Palomar"
 # La pestaña de la sala.
 que: "La torre de lo que se juega con otros: tus amigos, el tablón y los duelos."
-plantas: "Las plantas"
+plantas: "Qué hay dentro"
 planta:
-  nidos: "Los nidos"
-  posta: "La posta"
-  mesa: "La mesa"
+  nidos: "Amigos"
+  posta: "Noticias"
+  mesa: "Grupo"
 planta_que:
-  nidos: "Tus amigos, quién está jugando y los duelos."
-  posta: "El tablón de fama, entre amigos y en la Comarca."
-  mesa: "Tu grupo de duelo; y en cada amigo, vuestro cara a cara."
+  nidos: "Quién está jugando, visitar sus tabernas y los duelos en directo."
+  posta: "La gaceta y el tablón de fama, entre amigos y en la Comarca."
+  mesa: "Tu grupo de duelo. También pelea por ti cuando no estás."
 entera: "con sus tres plantas, todo lo que se juega con otros."
 planta_luego: "Al nivel {n}"
 ver: "Ver"
 ve_a: "Ir a {planta}"
 conexion:
   titulo: "Conexión"
-  abierto: "Abierto"
-  cerrado: "Cerrado"
-  visitas: "Tu taberna está abierta a tus amigos: pueden venir a verla cuando quieran."
+  abierto: "Con conexión"
+  cerrado: "Sin conexión"
+  visitas: "Tus amigos pueden visitar tu taberna y practicar contra tu grupo cuando quieran."
 # Por qué no se puede reparar, mejorar o mover.
 veto:
   al_maximo: "El Palomar ya está entero."
@@ -47,39 +47,40 @@ ruina:
   repara_por: "Reparar El Palomar por {coste} monedas"
 # Lo que se acepta antes de pagar.
 privacidad:
-  titulo: "Antes de abrir los nidos"
+  titulo: "Antes de conectarte"
   conecta: "Tu juego se conectará con el de tus amigos mientras juegas."
   ven: "Ellos ven tu apodo, el nombre y el escudo de tu taberna, tu paloma y si estás jugando. Tus rivales de duelo, tu apodo."
   # {copia}: los días que se guarda la copia sin entrar.
-  visitan: "Pueden visitar tu taberna cuando quieran, estés o no: la ven como está, sin tu oro ni tus materiales. Para eso el puente guarda una copia, solo la última, {copia} días como mucho. Si echas los postigos, se borra."
+  visitan: "Pueden visitar tu taberna cuando quieran, estés o no: la ven como está, sin tu oro ni tus materiales. Para eso el puente guarda una copia, solo la última, {copia} días como mucho. Si te desconectas, se borra."
+  grupo: "Cuando no estés, podrán practicar contra tu grupo de duelo. El puente guarda ese grupo (nombre, aspecto, nivel y equipo de cada héroe) y cómo les fue contra él, {copia} días como mucho. Si te desconectas, el grupo se borra."
   guarda: "La lista de amigos se queda en este aparato."
   # Al ponerse apodo también sale, sola. {dias}: lo que esperan las peticiones.
   codigo: "Con apodo tendrás un código para que te pidan amistad. El puente que une los juegos guarda tu código y las peticiones, con el apodo y la taberna de quien las manda, hasta que se contestan o pasan {dias} días. Puedes borrarlo cuando quieras."
   # {reto}: lo que dura un reto pendiente.
-  retos: "Si dejas un reto a quien no está, el puente apunta quién reta a quién, {reto} días como mucho."
-  mundo: "Mostrarte al mundo es aparte: te lo preguntaremos cuando tengas la posta."
-  cierra: "Puedes echar los postigos cuando quieras y quedarte sin conexión."
+  retos: "Si pides un duelo a quien no está, el puente apunta quién se lo pide a quién, {reto} días como mucho."
+  mundo: "Mostrarte al mundo es aparte: te lo preguntaremos cuando tengas Noticias."
+  cierra: "Puedes desconectarte cuando quieras, desde El Palomar."
   acepta: "Aceptar y reparar"
   "no": "Ahora no"
 # Lo que da cada planta.
 trae:
-  n1: "Los nidos: tus amigos, quién está jugando, visitar sus tabernas y los duelos."
-  n2: "La posta: el tablón de fama, entre amigos y en la Comarca. Podrás pintar tu paloma y, con la polea, dejar propinas y firmas cuando vayas de visita, y recibir las tuyas."
-  n3: "La mesa: el cara a cara con cada amigo, su MVP y tu grupo de duelo preparado."
+  n1: "Amigos: quién está jugando, visitar sus tabernas y retarlos a un duelo en directo."
+  n2: "Noticias: el tablón de fama, entre amigos y en la Comarca. Podrás pintar tu paloma y, con la polea, dejar propinas y firmas cuando vayas de visita, y recibir las tuyas."
+  n3: "Grupo: tu grupo de duelo preparado, el marcador con cada amigo y practicar contra el suyo cuando no esté."
 pestana:
   nidos: "Amigos"
   posta: "Noticias"
   mesa: "Grupo"
-  envios: "Envíos"
+  envios: "Visitas"
 # Cómo está la torre.
 estado:
   cerca: "{n, plural, =0 {Ningún amigo jugando ahora} one {# amigo jugando ahora} other {# amigos jugando ahora}}"
   buscando: "Buscando a tus amigos…"
-  cerrado: "Con los postigos echados: sin conexión, y tus amigos no te ven."
+  cerrado: "Tus amigos no te ven ni pueden entrar en tu taberna. Siguen en tu lista."
 torre:
-  cierra: "Echar los postigos"
-  cierra_que: "Echar los postigos te desconecta y conserva tus amigos. Se vuelve a abrir gratis."
-  abre: "Abrir los postigos"
+  cierra: "Desconectarme"
+  cierra_que: "Si te desconectas, tus amigos dejan de verte. No los pierdes, y volver es gratis."
+  abre: "Volver a conectarme"
 nidos:
   vacio: "Migas, la paloma del tío, guarda los nidos. Dale tu código a alguien o pídele el suyo: no hace falta que estéis a la vez."
   # Duelos con quien aún no es amigo (el código de cinco letras de una sala).
@@ -87,12 +88,13 @@ nidos:
   sueltos_que: "Para jugar ahora mismo con quien aún no es tu amigo. El código, de cinco letras, vale para ese duelo."
   invita: "Invitar a un duelo"
   codigo: "Entrar en un duelo"
-  practica: "Practicar con el muñeco de paja"
+  practica: "Practicar contra el muñeco de paja"
   practica_corto: "Practicar"
   anade: "Añadir"
   # Al tocar a un amigo.
   mira: "Ver a {nombre}"
-  mira_reto: "Ver a {nombre}: tenéis un reto pendiente"
+  mira_reto: "Ver a {nombre}: tenéis un duelo pendiente"
+  mira_practica: "Ver a {nombre}: ha practicado contra tu grupo"
 # Pintar la suya, desde el nivel 2 (ui/PintaPaloma.tsx).
 paloma:
   tuya: "Tu paloma"
@@ -131,19 +133,19 @@ primero:
   luego: "{n, plural, =0 {A un amigo se le reta igual, desde su nido. Pídele su código para añadirlo.} other {A un amigo se le reta igual: toca su nido y «Retar».}}"
 mesa:
   rapido_que: "Reta a los amigos que estén y juega con el primero que acepte. Si no hay nadie, el muñeco de paja."
-  caras: "Cara a cara"
   cara: "{g} a {p}"
   va: "{va, select, gana {Le vas ganando} pierde {Te va ganando} other {Vais empatados}}"
   grupo: "Tu grupo de duelo"
-  grupo_que: "Déjalo preparado: con él entras en el próximo duelo."
+  grupo_que: "Déjalo preparado: con él entras en el próximo duelo. También pelea por ti: si no estás, tus amigos pueden practicar contra él, y cada héroe sigue sus tácticas."
 # Un reto para quien no está (ui/RetoPendiente.tsx). {cuando}: «mañana», «dentro de 5 días».
 pendiente:
-  deja: "Dejarle un reto"
-  deja_que: "Lo verá al entrar en el juego. El puente lo guarda {dias} días como mucho."
-  dejado: "Le espera tu reto: lo verá al entrar en el juego. Caduca {cuando}."
-  listo: "Tenéis un duelo pendiente. Os avisaremos en cuanto coincidáis. Caduca {cuando}."
-  cancela: "Cancelar el duelo"
-  te_deja: "{nombre} te dejó un reto"
+  deja: "Pedir"
+  deja_que: "Jugáis los dos. Lo verá al entrar y os avisaremos cuando coincidáis."
+  dejado: "Le has pedido un duelo: lo verá al entrar en el juego. Caduca {cuando}."
+  listo: "Queréis jugar los dos: os avisaremos en cuanto coincidáis. Caduca {cuando}."
+  cancela: "Cancelar"
+  retira: "Retirar"
+  te_deja: "{nombre} te pide un duelo en directo"
   te_deja_que: "Ahora no está. Si te apuntas, os avisaremos en cuanto coincidáis."
   te_deja_aqui: "Está en el juego: podéis jugarlo ahora."
   apunta: "Me apunto"
@@ -151,22 +153,35 @@ pendiente:
   aqui: "{nombre} está en el juego"
   aqui_que: "Tenéis un duelo pendiente. ¿Lo jugáis ahora?"
   juega: "Jugar"
-  falla: "No se ha podido dejar. Prueba otra vez en un momento."
+  falla: "No se ha podido pedir. Prueba otra vez en un momento."
+# Practicar contra el grupo de un amigo que no está (ui/Practicar.tsx).
+practica:
+  titulo: "Practicar contra su grupo"
+  boton: "Practicar"
+  que: "Juegas ahora; a sus héroes los lleva el juego."
+  buscando: "Buscando su grupo…"
+  nada: "Aún no hay grupo suyo: tiene que entrar en el juego con esta versión."
+  # Cuando es el amigo quien ha practicado contra el tuyo.
+  aviso: "{nombre} practicó contra tu grupo"
+  # {cuando}: «Hoy», «Ayer», «Hace 3 días». {vivos}: los que quedaron en pie de quien ganó.
+  fue: "{cuando}. {gana, select, nadie {Empate} other {{gana, select, el {Ganó {nombre}} other {Ganó tu grupo}}, con {vivos, plural, =1 {uno} =2 {dos} =3 {tres} other {cuatro}} en pie}}."
+  ver: "Ver pelea"
+  ver_la: "Ver la pelea"
+  varios: "Han practicado contra tu grupo"
+  varios_que: "{quienes}. Cómo les fue, en la hoja de cada uno."
 # La hoja de un amigo (ui/HojaAmigo.tsx).
 hoja:
-  reta: "Retar a un duelo"
-  # Sin la mesa todavía.
-  con_mesa: "Con la mesa (nivel 3) verás aquí vuestro cara a cara, su MVP y quién cura más de su grupo."
+  # Con la torre a menos nivel.
+  con_mesa: "Con El Palomar a nivel 3 verás aquí vuestro marcador, y podrás practicar contra su grupo cuando no esté."
+  duelo: "Duelo en directo"
+  directo: "Jugáis los dos, ahora mismo. Al mejor de tres."
+  sin_red: "Hace falta conexión."
   nada: "Aún no habéis acabado ningún duelo."
-  duelos: "{n, plural, one {# duelo} other {# duelos}}"
-  racha: "{va, select, gana {Llevas {n} seguidos.} other {Lleva {n} seguidos.}}"
   # Cómo acabaron los últimos: la letra que se ve y lo que quiere decir.
   ultimos: "Los últimos duelos, del más antiguo al más reciente"
   letra: "{como, select, gano {G} pierdo {P} other {E}}"
   como: "{como, select, gano {Ganaste} pierdo {Perdiste} other {Empate}}"
-  ultimo: "Último: {cuando}"
   heroes: "Quién destaca"
-  sin_heroes: "Se sabrá con vuestro próximo duelo."
   mvp: "Su MVP"
   # El que más vida ha quitado y curado de su grupo.
   mvp_que: "MVP en {mvp} de {n, plural, one {# duelo} other {# duelos}}"
@@ -240,7 +255,7 @@ amistad:
   vale: "Vale"
 hecho:
   n1: "¡El Palomar vuelve a tener palomas!"
-  n2: "La posta está en marcha."
+  n2: "Ya llegan noticias a la torre."
   n3: "La torre está entera."
 # Quien abre el enlace de un duelo sin tener la torre.
 invitado:
@@ -248,6 +263,6 @@ invitado:
   que: "Para jugar con otros hace falta El Palomar, la torre que asoma por detrás de tu taberna. Cuando la repares, pide a tu amigo un código nuevo."
   guarda: "Para jugar con otros hace falta El Palomar, la torre que asoma por detrás de tu taberna. Guardamos la invitación: cuando la repares te avisaremos, y podrás {codigo, select, si {pedir amistad a {nombre} para jugar el duelo} other {pedir a {nombre} un enlace nuevo}}."
   codigo: "Su código de amistad es {codigo}: si juegas en otro aparato o con la aplicación instalada, escríbelo allí."
-  cerrado: "Tienes los postigos de El Palomar echados. Ábrelos en el juego y vuelve a este enlace."
+  cerrado: "El Palomar está desconectado. Vuelve a conectarte en el juego y abre otra vez este enlace."
   sin_partida: "Aún no tienes taberna en este navegador."
   va: "Al juego"

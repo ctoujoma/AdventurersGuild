@@ -701,8 +701,8 @@ export function roomLabel(b: Building, id: string): string {
 }
 
 /** Al llegar a la taberna de un amigo: lo que se ve la fachada y lo que tarda la vista en entrar (ms). */
-const FACHADA = 800;
-const ENTRA = 1250;
+const FACHADA = 600;
+const ENTRA = 1050;
 
 /**
  * Lo más que se espera, en segundos de la escena, a que salga el grupo de una expedición: lo que
@@ -1464,11 +1464,11 @@ export class RoomScene {
     const abre = () => {
       this.outside = false;
       this.zoomAnim = {
-        ...{ from: this.camera.zoom, to: cerca, t0: performance.now() + 150, ax: 0, ay: 0 },
+        ...{ from: this.camera.zoom, to: cerca, t0: performance.now() + 80, ax: 0, ay: 0 },
         ms: ENTRA,
         viaje: { de: this.camera.goal, a },
       };
-      espera = setTimeout(ya, ENTRA + 150);
+      espera = setTimeout(ya, ENTRA + 80);
     };
     // (Se cuenta desde que se ha pintado: montar una taberna grande lleva un rato.)
     cuadro = requestAnimationFrame(() => {

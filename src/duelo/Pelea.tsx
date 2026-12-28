@@ -63,13 +63,17 @@ export function finalDe(p: Partida): { gano: boolean; texto: string } | null {
   const nombre = p.otro;
   const texto = !fin.gana
     ? t('duelo.fin.empate')
-    : p.campeon
-      ? gano
-        ? t('duelo.fin.campeon')
-        : t('duelo.fin.derrota', { nombre })
-      : gano
-        ? t('duelo.fin.ganas')
-        : t('duelo.fin.pierdes', { nombre });
+    : p.mira
+      ? t(gano ? 'duelo.practica.gano_tuyo' : 'duelo.practica.gano_suyo', { nombre })
+      : p.practica && p.campeon
+        ? t(gano ? 'duelo.practica.ganas' : 'duelo.practica.pierdes')
+        : p.campeon
+          ? gano
+            ? t('duelo.fin.campeon')
+            : t('duelo.fin.derrota', { nombre })
+          : gano
+            ? t('duelo.fin.ganas')
+            : t('duelo.fin.pierdes', { nombre });
   return { gano, texto };
 }
 
@@ -233,9 +237,10 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
 
   // Los mandos en la escena (usuario, 27 dic), desde que empieza la pelea.
   const enEscena = !enPausa && p.previa <= 0 && !d.fin;
-  const heroes = enEscena
-    ? mios.map((u) => mandosHeroe(u, d.choices(u.id), suyos, prepara.current))
-    : [];
+  const heroes =
+    enEscena && !p.mira
+      ? mios.map((u) => mandosHeroe(u, d.choices(u.id), suyos, prepara.current))
+      : [];
   const avisos: MandoAviso[] = enEscena
     ? suyos.flatMap((u) => {
         const av = d.avisoVisible(u);
@@ -388,21 +393,31 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
         </ul>
         <div class="duelo-datos">
           <b>{p.otro}</b>
-          <span>
-            {t('duelo.pelea.ronda', { n: p.ronda })}
-            {' · '}
-            {t('duelo.sala.marcador', { yo: p.marcador[p.yo], el: p.marcador[p.rival] })}
-          </span>
-          {p.ms !== null && <span>{t('duelo.sala.ping', { ms: p.ms })}</span>}
+          {p.ganaCon > 1 && (
+            <span>
+              {t('duelo.pelea.ronda', { n: p.ronda })}
+              {' · '}
+              {t('duelo.sala.marcador', { yo: p.marcador[p.yo], el: p.marcador[p.rival] })}
+            </span>
+          )}
+          {p.mira && <span>{t('duelo.practica.repeticion')}</span>}
+          {!p.practica && p.ms !== null && <span>{t('duelo.sala.ping', { ms: p.ms })}</span>}
           <button
             class="btn btn-wood"
-            disabled={!!d.fin}
+            disabled={!!d.fin && !p.mira}
             onClick={() => {
+              if (p.mira) return onAcaba();
               if (rendirse) p.pide({ kind: 'rendir', who: '' });
               setRendirse(!rendirse);
             }}
           >
-            {rendirse ? t('duelo.pelea.seguro') : t('duelo.pelea.rendirse')}
+            {t(
+              p.mira
+                ? 'duelo.menu.volver'
+                : rendirse
+                  ? 'duelo.pelea.seguro'
+                  : 'duelo.pelea.rendirse',
+            )}
           </button>
         </div>
       </header>
@@ -429,7 +444,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
           </p>
         )}
         <div class="fight-bandas" ref={franjas} aria-hidden="true" />
-        {p.previa > 0 && (
+        {p.previa > 0 && !p.mira && (
           <div class="duelo-aviso" role="status">
             <b>{Math.ceil(p.previa)}</b>
             <strong>{t('duelo.pelea.empieza')}</strong>
@@ -456,7 +471,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
           </p>
         )}
       </div>
-      {!enEscena && !d.fin && (
+      {!enEscena && !d.fin && !p.mira && (
         <div class="fight-bottom">
           <FightCrew
             crew={crew}
