@@ -2167,7 +2167,8 @@ export function App() {
   // forastero, una expedición que pregunta, un grupo ante su jefe), el reloj acelerado
   // baja a x½ hasta contestar: a x8 no daría tiempo a pensarlo.
   // Qué espera respuesta (lo primero que haya), para que la barra lo diga y lleve a ello.
-  const firstInc = incs[0];
+  // Con alguien ya de camino no hay nada que contestar: el reloj sigue a su ritmo hasta que llegue.
+  const firstInc = incs.find((i) => !i.coming);
   // Una expedición pregunta qué hacer (salvo silenciada: entonces eligen ellos).
   const expAsk = (game.expeditions ?? []).find((e) => !!e.pending && !e.mute);
   const decision: { what: string; go: () => void } | null =

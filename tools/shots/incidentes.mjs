@@ -56,11 +56,15 @@ for (let i = 0; i < 4; i++) {
 
 // Sin las lecciones del tío, que tapan la sala.
 const skip = page.getByText(/Saltar lecciones|Ya sé jugar/);
-if (await skip.count())
+if (await skip.count()) {
   await skip
     .first()
     .click()
     .catch(() => {});
+  // Saltarse el tutorial pregunta antes.
+  const si = page.locator('.confirm-card .btn-red');
+  if (await si.count()) await si.click();
+}
 // (Por si la nota sale tarde: el tutorial para el reloj y así nada llega a salir mal.)
 await page.evaluate(() => window.__game.dispatch({ type: 'tutorial', op: 'saltar' }));
 await page.waitForTimeout(400);

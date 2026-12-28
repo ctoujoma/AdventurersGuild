@@ -214,6 +214,8 @@ tutorialnote:
   antes_cierra_lo_que: "First, close what you have open."
   entendido: "Got it"
   ya_se_jugar: "I know how to play"
+  saltar_pregunta: "Sure you want to skip this tutorial? You can't pick it up again later."
+  saltar_si: "Skip it"
 savemenu:
   guardado_como: "Saved as {filename}."
   descarga_cancelada: "Download cancelled."

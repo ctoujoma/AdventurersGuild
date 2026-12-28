@@ -11,7 +11,7 @@ import { t } from '../textos';
 type Props = { onReject: () => void } & (
   | { name: string }
   /** Con sus propias palabras (un encargo del tablón): un botón con texto en vez de la X. */
-  | { pregunta: string; boton: string; si: string }
+  | { pregunta: string; boton: string; si: string; clase?: string }
 );
 
 export function RejectAsk(p: Props) {
@@ -30,7 +30,7 @@ export function RejectAsk(p: Props) {
           <Icon name="close" size={14} />
         </button>
       ) : (
-        <button class="linklike qs-quitar" onClick={open}>
+        <button class={p.clase ?? 'linklike qs-quitar'} onClick={open}>
           {label}
         </button>
       )}
