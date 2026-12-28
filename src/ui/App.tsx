@@ -310,8 +310,10 @@ export function App() {
     window.addEventListener('pointerdown', tap, { passive: true });
     return () => window.removeEventListener('pointerdown', tap);
   }, []);
-  /** La despedida de una expedición en la escena (EX13): unos 4 s antes de abrir su visor. */
+  /** La despedida de una expedición en la escena (EX13), hasta que sale el último del grupo. */
   const [bye, setBye] = useState<string | null>(null);
+  /** Su grupo ya ha salido: el visor se abre en cuanto no haya nada delante (ni sea de noche). */
+  const [visorListo, setVisorListo] = useState<string | null>(null);
   /** El tutorial corto de las expediciones (tras la carta del veterano o al abrir el mapa). */
   const [expIntro, setExpIntro] = useState(false);
   /** Informes de expediciones que acaban de volver: su «La mochila» sale sola en cuanto se pueda. */
@@ -1229,18 +1231,18 @@ export function App() {
     );
   };
 
-  /** Acaba la despedida (sola o al tocar para saltarla) y abre el visor de la expedición. */
-  const endBye = (id: string | null) => {
+  /** Acaba la despedida (sola o con su botón de saltarla) y deja listo el visor de la expedición. */
+  const endBye = (id: string) => {
     for (const x of byeTimers.current) clearTimeout(x);
     byeTimers.current = [];
     scene.current?.farewellEnd();
     setBye(null);
-    if (id) setExpId(id);
+    setVisorListo(id);
   };
 
   /**
    * Sale una expedición (EX13): la cámara va a la puerta, los de casa les despiden, suena el
-   * cuerno y la cámara les sigue por el patio; cuando ha salido el último (o al tocar), su visor.
+   * cuerno y la cámara les sigue por el patio; cuando ha salido el último (o con el botón), su visor.
    */
   const sendExpedition = (
     heading: Heading,
@@ -1264,12 +1266,12 @@ export function App() {
     setExpId(null);
     const id = next.expeditions?.at(-1)?.id ?? null;
     const s = scene.current;
-    if (!s || settings.calm) {
+    if (!s || !id || settings.calm) {
       setExpId(id);
       s?.focus('puerta');
       return;
     }
-    // El visor se abre cuando el último del grupo ha salido de la escena (o al tocar; y, por si
+    // El visor se abre cuando el último del grupo ha salido de la escena (o con el botón; y, por si
     // alguno no llega a salir, pasado un rato de la escena: `BYE_MAX` en `RoomScene`).
     s.farewell(
       next.heroes.filter((h) => h.status === 'ok').map((h) => h.id),
@@ -1769,6 +1771,7 @@ export function App() {
     !game.over &&
     !busy &&
     !bye &&
+    !visorListo &&
     !expIntro &&
     !expId &&
     !dawnOpen &&
@@ -1782,7 +1785,19 @@ export function App() {
   // centro (el reloj espera); al cerrarlo, el siguiente y, al acabar, entran y se les sigue.
   useEffect(() => {
     const h = homecoming;
-    if (!h || h.open || passing || busy || bye || expIntro || expId || dawnOpen || bossCall) return;
+    if (
+      !h ||
+      h.open ||
+      passing ||
+      busy ||
+      bye ||
+      visorListo ||
+      expIntro ||
+      expId ||
+      dawnOpen ||
+      bossCall
+    )
+      return;
     if (paying || game.short) return;
     const id = setTimeout(() => {
       const next = h.reports.find((r) =>
@@ -1799,7 +1814,7 @@ export function App() {
       welcome(h.ids);
     }, 900);
     return () => clearTimeout(id);
-  }, [homecoming, passing, busy, bye, expIntro, expId, dawnOpen, bossCall, paying]);
+  }, [homecoming, passing, busy, bye, visorListo, expIntro, expId, dawnOpen, bossCall, paying]);
   useEffect(() => {
     if (homecoming?.open && reportId !== homecoming.open)
       setHomecoming({ ...homecoming, open: null });
@@ -1818,7 +1833,7 @@ export function App() {
   // La mochila de la expedición que ha vuelto (tras verles entrar): en el centro, cuando no haya
   // nada abierto; el reloj espera a que se cierre.
   useEffect(() => {
-    if (!bagQueue.length || busy || bye || expIntro || expId || dawnOpen) return;
+    if (!bagQueue.length || busy || bye || visorListo || expIntro || expId || dawnOpen) return;
     const [first, ...rest] = bagQueue;
     const bag = gameRef.current.reports.find((r) => r.id === first)?.exp;
     const id = setTimeout(
@@ -1830,7 +1845,7 @@ export function App() {
       bag ? BYE_MS : 900,
     );
     return () => clearTimeout(id);
-  }, [bagQueue, busy, bye, expIntro, expId, dawnOpen]);
+  }, [bagQueue, busy, bye, visorListo, expIntro, expId, dawnOpen]);
   useEffect(() => {
     if (!busy) held.free();
   }, [busy]);
@@ -1844,6 +1859,13 @@ export function App() {
     !game.short &&
     // El tutorial de obras se lee dentro del modo obras.
     (obrasOn(game) || (!works.pick && !works.planning));
+  // El visor de la expedición que acaba de salir: si mientras tanto se ha abierto otra cosa o ha
+  // caído la noche, espera a que se cierre o a que amanezca.
+  useEffect(() => {
+    if (!visorListo || !calm || busy || works.planning || game.over) return;
+    setVisorListo(null);
+    if (!expId && game.expeditions?.some((e) => e.id === visorListo)) setExpId(visorListo);
+  }, [visorListo, calm, busy, works.planning, expId, game]);
   // El suceso del amanecer también espera a que se cierre lo abierto (no lo tapa).
   /** U1: el panel abierto debajo de una hoja (su nombre, para «←»); sin panel, la hoja va sola. */
   const underTitle: string | undefined =
@@ -1937,6 +1959,7 @@ export function App() {
     !proponLigero &&
     !tutorialOn(game) &&
     !bye &&
+    !visorListo &&
     !expIntro &&
     !expId &&
     !bossCall &&
@@ -3076,9 +3099,9 @@ export function App() {
             }}
           />
         )}
-        {bye && (
+        {bye && !busy && (
           <button class="exp-bye" onClick={() => endBye(bye)}>
-            <span>{t('expediciones.salida.saltar')}</span>
+            {t('expediciones.salida.saltar')}
           </button>
         )}
         {expId === 'nueva' && (

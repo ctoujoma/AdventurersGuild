@@ -285,6 +285,8 @@ describe('de visita en la torre', () => {
     const [v] = c.arriba();
     expect(v).toBeDefined();
     expect(c.present(v!.id)).toBe(false);
+    // (Si sale de expedición, la despedida le espera.)
+    expect(c.porSalir(v!.id)).toBe(true);
     pasa(200, () => c.present(v!.id));
     expect(c.present(v!.id)).toBe(true);
     pasa(8);

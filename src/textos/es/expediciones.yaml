@@ -593,7 +593,7 @@ mochila:
 
 # La despedida en la escena al salir una expedición (ui/App.tsx).
 salida:
-  saltar: "Toca para ir al visor"
+  saltar: "Ir ya al visor"
 
 # Cuando se abren (bloque 5): la carta del veterano y el tutorial corto (ui/ExpIntro.tsx).
 veterano:
