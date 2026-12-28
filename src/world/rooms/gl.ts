@@ -810,6 +810,8 @@ export class Look {
    * cientos de texturas de golpe.
    */
   private byContent = new Map<string, Texture>();
+  /** Las que han pasado de la de antes a esta. */
+  private heredadas: Texture[] = [];
 
   /**
    * `prev`: la de antes, que aún se pinta hasta que esta esté lista; las texturas de sus búferes
@@ -831,6 +833,7 @@ export class Look {
       const old = this.prev.texes.get(b)?.get(kind) ?? (key && this.prev.byContent.get(key));
       if (old && this.prev.owned.has(old)) {
         this.prev.owned.delete(old);
+        this.heredadas.push(old);
         t = old as T;
       }
     }
@@ -1010,6 +1013,30 @@ export class Look {
   dropPrev(): void {
     this.prev?.dispose();
     this.prev = null;
+    this.heredadas = [];
+  }
+
+  /** Lo mismo, a ratos: suelta hasta `ms` milisegundos. ¿Ya no queda nada? */
+  dropSome(ms: number): boolean {
+    const end = performance.now() + ms;
+    const p = this.prev;
+    if (p) {
+      p.dropPrev();
+      for (const x of p.owned) {
+        p.owned.delete(x);
+        x.dispose();
+        if (performance.now() >= end) return false;
+      }
+    }
+    this.dropPrev();
+    return true;
+  }
+
+  /** Al final no se usa (se ha dejado a medias): devuelve lo heredado a la de antes y suelta lo suyo. */
+  abandon(): void {
+    for (const t of this.heredadas) if (this.owned.delete(t)) this.prev?.owned.add(t);
+    this.prev = null;
+    this.dispose();
   }
 }
 

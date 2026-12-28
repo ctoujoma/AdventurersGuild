@@ -43,6 +43,7 @@ Los probadores con 20 héroes o más esperaban más de 10 segundos en el móvil 
   - La tierra bajo el edificio, si no cambia, no se vuelve a subir a la gráfica (`cutOf`).
   - La vista desde fuera (1,5 s de golpe tras cada obra) espera a salir de las obras y se hace a
     ratos (`outsideSteps`, `coverIdle`).
+  - Desde la fase 5 de [`carga-progresiva.md`](carga-progresiva.md), el edificio entero se monta a trozos.
   - La tarjeta que vuela al cajón va con `transform` y sale antes de rehacer la escena (`flyCard.ts`,
     `works.ts`): se mueve aunque el juego esté ocupado.
 

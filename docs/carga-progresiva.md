@@ -1,7 +1,7 @@
 # Lo importante, ya; el detalle, después
 
 Idea del usuario (27 dic 2026): enseñar cuanto antes lo que se pueda, aunque sea una tarjeta vacía, e ir
-llenando el detalle. **Estado: fases 1, 2 y 3 hechas; la 4, a prueba.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
+llenando el detalle. **Estado: fases 1, 2, 3 y 5 hechas; la 4, a prueba.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
 
 ## Las reglas
 
@@ -112,10 +112,25 @@ unos 0,15 s. El gasto con un panel abierto y sin tocar nada no ha cambiado de fo
 - **Falta que el usuario lo juzgue en su móvil**: si molesta a la vista, se quita. Con el medidor del modo
   prueba se ve el tamaño del lienzo: si cambia al mover, está actuando.
 
-### 5. Obras y vista desde fuera
-- Al construir o mover, la silueta de la sala sale en el momento y la sala se pinta encima.
-- Al alejar del todo, si la vista desde fuera no está lista, se sigue viendo el corte hasta que lo esté.
-- **Hecho cuando:** ninguna obra deja la pantalla parada más de 0,2 s (el 26 dic, cerca de 1 s).
+### 5. Obras y vista desde fuera (hecha)
+- **Al hacer una obra, su silueta (con el precio) sale en el momento** y la taberna nueva se monta por
+  detrás, a trozos, mientras la de antes sigue viva y se puede mover; cuando está, se cambia de una vez
+  (`RoomScene`: `empiezaMontaje`, `avanzaMontaje`, `estrena`; lo puro, en `world/rooms/montaje.ts`). Vale para
+  todo lo que rehace el edificio, no solo las obras. De golpe se sigue haciendo al cargar, en un asalto y
+  al cambiar un color (que va con su fundido).
+- **Un campo nuevo de `RoomScene` que se rellene al montar va en `MONTADO`** (hay una prueba que avisa) y,
+  si el montaje crece, con algún `yield` más en `rebuild`.
+- Otra obra mientras se monta la de antes: se deja esa y se empieza con todo; deshacer a tiempo no monta nada.
+- **Al alejar del todo**, se sigue viendo el corte hasta que la vista desde fuera está hecha, también a trozos.
+- El toque en obras: el borrador solo rehace lo que cambia (`repasa`, en `core/game.ts`; antes, todo tres
+  veces) y la hoja ya no calcula cientos de tramos de escalera para saber si hay alguno (`algunTramo`).
+- Con la partida del tester y el procesador ×6, lo que más se para la pantalla en cada obra: excavar, de 2 s
+  a 0,3–0,4; construir, de 1,2 a 0,3; pagar, de 0,5 a 0,3; alejar del todo tras unas obras, de 1,8 a 0,3.
+  A cambio, la sala terminada tarda más en salir (de 2 a 4 s, con su silueta puesta).
+- **La meta de 0,2 s no se cumple del todo a ×6.** Lo que queda: el propio toque (menú y un fotograma, unos
+  0,3 s) y las paredes de fuera del corte, que se pintan de una pieza (unos 0,2 s, `wallFill` en
+  `cutFace`) solo cuando el edificio cambia de tamaño. Partirlas pide tocar los pintores de cada pared
+  (`muros.ts`, `materiales.ts`).
 
 ## Fuera de esto
 
