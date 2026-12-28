@@ -1359,7 +1359,7 @@
   padding: 24px;
   color: var(--letra-clara);
   background: transparent;
-  transition: background 0.3s ease-in-out;
+  transition: background 0.25s ease-in-out;
 }
 .visita-velo.is-echado {
   background: var(--ink);

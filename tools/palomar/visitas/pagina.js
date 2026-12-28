@@ -1,3 +1,4 @@
+// (La misma para todas las páginas de decisiones de El Palomar: solo cambian `puntos.js` y `index.html`.)
 import { PASOS, PUNTOS } from './puntos.js';
 
 const $ = (s) => document.querySelector(s);
@@ -10,7 +11,10 @@ const DECS = PUNTOS.flatMap((p) => p.d);
 
 // El recorrido.
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FOTOS = Array.from({ length: 13 }, (_, i) => `img/z${String(i).padStart(2, '0')}.webp`);
+const FOTOS = Array.from(
+  { length: PASOS.llega ? 13 : 0 },
+  (_, i) => `img/z${String(i).padStart(2, '0')}.webp`,
+);
 const pantalla = el('img', { alt: '' });
 $('#movil').append(pantalla);
 let reloj = 0;
@@ -156,7 +160,7 @@ $('#acepta').onclick = () => {
   pinta();
 };
 $('#copia').onclick = () => {
-  const l = ['Visitar tabernas: respuestas'];
+  const l = [document.title.replace('decisiones', 'respuestas')];
   PUNTOS.forEach((p, i) => {
     l.push('', p.t);
     for (const [id, pregunta, , ops] of p.d)

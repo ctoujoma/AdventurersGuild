@@ -153,11 +153,22 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 **Más adelante, por este orden**
 
-1. **Retar a quien no está**, contra su grupo llevado por el juego: tras el combate nuevo. (El reto en directo que ve al
-   conectarse ya está: «Los retos pendientes».)
+1. **Retar a quien no está**, contra su grupo llevado por el juego. Propuestas hechas (28 de diciembre), **a la espera de
+   que el usuario elija; no programar antes**: [«Retar a quien no está»](https://claude.ai/artifact/Xn8EKmKYRibdTVEmVsjkFD)
+   (código en `tools/palomar/ausente/`). Lo medido, abajo. (El reto en directo que ve al conectarse ya está: «Los retos
+   pendientes».)
 2. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
 3. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
    desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
+
+**Retar a quien no está: lo comprobado** con el motor real, 80 peleas por caso, sin tocar `core/duelo*`:
+
+- La máquina del muñeco de paja contra otra igual (`tino` 0,6) gana el 49 %; una pelea dura 62 s de mediana. Con mejores
+  manos (0,95), el 83 %. Con todo, dos niveles de ventaja (12 contra 10) dan el 85 % y cinco, el 100 %.
+- Un grupo ocupa 1,8 KB (0,6 comprimido) y las órdenes de una pelea, 1,4 KB (0,25): cabe guardar la repetición, y el juego
+  del otro puede volver a calcularla para comprobar el resultado (con la misma versión).
+- En los duelos no valen las tácticas de cada héroe, y su ficha no las lleva: si se eligen, hace falta un conductor nuevo
+  en `src/duelo/` que las lea.
 
 **Las visitas, hechas** (28 de diciembre). Lo que eligió el usuario:
 
@@ -184,6 +195,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 - Con mucha gente, la escena dibuja a 30 de golpe y a los demás de uno en uno (`Crowd.trae`); a quien viene de visita
   (`SceneHero.deVisita`), al momento.
 - **El libro lo ve solo su dueño:** quién más ha pasado por casa de un amigo no se enseña.
+- **Comprobado** después: el viaje dura 3,8 s en este contenedor (0,7 con «menos movimiento») y la cesta se ve bien de noche.
 - **Falta** probarlo con el puente publicado y dos móviles.
 
 **La paloma pintada y los escudos, hechos** (28 de diciembre):

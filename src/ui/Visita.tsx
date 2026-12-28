@@ -125,8 +125,8 @@ export function Visitar({
 
 type Paso = 'paloma' | 'velo' | 'llega' | 'dentro' | 'vuelve';
 /** Lo que dura cada parte (ms). */
-const PALOMA = 1100;
-const VELO = 320;
+const PALOMA = 950;
+const VELO = 260;
 
 export interface EnVisita {
   paso: Paso | null;
