@@ -1370,6 +1370,7 @@ export class RoomScene {
     this.shiners = model.heroes.filter((h) => hasLegend(h.marks.gear)).map((h) => h.id);
     if (key === this.key) {
       this.showRoble();
+      this.showCarbon(model);
       if (this.layout && this.showPalomar(this.layout)) this.abarca(this.layout);
       this.crowd.setPeople(model.heroes);
       this.showAway();
@@ -1394,7 +1395,8 @@ export class RoomScene {
     }
     this.pets.setLayout(L, !!model.dog);
     this.pets.setCritters(L);
-    this.pets.setRaven(model.raven ? this.perch : null);
+    this.enLaTorre = null;
+    this.showCarbon(model);
     this.crowd.setPois(this.poisOf(L));
     this.crowd.setPeople(model.heroes);
     this.showAway();
@@ -1440,6 +1442,15 @@ export class RoomScene {
   private cielo(L: RoomsLayout): number {
     const { techo } = this.palomar;
     return techo === null ? L.y0 : Math.min(L.y0, techo - 70);
+  }
+
+  /** Carbón está en su cartel o, con la gaceta sin leer, en la torre (null: por mirar). */
+  private enLaTorre: boolean | null = null;
+  private showCarbon(model: SceneModel): void {
+    const torre = !!model.palomar?.gaceta;
+    if (torre === this.enLaTorre) return;
+    this.enLaTorre = torre;
+    this.pets.setRaven(model.raven && !torre ? this.perch : null);
   }
 
   /** El Palomar, en su sitio y como esté hoy. Dice si ha cambiado lo que se ve de él. */

@@ -10,6 +10,8 @@
  * con la respuesta (o si se retira), vuelve. Si le retan a él, llega una mensajera con el plumaje de quien
  * reta y espera en la barandilla, con su sobre, hasta que contesta.
  *
+ * La gaceta: con un número sin leer, Carbón llega con él y espera posado en la posta.
+ *
  * Los nidos se amplían solos: 8, 16 o 40, según los amigos. Va en el grupo de la torre (`index.ts`), que
  * dice dónde cae cada punto con `en`; se rehace aparte de ella, solo si cambian los amigos o los recados.
  */
@@ -19,9 +21,12 @@ import { RAVEN_F, ravenStrip, strip, type Strip } from '../../../art/pets';
 import type { AmigoPalomar, Recados } from '../../../core/palomar';
 import { Look, mesh, quad, type Corners, type Shared } from '../gl';
 import { DEPTH } from '../layout';
+import { MID } from '../salas/kit';
+import { scaleAt } from '../view3d';
 import { memo } from '../memo';
 import { NIDO, VUELO, cosas, nidoGrande, nidoTira, palomaTira, type Raza } from './aves';
 import { ARCO, CANDIL, DENTRO, escudito, mueble, nidosDe, tramo, type Hueco } from './estancias';
+import { APLASTA } from './forma';
 import { huella, razaDe } from './nidos';
 
 /** Dónde va la pared de los nidos: su dibujo, dónde empieza en él la de la sala, y su escala. */
@@ -34,6 +39,8 @@ export interface Pared {
   /** El suelo de la estancia y lo alto de la torre, en el mundo. */
   suelo: number;
   techo: number;
+  /** El suelo y el ancho de la posta, si ya la tiene. */
+  posta?: { suelo: number; w: number };
 }
 type En = (x: number, y: number, d: number) => Vector3;
 
@@ -55,6 +62,12 @@ const LARGO = 430;
 const PRISA = 1.3;
 const SIN_RECADOS: Recados = { van: [], llega: null };
 const MENSAJERA = 'mensajera';
+const GACETA = 'gaceta';
+/**
+ * Dónde se posa Carbón con ella: en la balanza del mostrador de la posta (`estancias.ts`), a lo ancho desde
+ * la izquierda de la sala, a lo alto en su dibujo, y a su misma profundidad.
+ */
+const PERCHA = { x: 92, dx: 24.5 - 36, alto: 30, z: MID - 5 } as const;
 
 type Punto = [number, number, number];
 
@@ -133,8 +146,9 @@ export class PalomarVida {
     pared: Pared,
     en: En,
     recados: Recados = SIN_RECADOS,
+    gaceta = false,
   ): void {
-    const key = JSON.stringify([amigos, conectado, nivel, pared, en(0, 0, 0).x, recados]);
+    const key = JSON.stringify([amigos, conectado, nivel, pared, en(0, 0, 0).x, recados, gaceta]);
     if (key === this.hecha) return;
     this.hecha = key;
     this.pared = pared;
@@ -161,6 +175,7 @@ export class PalomarVida {
     if (nivel) {
       this.bravias(conectado, antes);
       this.mensajera(conectado ? recados.llega : null, antes.get(MENSAJERA));
+      if (pared.posta !== undefined) this.carbon(gaceta, antes.get(GACETA));
     }
     old.dispose();
     this.update(0);
@@ -253,10 +268,34 @@ export class PalomarVida {
 
   /** Una posada en la barandilla del arco, a `dx` de su eje. */
   private barandilla(id: string, raza: Raza, dx: number, luz = 0.7): Ave {
-    const p = this.pared!;
     const tira = tiraVuelo(raza);
-    const y = p.dy + ARCO.y1 - 8 - tira.h;
-    const corners = this.trozo(p.dx + ARCO.cx + dx, y, tira.w, tira.h, DEPTH - 3);
+    return this.posa(id, raza, this.enBarandilla(tira, dx), luz);
+  }
+  private enBarandilla(tira: Strip, dx: number): Punto {
+    const p = this.pared!;
+    return [
+      (p.dx + ARCO.cx + dx + tira.w / 2 - p.w / 2) / p.k,
+      p.suelo - (p.h - p.dy - ARCO.y1 + 8 + tira.h / 2) / p.k,
+      DEPTH - 3,
+    ];
+  }
+
+  /** Una posada, con el centro en ese punto. */
+  private posa(
+    id: string,
+    raza: Ave['raza'],
+    [x, y, z]: Punto,
+    luz: number,
+    k = this.pared!.k,
+  ): Ave {
+    const tira = tiraVuelo(raza);
+    const [w, h] = [tira.w / 2 / k, tira.h / 2 / k];
+    const corners: Corners = [
+      this.en(x - w, y + h, z),
+      this.en(x + w, y + h, z),
+      this.en(x + w, y - h, z),
+      this.en(x - w, y - h, z),
+    ];
     const mat = this.look.surface(tira.img, corners, {
       ambient: [luz, luz * 0.92, luz],
       sun: 0.5,
@@ -279,28 +318,41 @@ export class PalomarVida {
   /** La que trae un reto: llega de lejos, espera en la barandilla y se va cuando se contesta. */
   private mensajera(de: string | null, antes: Ave | undefined): void {
     if (de === null && (!antes || antes.modo === 'fuera')) return;
-    const p = this.pared!;
     const raza = de === null ? (antes!.raza as Raza) : razaDe(de);
     const tira = tiraVuelo(raza);
     const a = this.barandilla(MENSAJERA, raza, -2 - tira.w, 1.05);
-    a.casa = [
-      (p.dx + ARCO.cx - 2 - tira.w / 2 - p.w / 2) / p.k,
-      p.suelo - (p.h - p.dy - ARCO.y1 + 8 + tira.h / 2) / p.k,
-      DEPTH - 3,
-    ];
+    a.casa = this.enBarandilla(tira, -2 - tira.w);
+    this.espera(a, de !== null, antes);
+  }
+
+  /** Carbón con la gaceta: entra por delante, se posa en la posta y se va al leerla. */
+  private carbon(hay: boolean, antes: Ave | undefined): void {
+    if (!hay && (!antes || antes.modo === 'fuera')) return;
+    const p = this.pared!;
+    const tira = tiraVuelo('carbon');
+    const k = scaleAt(PERCHA.z * APLASTA);
+    const x = PERCHA.x - p.posta!.w / 2 + PERCHA.dx / k;
+    const casa: Punto = [x, p.posta!.suelo - (PERCHA.alto + tira.h / 2) / k, PERCHA.z];
+    const a = this.posa(GACETA, 'carbon', casa, 1.05, k);
+    a.casa = casa;
+    this.espera(a, hay, antes);
+  }
+
+  /** Quien viene a esperar con algo: llega de lejos si hace falta, y se va cuando ya no pinta nada. */
+  private espera(a: Ave, hay: boolean, antes: Ave | undefined): void {
     if (antes) Object.assign(a, sigue(antes));
     a.queda = Infinity;
-    if (de !== null && (!antes || antes.modo === 'va' || antes.modo === 'fuera')) {
+    if (hay && (!antes || antes.modo === 'va' || antes.modo === 'fuera')) {
       a.modo = 'vuelve';
       a.t = 0;
       a.sentido = Math.random() < 0.5 ? 1 : -1;
       a.de = this.lejos(a.sentido);
-    } else if (de === null && a.modo !== 'va') {
+    } else if (!hay && a.modo !== 'va') {
       a.modo = 'va';
       a.t = 0;
-      a.de = antes!.modo === 'posada' ? a.casa : a.q;
+      a.de = antes!.modo === 'posada' ? a.casa! : a.q;
     }
-    a.recado = de === null;
+    a.recado = !hay;
     this.lleva(a, true);
   }
 
@@ -337,7 +389,9 @@ export class PalomarVida {
       return;
     }
     if (a.sobre) return;
-    const img = memo('palomar:carta', () => cosas().carta);
+    const img = memo(`palomar:${a.id === GACETA ? 'gaceta' : 'carta'}`, () =>
+      a.id === GACETA ? cosas().gaceta : cosas().carta,
+    );
     const v = (x: number, y: number) => new Vector3(x, y, 0).add(LEJOS);
     const [w, h] = [img.w / 2, img.h / 2];
     const corners: Corners = [v(-w, -h), v(w, -h), v(w, h), v(-w, h)];
@@ -459,7 +513,9 @@ export class PalomarVida {
     const posada = a.modo === 'posada';
     a.sobre!.visible = a.carta && a.modo !== 'fuera' && (!posada || !!a.casa);
     const [x, y, d] = posada && a.casa ? a.casa : a.q;
-    a.sobre!.position.copy(this.en(x, y + (posada ? 9 : 8), d - 0.6)).sub(LEJOS);
+    // (Carbón, en el pico: posado mira a la derecha.)
+    const [dx, dy] = a.id !== GACETA ? [0, posada ? 9 : 8] : posada ? [7, 1] : [0, 7];
+    a.sobre!.position.copy(this.en(x + dx, y + dy, d - 0.6)).sub(LEJOS);
   }
 
   /** Echa a volar por el arco. */
@@ -479,6 +535,8 @@ export class PalomarVida {
   /** Otra postura en el nido (o en la barandilla). */
   private gesto(a: Ave): void {
     const s = a.posada!;
+    // (Con el periódico en el pico, quieto.)
+    if (a.raza === 'carbon') return void (a.gesto = Infinity);
     const r = Math.random();
     a.gesto = entre(0.8, 3.5);
     let f: number;
@@ -508,7 +566,7 @@ export class PalomarVida {
 
   private vuela(a: Ave, dt: number, p: Pared): void {
     // De dónde sale: del arco o de lejos.
-    const cuervo = a.id === 'carbon';
+    const cuervo = a.raza === 'carbon';
     const arco: Punto = a.casa ?? [
       a.lejos,
       p.suelo - (p.h - p.dy - (ARCO.y0 + ARCO.y1) / 2) / p.k,
@@ -533,7 +591,10 @@ export class PalomarVida {
       const s = a.modo === 'va' ? k * k : 1 - (1 - k) * (1 - k);
       q = [0, 1, 2].map((i) => de[i]! + (al[i]! - de[i]!) * s) as Punto;
       // (Por detrás de la torre hasta el hueco del arco.)
-      if (a.casa) q[2] = DEPTH + (Math.abs(q[0] - a.casa[0]) > 8 ? 8 : -3);
+      if (a.id === MENSAJERA) q[2] = DEPTH + (Math.abs(q[0] - a.casa![0]) > 8 ? 8 : -3);
+      // (Y Carbón, por delante de todo hasta entrar en la posta.)
+      if (a.id === GACETA)
+        q[2] = PERCHA.z * suave(Math.max(0, 1 - Math.abs(q[0] - a.casa![0]) / 80));
       if (k === 1) {
         const llega = a.modo === 'vuelve';
         a.modo = llega ? 'posada' : 'fuera';

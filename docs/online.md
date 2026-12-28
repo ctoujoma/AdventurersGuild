@@ -64,8 +64,8 @@ Lo contestado está abajo.
    `README.md`), que pasa los mensajes si no se puede conectar directamente.
 2. **Amigos** (hecho y probado en móviles): abajo, «Los amigos». Con Beta, en El Palomar
    ([`palomar.md`](palomar.md)).
-3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Ya está en El Palomar; queda la
-   **gaceta** ([`palomar.md`](palomar.md)).
+3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Está en El Palomar, con la
+   **gaceta** encima ([`palomar.md`](palomar.md)).
 4. **Steam y Play Store:** antes de publicar, resolver el **envío a Supabase**
    ([`telemetria.md`](telemetria.md)): hoy manda el nombre del gremio y la partida entera sin preguntar (se apaga
    en Ajustes). Pedir permiso o recortarlo, y contarlo en la página de privacidad y en la ficha de cada tienda.

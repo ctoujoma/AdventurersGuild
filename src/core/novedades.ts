@@ -6,6 +6,7 @@
  */
 import type { GameState } from './model';
 import { isBeta } from './motor/beta';
+import { nivelPalomar } from './palomar';
 import { worksOpen } from './rooms';
 import { tutorialOn } from './tutorial';
 
@@ -70,6 +71,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'sotano', when: worksOpen },
   // El Palomar, la torre de lo que se juega con amigos (solo con Beta).
   { id: 'palomar', when: () => isBeta() },
+  // La gaceta de la posta, con sus brindis: a quien ya tiene esa planta (solo con Beta).
+  { id: 'gaceta', when: (s) => nivelPalomar(s) > 1 },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

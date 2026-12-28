@@ -114,6 +114,8 @@ export interface PalomarScene {
   amigos?: readonly AmigoPalomar[];
   conectado?: boolean;
   recados?: Recados;
+  /** Hay gaceta sin leer: Carbón espera con ella en la posta. */
+  gaceta?: boolean;
 }
 export function palomarScene(s: GameState): PalomarScene {
   const p = palomarDe(s);

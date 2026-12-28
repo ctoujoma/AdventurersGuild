@@ -112,3 +112,5 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   Imágenes propias `src/assets/novedades/sotano-*.jpg` (capturas del juego).
 - `palomar` (27 dic, solo con Beta: `when: () => isBeta()`): la torre en ruinas, repararla, los nidos, las plantas y
   los postigos. Imágenes propias `src/assets/novedades/palomar-*.jpg`, de `tools/shots/palomar-novedades.mjs`.
+- `gaceta` (28 dic, solo con Beta y la posta hecha: `when: nivelPalomar > 1`): Carbón y la gaceta, las noticias con su contador de
+  brindis, los de las tuyas y el permiso. Imágenes propias `src/assets/novedades/gaceta-*.jpg`, de `tools/shots/gaceta-novedades.mjs`.

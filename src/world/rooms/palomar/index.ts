@@ -157,9 +157,9 @@ export class PalomarArt {
       return this.vida.limpia();
     }
     this.build();
-    const { nivel, amigos = [], recados } = this.data!;
+    const { nivel, amigos = [], recados, gaceta } = this.data!;
     const en = (x: number, y: number, d: number) => this.en(x, y, d);
-    this.vida.set(amigos, this.abierta, nivel, this.pared(), en, recados);
+    this.vida.set(amigos, this.abierta, nivel, this.pared(), en, recados, gaceta);
   }
 
   /** Con los postigos abiertos: ni los ha echado ni está sin conexión. */
@@ -170,7 +170,9 @@ export class PalomarArt {
   /** La pared del fondo de los nidos (ver `estancia`). */
   private pared(): Pared {
     const { y } = this.sitio!;
-    const e = estancias(this.data!.nivel)[0]!;
+    const todas = estancias(this.data!.nivel);
+    const e = todas[0]!;
+    const posta = todas.find((x) => x.type === 'posta');
     const [w, h] = [Math.round(e.w * K), Math.round(e.h * K)];
     return {
       w,
@@ -180,6 +182,7 @@ export class PalomarArt {
       k: K,
       suelo: y + e.y + e.h,
       techo: y + e.y,
+      ...(posta ? { posta: { suelo: y + posta.y + posta.h, w: posta.w } } : {}),
     };
   }
 
