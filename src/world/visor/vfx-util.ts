@@ -20,6 +20,11 @@ export function blend(b: PixelBuffer, x: number, y: number, c: number, k: number
   y = Math.round(y);
   if (!b.inside(x, y)) return;
   const i = y * b.w + x;
+  // (Sobre nada, en la capa de efectos del asalto: tramado, que mezclar con negro ensucia.)
+  if (!(b.data[i]! >>> 24)) {
+    if (bayer(x, y) < k) b.data[i] = c;
+    return;
+  }
   const d = unpack(b.data[i]!);
   const s = unpack(c);
   b.data[i] = pack([d[0] + (s[0] - d[0]) * k, d[1] + (s[1] - d[1]) * k, d[2] + (s[2] - d[2]) * k]);

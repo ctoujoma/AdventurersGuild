@@ -66,7 +66,7 @@ function Maqueta() {
         <div class="ca-juego">
           <Juego />
         </div>
-        {listo && <Capa modo={modo} op={{ freno: true }} />}
+        {listo && <Capa modo={modo} />}
         {!enMarcha && tab !== 'decidir' && (
           <div class="ca-empieza">
             <p>{COMO[tab]}</p>

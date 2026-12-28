@@ -6432,6 +6432,12 @@ export class RoomScene {
 
   private update(dt: number): void {
     this.t += dt;
+    let paso = dt;
+    // En el asalto, el peso de los golpes para a todos un instante (`RaidShow.paso`).
+    if (this.raid && !this.raidHold) {
+      this.raid.auto = this.raidAuto;
+      paso = this.raid.paso(dt, this.raidSpeed);
+    }
     // Se acaba la vista previa de un color: vuelve al de verdad, fundiéndose.
     if (this.preview && this.t > this.preview.until && !this.afterDraw)
       this.snapFade(() => (this.preview = null));
@@ -6444,10 +6450,10 @@ export class RoomScene {
       this.slowed = slow < 1;
       this.cb.onSlow?.(this.slowed);
     }
-    const w = this.night ? dt * slow : dt * this.pace;
+    const w = this.night ? paso * slow : dt * this.pace;
     this.wt += w;
     this.swingDoors(w);
-    if (this.night) this.raidStep(dt * slow);
+    if (this.night) this.raidStep(paso * slow);
     if (this.night) {
       const p = this.nightP();
       // A negro (sin asalto): quien no ha llegado a la cama se acuesta ahora, sin que se vea.
@@ -6773,7 +6779,7 @@ export class RoomScene {
     if (!raid) return;
     // Sigue corriendo aunque haya acabado: los números y los efectos acaban de subir y apagarse.
     raid.chosen = this.raidChosen;
-    raid.update(this.raidHold ? 0 : dt * this.raidSpeed);
+    raid.update(this.raidHold ? 0 : dt * (raid.enLineas ? 1 : this.raidSpeed));
     if (!raid.done) {
       const f = raid.focus(this.raidPrefer);
       if (f && this.raidFollow && !this.pointers.size) this.camera.centerOn(f.x, f.y);
@@ -6796,8 +6802,20 @@ export class RoomScene {
     }
   }
 
+  /** El temblor de los golpes del asalto y el acercamiento del último, sobre el lienzo. */
+  private sacude(): void {
+    const v = this.raid?.vista;
+    const css =
+      v && (v.zoom > 1.001 || v.x || v.y)
+        ? `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px) scale(${v.zoom.toFixed(3)})`
+        : '';
+    if (css !== this.sacudida) this.canvas.style.transform = this.sacudida = css;
+  }
+  private sacudida = '';
+
   private draw(): void {
     if (!this.layout || !this.camera.vw) return;
+    this.sacude();
     const { camera } = this;
     const view: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
     const t = this.t;

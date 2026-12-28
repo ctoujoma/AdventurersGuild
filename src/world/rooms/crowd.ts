@@ -19,6 +19,7 @@ import {
   type HeroSprites,
   type Sip,
 } from '../../art/heroes/hero';
+import type { Movido } from './raidGestos';
 import { bunkQuilt } from '../props';
 import { HEADROOM } from '../../art/heroes/layers';
 import { TINTS, TINT_IDS, type TintId } from '../../data/custom';
@@ -784,6 +785,8 @@ interface Actor {
   guard?: number;
   /** En el aire (el degollador): lo que lleva, lo que dura, de dónde a dónde y hasta qué alto. */
   salto?: { t: number; dur: number; x0: number; x1: number; alto: number };
+  /** En un asalto, el gesto de su especial o de su reacción (`raidGestos.ts`), si lo hace ahora. */
+  gesto?: Movido | undefined;
   /** Encajando un golpe: lo que le queda (s) y hacia dónde le echa. */
   hurt?: { t: number; push: 1 | -1 };
   /** Cayendo por un golpe: cuánto lleva (s) y hacia dónde le echa. */
@@ -2535,6 +2538,18 @@ export class Crowd {
     a.blow = blow ?? golpeDe(a.hero);
   }
 
+  /** Su gesto ahora (`undefined`: ninguno). */
+  gesto(id: string, g: Movido | undefined): void {
+    const a = this.actors.get(id);
+    if (a) a.gesto = g;
+  }
+
+  /** Sus dibujos de pelea (el recorte para los efectos), o null si no está. */
+  dibujo(id: string): Record<FightPose, PixelBuffer> | null {
+    const a = this.actors.get(id);
+    return a ? fightSprites(a.hero.look, a.hero.marks) : null;
+  }
+
   /** Salta hasta `x` por encima de los demás, en `dur` segundos. */
   saltaA(id: string, x: number, dur: number): void {
     const a = this.actors.get(id);
@@ -3808,6 +3823,27 @@ export class Crowd {
         frame: p < 0.9 ? F.blink : p < 2 ? F.talk : F.talk + 1,
         left: a.x - CELL / 2 / k + tiembla / k,
         bottom: top + TALL / k,
+        z,
+      };
+    }
+    if (a.gesto && !a.path.length) {
+      const { dir, dx, dy, duele, oculto } = a.gesto;
+      const arco = golpeDe(a.hero) === 'tiro';
+      const pose = a.gesto.pose ?? 'ready';
+      const b = arco
+        ? { frame: (dir > 0 ? F.aim : F.aimL) + (pose === 'ready' ? 0 : 1) }
+        : pose === 'up' || pose === 'thrust'
+          ? { frame: (dir > 0 ? F.drill2 : F.drill2L) + (pose === 'up' ? 0 : 1) }
+          : {
+              frame:
+                (dir > 0 ? F.drill : F.drillL) +
+                (pose === 'windup' ? 1 : pose === 'strike' ? 2 : 0),
+            };
+      return {
+        frame: duele ? (dir > 0 ? F.talk : F.talk + 1) : b.frame,
+        // (Desaparecido: fuera de la vista.)
+        left: a.x + dx - CELL / 2 / k + (oculto ? 1e5 : 0),
+        bottom: top + dy + TALL / k,
         z,
       };
     }

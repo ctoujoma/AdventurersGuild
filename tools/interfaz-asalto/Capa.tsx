@@ -21,9 +21,6 @@ import { PixIcon } from '../../src/ui/PixIcon';
 import { roomName } from '../../src/ui/works';
 
 export type Modo = 'hoy' | 'grupo' | 'abajo';
-export interface Opciones {
-  freno: boolean;
-}
 
 /** Lo que se usa de la escena del juego. */
 interface Escena {
@@ -47,7 +44,6 @@ interface Escena {
   roomAt(x: number, y: number): string | null;
   heroAt(x: number, y: number): string | null;
   click(x: number, y: number): void;
-  raidStep(dt: number): void;
 }
 interface Juego {
   get(): GameState;
@@ -57,8 +53,6 @@ export const juego = () => (window as unknown as { __game?: Juego }).__game;
 
 const MANTENER = 350;
 const ARRASTRA = 9;
-/** El freno, solo ante el golpe del cabecilla que alguien puede parar. */
-const FRENO = { ritmo: 0.12, dura: 2 };
 
 interface Vista {
   heroes: (MandoHeroe & { nodo: string })[];
@@ -90,15 +84,14 @@ function encuadra(s: Escena) {
   };
 }
 
-export function Capa({ modo, op }: { modo: Modo; op: Opciones }) {
+export function Capa({ modo }: { modo: Modo }) {
   const caja = useRef<HTMLDivElement>(null);
   const piezas = useRef(new Map<string, HTMLElement | SVGLineElement>());
   const [v, setV] = useState<Vista | null>(null);
   const [ficha, setFicha] = useState<string | null>(null);
   const [eco, setEco] = useState<{ n: number; id: string; color: string } | null>(null);
-  const m = useRef({ v, ficha, modo, op });
-  m.current = { v, ficha, modo, op };
-  const freno = useRef({ hasta: 0, de: null as object | null });
+  const m = useRef({ v, ficha, modo });
+  m.current = { v, ficha, modo };
   const drag = useRef<{
     id: string;
     x: number;
@@ -127,7 +120,6 @@ export function Capa({ modo, op }: { modo: Modo; op: Opciones }) {
         ? live.order({ kind: 'respond', who: id, ...to })
         : live.order({ kind: 'skill', who: id, r: a.kind === 'ataque2' ? 2 : 1, ...to });
     if (!ok) return;
-    freno.current.hasta = 0;
     audio.play(a.now ? 'coin' : 'select', 0.6);
     haptic(a.now ? 'thud' : 'select');
     setEco({ n: Date.now(), id, color: (a.now && a.color) || colorEspecial(a.id) });
@@ -139,24 +131,18 @@ export function Capa({ modo, op }: { modo: Modo; op: Opciones }) {
     if (a && !(h!.lanza && !a.now)) lanza(id, a);
   };
 
-  // Tocar a un héroe en la escena, como tocar su botón; y el freno, sobre el reloj del asalto.
+  // Tocar a un héroe en la escena, como tocar su botón.
   useEffect(() => {
     const s = escena();
     if (!s) return;
     const click = s.click;
-    const paso = s.raidStep;
     s.click = function (x, y) {
       const id = m.current.modo !== 'hoy' && this.liveRaid ? this.heroAt(x, y) : null;
       if (id && m.current.v?.heroes.some((h) => h.id === id)) toca.current(id);
       else click.call(this, x, y);
     };
-    s.raidStep = function (dt) {
-      const f = m.current.modo !== 'hoy' && performance.now() < freno.current.hasta;
-      paso.call(this, f ? dt * FRENO.ritmo : dt);
-    };
     return () => {
       s.click = click;
-      s.raidStep = paso;
     };
   }, []);
 
@@ -330,11 +316,7 @@ export function Capa({ modo, op }: { modo: Modo; op: Opciones }) {
         vistos.add(it);
         audio.play('select', 0.9);
         haptic('select');
-        if (m.current.op.freno && bandidos.find((x) => x.id === a.id)!.foe === 'cabecilla')
-          freno.current = { hasta: ahora + FRENO.dura * 1000, de: it };
       }
-      if (freno.current.de && !bandidos.some((x) => x.intent === freno.current.de))
-        freno.current = { hasta: 0, de: null };
       setV({
         heroes: live.result ? [] : heroes,
         avisos: live.result ? [] : avisos,
