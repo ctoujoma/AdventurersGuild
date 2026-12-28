@@ -3,7 +3,7 @@ numero: "Issue {n} · {fecha}"
 antes: "Previous issue"
 luego: "Next issue"
 vacia: "No news yet. Coal brings the gazette at dawn, once a day at most."
-sin_amigos: "The gazette tells what goes on in your friends' taverns. Add someone on the nests floor."
+sin_amigos: "The gazette tells what goes on in your friends' taverns. Add someone in the “Friends” tab."
 amanecer: "Coal has left the gazette at the Pigeon Post."
 lee: "Read the gazette"
 falta:

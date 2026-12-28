@@ -177,11 +177,3 @@ export function sanadorDe(hs: readonly Gesta[]): Gesta | null {
   const [h] = [...hs].sort((x, y) => y.cura - x.cura);
   return h?.cura ? h : null;
 }
-
-/** Las que lleva seguidas (ganadas, en positivo; perdidas, en negativo). */
-export function rachaDe({ ult }: Pick<Cara, 'ult'>): number {
-  const como = ult.at(-1);
-  if (!como || como === 'empate') return 0;
-  const corta = [...ult].reverse().findIndex((x) => x !== como);
-  return (corta < 0 ? ult.length : corta) * (como === 'gano' ? 1 : -1);
-}

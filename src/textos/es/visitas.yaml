@@ -6,10 +6,10 @@ hoja:
   visita: "Visitar su taberna"
   ahora: "La verás como está ahora mismo."
   dejo: "La verás como la dejó la última vez."
-  va: "Va de visita"
+  boton: "Visitar"
   elige: "Quién va de visita"
   # En la lista para elegir.
-  heroe: "{nombre}, {clase} de nivel {nivel}"
+  heroe: "{nombre} · nivel {nivel}"
   nadie: "No tienes a ningún héroe en casa y con salud para ir."
   sin_red: "Hace falta conexión para ir."
 # De camino.
@@ -82,7 +82,7 @@ llega:
   invitado: "{heroe} levanta tu jarra a la salud de la casa."
   cierra: "Quitar el aviso"
 
-# La pestaña «Envíos» de El Palomar.
+# La pestaña «Visitas» de El Palomar.
 envios:
   cesta: "En la cesta"
   nada: "La cesta sube vacía. Cuando venga alguien, aquí verás quién y qué ha dejado."

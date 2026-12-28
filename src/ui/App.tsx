@@ -30,6 +30,7 @@ import {
   useVisita,
   type HojaVisita,
 } from './Visita';
+import { useGrupoFuera } from './Practicar';
 import { VISITANTE } from './retrato';
 import { Vigia } from '../platform/vigia';
 import { Held } from './held';
@@ -503,6 +504,7 @@ export function App() {
   const [miraVisita, setMiraVisita] = useState('');
   const propinaVa = useRef(0);
   useCasaAbierta(online, conPartida, gameRef);
+  useGrupoFuera(online, gameRef);
   useEffect(() => {
     visitas.onDejado = (que, bien) => {
       const amigo = visitas.visita?.amigo.nombre ?? '';
@@ -3932,7 +3934,7 @@ export function App() {
             online={online}
             beta={settings.beta}
             onVer={() => openPalomar('nidos', ANADE)}
-            onReta={(amigo) => duelo({ que: 'reta', amigo })}
+            onDuelo={duelo}
           />
         )}
       {dueloOpen && settings.beta && (

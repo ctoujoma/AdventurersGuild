@@ -148,7 +148,12 @@ export class Visitas {
     }
   }
 
-  /** ¿Queda una copia en el puente con los postigos echados? */
+  /** Hay algo suyo en el puente que habrá que borrar (también su grupo, `platform/practicas.ts`). */
+  hayFuera(): void {
+    if (!this.sobra) this.apunta({ fuera: true });
+  }
+
+  /** ¿Queda una copia en el puente con la torre desconectada? */
   get sobra(): boolean {
     return !!this.lee().fuera;
   }

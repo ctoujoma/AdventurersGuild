@@ -13,8 +13,8 @@ menu:
   crea_que: "Te da un código para mandárselo."
   entra: "Tengo un código"
   entra_que: "Te lo ha mandado tu amigo."
-  practica: "Practicar solo"
-  practica_que: "Contra la máquina, para probar tu equipo."
+  practica: "Practicar"
+  practica_que: "Contra el muñeco de paja, para probar tu equipo."
   volver: "Volver"
   sin_red: "Este navegador no deja conectar con otros jugadores. Prueba con Chrome, Edge, Firefox o Safari al día."
 # Con el puente (Cloudflare): un código de cinco letras para los dos.
@@ -178,6 +178,18 @@ pelea:
   a_uno: "a {nombre}"
   ronda: "Ronda {n}"
   teclas: "Teclas: 1 a 4 lanzan los especiales; Q, W, E y R, las reacciones; A, S, D y F, los segundos especiales."
+# Practicar: contra el muñeco o contra el grupo de un amigo que no está.
+practica:
+  titulo: "Practicar"
+  grupo_de: "El grupo de {nombre}"
+  vencido: "{n, plural, =0 {Aún sin vencer} one {Vencido # vez} other {Vencido # veces}}"
+  otra: "Otra vez"
+  ganas: "¡Has ganado!"
+  pierdes: "Has perdido"
+  # Al volver a ver la pelea de un amigo contra tu grupo.
+  repeticion: "Repetición"
+  gano_tuyo: "Ganó tu grupo"
+  gano_suyo: "Ganó {nombre}"
 fin:
   ganas: "¡Ronda para ti!"
   pierdes: "Ronda para {nombre}"

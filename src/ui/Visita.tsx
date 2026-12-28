@@ -13,7 +13,6 @@ import type { GameState, Hero } from '../core/model';
 import { palomarDe } from '../core/palomar';
 import { paraVisitar } from '../core/visita';
 import { frasesPara, type FraseId } from '../data/frases';
-import { CLASS_NAMES } from '../data/labels';
 import { ROOMS } from '../data/rooms';
 import { useAmigos } from '../duelo/Amigos';
 import { Escudo } from '../duelo/Tablon';
@@ -74,7 +73,7 @@ export function useCasaAbierta(online: boolean, conPartida: boolean, game: { cur
 
 // ---------- Antes de ir ----------
 
-/** En la hoja del amigo: quién va y el botón. */
+/** En la hoja del amigo: quién va y, al lado, el botón. */
 export function Visitar({
   game,
   amigo: a,
@@ -89,15 +88,12 @@ export function Visitar({
   const h = pueden.find((x) => x.id === quien) ?? pueden[0];
   const why = !h ? t('visitas.hoja.nadie') : !amigos.conVisitas ? t('visitas.hoja.sin_red') : '';
   return (
-    <section class="visitar">
-      <button class="btn btn-gold" disabled={!!why} onClick={() => h && onVisita(h)}>
-        <Icon name="home" size={14} /> {t('visitas.hoja.visita')}
-      </button>
+    <section class="palomar-bloque">
+      <h3>{t('visitas.hoja.visita')}</h3>
       {h && (
-        <label class="visitar-quien">
+        <div class="palomar-lado">
           <Portrait look={lookOf(h)} scale={1} alive={false} />
-          <span>
-            <small>{t('visitas.hoja.va')}</small>
+          <span class="palomar-que">
             <select
               value={h.id}
               aria-label={t('visitas.hoja.elige')}
@@ -107,14 +103,16 @@ export function Visitar({
                 <option key={x.id} value={x.id}>
                   {t('visitas.hoja.heroe', {
                     nombre: x.name,
-                    clase: CLASS_NAMES[x.cls][x.sex].toLowerCase(),
                     nivel: x.lvl,
                   })}
                 </option>
               ))}
             </select>
           </span>
-        </label>
+          <button class="btn btn-wood" disabled={!!why} onClick={() => onVisita(h)}>
+            {t('visitas.hoja.boton')}
+          </button>
+        </div>
       )}
       <small>{why || t(amigos.aqui.has(a.id) ? 'visitas.hoja.ahora' : 'visitas.hoja.dejo')}</small>
     </section>
@@ -125,8 +123,8 @@ export function Visitar({
 
 type Paso = 'paloma' | 'velo' | 'llega' | 'dentro' | 'vuelve';
 /** Lo que dura cada parte (ms). */
-const PALOMA = 1100;
-const VELO = 320;
+const PALOMA = 950;
+const VELO = 260;
 
 export interface EnVisita {
   paso: Paso | null;
