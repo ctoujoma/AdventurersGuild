@@ -75,8 +75,14 @@ export interface PaintSpan {
   w: number;
 }
 
-/** Como mucho, tantas figuras animadas a la vez (y de ellas, tantos visitantes). */
-export const MAX_ACTORS = 30;
+/**
+ * La gente de la casa que se dibuja: toda (en modo rendimiento, `TOPE_LIGERO`: cada uno son 1 MB de
+ * dibujo). De golpe, las primeras `DE_GOLPE`; las demás, de una en una (`trae`), que hacer los
+ * dibujos de cien a la vez para un móvil unos segundos.
+ */
+export const TOPE_LIGERO = 60;
+export const DE_GOLPE = 30;
+/** Visitantes a la vez. */
 const MAX_VISITORS = 8;
 /** Los visitantes llegan repartidos entre la mañana y poco antes del anochecer y se quedan un rato. */
 const ARRIVE_FROM = 0.04;
@@ -1453,6 +1459,8 @@ export class Crowd {
   vacia(): void {
     this.bajan();
     for (const id of [...this.actors.keys()]) this.remove(id);
+    this.faltan = [];
+    this.esperan = [];
     this.lastStatus = new Map();
     this.away.clear();
     this.visitors = { day: -1, kinds: [] };
@@ -1477,7 +1485,7 @@ export class Crowd {
               ? 2
               : 3;
     const home = heroes.filter((h) => h.status !== 'mision').sort((a, b) => order(a) - order(b));
-    const shown = new Set(home.slice(0, MAX_ACTORS).map((h) => h.id));
+    const shown = new Set(home.slice(0, this.tope).map((h) => h.id));
     this.esperan = home.filter((h) => h.due && h.work && h.status === 'ok');
     // Vuelven de misión (aunque no se les viera salir: otra sesión, o un grupo grande).
     for (const h of home)
@@ -1564,8 +1572,18 @@ export class Crowd {
     // Quien llega nuevo con la partida en marcha (un candidato, alguien que se une) entra por la
     // puerta; si llegan muchos a la vez (al cargar otra partida), ya están en su sitio.
     const fresh = home.filter((h) => shown.has(h.id) && !this.actors.has(h.id));
-    const walkIn = this.ready && fresh.length <= 3;
-    for (const h of fresh) this.add(h, walkIn);
+    // (Los que ya esperaban su turno para aparecer no son nuevos.)
+    const cola = new Set(this.faltan.map((h) => h.id));
+    const nuevos = fresh.filter((h) => !cola.has(h.id));
+    const walkIn = this.ready && nuevos.length <= 3;
+    let caben = DE_GOLPE;
+    for (const a of this.actors.values()) if (!a.hero.visitor) caben--;
+    this.faltan = [];
+    for (const h of fresh) {
+      const llega = walkIn && !cola.has(h.id);
+      if (llega || h.deVisita || this.away.has(h.id) || caben-- > 0) this.add(h, llega);
+      else this.faltan.push(h);
+    }
     if (this.S) this.ready = true;
     this.rehome();
     for (const a of redo) this.decide(a);
@@ -1578,6 +1596,19 @@ export class Crowd {
       this.put(a, outside());
       a.wait = 0;
     }
+  }
+
+  /** Los de la casa que aún no se han dibujado, por orden (ver `trae`). */
+  private faltan: SceneHero[] = [];
+  /** Cuánta gente de la casa se dibuja como mucho. */
+  tope = Infinity;
+
+  /** Pone en su sitio al siguiente de los que faltan por dibujar (la escena, cada poco). */
+  trae(): void {
+    if (this.scripted || !this.S) return;
+    const h = this.faltan.shift();
+    if (!h || this.actors.has(h.id)) return;
+    this.add(h);
   }
 
   /** Los que vuelven de un encargo esperan fuera (sin aparecer) hasta `letIn`. */
@@ -1838,7 +1869,6 @@ export class Crowd {
     }
     if ((a && !a.leaving) || !this.S || !this.L || this.scripted) return;
     if (a) this.remove(STRANGER_ID);
-    // (Sin mirar `MAX_ACTORS`: con la taberna llena no salía, y sin él no hay a quién tocar.)
     this.add({
       id: STRANGER_ID,
       name: t('escena.crowd.forastero_encapuchado'),
@@ -1932,7 +1962,7 @@ export class Crowd {
       const due = tod >= at && tod < at + STAY && this.time === 'day';
       // Con el reloj rápido, que al menos se siente un rato antes de irse.
       const done = this.time !== 'day' || tod >= at + STAY * 2 || (a?.sat ?? 0) >= 6;
-      if (due && !a && present < MAX_VISITORS && this.actors.size < MAX_ACTORS) {
+      if (due && !a && present < MAX_VISITORS) {
         this.addVisitor(id, kinds[i]!, i);
         present++;
       } else if (!due && a && !a.leaving && (tod < at || done)) {

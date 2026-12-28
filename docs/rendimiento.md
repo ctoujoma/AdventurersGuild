@@ -69,6 +69,12 @@ Los probadores con 20 héroes o más esperaban más de 10 segundos en el móvil 
   (`.ligero`). La gráfica trabaja la mitad de cerca y un tercio de lejos. Si la taberna va por debajo de
   22 fotogramas un buen rato, se propone una vez (`platform/vigia.ts`).
 
+- **Toda la gente a la vista** (usuario, 28 dic). La escena dibujaba a 30 como mucho; el tester tiene 110
+  en casa (día 303, 36 salas) y su salón salía vacío. Con ×6, un fotograma cuesta casi lo mismo con 30
+  que con 110 (de cerca, 27 y 32 ms; la gráfica, igual). Lo que cuesta es hacer cada dibujo: 35 ms y
+  1 MB. Por eso salen 30 de golpe y los demás de uno en uno (`Crowd.trae`, cada `TRAE_CADA`; todos, en
+  unos 25 s). En modo rendimiento, 60 como mucho (`TOPE_LIGERO`), por la memoria.
+
 **Si se toca `estimate` o `canSend`, hay que tocar también `partyScorer`** (el test avisa).
 
 ## Lo que queda

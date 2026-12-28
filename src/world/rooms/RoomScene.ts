@@ -103,6 +103,7 @@ import {
   DRINK_TIME,
   MUG_GONE,
   MUG_LANDS,
+  TOPE_LIGERO,
   WALK_Z,
   type Hit,
   type PaintSpan,
@@ -275,6 +276,8 @@ function lightTod(tod: number): number {
 }
 /** Cámara lenta del asalto mientras se arrastra a alguien (parte del ritmo normal). */
 const RAID_SLOW = 0.3;
+/** Cada cuánto aparece uno de los que faltan por dibujar, con mucha gente en casa (ms). */
+const TRAE_CADA = 200;
 /** La vista previa de un color en una sala: lo que dura y lo que tarda el fundido. */
 const PREVIEW_S = 3.5;
 const FADE_S = 0.6;
@@ -725,6 +728,8 @@ export class RoomScene {
   /** Al mover la cámara en ese modo: la parte de la resolución de ahora. */
   private soltura = new Soltura();
   private suelta = 1;
+  /** Cuándo se dibujó al último de los que faltaban por aparecer (ms). */
+  private traido = 0;
   private antesCam = { x: 0, y: 0, z: 0, now: 0 };
   get ligero(): boolean {
     return this.lite;
@@ -732,6 +737,8 @@ export class RoomScene {
   set ligero(on: boolean) {
     if (on === this.lite) return;
     this.lite = on;
+    this.crowd.tope = on ? TOPE_LIGERO : Infinity;
+    if (this.model) this.crowd.setPeople(this.model.heroes);
     this.soltura = new Soltura();
     this.suelta = 1;
     if (this.cssW) this.fitCanvas();
@@ -6577,6 +6584,11 @@ export class RoomScene {
     this.crowd.setClock(this.night ? 1 : tod);
     // A x4 un fotograma son muchos pasos: se anda en trozos para no saltarse las esquinas.
     const parts = Math.max(1, Math.ceil(w / 0.05));
+    const ahora = performance.now();
+    if (ahora - this.traido > TRAE_CADA) {
+      this.traido = ahora;
+      this.crowd.trae();
+    }
     for (let i = 1; i <= parts; i++) this.crowd.update(w / parts, this.wt - w + (w * i) / parts);
     this.pets.update(w, this.wt);
     this.roble.update(dt);
