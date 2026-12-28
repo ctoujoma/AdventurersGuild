@@ -292,7 +292,7 @@ settingsmenu:
   siempre_despejado: "Siempre despejado"
   rendimiento: "Rendimiento"
   modo_rendimiento: "Modo rendimiento, para móviles lentos"
-  modo_rendimiento_ayuda: "Menos luces, sombras más sencillas y menos detalle de lejos. El juego va más suelto y gasta menos batería."
+  modo_rendimiento_ayuda: "Menos luces, sombras más sencillas y menos detalle de lejos y al mover la vista. El juego va más suelto y gasta menos batería."
   fotogramas: "Fotogramas por segundo"
   fotogramas_ayuda: "Con 30, el juego gasta menos batería y va más desahogado en móviles lentos."
   modo_prueba: "Modo prueba"
@@ -315,7 +315,7 @@ settingsmenu:
 # Si la taberna va lenta un buen rato, se propone una vez el modo rendimiento.
 ligero:
   titulo: "¿Va a tirones?"
-  texto: "Parece que a este dispositivo le cuesta mover la taberna. Con el modo rendimiento irá más suelta: menos luces, sombras más sencillas y menos detalle de lejos."
+  texto: "Parece que a este dispositivo le cuesta mover la taberna. Con el modo rendimiento irá más suelta: menos luces, sombras más sencillas y menos detalle de lejos y al mover la vista."
   donde: "Puedes cambiarlo cuando quieras en Ajustes › Rendimiento."
   activar: "Activarlo"
   ahora_no: "Ahora no"

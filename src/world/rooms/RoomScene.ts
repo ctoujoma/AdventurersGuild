@@ -58,7 +58,8 @@ import { INCIDENTS } from '../../data/incidents';
 import { TINTS, type GardenEdgeId, type RoofId, type TintId } from '../../data/custom';
 import { paintOver, stripeOf } from './pintura';
 import { Camera, MAX_ZOOM, ZOOM_TIME, crispBelow, crispNear, stepZoom } from '../camera';
-import { frameGate } from '../../platform/frames';
+import { fpsCap, frameGate } from '../../platform/frames';
+import { Soltura } from '../soltura';
 import { dropFondo } from './fondo';
 import { Paced } from '../../art/paced';
 import { memo, memoOf, memoRound } from './memo';
@@ -277,6 +278,8 @@ const PREVIEW_S = 3.5;
 const FADE_S = 0.6;
 /** La parte de la resolución a la que se pinta lo 3D de lejos en el modo rendimiento. */
 const LITE_RES = 0.67;
+/** Lo que tiene que correr la vista para bajar la resolución al mover (píxeles CSS por segundo). */
+const SUELTA_MIN = 24;
 /** Lo que ruedan los dados de los de guardia al tirarlos (s). */
 const DICE_ROLL = 0.5;
 /** Hasta dónde llega la luz de cada antorcha del asalto. */
@@ -711,12 +714,18 @@ export class RoomScene {
    * relieve sin sombras, sin charcos ni salpicaduras y, de lejos, menos resolución.
    */
   private lite = false;
+  /** Al mover la cámara en ese modo: la parte de la resolución de ahora. */
+  private soltura = new Soltura();
+  private suelta = 1;
+  private antesCam = { x: 0, y: 0, z: 0, now: 0 };
   get ligero(): boolean {
     return this.lite;
   }
   set ligero(on: boolean) {
     if (on === this.lite) return;
     this.lite = on;
+    this.soltura = new Soltura();
+    this.suelta = 1;
     if (this.cssW) this.fitCanvas();
   }
   /** Luz con ambiente (Ajustes): menos luz de fondo en las salas y focos más fuertes. */
@@ -1815,7 +1824,7 @@ export class RoomScene {
       c.style.height = `${vh * z}px`;
     }
     // En el modo rendimiento, de lejos, lo 3D se pinta a menos resolución (y se estira).
-    const k = this.lite ? Math.min(1, Math.max(LITE_RES, z)) : 1;
+    const k = this.lite ? Math.min(1, Math.max(LITE_RES, z)) * this.suelta : 1;
     const w = Math.round(vw * k);
     const h = Math.round(vh * k);
     if (this.canvas.width !== w || this.canvas.height !== h) this.renderer.setSize(w, h, false);
@@ -1829,6 +1838,26 @@ export class RoomScene {
     this.skyAt = '';
     this.topLive = true;
     this.topDirty = true;
+  }
+
+  /** Modo rendimiento: mientras se mueve la cámara a mano, menos resolución si hace falta y sirve. */
+  private sueltaCam(now: number): void {
+    const { x, y, zoom: z } = this.camera;
+    const a = this.antesCam;
+    // Por debajo de esto parece quieta: la cola de la inercia, un par de segundos, ya se ve nítida.
+    const lento = (SUELTA_MIN * (now - a.now)) / 1000;
+    const corre = z !== a.z || Math.hypot(x - a.x, y - a.y) * z > lento;
+    this.antesCam = { x, y, z, now };
+    const mano = !!this.pinch || (this.camera.dragging && !!this.press?.moved);
+    const k = this.soltura.fotograma(
+      now,
+      corre && (mano || this.camera.inercia),
+      z < 1,
+      1000 / fpsCap(),
+    );
+    if (k === this.suelta) return;
+    this.suelta = k;
+    this.fitCanvas();
   }
 
   /**
@@ -2224,6 +2253,7 @@ export class RoomScene {
       const descansa = (this.tapada || this.oculta) && !this.afterDraw;
       if (!descansa || now - this.pintada >= TAPADA_MS) {
         this.pintada = now;
+        if (this.lite) this.sueltaCam(now);
         this.placeCanvas();
         this.draw();
         this.onTick?.(now);

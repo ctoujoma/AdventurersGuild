@@ -64,7 +64,7 @@ Los probadores con 20 héroes o más esperaban más de 10 segundos en el móvil 
   (`ItemGrid`).
 - **Modo rendimiento** (Ajustes › Rendimiento; antes «Pocas luces», y quien la tenía sigue con él): las
   tres luces grandes de cada sala (`pocasLuces`), el relieve sin sombras (`uMarch`), dos tercios de
-  resolución de lejos (`LITE_RES`), sin charcos ni salpicaduras y sin desenfoque en los paneles
+  resolución de lejos (`LITE_RES`) y otro tanto al mover la cámara si sirve (`world/soltura.ts`), sin charcos ni salpicaduras y sin desenfoque en los paneles
   (`.ligero`). La gráfica trabaja la mitad de cerca y un tercio de lejos. Si la taberna va por debajo de
   22 fotogramas un buen rato, se propone una vez (`platform/vigia.ts`).
 

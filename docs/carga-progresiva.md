@@ -1,7 +1,7 @@
 # Lo importante, ya; el detalle, después
 
 Idea del usuario (27 dic 2026): enseñar cuanto antes lo que se pueda, aunque sea una tarjeta vacía, e ir
-llenando el detalle. **Estado: fases 1, 2 y 3 hechas.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
+llenando el detalle. **Estado: fases 1, 2 y 3 hechas; la 4, a prueba.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
 
 ## Las reglas
 
@@ -102,11 +102,15 @@ Con el procesador ×6 y la partida de un tester (50 héroes libres), hasta verse
 El tablón, medido cinco veces; lo demás, tres (orientativo). El tirón más largo al abrirlo baja de 0,42 a
 unos 0,15 s. El gasto con un panel abierto y sin tocar nada no ha cambiado de forma que se note.
 
-### 4. La cámara: suelta al mover, nítida al parar (prueba)
-- Lo 3D, a menos resolución mientras se mueve y entera al parar (`fitCanvas` ya sabe hacerlo para el modo
-  rendimiento, de lejos). Solo si el móvil va justo.
-- **Es una prueba**: cambiar de tamaño también cuesta y el cambio puede molestar a la vista. Lo decide el
-  usuario en su móvil; si no convence, se deja.
+### 4. La cámara: suelta al mover, nítida al parar (hecha, a prueba)
+- Solo en el **modo rendimiento**. Mientras se arrastra (o se pellizca, o sigue la inercia), lo 3D va a dos
+  tercios de su resolución; al parar, a las tres décimas vuelve la de verdad. El cielo y los avisos no cambian.
+- **Solo si hace falta y sirve** (`world/soltura.ts`): se mide cómo va; si va justo se baja, se mide otra vez
+  y, si no se gana un 12 %, se deja de hacer. De cerca y de lejos se decide por separado.
+- Con la gráfica por programa (sin la de un móvil): de cerca, de 32 a 18 ms por fotograma; de lejos, de unos
+  80 a 60. Cambiar de tamaño cuesta unos 3 ms.
+- **Falta que el usuario lo juzgue en su móvil**: si molesta a la vista, se quita. Con el medidor del modo
+  prueba se ve el tamaño del lienzo: si cambia al mover, está actuando.
 
 ### 5. Obras y vista desde fuera
 - Al construir o mover, la silueta de la sala sale en el momento y la sala se pinta encima.
@@ -124,5 +128,5 @@ unos 0,15 s. El gasto con un panel abierto y sin tocar nada no ha cambiado de fo
 
 - **CP1. El aspecto de la tarjeta vacía:** hecha en gris y latiendo (lo recomendado); si no convence, con un
   símbolo pequeño del juego (la jarra) en el centro.
-- **CP2. La fase 4:** ¿solo en el modo rendimiento (recomendado para empezar) o para todos los que vayan
-  justos?
+- **CP2. La fase 4:** hecha solo en el modo rendimiento (lo recomendado para empezar). Tras probarla en el
+  móvil: ¿se queda, se quita o pasa a todos los que vayan justos?

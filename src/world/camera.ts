@@ -141,6 +141,11 @@ export class Camera {
     this.clamp();
   }
 
+  /** Sigue sola tras soltarla (la inercia del arrastre). */
+  get inercia(): boolean {
+    return !this.target && !this.dragging && (Math.abs(this.vx) > 1 || Math.abs(this.vy) > 1);
+  }
+
   release(): void {
     this.dragging = false;
   }

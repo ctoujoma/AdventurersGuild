@@ -7,6 +7,7 @@ let cap = 60;
 export function setFpsCap(fps: number): void {
   cap = fps;
 }
+export const fpsCap = (): number => cap;
 
 /**
  * Para un bucle de `requestAnimationFrame`: dice si en este (`now`, en ms) toca pintar. De media
