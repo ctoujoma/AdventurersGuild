@@ -50,14 +50,19 @@ export function useNidos(online: boolean, van: readonly string[]): Nidos {
       aqui: conectado && amigos.aqui.has(id),
       paloma,
       escudo,
+      carta: online && !!amigos.pendiente(id),
     })),
-    { van, llega: online ? (amigos.reto?.de ?? null) : null },
+    { van, llega: online ? quienReta() : null },
   ]);
   return useMemo(() => {
     const [con, quienes, recados] = JSON.parse(clave) as [boolean, AmigoPalomar[], Recados];
     return { conectado: con, amigos: quienes, recados };
   }, [clave]);
 }
+
+/** De quién es la mensajera de la barandilla: del que reta ahora o de quien le dejó un reto sin contestar. */
+const quienReta = (): string | null =>
+  amigos.reto?.de ?? amigos.pendientes.find((p) => !p.mio && !p.si)?.id ?? null;
 
 export const conAmigos = (m: SceneModel, n: Nidos & { gaceta: boolean }): SceneModel =>
   m.palomar ? { ...m, palomar: { ...m.palomar, ...n } } : m;

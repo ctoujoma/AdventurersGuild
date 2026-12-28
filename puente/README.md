@@ -4,6 +4,7 @@ Un programa pequeño en Cloudflare que junta a dos jugadores con un código de c
 hablarse directamente, lo hacen; si no, les pasa los mensajes. No calcula peleas. De un duelo guarda solo
 el código de la sala y la llave de cada uno, y lo borra al acabar (o a los 10 minutos sin nadie dentro).
 De quien se ha puesto apodo, su código de siempre y las peticiones de amistad sin contestar (30 días como mucho).
+De los retos a quien no está, quién reta a quién y desde cuándo (siete días como mucho).
 Del tablón de renombre, lo que manda quien quiere salir en él, este mes y el siguiente. Y de la gaceta, si se acepta,
 hasta tres noticias en claves cortas (qué, cuál y cuándo; nunca texto) y los brindis: a los siete días no se enseñan.
 

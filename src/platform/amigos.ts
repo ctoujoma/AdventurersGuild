@@ -11,11 +11,13 @@ import {
   type Cara,
   type DeBuzon,
   type Pedida,
+  type Pendiente,
   type PorNo,
   type Quien,
 } from '../../puente/buzon';
 import { esId, idDe, leeFijo } from '../../puente/codigo';
 import { Cable } from './cable';
+import { repasaInvitacion, type Invitacion } from './invitacion';
 import { PUENTE } from './puente';
 
 const GUARDA = 'jarro:amigos';
@@ -55,8 +57,8 @@ interface Guardado {
   codigo?: string;
   /** Los que ha quitado: si lo piden otra vez, se les dice que no sin molestar. */
   quitados?: string[];
-  /** El código del enlace con el que le invitaron, hasta que lo use. */
-  invita?: string;
+  /** La invitación del enlace con el que le invitaron, hasta que la use. */
+  invita?: Invitacion;
 }
 
 const texto = (x: unknown): string => (typeof x === 'string' ? x.trim().slice(0, LARGO_APODO) : '');
@@ -70,6 +72,11 @@ export class Amigos {
   /** El puente ha dado su código y sus peticiones: se puede pedir y contestar. */
   conCarta = false;
   reto: Reto | null = null;
+  /** Los retos pendientes con quien no estaba, y si el puente los guarda ya. */
+  pendientes: Pendiente[] = [];
+  conRetos = false;
+  /** A quién no se le ha podido dejar uno. */
+  sinDejar = '';
   /** En una partida: a los retos se contesta solo. */
   ocupado = false;
   /** Quién es este juego (null hasta saberlo, o si el navegador no puede). */
@@ -83,8 +90,8 @@ export class Amigos {
   /** Quién le pide amistad, y los códigos a los que se la ha pedido él. */
   piden: Quien[] = [];
   esperan: string[] = [];
-  /** El código con el que le invitaron, sin usar aún. */
-  invita = '';
+  /** Quién le invitó con un enlace, sin usar aún. */
+  invita: Invitacion | null = null;
   /** Cómo ha ido lo último que ha pedido (null, esperando). */
   pedida: { codigo: string; que: Pedida } | null = null;
   /** Los que han dicho que sí a su petición, hasta que se le cuente. */
@@ -210,19 +217,26 @@ export class Amigos {
   pide(escrito: string): void {
     const codigo = leeFijo(escrito) ?? '';
     this.pedida = null;
-    if (codigo === this.invita) this.ponInvita('');
+    if (codigo && codigo === this.invita?.codigo) this.ponInvita(null);
     if (!codigo) this.pedida = { codigo, que: 'nadie' };
     else if (!this.conCarta) this.pedida = { codigo, que: 'fallo' };
     else this.di({ k: 'pide', codigo });
     this.avisa();
   }
 
-  /** Le ha invitado alguien con un enlace: se apunta hasta que pueda pedirlo. */
-  ponInvita(codigo: string): void {
+  /** Le ha invitado alguien con un enlace: se apunta hasta que pueda pedirlo. (El suyo propio, no.) */
+  ponInvita(i: Invitacion | null): void {
     if (!this.usos) this.lee();
-    this.invita = codigo;
+    if (i?.codigo && i.codigo === this.codigo) return;
+    this.invita = i;
     this.escribe();
     this.avisa();
+  }
+
+  /** Quién le invitó, también sin la torre (cuando aún no se ha leído lo guardado). */
+  quienInvita(): Invitacion | null {
+    if (!this.usos) this.lee();
+    return this.invita;
   }
 
   /** Ya se le ha contado que es amigo suyo. */
@@ -275,6 +289,18 @@ export class Amigos {
     this.di({ k: 'retira', a });
   }
 
+  /** El reto pendiente con un amigo, si lo hay. */
+  pendiente(id: string): Pendiente | undefined {
+    return this.pendientes.find((x) => x.id === id);
+  }
+
+  /** Dejarle un reto a quien no está, apuntarse al suyo, decirle que no, o borrarlo (también al jugarlo). */
+  queda(k: 'deja' | 'apunta' | 'pasa' | 'recoge', a: string): void {
+    this.sinDejar = '';
+    if (this.conRetos) this.di({ k, a });
+    this.avisa();
+  }
+
   /** El reto que hay, para aceptarlo (ya no se enseña más). */
   coge(): Reto | null {
     const r = this.reto;
@@ -308,6 +334,7 @@ export class Amigos {
       casa: this.casa,
       ...(this.cara ? { cara: this.cara } : {}),
       ...(this.apodo ? { fijo: true } : {}),
+      retos: true,
       aqui: !document.hidden,
       amigos: this.lista.map((x) => x.id),
     });
@@ -341,7 +368,7 @@ export class Amigos {
       },
       corta: () => {
         this.cable = null;
-        this.dentro = this.conCarta = false;
+        this.dentro = this.conCarta = this.conRetos = false;
         this.aqui.clear();
         const espera = REINTENTOS[Math.min(this.fallos++, REINTENTOS.length - 1)];
         this.vuelve = setTimeout(() => this.conecta(), espera);
@@ -354,8 +381,9 @@ export class Amigos {
     clearTimeout(this.vuelve);
     this.cable?.cierra();
     this.cable = null;
-    this.dentro = this.conCarta = false;
+    this.dentro = this.conCarta = this.conRetos = false;
     this.aqui.clear();
+    this.pendientes = [];
     this.olvida();
   }
 
@@ -376,6 +404,10 @@ export class Amigos {
       this.retrata(m.id, m.cara);
     } else if (m.k === 'carta') this.carta(m);
     else if (m.k === 'pedida') this.pedida = { codigo: m.codigo, que: m.que };
+    else if (m.k === 'retos') {
+      this.pendientes = m.hay;
+      this.conRetos = true;
+    } else if (m.k === 'sinDejar') this.sinDejar = m.a;
     else if (!this.esAmigo(m.de)) return;
     else if (m.k === 'reto') {
       if (this.ocupado || (this.reto && this.reto.de !== m.de))
@@ -452,7 +484,7 @@ export class Amigos {
       this.apodo = texto(g?.apodo);
       if (!this.apodo) this.piden = [];
       this.codigo = leeFijo(texto(g?.codigo)) ?? '';
-      this.invita = leeFijo(texto(g?.invita)) ?? '';
+      this.invita = repasaInvitacion(g?.invita);
       this.quitados = (Array.isArray(g?.quitados) ? g.quitados : []).filter(esId);
     } catch {
       this.lista = [];

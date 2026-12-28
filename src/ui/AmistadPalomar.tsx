@@ -8,8 +8,9 @@ import { DURA_PETICION, MAX_AMIGOS, type Quien } from '../../puente/buzon';
 import { escribeFijo, leeCodigo, leeFijo } from '../../puente/codigo';
 import { useAmigos } from '../duelo/Amigos';
 import { copia } from '../duelo/Codigo';
-import { LARGO_APODO, amigos } from '../platform/amigos';
+import { LARGO_APODO, amigos, type Amigo } from '../platform/amigos';
 import { t } from '../textos';
+import { useAvisoPendiente } from './RetoPendiente';
 
 const AMIGO = '#amigo=';
 const DIAS = DURA_PETICION / 86_400_000;
@@ -61,6 +62,11 @@ export function PonApodo({ onHecho }: { onHecho?: () => void }) {
     >
       {!onHecho && (
         <>
+          {amigos.invita?.duelo && amigos.invita.nombre && (
+            <p class="palomar-aviso">
+              {t('palomar.amistad.duelo', { nombre: amigos.invita.nombre })}
+            </p>
+          )}
           <h3>{t('palomar.amistad.apodo_titulo')}</h3>
           <p>{t('palomar.amistad.apodo_que')}</p>
         </>
@@ -116,7 +122,7 @@ export function Peticiones() {
 
 /** Pedir amistad con el código de otro, esté o no. */
 export function PideAmistad() {
-  const [x, setX] = useState(() => (amigos.invita ? escribeFijo(amigos.invita) : ''));
+  const [x, setX] = useState(() => (amigos.invita ? escribeFijo(amigos.invita.codigo) : ''));
   const p = amigos.pedida;
   const bien = p?.que === 'bien' || p?.que === 'juntos';
   useEffect(() => {
@@ -128,7 +134,13 @@ export function PideAmistad() {
   return (
     <section>
       <h3>{t('palomar.amistad.con_el_suyo')}</h3>
-      {amigos.invita && <p class="palomar-aviso">{t('palomar.amistad.te_invitan')}</p>}
+      {amigos.invita?.codigo && (
+        <p class="palomar-aviso">
+          {amigos.invita.nombre
+            ? t('palomar.amistad.te_invita', { nombre: amigos.invita.nombre })
+            : t('palomar.amistad.te_invitan')}
+        </p>
+      )}
       <form
         class="palomar-pide"
         onSubmit={(e) => {
@@ -257,40 +269,52 @@ export function TuCodigo({ casa }: { casa: string }) {
 }
 
 /**
- * Encima de la taberna: alguien pide amistad o la ha aceptado, o se ha abierto el juego con la invitación de alguien.
- * «Ahora no» solo lo quita de delante: sigue en El Palomar.
+ * Encima de la taberna: un reto pendiente, alguien pide amistad o la ha aceptado, o se ha abierto el juego con la invitación de alguien.
+ * «Ahora no» solo lo quita de delante: sigue en El Palomar. La invitación se dice una vez sin tener la torre y otra al
+ * tenerla.
  */
 export function AvisoAmistad({
   online,
   beta,
   onVer,
+  onReta,
 }: {
   online: boolean;
   beta: boolean;
   onVer: () => void;
+  onReta: (a: Amigo) => void;
 }) {
   useAmigos();
   const [luego, setLuego] = useState<readonly string[]>([]);
   const quita = (id: string) => setLuego((x) => [...x, id]);
+  const pendiente = useAvisoPendiente(onReta);
   if (amigos.reto) return null;
+  if (online && pendiente) return pendiente;
   const { invita } = amigos;
-  if (invita && !luego.includes(invita))
+  const vista = online ? 2 : 1;
+  if (invita && (invita.vista ?? 0) < vista) {
+    const { codigo, nombre } = invita;
+    const visto = () => amigos.ponInvita(online && !codigo ? null : { ...invita, vista });
     return (
       <div class="duelo-reto is-flota" role="alert">
-        <b>{t('palomar.amistad.invitado')}</b>
+        <b>{nombre ? t('palomar.amistad.duelo', { nombre }) : t('palomar.amistad.invitado')}</b>
         <span>
-          {online
-            ? t('palomar.amistad.invitado_ya', { codigo: escribeFijo(invita) })
-            : t('palomar.amistad.invitado_luego', { beta })}
+          {!codigo
+            ? t('palomar.amistad.duelo_sin', { online })
+            : !online
+              ? t('palomar.amistad.invitado_luego', { beta })
+              : nombre
+                ? t('palomar.amistad.duelo_ya')
+                : t('palomar.amistad.invitado_ya', { codigo: escribeFijo(codigo) })}
         </span>
-        <button class={`btn ${online ? 'btn-wood' : 'btn-gold'}`} onClick={() => quita(invita)}>
-          {t(online ? 'duelo.amigos.rechaza' : 'palomar.amistad.vale')}
+        <button class={`btn ${online && codigo ? 'btn-wood' : 'btn-gold'}`} onClick={visto}>
+          {t(online && codigo ? 'duelo.amigos.rechaza' : 'palomar.amistad.vale')}
         </button>
-        {online && (
+        {online && codigo && (
           <button
             class="btn btn-gold"
             onClick={() => {
-              quita(invita);
+              visto();
               onVer();
             }}
           >
@@ -299,6 +323,7 @@ export function AvisoAmistad({
         )}
       </div>
     );
+  }
   const nuevo = amigos.nuevos[0];
   if (nuevo)
     return (

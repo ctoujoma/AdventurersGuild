@@ -16,8 +16,8 @@ import { miraTablon } from '../platform/tablon';
 import { currentLang, t, tx } from '../textos';
 import { nidoDe } from '../world/rooms/palomar/nidos';
 import { BufferImage } from './BufferImage';
-import { Icon } from './icons';
 import { Portrait } from './Portrait';
+import { Reta } from './RetoPendiente';
 import { lookOf } from './view';
 
 const cifra = (n: number) => new Intl.NumberFormat(currentLang()).format(n);
@@ -45,7 +45,7 @@ export function HojaAmigo({
   return (
     <>
       <div class="palomar-quien">
-        <BufferImage buf={nidoDe(a, esta)} scale={4} />
+        <BufferImage buf={nidoDe(a, esta, !!amigos.pendiente(a.id))} scale={4} />
         <div>
           {a.casa && <b>{a.casa}</b>}
           <span class={esta ? 'is-aqui' : ''} role="status">
@@ -56,9 +56,7 @@ export function HojaAmigo({
         </div>
         {a.escudo && <Escudo escudo={a.escudo} scale={2} />}
       </div>
-      <button class="btn btn-gold" disabled={!esta} onClick={onReta}>
-        <Icon name="espadas" size={14} /> {t('palomar.hoja.reta')}
-      </button>
+      <Reta amigo={a} onReta={onReta} />
       {nivel >= 3 ? (
         <CaraACara cara={cara} />
       ) : (

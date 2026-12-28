@@ -19,6 +19,7 @@ import { loadSettings } from '../platform/settings';
 import { loadGame } from '../platform/storage';
 import { currentLang, t } from '../textos';
 import { installPixelUi } from '../ui/pixelui';
+import { leeInvitacion, suelta } from '../platform/invitacion';
 import { deCodigo } from '../platform/online-codigo';
 import { DueloApp } from './DueloApp';
 import { Invitado } from './Invitado';
@@ -44,7 +45,7 @@ const partida = (() => {
 })();
 // Para jugar con otros hacen falta dos torres: sin El Palomar, se le cuenta. (El enlace de vuelta solo
 // lleva su código a la pestaña que espera; y en el modo prueba se entra siempre.)
-const deVuelta = deCodigo(decodeURIComponent(location.hash.slice(1)))?.tipo === 'answer';
+const deVuelta = deCodigo(suelta(location.hash.slice(1)))?.tipo === 'answer';
 const entra = deVuelta || ajustes.tester || (!!partida && palomarOnline(partida));
 render(
   entra ? (
@@ -54,7 +55,7 @@ render(
       juego={partida}
     />
   ) : (
-    <Invitado partida={partida} />
+    <Invitado partida={partida} de={leeInvitacion(location.hash)} />
   ),
   document.getElementById('app')!,
 );

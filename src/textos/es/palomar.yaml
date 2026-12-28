@@ -41,6 +41,7 @@ ruina:
   # Con amigos guardados de antes.
   esperan: "{n, plural, one {La paloma de tu amigo te espera} other {Las palomas de tus # amigos te esperan}} entre los escombros."
   estado: "En ruinas"
+  reta: "{nombre} te espera para un duelo."
   repara: "Reparar"
   repara_por: "Reparar El Palomar por {coste} monedas"
 # Lo que se acepta antes de pagar.
@@ -51,6 +52,8 @@ privacidad:
   guarda: "La lista de amigos se queda en este aparato."
   # Al ponerse apodo también sale, sola. {dias}: lo que esperan las peticiones.
   codigo: "Con apodo tendrás un código para que te pidan amistad. El puente que une los juegos guarda tu código y las peticiones, con el apodo y la taberna de quien las manda, hasta que se contestan o pasan {dias} días. Puedes borrarlo cuando quieras."
+  # {reto}: lo que dura un reto pendiente.
+  retos: "Si dejas un reto a quien no está, el puente apunta quién reta a quién, {reto} días como mucho."
   mundo: "Mostrarte al mundo es aparte: te lo preguntaremos cuando tengas la posta."
   cierra: "Puedes echar los postigos cuando quieras y quedarte sin conexión."
   acepta: "Aceptar y reparar"
@@ -85,6 +88,7 @@ nidos:
   anade: "Añadir"
   # Al tocar a un amigo.
   mira: "Ver a {nombre}"
+  mira_reto: "Ver a {nombre}: tenéis un reto pendiente"
 # Pintar la suya, desde el nivel 2 (ui/PintaPaloma.tsx).
 paloma:
   tuya: "Tu paloma"
@@ -128,6 +132,22 @@ mesa:
   va: "{va, select, gana {Le vas ganando} pierde {Te va ganando} other {Vais empatados}}"
   grupo: "Tu grupo de duelo"
   grupo_que: "Déjalo preparado: con él entras en el próximo duelo."
+# Un reto para quien no está (ui/RetoPendiente.tsx). {cuando}: «mañana», «dentro de 5 días».
+pendiente:
+  deja: "Dejarle un reto"
+  deja_que: "Lo verá al entrar en el juego. El puente lo guarda {dias} días como mucho."
+  dejado: "Le espera tu reto: lo verá al entrar en el juego. Caduca {cuando}."
+  listo: "Tenéis un duelo pendiente. Os avisaremos en cuanto coincidáis. Caduca {cuando}."
+  cancela: "Cancelar el duelo"
+  te_deja: "{nombre} te dejó un reto"
+  te_deja_que: "Ahora no está. Si te apuntas, os avisaremos en cuanto coincidáis."
+  te_deja_aqui: "Está en el juego: podéis jugarlo ahora."
+  apunta: "Me apunto"
+  pasa: "No, gracias"
+  aqui: "{nombre} está en el juego"
+  aqui_que: "Tenéis un duelo pendiente. ¿Lo jugáis ahora?"
+  juega: "Jugar"
+  falla: "No se ha podido dejar. Prueba otra vez en un momento."
 # La hoja de un amigo (ui/HojaAmigo.tsx).
 hoja:
   reta: "Retar a un duelo"
@@ -204,6 +224,11 @@ amistad:
   seguro: "¿Seguro?"
   # Al abrir el juego con el enlace de alguien.
   te_invitan: "Te han invitado con este código."
+  te_invita: "Te ha invitado {nombre} con este código."
+  # Lo mismo, con el enlace de un duelo.
+  duelo: "{nombre} te invitó a un duelo"
+  duelo_ya: "Pídele amistad en El Palomar y podréis jugarlo en cuanto coincidáis."
+  duelo_sin: "{online, select, si {Ya puedes jugarlo: pídele un enlace nuevo} other {Cuando repares El Palomar podrás jugarlo}}."
   invitado: "Te invitan a ser amigos"
   invitado_ya: "Con el código {codigo}. Pídele amistad en El Palomar."
   invitado_luego: "Guardamos su código. Podrás pedirle amistad en El Palomar, la torre de detrás de la taberna, cuando la repares{beta, select, si {.} other { (con Beta encendida en Ajustes).}}"
@@ -217,6 +242,8 @@ hecho:
 invitado:
   titulo: "Te invitan a un duelo"
   que: "Para jugar con otros hace falta El Palomar, la torre que asoma por detrás de tu taberna. Cuando la repares, pide a tu amigo un código nuevo."
+  guarda: "Para jugar con otros hace falta El Palomar, la torre que asoma por detrás de tu taberna. Guardamos la invitación: cuando la repares te avisaremos, y podrás {codigo, select, si {pedir amistad a {nombre} para jugar el duelo} other {pedir a {nombre} un enlace nuevo}}."
+  codigo: "Su código de amistad es {codigo}: si juegas en otro aparato o con la aplicación instalada, escríbelo allí."
   cerrado: "Tienes los postigos de El Palomar echados. Ábrelos en el juego y vuelve a este enlace."
   sin_partida: "Aún no tienes taberna en este navegador."
   va: "Al juego"

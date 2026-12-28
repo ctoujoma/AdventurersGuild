@@ -481,7 +481,7 @@ export function App() {
   useEffect(() => {
     const mira = () => {
       const c = invitacion();
-      if (c) amigos.ponInvita(c);
+      if (c) amigos.ponInvita({ codigo: c });
     };
     mira();
     addEventListener('hashchange', mira);
@@ -3745,6 +3745,7 @@ export function App() {
             online={online}
             beta={settings.beta}
             onVer={() => openPalomar('nidos', ANADE)}
+            onReta={(amigo) => duelo({ que: 'reta', amigo })}
           />
         )}
       {dueloOpen && settings.beta && (
