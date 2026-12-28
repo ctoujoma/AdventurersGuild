@@ -43,7 +43,7 @@ habilidades:
     texto: "Flechas sobre todos los enemigos."
   trampa:
     nombre: "Trampa"
-    texto: "Deja una trampa entre las dos líneas: el primero que salte o cargue cae en ella y se queda clavado. No se recarga hasta entonces."
+    texto: "Deja una trampa entre las dos líneas: el primero que salte, cargue o pase a por los de atrás cae en ella y se queda clavado. No se recarga hasta entonces."
   golpe_brutal:
     nombre: "Golpe brutal"
     texto: "Carga despacio un golpe enorme contra su blanco."
@@ -332,7 +332,7 @@ ataques:
   bendicion: "Cura un poco a todos los suyos a la vez y les da algo de defensa durante {s} s."
   castigo: "El doble de daño y lo deja aturdido {s} s; a los no muertos les pega más."
   lluvia: "Algo menos que su golpe a todos los enemigos que tiene delante."
-  trampa: "Poco daño, pero caza al que salta o carga antes de que llegue a los de atrás y lo deja clavado {s} s."
+  trampa: "Poco daño, pero caza al que salta, carga o va a por los de atrás antes de que llegue y lo deja clavado {s} s."
   golpe_brutal: "Más del triple de daño a uno, con un aviso lento."
   desgarro: "Daño normal y sangra el doble de su golpe en {s} s; fuera de su línea, más deprisa."
   cuchillo: "Más de una vez y media de daño al de más atrás."

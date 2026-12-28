@@ -156,3 +156,41 @@ describe('a quién pegan los enemigos', () => {
     expect(de(es, 'hit').filter((h) => h.to === 'guerrero').length).toBeLessThanOrEqual(1);
   });
 });
+
+describe('la Trampa y los que llegan a pie', () => {
+  /** El guerrero y el pícaro caen enseguida: la manada va a por los de detrás. */
+  const cae = { max: 30, hp: 30 };
+  const sin = (trampa: boolean) =>
+    pelea(
+      grupo({
+        guerrero: cae,
+        picaro: cae,
+        ...(trampa ? { explorador: { ability: 'trampa', charge: 0 } } : {}),
+      }),
+      3,
+      0,
+    );
+
+  it('sin nadie delante, el primero que va a por los de detrás la pisa y no llega aún', () => {
+    const { corre } = sin(true);
+    const es = corre(40);
+    const va = de(es, 'trip').find((e) => e.cepo)!;
+    const cepo = de(es, 'cepo')[0]!;
+    expect(va.salto).toBeFalsy();
+    expect(cepo.to).toBe(va.from);
+    expect((cepo.step - va.step) * 0.1).toBeCloseTo(va.go, 0);
+    const golpes = de(es, 'hit').filter((e) => e.from === va.from && e.step > va.step);
+    expect(golpes[0]!.step).toBeGreaterThan(cepo.step);
+    // Al soltarse sigue desde allí hasta su blanco.
+    const luego = de(es, 'trip').find((e) => e.from === va.from && e.step > cepo.step)!;
+    expect(['mago', 'explorador']).toContain(luego.to);
+  });
+
+  it('con gente delante, nadie llega a pie hasta ella (solo la pisa el que carga)', () => {
+    const { corre } = pelea(grupo({ explorador: { ability: 'trampa', charge: 0 } }), 3, 0);
+    const es = corre(30);
+    expect(de(es, 'trip').some((e) => e.cepo)).toBe(false);
+    for (const x of de(es, 'cepo'))
+      expect(de(es, 'unleash').some((e) => e.from === x.to && e.step === x.step)).toBe(true);
+  });
+});

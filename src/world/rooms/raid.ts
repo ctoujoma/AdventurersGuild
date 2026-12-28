@@ -1026,7 +1026,12 @@ export class RaidShow {
         break;
       }
       case 'trip': {
-        if (!s.salto) break;
+        if (!s.salto) {
+          // A pie hacia los de detrás: a la Trampa, que se cierra al llegar.
+          const c = s.cepo && this.cepos.find((x) => x.cierra === undefined && !x.preso);
+          if (c && this.at.get(c.de) === this.at.get(s.from)) c.preso = s.from;
+          break;
+        }
         this.acechan.delete(s.from);
         if (!s.cepo) this.colados.set(s.from, s.to);
         const node = this.at.get(s.from) ?? '';
