@@ -47,7 +47,7 @@ ruina:
 privacidad:
   titulo: "Antes de abrir los nidos"
   conecta: "Tu juego se conectará con el de tus amigos mientras juegas."
-  ven: "Ellos ven tu apodo, el nombre de tu taberna y si estás jugando. Tus rivales de duelo, tu apodo."
+  ven: "Ellos ven tu apodo, el nombre y el escudo de tu taberna, tu paloma y si estás jugando. Tus rivales de duelo, tu apodo."
   guarda: "La lista de amigos se queda en este aparato."
   # Al ponerse apodo también sale, sola. {dias}: lo que esperan las peticiones.
   codigo: "Con apodo tendrás un código para que te pidan amistad. El puente que une los juegos guarda tu código y las peticiones, con el apodo y la taberna de quien las manda, hasta que se contestan o pasan {dias} días. Puedes borrarlo cuando quieras."
@@ -58,7 +58,7 @@ privacidad:
 # Lo que da cada planta.
 trae:
   n1: "Los nidos: tus amigos, quién está jugando y los duelos."
-  n2: "La posta: el tablón de fama, entre amigos y en la Comarca."
+  n2: "La posta: el tablón de fama, entre amigos y en la Comarca. Y podrás pintar tu paloma."
   n3: "La mesa: el cara a cara con cada amigo, su MVP y tu grupo de duelo preparado."
 pestana:
   nidos: "Amigos"
@@ -85,6 +85,35 @@ nidos:
   anade: "Añadir"
   # Al tocar a un amigo.
   mira: "Ver a {nombre}"
+# Pintar la suya, desde el nivel 2 (ui/PintaPaloma.tsx).
+paloma:
+  tuya: "Tu paloma"
+  asi: "Así la ven tus amigos en sus nidos."
+  sin_pintar: "Píntala a tu gusto: tus amigos la verán así en sus nidos."
+  pinta: "Pintar"
+  nido: "Tu paloma en su nido"
+  que: "Así te verán tus amigos en su Palomar, con el escudo de tu taberna. Es gratis y puedes cambiarla cuando quieras."
+  zonas: "Qué pintar"
+  zona:
+    cuerpo: "Cuerpo"
+    cuello: "Cuello"
+    alas: "Alas"
+    lazo: "Lazo"
+  # Los colores: una letra cada uno (core/palomar.ts, TINTES).
+  tinte:
+    b: "Blanco"
+    g: "Gris claro"
+    p: "Pizarra"
+    n: "Noche"
+    c: "Canela"
+    m: "Castaño"
+    r: "Rojo"
+    s: "Rosa"
+    o: "Oro"
+    v: "Verde"
+    a: "Azul"
+    u: "Morado"
+  azar: "Al azar"
 # El primer reto, contra el muñeco: en la nota del tío y, si no las lee, en los nidos. {n}: sus amigos.
 primero:
   titulo: "Tu primer reto"

@@ -58,12 +58,18 @@ function hace(ms: number): string {
 /** El escudo de los BOT, sin color. */
 const GRIS = { field: P.steel, dark: P.slate };
 
-function Escudo({ escudo: [color, simbolo] }: { escudo: readonly [string, string] }) {
+export function Escudo({
+  escudo: [color, simbolo],
+  scale = 1,
+}: {
+  escudo: readonly [string, string];
+  scale?: number;
+}) {
   const buf = useMemo(() => {
     const c = color === 'bot' ? GRIS : (CREST_COLORS[color as CrestColor] ?? CREST_COLORS.vino);
     return crestBoard(c.field, c.dark, simbolo || 'jarra');
   }, [color, simbolo]);
-  return <BufferImage buf={buf} scale={1} class="tablon-escudo" />;
+  return <BufferImage buf={buf} scale={scale} class="tablon-escudo" />;
 }
 
 interface Linea {

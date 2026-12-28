@@ -41,7 +41,7 @@ ruina:
 privacidad:
   titulo: "Before you open the nests"
   conecta: "Your game will connect to your friends' games while you play."
-  ven: "They see your nickname, your tavern's name and whether you're playing. Your duel rivals see your nickname."
+  ven: "They see your nickname, your tavern's name and crest, your pigeon and whether you're playing. Your duel rivals see your nickname."
   guarda: "Your friends list stays on this device."
   codigo: "With a nickname you get a code so others can send you friend requests. The bridge that links the games stores your code and the requests, with the sender's nickname and tavern, until they're answered or {dias} days go by. You can delete it whenever you like."
   mundo: "Showing yourself to the world is separate: we'll ask once you have the post room."
@@ -50,7 +50,7 @@ privacidad:
   "no": "Not now"
 trae:
   n1: "The nests: your friends, who's playing, and duels."
-  n2: "The post room: the fame board, among friends and in the region."
+  n2: "The post room: the fame board, among friends and in the region. And you can paint your pigeon."
   n3: "The table: a head to head with each friend, their MVP and your duel party ready to go."
 pestana:
   nidos: "Friends"
@@ -65,7 +65,7 @@ torre:
   cierra_que: "Closing the shutters takes you offline and keeps your friends. Opening them again is free."
   abre: "Open the shutters"
 nidos:
-  vacio: "Crumbs, your uncle's pigeon, minds the nests. Give someone your code or ask for theirs: you don't have to be around at the same time."
+  vacio: "Migas, your uncle's pigeon, minds the nests. Give someone your code or ask for theirs: you don't have to be around at the same time."
   sueltos: "One-off duels"
   sueltos_que: "To play right now with someone who isn't your friend yet. The five-letter code is good for that duel only."
   invita: "Invite to a duel"
@@ -74,6 +74,35 @@ nidos:
   practica_corto: "Practise"
   anade: "Add"
   mira: "See {nombre}"
+# Painting your own, from level 2 (ui/PintaPaloma.tsx).
+paloma:
+  tuya: "Your pigeon"
+  asi: "This is how your friends see it in their nests."
+  sin_pintar: "Paint it however you like: your friends will see it that way in their nests."
+  pinta: "Paint"
+  nido: "Your pigeon in its nest"
+  que: "This is how your friends will see you at their Pigeon Post, with your tavern's crest. It's free, and you can change it whenever you like."
+  zonas: "What to paint"
+  zona:
+    cuerpo: "Body"
+    cuello: "Neck"
+    alas: "Wings"
+    lazo: "Ribbon"
+  # The colours: one letter each (core/palomar.ts, TINTES).
+  tinte:
+    b: "White"
+    g: "Light grey"
+    p: "Slate"
+    n: "Night"
+    c: "Cinnamon"
+    m: "Chestnut"
+    r: "Red"
+    s: "Pink"
+    o: "Gold"
+    v: "Green"
+    a: "Blue"
+    u: "Purple"
+  azar: "Surprise me"
 primero:
   titulo: "Your first challenge"
   que: "Migas hasn't carried one yet. Challenge the straw dummy and you'll see how it works."

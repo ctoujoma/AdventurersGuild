@@ -5,6 +5,7 @@
  */
 import { P } from '../../../art/palette';
 import type { PixelBuffer } from '../../../art/pixel';
+import type { Tinte } from '../../../core/palomar';
 import { sprite, strip, type Strip } from '../../../art/pets';
 
 /** Plumajes: cuerpo, sombra, cuello (el brillo de las palomas) y ala. */
@@ -26,14 +27,50 @@ export const RAZA_IDS = (Object.keys(RAZAS) as Raza[]).filter(
 
 /** Una paloma pintada por su dueño: cuerpo, cuello, alas y lazo (cada uno, color y sombra). */
 export interface Pintada {
+  /** Su clave en la caché de dibujos: las letras de sus zonas. */
   id: string;
   w: string;
   g: string;
   n: string;
   a: string;
+  /** La sombra de las alas. */
+  e: string;
   l: string;
 }
 export type Pluma = Raza | Pintada;
+
+/** Los colores para pintarla (`TINTES`): el que se ve y su sombra. */
+export const TONOS: Record<Tinte, readonly [string, string]> = {
+  b: [P.white, P.mist],
+  g: [P.fog, P.steel],
+  p: [P.steel, P.slate],
+  n: [P.slate, P.navy],
+  c: [P.tan, P.clay],
+  m: [P.rust, P.oak],
+  r: [P.red, P.wine],
+  s: [P.rose, P.coral],
+  o: [P.gold, P.amber],
+  v: [P.leaf, P.forest],
+  a: [P.sky, P.ocean],
+  u: [P.grape, P.plum],
+};
+/** Lo más parecido a cada plumaje, para empezar a pintar por él. */
+export const LETRAS: Record<Raza, string> = {
+  blanca: 'bbgb',
+  torcaz: 'gsns',
+  canela: 'cbmb',
+  pia: 'bcmc',
+  azulona: 'pvnv',
+  migas: 'gcuc',
+  bravia: 'bgpg',
+};
+/** La paloma de esas cuatro letras. (Un color que esta versión no conozca, blanco.) */
+export function pintada(letras: string): Pintada {
+  const [w, n, a, l] = [...letras].map((x) => TONOS[x as Tinte] ?? TONOS.b);
+  return { id: `=${letras}`, w: w![0], g: w![1], n: n![0], a: a![0], e: a![1], l: l![0] };
+}
+/** Su nombre en la caché de dibujos. */
+export const claveDe = (r: Pluma): string => (typeof r === 'string' ? r : r.id);
 const suyos = (r: Pluma) => (typeof r === 'string' ? { ...RAZAS[r], l: RAZAS[r].n } : r);
 const colores = (r: Pluma) => ({
   ...suyos(r),
@@ -48,14 +85,20 @@ const colores = (r: Pluma) => ({
 export const VUELO = { posa: 0, mira: 1, pica: 2, hincha: 3, sube: 4, plana: 5, baja: 6 } as const;
 
 const perfil = (r: Pluma): PixelBuffer[] => {
-  const c = colores(r);
+  // El ala que bate (`d` y su sombra, `e`): del color de las alas si la han pintado; si no, del cuerpo.
+  const { w, g } = suyos(r);
+  const c = {
+    ...colores(r),
+    d: typeof r === 'string' ? w : r.a,
+    e: typeof r === 'string' ? g : r.e,
+  };
   const p = (rows: string[]) => sprite(rows, c);
   return [
     p([
       '......www.',
       '......wkwo',
       '......nnw.',
-      '...wwwnnn.',
+      '...wwwlll.',
       '.aawwwwww.',
       'aaaagwwww.',
       'aa.ggggg..',
@@ -65,7 +108,7 @@ const perfil = (r: Pluma): PixelBuffer[] => {
       '.....www..',
       '....owkw..',
       '.....wnn..',
-      '...wwnnn..',
+      '...wwlll..',
       '.aawwwwww.',
       'aaaagwwww.',
       'aa.ggggg..',
@@ -76,8 +119,8 @@ const perfil = (r: Pluma): PixelBuffer[] => {
       'aa........',
       '.aawww....',
       '.aaawwww..',
-      '..agwwwnn.',
-      '...ggwwnnw',
+      '..agwwwln.',
+      '...ggwwlnw',
       '....gg.wkw',
       '....r.r.o.',
     ]),
@@ -86,18 +129,18 @@ const perfil = (r: Pluma): PixelBuffer[] => {
       '.....wwkwo',
       '.....nnnn.',
       '...wwnnnnn',
-      '.aawwwnnnw',
+      '.aawwwlllw',
       'aaaagwwwww',
       'aa.ggggww.',
       '....r.r...',
     ]),
     p([
-      '....ww........',
-      '....www.......',
-      '....gwww......',
-      '.....gwww..ww.',
-      'aa....wwwnwwkw',
-      '.aagwwwwwnnw.o',
+      '....dd........',
+      '....ddd.......',
+      '....eddd......',
+      '.....eddd..ww.',
+      'aa....ddwnwwkw',
+      '.aagwwwwwlnw.o',
       '..agggwwwww...',
       '.....ggg......',
       '..............',
@@ -109,8 +152,8 @@ const perfil = (r: Pluma): PixelBuffer[] => {
       '..............',
       '..............',
       '...........ww.',
-      'aa.gggwwwnwwkw',
-      '.aawwwwwwnnw.o',
+      'aa.eeewwwnwwkw',
+      '.aaddddwwlnw.o',
       '..agggwwwww...',
       '.....ggg......',
       '..............',
@@ -123,11 +166,11 @@ const perfil = (r: Pluma): PixelBuffer[] => {
       '..............',
       '...........ww.',
       'aa....wwwnwwkw',
-      '.aagwwwwwnnw.o',
+      '.aagwwwwwlnw.o',
       '..aggggwwww...',
-      '.....agwg.....',
-      '......agw.....',
-      '.......ag.....',
+      '.....aede.....',
+      '......aed.....',
+      '.......ae.....',
       '........a.....',
     ]),
   ];
@@ -205,11 +248,11 @@ export const nidoTira = (r: Pluma): PixelBuffer[] => {
     return b.crop(1, 1, 7, 7);
   };
   return [
-    p(['..www..', '.wkwkw.', '.wwoww.', '.nnnnn.', 'dwwwwwd', 'dgwwwgd', '.ggggg.']),
-    p(['.www...', '.kwwkw.', 'owwww..', '.nnnnn.', 'dwwwwwd', 'dgwwwgd', '.ggggg.']),
-    p(['...www.', '.wkwwk.', '..wwwwo', '.nnnnn.', 'dwwwwwd', 'dgwwwgd', '.ggggg.']),
-    p(['..www..', '.wgwgw.', '.wwoww.', '.nnnnn.', 'dwwwwwd', 'dgwwwgd', '.ggggg.']),
-    p(['..www..', '.wkwkw.', '.nnonn.', 'nnnnnnn', 'nnwwwnn', 'dgwwwgd', '.ggggg.']),
+    p(['..www..', '.wkwkw.', '.wwoww.', '.nlnln.', 'dwwwwwd', 'dgwwwgd', '.ggggg.']),
+    p(['.www...', '.kwwkw.', 'owwww..', '.nlnln.', 'dwwwwwd', 'dgwwwgd', '.ggggg.']),
+    p(['...www.', '.wkwwk.', '..wwwwo', '.nlnln.', 'dwwwwwd', 'dgwwwgd', '.ggggg.']),
+    p(['..www..', '.wgwgw.', '.wwoww.', '.nlnln.', 'dwwwwwd', 'dgwwwgd', '.ggggg.']),
+    p(['..www..', '.wkwkw.', '.nnonn.', 'nllllln', 'nnwwwnn', 'dgwwwgd', '.ggggg.']),
     p(['.......', '.......', '..ggg..', '.gwwwg.', 'ggdgdgg', 'dgwwwgd', '.ddddd.']),
     p(['.......', '..ggg..', '.gwwwg.', '.gwwwg.', 'ggdgdgg', 'dgwwwgd', '.ddddd.']),
   ];

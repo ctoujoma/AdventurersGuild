@@ -6,7 +6,9 @@
  */
 import {
   MAX_AMIGOS,
+  leeCara,
   type ABuzon,
+  type Cara,
   type DeBuzon,
   type Pedida,
   type PorNo,
@@ -19,6 +21,8 @@ import { PUENTE } from './puente';
 const GUARDA = 'jarro:amigos';
 /** Lo que dura un reto sin contestar (ms). */
 export const DURA_RETO = 120_000;
+/** Lo que se espera a mandar la paloma o el escudo: que se pueda ir probando (ms). */
+const POSA_CARA = 1500;
 const REINTENTOS = [2000, 5000, 15000, 60000];
 
 /** Lo largo que puede ser un apodo. */
@@ -32,6 +36,9 @@ export interface Amigo {
   nombre: string;
   /** Su taberna, si se sabe y no es lo mismo. */
   casa?: string;
+  /** Cómo le vio la última vez: su paloma y su escudo (`Cara`). */
+  paloma?: string;
+  escudo?: readonly [string, string];
 }
 export interface Reto {
   de: string;
@@ -85,6 +92,8 @@ export class Amigos {
 
   private llave = '';
   private casa = '';
+  private cara: Cara | undefined;
+  private posa: ReturnType<typeof setTimeout> | undefined;
   private quitados: string[] = [];
   private usos = 0;
   private cable: Cable | null = null;
@@ -167,6 +176,22 @@ export class Amigos {
     if (this.reto?.de === id) this.olvida();
     this.escribe();
     this.cambia();
+  }
+
+  /** Su paloma y su escudo, para que los vean sus amigos. */
+  ponCara(paloma: string, escudo: Cara['escudo']): void {
+    const cara = leeCara({ paloma, escudo });
+    if (JSON.stringify(cara) === JSON.stringify(this.cara)) return;
+    const primera = !this.cara;
+    this.cara = cara;
+    clearTimeout(this.posa);
+    this.posa = setTimeout(() => this.cable?.abierto && this.presenta(), primera ? 0 : POSA_CARA);
+  }
+
+  /** El escudo de un amigo, sabido por otro lado (el tablón). */
+  ponEscudo(id: string, [color, simbolo]: Cara['escudo']): void {
+    const paloma = this.lista.find((x) => x.id === id)?.paloma ?? '';
+    if (this.retrata(id, leeCara({ paloma, escudo: [color, simbolo] }))) this.avisa();
   }
 
   // ---------- El apodo, el código y las peticiones ----------
@@ -281,6 +306,7 @@ export class Amigos {
       llave: this.llave,
       nombre: this.nombre,
       casa: this.casa,
+      ...(this.cara ? { cara: this.cara } : {}),
       ...(this.apodo ? { fijo: true } : {}),
       aqui: !document.hidden,
       amigos: this.lista.map((x) => x.id),
@@ -338,12 +364,16 @@ export class Amigos {
       this.fallos = 0;
       this.dentro = true;
       this.aqui = new Set(m.aqui.map((x) => x.id));
-      for (const x of m.aqui) this.renombra(x.id, x.nombre, x.casa);
+      for (const x of m.aqui) {
+        this.renombra(x.id, x.nombre, x.casa);
+        this.retrata(x.id, x.cara);
+      }
     } else if (m.k === 'amigo') {
       if (!this.esAmigo(m.id)) return;
       if (m.aqui) this.aqui.add(m.id);
       else this.aqui.delete(m.id);
       this.renombra(m.id, m.nombre, m.casa);
+      this.retrata(m.id, m.cara);
     } else if (m.k === 'carta') this.carta(m);
     else if (m.k === 'pedida') this.pedida = { codigo: m.codigo, que: m.que };
     else if (!this.esAmigo(m.de)) return;
@@ -387,10 +417,21 @@ export class Amigos {
   private renombra(id: string, nombre: string, casa?: string): void {
     const x = this.lista.find((y) => y.id === id);
     if (!x || !nombre) return;
-    const n = conCasa({ id, nombre }, casa ?? x.casa);
+    const n = conCasa({ ...x, nombre }, casa ?? x.casa);
     if (x.nombre === n.nombre && x.casa === n.casa) return;
     this.lista = this.lista.map((y) => (y === x ? n : y));
     this.escribe();
+  }
+
+  /** Apunta cómo se le ve ahora. Dice si ha cambiado. (Si su juego no lo manda, vale lo de antes.) */
+  private retrata(id: string, cara: Cara | undefined): boolean {
+    const x = this.lista.find((y) => y.id === id);
+    if (!x || !cara) return false;
+    const n = conCara(x, cara);
+    if (JSON.stringify(n) === JSON.stringify(x)) return false;
+    this.lista = this.lista.map((y) => (y === x ? n : y));
+    this.escribe();
+    return true;
   }
 
   // ---------- Lo guardado ----------
@@ -401,7 +442,12 @@ export class Amigos {
       if (typeof g?.llave === 'string') this.llave = g.llave;
       this.lista = (Array.isArray(g?.lista) ? g.lista : [])
         .filter((x) => esId(x?.id))
-        .map((x) => conCasa({ id: x.id, nombre: texto(x.nombre) || '?' }, x.casa))
+        .map((x) =>
+          conCara(
+            conCasa({ id: x.id, nombre: texto(x.nombre) || '?' }, x.casa),
+            leeCara({ paloma: x.paloma ?? '', escudo: x.escudo }),
+          ),
+        )
         .slice(0, MAX_AMIGOS);
       this.apodo = texto(g?.apodo);
       if (!this.apodo) this.piden = [];
@@ -450,10 +496,16 @@ export class Amigos {
 
 /** La taberna, solo si dice algo que no diga ya el nombre. */
 function conCasa(a: Amigo, casa: unknown): Amigo {
-  const c = texto(casa);
-  return c && c !== a.nombre
-    ? { id: a.id, nombre: a.nombre, casa: c }
-    : { id: a.id, nombre: a.nombre };
+  const n: Amigo = { ...a, casa: texto(casa) };
+  if (!n.casa || n.casa === a.nombre) delete n.casa;
+  return n;
+}
+/** Con su paloma (si la ha pintado) y su escudo. */
+function conCara(a: Amigo, cara: Cara | undefined): Amigo {
+  if (!cara) return a;
+  const n: Amigo = { ...a, ...cara };
+  if (!cara.paloma) delete n.paloma;
+  return n;
 }
 
 export const amigos = new Amigos(PUENTE);

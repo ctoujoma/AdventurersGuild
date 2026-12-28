@@ -6,7 +6,7 @@
  */
 import type { GameState } from './model';
 import { isBeta } from './motor/beta';
-import { nivelPalomar } from './palomar';
+import { PINTA_DESDE, nivelPalomar } from './palomar';
 import { worksOpen } from './rooms';
 import { tutorialOn } from './tutorial';
 
@@ -73,6 +73,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'palomar', when: () => isBeta() },
   // La gaceta de la posta, con sus brindis: a quien ya tiene esa planta (solo con Beta).
   { id: 'gaceta', when: (s) => nivelPalomar(s) > 1 },
+  // Pintar la paloma y los escudos de los nidos: a quien ya puede pintarla (solo con Beta).
+  { id: 'paloma', when: (s) => nivelPalomar(s) >= PINTA_DESDE },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

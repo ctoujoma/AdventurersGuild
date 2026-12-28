@@ -1,6 +1,7 @@
 /** La vida de El Palomar: los nidos de los amigos, las que vuelan y los héroes que suben de visita. */
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import type { ShaderMaterial } from 'three';
 import { generateLook } from '../../../art/heroes/hero';
 import { uncleBuilding } from '../../../core/rooms';
 import type { SceneHero } from '../../scene';
@@ -11,6 +12,7 @@ import { eyeOf, project, scaleAt } from '../view3d';
 import { DETRAS, PalomarArt } from './index';
 import { estancias } from './forma';
 import { sitioPalomar } from './sitio';
+import { PASOS } from './vela';
 import { PalomarVida, type Pared } from './vida';
 import { camino, donde } from './visitas';
 
@@ -172,6 +174,21 @@ describe('las palomas de los amigos', () => {
     expect(ave(v, 'mensajera')!.modo).toBe('fuera');
     v.set([amigo(1)], true, 1, pared, en);
     expect(ave(v, 'mensajera')).toBeUndefined();
+  });
+
+  it('las velas tiemblan un poco; con «menos movimiento», quietas; sin nadie jugando, no hay', () => {
+    const v = new PalomarVida(NADA);
+    const paso = () =>
+      (v as unknown as { vela: ShaderMaterial | null }).vela?.uniforms.uUvOffset!.value.x as number;
+    v.set([amigo(1)], true, 1, pared, en);
+    const vistos = new Set<number>();
+    for (let i = 0; i < 100; i++) vistos.add((v.update(0.05), paso()));
+    expect(vistos.size).toBe(PASOS);
+    const antes = paso();
+    for (let i = 0; i < 100; i++) v.update(0.05, false, true);
+    expect(paso()).toBe(antes);
+    v.set([amigo(1, false)], true, 1, pared, en);
+    expect(paso()).toBeUndefined();
   });
 
   it('cada amigo tiene su nido, y al tocarlo se sabe de quién es', () => {

@@ -12,6 +12,7 @@ import type { Action } from '../core/game';
 import type { GameState } from '../core/model';
 import {
   PALOMAR_MAX,
+  PINTA_DESDE,
   costePalomar,
   heroesPalomar,
   palomarAbierto,
@@ -36,6 +37,7 @@ import { BufferImage } from './BufferImage';
 import { HojaAmigo } from './HojaAmigo';
 import { Icon, type IconName } from './icons';
 import { guardados } from './nidos';
+import { MiPaloma, PintaPaloma } from './PintaPaloma';
 import { Panel } from './Panel';
 import { Tabs } from './Tabs';
 import { PRIMER_RETO, faltaPrimerReto } from './tips';
@@ -47,13 +49,14 @@ const ICONO: Record<Estancia, IconName> = { nidos: 'pata', posta: 'pergamino', m
 
 /** Las pestañas: la sala (cómo está y mejorarla) y una por planta. */
 export type Pestana = 'sala' | Estancia;
-/** Lo que se abre encima de los nidos: un amigo (su id), añadir a alguien o nada. */
+/** Lo que se abre encima de los nidos: un amigo (su id), añadir a alguien, pintar la paloma o nada. */
 export const ANADE = 'anade';
+const PINTA = 'pinta';
 
 interface Props {
   game: GameState;
   pestana: Pestana;
-  /** El amigo que se mira (también al tocar su nido en la escena), `ANADE` o nada. */
+  /** El amigo que se mira (también al tocar su nido en la escena), `ANADE`, `PINTA` o nada. */
   hoja: string;
   onPestana: (p: Pestana) => void;
   onHoja: (h: string) => void;
@@ -69,7 +72,8 @@ export function PalomarPanel(props: Props) {
   const abierto = nivel > 0 && !cerrado;
   const amigo = abierto ? amigos.lista.find((a) => a.id === hoja) : undefined;
   const anade = abierto && hoja === ANADE;
-  const dentro = !!amigo || anade;
+  const pinta = abierto && nivel >= PINTA_DESDE && hoja === PINTA;
+  const dentro = !!amigo || anade || pinta;
   const ref = useRef<HTMLDivElement>(null);
   // Lo que se abre, desde arriba.
   useEffect(() => {
@@ -77,7 +81,11 @@ export function PalomarPanel(props: Props) {
   }, [dentro && hoja, props.pestana]);
   return (
     <Panel
-      title={amigo ? amigo.nombre : t(anade ? 'palomar.amistad.anade' : 'palomar.nombre')}
+      title={
+        amigo
+          ? amigo.nombre
+          : t(anade ? 'palomar.amistad.anade' : pinta ? 'palomar.paloma.tuya' : 'palomar.nombre')
+      }
       variant="cork"
       half
       {...(dentro ? { back: { label: t('palomar.nombre'), onBack: () => onHoja('') } } : {})}
@@ -97,6 +105,8 @@ export function PalomarPanel(props: Props) {
           />
         ) : anade ? (
           <Anade {...props} />
+        ) : pinta ? (
+          <PintaPaloma game={props.game} onAct={props.onAct} />
         ) : (
           <Abierto {...props} />
         )}
@@ -370,7 +380,7 @@ function Nidos({ game, onHoja, onDuelo, onAct }: Props) {
               aria-label={t('palomar.nidos.mira', { nombre: a.nombre })}
               onClick={() => onHoja(a.id)}
             >
-              <BufferImage buf={nidoDe(a.id, esta(a))} scale={3} />
+              <BufferImage buf={nidoDe(a, esta(a))} scale={3} />
               <span>{a.nombre}</span>
             </button>
           </li>
@@ -400,6 +410,9 @@ function Nidos({ game, onHoja, onDuelo, onAct }: Props) {
         <button class="btn btn-gold" onClick={() => onHoja(ANADE)}>
           {t('palomar.amistad.anade')}
         </button>
+      )}
+      {palomarDe(game).nivel >= PINTA_DESDE && (
+        <MiPaloma game={game} onPinta={() => onHoja(PINTA)} />
       )}
       {/* Jugar ya: al pie del panel, siempre a la vista. */}
       <div class="palomar-pie">
