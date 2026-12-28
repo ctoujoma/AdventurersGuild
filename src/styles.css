@@ -14466,6 +14466,96 @@ div.item-count {
   font-size: 13px;
   color: var(--letra-clara);
 }
+/* En una repetición, el cartel junto a los controles de tiempo (en el móvil, encima de ellos). */
+.fctl-repe {
+  display: grid;
+  gap: 2px;
+  padding: 4px 10px;
+  color: var(--letra-clara);
+  box-shadow: 0 0 0 1px var(--filo);
+}
+.fctl-repe b {
+  font: 11px/1.2 var(--silk);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.fctl-repe small {
+  font-size: 12px;
+}
+.fight-bottom .fctl.is-repe {
+  flex-wrap: wrap;
+}
+.fight-bottom .fctl-repe {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: none;
+}
+/* Quién manda en la pelea («Auto» o tú): fijo en la esquina de la escena. */
+.fmanda {
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  top: 10px;
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  margin: 0;
+  padding: 6px 10px;
+  text-align: left;
+  color: var(--letra-clara);
+  background: var(--vidrio);
+  border: 0;
+  box-shadow: 0 0 0 1px var(--filo-suave);
+}
+.fmanda b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 11px/1.2 var(--silk);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.fmanda small {
+  font-size: 12px;
+}
+.fmanda.is-auto {
+  min-height: 44px;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.fmanda.is-auto b {
+  color: var(--gold);
+}
+.fmanda.is-auto i {
+  width: 8px;
+  height: 8px;
+  background: var(--gold);
+  animation: fmanda-late 1.2s steps(2) infinite;
+}
+@keyframes fmanda-late {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmanda.is-auto i {
+    animation: none;
+  }
+}
+/* En el asalto, debajo de la barra de los bandidos. */
+.raid-hud .fmanda {
+  top: 84px;
+}
+/* En una repetición, los botones de los héroes, apagados: no se tocan. */
+.me.is-mirar .me-boton {
+  filter: grayscale(0.8);
+  opacity: 0.5;
+  cursor: default;
+}
 .fctl .fctl-auto[aria-pressed='true'] {
   color: var(--ink);
   background: var(--gold);
@@ -14996,6 +15086,7 @@ div.item-count {
   }
   .fctl .fctl-ico {
     width: 30px;
+    padding: 0;
     flex: none;
   }
   /* El resultado deja ver la escena encima (la pelea se encuadra en lo que queda). */

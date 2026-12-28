@@ -18,8 +18,8 @@ import type { GameState } from '../core/model';
 import { aspectoDe } from '../world/rooms/raid';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { foeDef, tipoDe } from '../data/enemigos';
-import { FightControls, FoeBar, type FoeChip } from './FightHud';
-import { aCola, actsOf, autoNow, type ActView } from './intenciones';
+import { FightControls, FoeBar, type FoeChip, QuienManda } from './FightHud';
+import { aCola, actsOf, autoNow, yaEnCola, type ActView } from './intenciones';
 import type { GameScene } from './SceneView';
 import { heroFrame, lookOf, marksOf } from './view';
 import { roomName } from './works';
@@ -212,6 +212,7 @@ export function RaidHud({ game, scene, wide, auto, onAuto }: Props) {
           <RaidControls game={game} scene={scene} wide view={view} auto={auto} onAuto={onAuto} />
         )}
       </FoeBar>
+      {!view.end && <QuienManda auto={!!auto} onManda={onAuto ? () => onAuto(false) : undefined} />}
       {!view.end && other && (
         // La ventanita de la otra pelea: quién pelea allí, con su vida, y «Ver esa».
         <aside class="raid-other">
@@ -277,8 +278,9 @@ export function RaidCards({ game, scene, wide, auto, onAuto }: Props) {
   const act = (id: string, a: ActView) => {
     const live = raid()?.live;
     const to = a.to ? { to: a.to } : {};
-    // T4.5: si recarga o ya está en cola, en cola (o fuera de ella).
+    // T4.5: si recarga, en cola (otro toque no la quita).
     if (aCola(a)) {
+      if (yaEnCola(live?.unit(id), a)) return;
       if (live?.order({ kind: 'cola', act: a.kind, who: id, ...to }) && auto) onAuto?.(false);
       return;
     }
