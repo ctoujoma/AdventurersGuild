@@ -125,6 +125,7 @@ import { RetoLlega } from '../duelo/Amigos';
 import { amigos, type Reto } from '../platform/amigos';
 import { entregaGaceta, pideGaceta, porLeer } from '../platform/gaceta';
 import { mandaTablon, miraGaceta, miraPremio } from '../platform/tablon';
+import { apuntaOro } from '../core/cuenta';
 import { apuntaHechos } from '../core/gaceta';
 import { apuntaTemporada, conTrucos, mesDe } from '../core/temporada';
 import { useGaceta } from '../duelo/Gaceta';
@@ -283,9 +284,13 @@ const NAME_BREATH = 18;
 const BYE_MS = 4200;
 
 const NADIE: readonly string[] = [];
-/** La partida de después, con lo ganado en la temporada y lo sonado (para la gaceta) apuntados. */
+/** La partida de después, con el oro de hoy, lo de la temporada y lo sonado (la gaceta) apuntados. */
 const apunta = (antes: GameState, despues: GameState): GameState =>
-  apuntaHechos(antes, apuntaTemporada(antes, despues, mesDe(Date.now())), Date.now());
+  apuntaHechos(
+    antes,
+    apuntaTemporada(antes, apuntaOro(antes, despues), mesDe(Date.now())),
+    Date.now(),
+  );
 const NINGUNO: readonly Quest[] = [];
 
 export function App() {
@@ -1185,6 +1190,12 @@ export function App() {
     setCard(v.heroId);
   };
 
+  /** Tocar la taberna con un panel abierto lo cierra (en el tutorial no: sus pasos los piden). */
+  const cierraPanel = (): boolean => {
+    if (!panel || works.planning || tutorialOn(gameRef.current)) return false;
+    openPanel(null);
+    return true;
+  };
   const onHotspot = (id: string, label?: string) => {
     setHint(false);
     if (fuera) {
@@ -1257,6 +1268,7 @@ export function App() {
         scene.current?.focus(id.slice(5));
         return;
       }
+      if (cierraPanel()) return;
       // Con el tutorial, la ficha entera (sus pasos la piden); si no, la tarjeta junto a la sala (I6).
       if (tutorialOn(gameRef.current)) {
         setRoomId(id.slice(5));
@@ -2445,6 +2457,7 @@ export function App() {
             s.onTick = (now) => vigia.fotograma(now, vigilarRef.current);
           }}
           onHotspot={onHotspot}
+          onEmpty={cierraPanel}
           onHero={(id, at) => {
             setHint(false);
             setBubble(null);

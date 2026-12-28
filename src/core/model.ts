@@ -1318,6 +1318,8 @@ export interface GameState {
   chains?: ChainState[];
   /** El último grupo que salió de misión («Como la última vez» en la hoja del encargo). */
   lastParty?: string[];
+  /** Lo ganado y gastado el día `dia` (`core/cuenta.ts`). */
+  cuentaOro?: { dia: number; entra: number; sale: number };
   /** El último pago hecho (cuota a Merlo y salarios): la interfaz enseña el cobro ese amanecer. */
   payday?: { day: number; debt: number; wages: number };
   /**

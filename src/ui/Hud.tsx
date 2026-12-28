@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { audio } from '../audio/audio';
 import { DAYS, RANKS, gradoAt, gradoDe, gradoRango } from '../core/balance';
+import { tillReady } from '../core/collect';
+import { oroDeHoy } from '../core/cuenta';
 import { customOf, nextPayment, salaries } from '../core/game';
 import { beerCap, dailyYield, foodCap, hungryTonight } from '../core/larder';
 import { goldCap, vaultFull } from '../core/vault';
@@ -20,13 +22,12 @@ import { potionIcon } from '../art/items';
 import { BufferImage } from './BufferImage';
 import { t } from '../textos';
 
-type Tip = 'oro';
-/** Lo que se despliega bajo la barra: la fama, la despensa, los almacenes o la semana. */
-type Pop = 'fama' | 'despensa' | 'almacen' | 'semana';
+/** Lo que se despliega bajo la barra: el oro, la fama, la despensa, los almacenes o la semana. */
+type Pop = 'oro' | 'fama' | 'despensa' | 'almacen' | 'semana';
 
 /**
  * Barra superior: día, nombre y rango del gremio, oro, fama, comida, cerveza y próximo pago. Al tocar
- * una cifra sale debajo una línea que explica qué es. A la derecha, la campana (avisos e informes),
+ * una cifra se despliega debajo su detalle (de uno en uno; tocar fuera lo cierra). A la derecha, la campana (avisos e informes),
  * el sonido y el engranaje (partidas, ajustes y menú principal).
  */
 export function Hud({
@@ -70,15 +71,35 @@ export function Hud({
   const [pop, setPop] = useState<Pop | null>(null);
   const flip = (p: Pop) => {
     audio.play(pop === p ? 'close' : 'open', 0.5);
+    setGear(false);
+    onBell(null);
     setPop((cur) => (cur === p ? null : p));
   };
   const [gear, setGear] = useState(false);
+  const abierto = !!pop || gear || !!bell;
+  const cierra = () => {
+    setPop(null);
+    setGear(false);
+    onBell(null);
+  };
   useEffect(() => {
-    if (!gear) return;
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setGear(false);
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [gear]);
+    if (!pop && !gear) return;
+    // En captura: Escape cierra solo lo de la barra, no también la hoja que haya debajo.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setPop(null);
+      setGear(false);
+    };
+    document.addEventListener('keydown', esc, true);
+    return () => document.removeEventListener('keydown', esc, true);
+  }, [pop, gear]);
+  // Cuando la partida manda (la noche, el amanecer, un pago, una pelea), la barra se recoge.
+  useEffect(() => {
+    if (!quiet) return;
+    setPop(null);
+    setGear(false);
+  }, [quiet]);
   /** Una entrada del engranaje: cierra el menú y abre lo suyo. */
   const gearItem = (icon: 'pergamino' | 'ajustes' | 'puerta', label: string, go: () => void) => (
     <button
@@ -103,13 +124,6 @@ export function Hud({
   const grado = gradoDe(game.rep);
   const at = gradoAt(grado + 1);
   const sube = RANKS[gradoRango(grado) + 1];
-  const [tip, setTip] = useState<Tip | null>(null);
-  useEffect(() => {
-    if (!tip) return;
-    const t = setTimeout(() => setTip(null), 6000);
-    return () => clearTimeout(t);
-  }, [tip]);
-  const toggle = (t: Tip) => setTip((cur) => (cur === t ? null : t));
   const left = pay ? pay.day - game.day : 0;
   const when = dawnIn(left);
   const made = dailyYield(game);
@@ -117,13 +131,9 @@ export function Hud({
   const premio = premioDe(grado + 1);
   const escudo = useMemo(() => escudoDe(game), [game.custom, grado]);
   const hungry = hungryTonight(game);
-  const tips: Record<Tip, string> = {
-    oro: t('barra.hud.oro_de_que_caben', {
-      oro: game.gold,
-      cabe: goldCap(game),
-      llena: vaultFull(game),
-    }),
-  };
+  const hoy = oroDeHoy(game);
+  const caja = tillReady(game);
+  const oroCap = goldCap(game);
   // Despensa y almacenes (F3) y la semana (I4).
   const foodMax = foodCap(game.building);
   const beerMax = beerCap(game.building);
@@ -144,7 +154,8 @@ export function Hud({
     </i>
   );
   return (
-    <header class="hud">
+    <header class={`hud ${abierto ? 'is-abierta' : ''}`}>
+      {abierto && <div class="hud-scrim" onClick={cierra} />}
       <div class="hud-day">
         <span class="hud-k">{t('barra.hud.dia')}</span>
         <b>{game.mode === 'libre' ? game.day : Math.min(game.day, DAYS)}</b>
@@ -160,16 +171,16 @@ export function Hud({
       <div class="hud-stats">
         <button
           data-gold
-          class={`hud-stat ${game.gold >= goldCap(game) ? 'danger' : vaultFull(game) ? 'warn' : ''}`}
-          aria-label={tips.oro}
-          aria-expanded={tip === 'oro'}
-          onClick={() => toggle('oro')}
+          class={`hud-stat ${game.gold >= oroCap ? 'danger' : vaultFull(game) ? 'warn' : ''} ${pop === 'oro' ? 'is-open' : ''}`}
+          aria-label={t('barra.hud.oro', { oro: game.gold, cabe: oroCap })}
+          aria-expanded={pop === 'oro'}
+          onClick={() => flip('oro')}
         >
           <span class="hud-num">
             <Icon name="coin" size={16} />
             <Counter value={game.gold} />
           </span>
-          {capBar(game.gold / Math.max(1, goldCap(game)))}
+          {capBar(game.gold / Math.max(1, oroCap))}
         </button>
         <button
           class={`hud-stat ${pop === 'fama' ? 'is-open' : ''}`}
@@ -237,7 +248,11 @@ export function Hud({
           onReadAll={onReadAll}
           onHistory={onHistory}
           open={bell}
-          onOpen={onBell}
+          onOpen={(v) => {
+            setPop(null);
+            setGear(false);
+            onBell(v);
+          }}
           today={game.day}
         />
         <button
@@ -256,6 +271,8 @@ export function Hud({
             aria-expanded={gear}
             onClick={() => {
               audio.play(gear ? 'close' : 'open');
+              setPop(null);
+              onBell(null);
               setGear(!gear);
             }}
           >
@@ -263,7 +280,6 @@ export function Hud({
           </button>
           {gear && (
             <>
-              <div class="alerts-scrim" onClick={() => setGear(false)} />
               <div class="alerts-pop gear-pop" role="menu" aria-label={t('barra.hud.sistema')}>
                 {gearItem('pergamino', t('barra.hud.partidas'), onSaves)}
                 {gearItem('ajustes', t('barra.hud.ajustes'), onSettings)}
@@ -273,6 +289,48 @@ export function Hud({
           )}
         </div>
       </div>
+      {pop === 'oro' && (
+        <div class="hud-pop" role="dialog" aria-label={t('barra.hud.oro_titulo')}>
+          <h5>{t('barra.hud.oro_titulo')}</h5>
+          <div class={`hud-res ${vaultFull(game) ? 'is-full' : ''}`}>
+            <Icon name="coin" size={16} />
+            <span>{t('barra.hud.oro_tesoro')}</span>
+            <b>
+              {game.gold}/{oroCap}
+            </b>
+            {capBar(game.gold / Math.max(1, oroCap))}
+            {vaultFull(game) && <small>{t('barra.hud.oro_lleno')}</small>}
+          </div>
+          {pay && (
+            <div class={`hud-res ${short ? 'is-corto' : ''}`}>
+              <Icon name="calendario" size={16} />
+              <span>{t('barra.hud.oro_salarios')}</span>
+              <b>{due - pay.amount}</b>
+              {pay.amount > 0 && (
+                <>
+                  <span class="hud-res-2">{t('barra.hud.oro_cuota')}</span>
+                  <b>{pay.amount}</b>
+                </>
+              )}
+              <small>
+                {t('barra.hud.oro_pago', {
+                  when,
+                  dia: pay.day,
+                  deuda: pay.amount > 0,
+                  total: due,
+                  falta: Math.max(0, due - game.gold),
+                })}
+              </small>
+            </div>
+          )}
+          <div class="hud-oro-hoy">
+            <span>{t('barra.hud.oro_hoy')}</span>
+            <b class="is-entra">+{hoy.entra}</b>
+            <b class="is-sale">−{hoy.sale}</b>
+          </div>
+          {caja > 0 && <p class="hud-pop-line">{t('barra.hud.oro_caja', { n: caja })}</p>}
+        </div>
+      )}
       {/* U7: la fama, con lo que falta para el siguiente rango y lo que abre (antes, una frase larga). */}
       {pop === 'fama' && (
         <div class="hud-pop" role="dialog" aria-label={t('barra.hud.fama_titulo')}>
@@ -415,11 +473,6 @@ export function Hud({
             </p>
           )}
         </div>
-      )}
-      {tip && tips[tip] && (
-        <p class="hud-tip" role="status" onClick={() => setTip(null)}>
-          {tips[tip]}
-        </p>
       )}
     </header>
   );

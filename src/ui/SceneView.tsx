@@ -13,6 +13,8 @@ interface Props {
   casa?: string;
   onReady: (scene: GameScene) => void;
   onHotspot: (id: string, label: string, at: Point) => void;
+  /** Un toque donde no hay nada (el cielo, la tierra). */
+  onEmpty?: () => void;
   onHero: (id: string, at: Point) => void;
   onHover: (label: string | null, at: Point | null) => void;
   /** Arrastrar a alguien a una sala (solo en la vista de salas). */
@@ -50,6 +52,7 @@ export function SceneView(props: Props) {
   useEffect(() => {
     const callbacks: SceneCallbacks = {
       onHotspot: (id, label, at) => handlers.current.onHotspot(id, label, at),
+      onEmpty: () => handlers.current.onEmpty?.(),
       onHero: (id, at) => handlers.current.onHero(id, at),
       onHover: (label, at) => handlers.current.onHover(label, at),
       canDrag: (id) => handlers.current.canDrag?.(id) ?? false,
