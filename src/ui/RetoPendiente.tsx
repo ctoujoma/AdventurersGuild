@@ -1,5 +1,5 @@
 /**
- * Los retos pendientes: para el amigo que no está (`puente/buzon.ts`). En su hoja se deja, se retira o se
+ * Los retos pendientes: para el amigo que no está (`puente/buzon.ts`). En su hoja se pide, se retira o se
  * contesta; encima de la taberna, el que han dejado y el que ya se puede jugar porque han coincidido.
  */
 import { useReducer } from 'preact/hooks';
@@ -21,7 +21,7 @@ const cuando = (ms: number) =>
 /** Hay algo que hacer: contestar al suyo, o jugar el que quieren los dos porque ya está. */
 const toca = (p: Pendiente) => (p.si ? amigos.aqui.has(p.id) : !p.mio);
 
-/** Lo que se le ofrece cuando toca. */
+/** Lo que se le ofrece cuando toca. (`no`: en el aviso; en la hoja, en dorado solo lo que se juega ya.) */
 function Botones({
   p,
   amigo,
@@ -48,7 +48,7 @@ function Botones({
         </button>
       )}
       <button
-        class="btn btn-gold"
+        class={`btn ${esta || no ? 'btn-gold' : 'btn-wood'}`}
         onClick={() => (esta ? onReta(amigo) : amigos.queda('apunta', p.id))}
       >
         {esta && <Icon name="espadas" size={14} />}
@@ -94,51 +94,53 @@ export function useAvisoPendiente(onReta: (a: Amigo) => void) {
   );
 }
 
-/** En la hoja del amigo: «Retar», o lo que haya con él si no está. */
+/** En la hoja del amigo: «Retar» si está; si no, «Pedir», o lo que haya ya con él. */
 export function Reta({ amigo: a, onReta }: { amigo: Amigo; onReta: () => void }) {
   const esta = amigos.aqui.has(a.id);
   const p = amigos.pendiente(a.id);
   if (p && toca(p))
     return (
-      <section class="palomar-aviso">
-        <h3>{titulo(p, a)}</h3>
-        <p>{dice(p)}</p>
+      <div class="palomar-nov">
+        <b>{titulo(p, a)}</b>
+        <small>{dice(p)}</small>
         <div class="palomar-botones">
           <Botones p={p} amigo={a} onReta={onReta} />
         </div>
-      </section>
+      </div>
     );
+  const [que, boton, va]: [string, string, (() => void) | null] = esta
+    ? [t('palomar.hoja.directo'), t('duelo.amigos.reta'), onReta]
+    : !amigos.conRetos
+      ? [t('palomar.hoja.sin_red'), t('palomar.pendiente.deja'), null]
+      : p
+        ? [
+            t(p.si ? 'palomar.pendiente.listo' : 'palomar.pendiente.dejado', {
+              cuando: cuando(p.hasta),
+            }),
+            t(p.si ? 'palomar.pendiente.cancela' : 'palomar.pendiente.retira'),
+            () => amigos.queda('recoge', a.id),
+          ]
+        : [
+            t('palomar.pendiente.deja_que'),
+            t('palomar.pendiente.deja'),
+            () => amigos.queda('deja', a.id),
+          ];
   return (
     <>
-      {esta || !amigos.conRetos ? (
-        <button class="btn btn-wood" disabled={!esta} onClick={onReta}>
-          <Icon name="espadas" size={14} /> {t('palomar.hoja.reta')}
+      <div class="palomar-lado">
+        <small role="status">{que}</small>
+        <button
+          class={`btn ${esta ? 'btn-gold' : 'btn-wood'}`}
+          disabled={!va}
+          onClick={() => va?.()}
+        >
+          {boton}
         </button>
-      ) : (
-        !p && (
-          <button class="btn btn-wood" onClick={() => amigos.queda('deja', a.id)}>
-            <Icon name="espadas" size={14} /> {t('palomar.pendiente.deja')}
-          </button>
-        )
-      )}
-      {p ? (
-        <div class="palomar-aviso">
-          <p role="status">
-            {t(p.si ? 'palomar.pendiente.listo' : 'palomar.pendiente.dejado', {
-              cuando: cuando(p.hasta),
-            })}
-          </p>
-          <button class="linklike" onClick={() => amigos.queda('recoge', a.id)}>
-            {t(p.si ? 'palomar.pendiente.cancela' : 'duelo.amigos.retira')}
-          </button>
-        </div>
-      ) : amigos.sinDejar === a.id ? (
+      </div>
+      {!esta && !p && amigos.sinDejar === a.id && (
         <p class="duelo-mal" role="alert">
           {t('palomar.pendiente.falla')}
         </p>
-      ) : (
-        !esta &&
-        amigos.conRetos && <small>{t('palomar.pendiente.deja_que', { dias: DIAS_RETO })}</small>
       )}
     </>
   );

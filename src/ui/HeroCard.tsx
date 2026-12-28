@@ -9,7 +9,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { DRESS_GOLD, GUARD_BONUS, LEVEL_MAX, MASTER_LEVEL } from '../core/balance';
 import { VET_LEVEL, XP_PER_LEVEL } from '../core/balance';
 import { isVet } from '../core/beds';
-import { craftState, dressStatus, dressingOf } from '../core/crafting';
+import { craftState, dressStatus, dressingOf, enTaller } from '../core/crafting';
 import { hasUnlock, unlockSource } from '../core/goals';
 import { PERKS } from '../core/classes';
 import { canHire, gearInStock, requestAmount } from '../core/game';
@@ -1045,6 +1045,14 @@ export function HeroCard({
                 </div>
               )}
               {gearLock && <p class="row-sub gear-lock">{gearLock}</p>}
+              {enTaller(game, h.id).map((c) => (
+                <p key={c.id} class="row-sub gear-lock">
+                  {t('talleres.templar.en_taller', {
+                    objeto: itemName(c.item!),
+                    listo: !!c.ready,
+                  })}
+                </p>
+              ))}
               {open === 'trabajo' && canTask && (
                 <TaskSelect game={game} who={h.id} name={h.name} onTask={(_, t) => onTask!(t)} />
               )}

@@ -30,6 +30,7 @@ import {
   useVisita,
   type HojaVisita,
 } from './Visita';
+import { useGrupoFuera } from './Practicar';
 import { VISITANTE } from './retrato';
 import { Vigia } from '../platform/vigia';
 import { Held } from './held';
@@ -125,6 +126,8 @@ import { RetoLlega } from '../duelo/Amigos';
 import { amigos, type Reto } from '../platform/amigos';
 import { entregaGaceta, pideGaceta, porLeer } from '../platform/gaceta';
 import { mandaTablon, miraGaceta, miraPremio } from '../platform/tablon';
+import { vuelveA } from '../core/crafting';
+import { apuntaOro } from '../core/cuenta';
 import { apuntaHechos } from '../core/gaceta';
 import { apuntaTemporada, conTrucos, mesDe } from '../core/temporada';
 import { useGaceta } from '../duelo/Gaceta';
@@ -283,9 +286,13 @@ const NAME_BREATH = 18;
 const BYE_MS = 4200;
 
 const NADIE: readonly string[] = [];
-/** La partida de después, con lo ganado en la temporada y lo sonado (para la gaceta) apuntados. */
+/** La partida de después, con el oro de hoy, lo de la temporada y lo sonado (la gaceta) apuntados. */
 const apunta = (antes: GameState, despues: GameState): GameState =>
-  apuntaHechos(antes, apuntaTemporada(antes, despues, mesDe(Date.now())), Date.now());
+  apuntaHechos(
+    antes,
+    apuntaTemporada(antes, apuntaOro(antes, despues), mesDe(Date.now())),
+    Date.now(),
+  );
 const NINGUNO: readonly Quest[] = [];
 
 export function App() {
@@ -503,6 +510,7 @@ export function App() {
   const [miraVisita, setMiraVisita] = useState('');
   const propinaVa = useRef(0);
   useCasaAbierta(online, conPartida, gameRef);
+  useGrupoFuera(online, gameRef);
   useEffect(() => {
     visitas.onDejado = (que, bien) => {
       const amigo = visitas.visita?.amigo.nombre ?? '';
@@ -1185,6 +1193,22 @@ export function App() {
     setCard(v.heroId);
   };
 
+  /** Dónde está un héroe en la pantalla (el pecho), si se le ve en la escena. */
+  const dondeSeVe = (id: string): { x: number; y: number } | undefined => {
+    const s = scene.current;
+    const p = s?.heroPosition(id);
+    const marco = stageRef.current?.getBoundingClientRect();
+    if (!s || !p || !marco) return undefined;
+    const q = s.screenOf(p.x, p.y + 14);
+    const dentro = q.x > 8 && q.y > 8 && q.x < marco.width - 8 && q.y < marco.height - 8;
+    return dentro ? { x: marco.left + q.x, y: marco.top + q.y } : undefined;
+  };
+  /** Tocar la taberna con un panel abierto lo cierra (en el tutorial no: sus pasos los piden). */
+  const cierraPanel = (): boolean => {
+    if (!panel || works.planning || tutorialOn(gameRef.current)) return false;
+    openPanel(null);
+    return true;
+  };
   const onHotspot = (id: string, label?: string) => {
     setHint(false);
     if (fuera) {
@@ -1257,6 +1281,7 @@ export function App() {
         scene.current?.focus(id.slice(5));
         return;
       }
+      if (cierraPanel()) return;
       // Con el tutorial, la ficha entera (sus pasos la piden); si no, la tarjeta junto a la sala (I6).
       if (tutorialOn(gameRef.current)) {
         setRoomId(id.slice(5));
@@ -2142,7 +2167,8 @@ export function App() {
   // forastero, una expedición que pregunta, un grupo ante su jefe), el reloj acelerado
   // baja a x½ hasta contestar: a x8 no daría tiempo a pensarlo.
   // Qué espera respuesta (lo primero que haya), para que la barra lo diga y lleve a ello.
-  const firstInc = incs[0];
+  // Con alguien ya de camino no hay nada que contestar: el reloj sigue a su ritmo hasta que llegue.
+  const firstInc = incs.find((i) => !i.coming);
   // Una expedición pregunta qué hacer (salvo silenciada: entonces eligen ellos).
   const expAsk = (game.expeditions ?? []).find((e) => !!e.pending && !e.mute);
   const decision: { what: string; go: () => void } | null =
@@ -2445,6 +2471,7 @@ export function App() {
             s.onTick = (now) => vigia.fotograma(now, vigilarRef.current);
           }}
           onHotspot={onHotspot}
+          onEmpty={cierraPanel}
           onHero={(id, at) => {
             setHint(false);
             setBubble(null);
@@ -2691,7 +2718,11 @@ export function App() {
                 })}
                 onTake={(el) => {
                   haptic('select');
-                  collectFx(el, '[data-tut="tab-heroes"]', 'objeto');
+                  // Si era de alguien, vuela hasta él (si se le ve); si no, a la pestaña de Héroes.
+                  const trabajo = game.crafts?.find((x) => x.id === c.id);
+                  const dueno = trabajo && vuelveA(game, trabajo);
+                  const en = dueno && dondeSeVe(dueno.id);
+                  collectFx(el, en ?? '[data-tut="tab-heroes"]', 'objeto');
                   dispatch({ type: 'collect', what: 'taller', id: c.id });
                 }}
               >
@@ -3932,7 +3963,7 @@ export function App() {
             online={online}
             beta={settings.beta}
             onVer={() => openPalomar('nidos', ANADE)}
-            onReta={(amigo) => duelo({ que: 'reta', amigo })}
+            onDuelo={duelo}
           />
         )}
       {dueloOpen && settings.beta && (

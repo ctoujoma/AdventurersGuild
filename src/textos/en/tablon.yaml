@@ -24,7 +24,7 @@ fallo: "Can't reach the board. Check your internet."
 otra_vez: "Try again"
 sin_partida: "Start a game to appear on the board."
 amigos:
-  ninguno: "You have no saved friends yet. On the nests floor you can add them with their code."
+  ninguno: "You have no saved friends yet. In the “Friends” tab you can add them with their code."
   sin_noticias: "No news this month"
 comarca:
   nadie: "Nobody has appeared this month yet. You could be the first guild!"

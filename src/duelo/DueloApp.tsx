@@ -22,13 +22,15 @@ import { amigos, type Amigo, type Reto } from '../platform/amigos';
 import { ListaAmigos, OfreceAmistad, RetoLlega, useAmigos } from './Amigos';
 import { leeInvitacion, suelta, type Invitacion } from '../platform/invitacion';
 import { EntraSala, EsperaSala, tardia } from './Puente';
+import { practicas } from '../platform/practicas';
 import { apuntaCara, gestas } from './caraACara';
-import { fichados, guardaGrupo, leeGrupo, type Grupo } from './grupo';
+import { fichados, guardaGrupo, leeGrupo, quienesSon, type Grupo, type GrupoDuelo } from './grupo';
+import { enPie, type Pelea as Guardada } from './pelea-guardada';
 import { Tablon } from './Tablon';
 import { entrega, recibe } from '../platform/entrega';
 import { Codigo, PegaCodigo, admiteEnlace } from './Codigo';
 import { EligeEquipo } from './EligeEquipo';
-import { Partida, practica } from './partida';
+import { Partida, Repeticion, practica, practicaContra } from './partida';
 import { finalDe, Pelea, queda } from './Pelea';
 import './duelo.css';
 
@@ -71,7 +73,11 @@ const MIGAS_VA = 6400;
 
 /** Lo que se le pide al abrir desde El Palomar: va derecho a ello y, al volver, se cierra. */
 export type Pide =
-  { que: 'crea' | 'entra' | 'practica' | 'rapido' | 'primero' } | { que: 'reta'; amigo: Amigo };
+  | { que: 'crea' | 'entra' | 'practica' | 'rapido' | 'primero' }
+  | { que: 'reta'; amigo: Amigo }
+  /** Practicar contra el grupo de un amigo que no está, y ver cómo le fue a él contra el suyo. */
+  | { que: 'grupo'; amigo: Amigo; grupo: GrupoDuelo }
+  | { que: 'repite'; amigo: Amigo; pelea: Guardada };
 
 /** Los que se esperan viendo la torre. */
 const ALLI = { reta: 1, rapido: 1, primero: 1 };
@@ -378,6 +384,9 @@ export function DueloApp({
     setDonde({ en: 'partida' });
   };
 
+  /** El amigo contra cuyo grupo se practica. */
+  const contra = pide?.que === 'grupo' ? pide : null;
+
   /** El primer reto, contra el muñeco: como los de verdad, con Migas llevándolo. */
   const primero = () => (onRecado && !enCalma() ? setDonde({ en: 'migas' }) : solo());
   const migas = donde.en === 'migas' ? (donde.si ? 'vuelve' : 'va') : null;
@@ -402,7 +411,14 @@ export function DueloApp({
     else if (pide.que === 'rapido') rapido();
     else if (pide.que === 'practica') solo();
     else if (pide.que === 'primero') primero();
-    else acciones[pide.que]();
+    else if (pide.que === 'grupo') {
+      const rival = t('duelo.practica.grupo_de', { nombre: pide.amigo.nombre });
+      engancha(practicaContra(nombre, rival, VERSION, pide.grupo));
+      setDonde({ en: 'partida' });
+    } else if (pide.que === 'repite') {
+      engancha(new Repeticion(pide.pelea, 'b', nombre, pide.amigo.nombre));
+      setDonde({ en: 'partida' });
+    } else acciones[pide.que]();
   }, [pide]);
   // Se juega: si tenían un reto pendiente, era este.
   const conQuien = partida?.fase === 'pelea' ? partida.otroId : null;
@@ -410,6 +426,15 @@ export function DueloApp({
     if (conQuien && amigos.pendiente(conQuien)) amigos.queda('recoge', conQuien);
   }, [conQuien]);
   const acabado = partida?.fase === 'fin' ? partida.duelo : null;
+  useEffect(() => {
+    if (!acabado?.fin || !contra || !partida?.montada) return;
+    const gano = acabado.fin.gana === partida.yo;
+    const { id } = contra.amigo;
+    if (gano) practicas.vence(id, quienesSon(contra.grupo));
+    const fin: Guardada['fin'] = [acabado.step, acabado.huella()];
+    const pelea: Guardada = { ...partida.montada, o: partida.ordenes, fin };
+    void practicas.cuenta(id, gano, enPie(acabado), JSON.stringify(pelea));
+  }, [acabado]);
   useEffect(() => {
     const id = partida?.otroId;
     if (!acabado?.fin || !id) return;
@@ -420,6 +445,9 @@ export function DueloApp({
     });
   }, [acabado]);
 
+  // Una repetición: al acabar, a donde estaba.
+  if (partida?.mira)
+    return <Pelea partida={partida} onAcaba={() => (onSalir ? onSalir() : alMenu())} />;
   // (Acabada, sigue en pantalla hasta que se ha visto el final.)
   if (
     donde.en === 'partida' &&
@@ -476,7 +504,15 @@ export function DueloApp({
   return (
     <main class="duelo">
       <header class="duelo-cab">
-        <h1>{t(donde.en === 'menu' && vista === 'tablon' ? 'tablon.titulo' : 'duelo.titulo')}</h1>
+        <h1>
+          {t(
+            donde.en === 'menu' && vista === 'tablon'
+              ? 'tablon.titulo'
+              : donde.en === 'partida' && partida?.practica
+                ? 'duelo.practica.titulo'
+                : 'duelo.titulo',
+          )}
+        </h1>
         <span class="duelo-chapa">{t('duelo.prototipo')}</span>
         {(donde.en !== 'menu' || onSalir) && (
           <button class="btn btn-wood" onClick={donde.en === 'menu' ? onSalir : vuelve}>
@@ -613,6 +649,7 @@ export function DueloApp({
           partida={partida}
           equipo={equipo}
           casa={casa ?? null}
+          vencido={contra ? practicas.vencido(contra.amigo.id, quienesSon(contra.grupo)) : null}
           onEquipo={(heroes) => guarda({ heroes })}
         />
       )}
@@ -679,11 +716,14 @@ function Sala({
   partida: p,
   equipo,
   casa,
+  vencido,
   onEquipo,
 }: {
   partida: Partida;
   equipo: Equipo;
   casa: Casa | null;
+  /** Las veces que ha vencido a ese grupo, si se practica contra el de un amigo. */
+  vencido: number | null;
   onEquipo: (h: Elegido[]) => void;
 }) {
   const [, pinta] = useReducer((n: number) => n + 1, 0);
@@ -712,10 +752,19 @@ function Sala({
   return (
     <>
       <div class="duelo-marcador">
-        <span>{p.nombre}</span>
-        <b>{t('duelo.sala.marcador', { yo: p.marcador[p.yo], el: p.marcador[p.rival] })}</b>
-        <span>{nombre}</span>
-        {p.ms !== null && <small>{t('duelo.sala.ping', { ms: p.ms })}</small>}
+        {vencido === null ? (
+          <>
+            <span>{p.nombre}</span>
+            <b>{t('duelo.sala.marcador', { yo: p.marcador[p.yo], el: p.marcador[p.rival] })}</b>
+            <span>{nombre}</span>
+          </>
+        ) : (
+          <>
+            <span>{nombre}</span>
+            <small>{t('duelo.practica.vencido', { n: vencido })}</small>
+          </>
+        )}
+        {!p.practica && p.ms !== null && <small>{t('duelo.sala.ping', { ms: p.ms })}</small>}
       </div>
       {fin && (
         <section class={`duelo-fin ${gano ? 'is-bien' : ''}`} role="status">
@@ -771,16 +820,26 @@ function Sala({
           disabled={listo || !heroes.length}
           onClick={() => p.listo({ ...equipo, heroes })}
         >
-          {!fin ? t('duelo.sala.listo') : p.campeon ? t('duelo.fin.revancha') : t('duelo.fin.otra')}
+          {t(
+            !fin
+              ? 'duelo.sala.listo'
+              : vencido !== null
+                ? 'duelo.practica.otra'
+                : p.campeon
+                  ? 'duelo.fin.revancha'
+                  : 'duelo.fin.otra',
+          )}
         </button>
         <span role="status">
           {!heroes.length
             ? t('duelo.sala.nadie')
-            : listo
-              ? t('duelo.sala.esperando', { nombre })
-              : p.estaListo(p.rival)
-                ? t('duelo.sala.el_listo', { nombre })
-                : t('duelo.sala.el_no', { nombre })}
+            : p.practica
+              ? ''
+              : listo
+                ? t('duelo.sala.esperando', { nombre })
+                : p.estaListo(p.rival)
+                  ? t('duelo.sala.el_listo', { nombre })
+                  : t('duelo.sala.el_no', { nombre })}
         </span>
       </div>
     </>

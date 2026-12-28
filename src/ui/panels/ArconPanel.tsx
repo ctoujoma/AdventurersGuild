@@ -210,13 +210,14 @@ export function ArconPanel({
   const [tier, setTier] = useState<Tier | null>(null);
   const inSlot = (it: Item) => filter === 'todo' || slotOf(it) === filter;
   const fits = (it: Item) => inSlot(it) && (tier === null || tierOf(it.rarity) === tier);
-  // El arcón y lo puesto juntos, lo mejor primero; lo puesto lleva la inicial de quien lo lleva.
+  // El arcón y lo puesto juntos, lo mejor primero; lo puesto lleva el retrato de quien lo lleva.
   const all: (GridEntry & { heroId?: string; slot?: Slot; canTake?: boolean })[] = [
     ...stock.map((it) => ({ it, key: `a:${it.id}` })),
     ...worn.map(({ h, slot, it }) => ({
       it,
       key: `p:${h.id}:${slot}`,
       who: h.name,
+      hero: h,
       heroId: h.id,
       slot,
       canTake: inGuild(h),

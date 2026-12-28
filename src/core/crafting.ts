@@ -41,10 +41,22 @@ import {
   POTION_HERBS,
   POTION_HOURS,
 } from './balance';
-import type { Craft, CraftEnd, DawnEvent, GameState, Item, ItemIcon, Rarity, Room } from './model';
+import type {
+  Craft,
+  CraftEnd,
+  DawnEvent,
+  GameState,
+  Hero,
+  Item,
+  ItemIcon,
+  Rarity,
+  Room,
+} from './model';
 import { Rng } from './rng';
 import { active } from './rooms';
 import { convertida, deHilo, dePieza } from './hilos';
+import { manosLibres, noPuede } from './equipar';
+import { gearList, gearPower, slotOf } from './gear';
 import { devuelveDe, repetidasDe, seTempla, subidaDe, topeDe } from './templado';
 import { isBeta } from './motor/beta';
 import { workAt, workedIn } from './workers';
@@ -228,12 +240,95 @@ export function temperCost(
   };
 }
 
-/** Por qué no se puede mejorar un objeto del arcón en un taller (null = se puede). */
-export function canTemper(s: GameState, roomId: string, itemId: string): string | null {
+// ---------- Lo que lleva puesto un héroe ----------
+
+const enCasa = (h: Hero) => h.status === 'ok' || h.status === 'herido';
+
+/** Lo que llevan puesto los que están en casa: también se puede mejorar (se les quita mientras). */
+export const puestos = (s: GameState): { it: Item; h: Hero }[] =>
+  s.heroes.filter(enCasa).flatMap((h) => gearList(h).map((it) => ({ it, h })));
+
+/** La pieza que se va a mejorar: del arcón o, con `heroId`, la que lleva puesta ese héroe. */
+function piezaDe(s: GameState, itemId: string, heroId?: string): Item | undefined {
+  if (!heroId) return s.inventory.find((x) => x.id === itemId);
+  return puestos(s).find((x) => x.h.id === heroId && x.it.id === itemId)?.it;
+}
+
+/** La saca del arcón o se la quita a su héroe. Devuelve la pieza y, si era de alguien, de quién. */
+function saca(s: GameState, itemId: string, heroId?: string): Pick<Craft, 'item' | 'de'> {
+  const item = piezaDe(s, itemId, heroId)!;
+  if (!heroId) {
+    s.inventory = s.inventory.filter((it) => it !== item);
+    return { item };
+  }
+  const h = s.heroes.find((x) => x.id === heroId)!;
+  const worn = { ...h.worn };
+  delete worn[slotOf(item)!];
+  h.worn = worn;
+  // Se queda con la suya de serie: si es de dos manos, suelta el escudo (y vuelve con el arma).
+  const escudo = worn.cuerpo;
+  manosLibres(s, h);
+  const suelto = escudo && !h.worn?.cuerpo ? escudo.id : undefined;
+  if (h.worn && !Object.keys(h.worn).length) delete h.worn;
+  return { item, de: { hero: heroId, ...(suelto ? { escudo: suelto } : {}) } };
+}
+
+/**
+ * A quién le vuelve la pieza de un trabajo al recogerla: a su dueño, si está en casa y no lleva ya
+ * otra mejor en su sitio. Si no, va al arcón.
+ */
+export function vuelveA(s: GameState, c: Craft, it = c.queda ?? c.item): Hero | undefined {
+  const h = c.de && s.heroes.find((x) => x.id === c.de!.hero);
+  const slot = it && slotOf(it);
+  if (!h || !it || !slot || !enCasa(h) || noPuede(h, it)) return undefined;
+  const otra = h.worn?.[slot];
+  return otra && gearPower(otra) > gearPower(it) ? undefined : h;
+}
+
+/** Deja la pieza donde estaba: puesta en su dueño (y se lo cuenta en `news`) o en el arcón. */
+function devuelve(s: GameState, c: Craft, it: Item, news?: DawnEvent[]): void {
+  const antes = c.de && s.heroes.find((x) => x.id === c.de!.hero);
+  const dueno = vuelveA(s, c, it);
+  s.inventory = [...s.inventory];
+  if (!dueno) {
+    s.inventory.push(it);
+    if (antes) news?.push({ t: msg('talleres.aviso.al_arcon', { heroe: antes.name }) });
+    return;
+  }
+  const h: Hero = { ...dueno, worn: { ...dueno.worn } };
+  const slot = slotOf(it)!;
+  const otra = h.worn![slot];
+  if (otra) s.inventory.push(otra);
+  h.worn![slot] = it;
+  if (slot === 'arma') delete h.sinArma;
+  const escudo = s.inventory.find((x) => x.id === c.de!.escudo);
+  if (escudo && !h.worn!.cuerpo && !noPuede(h, escudo)) {
+    s.inventory = s.inventory.filter((x) => x !== escudo);
+    h.worn!.cuerpo = escudo;
+  }
+  manosLibres(s, h);
+  s.heroes = s.heroes.map((x) => (x === dueno ? h : x));
+  news?.push({ t: msg('talleres.aviso.vuelve', { heroe: h.name }), k: 'good' });
+}
+
+/** Lo de un héroe que está en un taller (y le volverá). */
+export const enTaller = (s: GameState, heroId: string): Craft[] =>
+  (s.crafts ?? []).filter((c) => c.de?.hero === heroId);
+
+/**
+ * Por qué no se puede mejorar un objeto en un taller (null = se puede): del arcón o, con `heroId`,
+ * el que lleva puesto ese héroe.
+ */
+export function canTemper(
+  s: GameState,
+  roomId: string,
+  itemId: string,
+  heroId?: string,
+): string | null {
   const why = canStart(s, roomId);
   if (why) return why;
   const r = s.building.rooms.find((x) => x.id === roomId)!;
-  const it = s.inventory.find((x) => x.id === itemId);
+  const it = piezaDe(s, itemId, heroId);
   if (!it) return t('talleres.error.no_arcon_puesto');
   const cost = temperCost(it);
   if (!cost)
@@ -247,17 +342,19 @@ export function canTemper(s: GameState, roomId: string, itemId: string): string 
   return lackText(s, cost.mats);
 }
 
-/** Empieza a mejorar un objeto (ya comprobado con `canTemper`): sale del arcón mientras tanto. */
-export function startTemper(s: GameState, roomId: string, itemId: string): void {
-  const item = s.inventory.find((it) => it.id === itemId)!;
-  const cost = temperCost(item)!;
-  s.inventory = s.inventory.filter((it) => it !== item);
+/**
+ * Empieza a mejorar un objeto (ya comprobado con `canTemper`): sale del arcón, o se le quita a su
+ * héroe, mientras tanto.
+ */
+export function startTemper(s: GameState, roomId: string, itemId: string, heroId?: string): void {
+  const pieza = saca(s, itemId, heroId);
+  const cost = temperCost(pieza.item!)!;
   s.gold -= cost.gold;
   spendMats(s, cost.mats);
   const c: Craft = {
     id: `c${s.uid++}`,
     room: roomId,
-    item,
+    ...pieza,
     temper: true,
     need: hoursToWork(cost.hours),
     done: 0,
@@ -277,10 +374,11 @@ export function canSubir(
   roomId: string,
   itemId: string,
   con?: string,
+  heroId?: string,
 ): string | null {
   const why = canStart(s, roomId);
   if (why) return why;
-  const it = s.inventory.find((x) => x.id === itemId);
+  const it = piezaDe(s, itemId, heroId);
   if (!it) return t('talleres.error.no_arcon_puesto');
   const sube = subidaDe(it);
   const cost = con ? sube?.con : sube?.sin;
@@ -293,19 +391,26 @@ export function canSubir(
   return lackText(s, cost.mats);
 }
 
-/** Empieza a subirla (ya comprobado con `canSubir`): salen del arcón ella y la repetida. */
-export function startSubir(s: GameState, roomId: string, itemId: string, con?: string): void {
-  const item = s.inventory.find((it) => it.id === itemId)!;
+/** Empieza a subirla (ya comprobado con `canSubir`): sale de donde esté y, del arcón, la repetida. */
+export function startSubir(
+  s: GameState,
+  roomId: string,
+  itemId: string,
+  con?: string,
+  heroId?: string,
+): void {
+  const pieza = saca(s, itemId, heroId);
+  const item = pieza.item!;
   const otra = con ? s.inventory.find((it) => it.id === con) : undefined;
   const sube = subidaDe(item)!;
   const cost = otra ? sube.con : sube.sin!;
-  s.inventory = s.inventory.filter((it) => it !== item && it !== otra);
+  s.inventory = s.inventory.filter((it) => it !== otra);
   s.gold -= cost.gold;
   spendMats(s, cost.mats);
   const c: Craft = {
     id: `c${s.uid++}`,
     room: roomId,
-    item,
+    ...pieza,
     sube: true,
     queda: sube.queda,
     need: hoursToWork(cost.hours),
@@ -406,7 +511,7 @@ export function cancelCraft(s: GameState, id: string): void {
   const c = s.crafts?.find((x) => x.id === id && !x.ready);
   if (!c) return;
   s.gold += c.gold;
-  if (c.item) s.inventory.push(c.item);
+  if (c.item) devuelve(s, c, c.item);
   if (c.con) s.inventory.push(c.con);
   if (c.mats) {
     const mats = { ...s.mats };
@@ -694,7 +799,7 @@ function finish(s: GameState, c: Craft, rng: Rng, news: DawnEvent[]): void {
   s.inventory = [...s.inventory];
   if (c.temper && c.item) {
     const it = { ...c.item, plus: (c.item.plus ?? 0) + 1 };
-    s.inventory.push(it);
+    const vuelve = !!c.de;
     bump(s, 'tempered');
     logEnd(s, c, 'templado');
     const room = s.building.rooms.find((r) => r.id === c.room);
@@ -703,24 +808,32 @@ function finish(s: GameState, c: Craft, rng: Rng, news: DawnEvent[]): void {
         taller: shopMsg(room?.type),
         objeto: it.name,
         mas: it.plus,
+        vuelve,
       }),
       k: 'good',
     });
+    devuelve(s, c, it, news);
     return;
   }
   if (c.sube && c.queda) {
     const it = c.queda;
-    s.inventory.push(it);
+    const vuelve = !!c.de;
     bump(s, 'tempered');
     logEnd(s, c, 'templado');
     const taller = shopMsg(s.building.rooms.find((r) => r.id === c.room)?.type);
     news.push({
       t:
         it.rarity === 4
-          ? msg('talleres.aviso.mejorado', { taller, objeto: it.name, mas: it.plus })
-          : msg('talleres.aviso.subido', { taller, objeto: it.name, calidad: it.rarity ?? 0 }),
+          ? msg('talleres.aviso.mejorado', { taller, objeto: it.name, mas: it.plus, vuelve })
+          : msg('talleres.aviso.subido', {
+              taller,
+              objeto: it.name,
+              calidad: it.rarity ?? 0,
+              vuelve,
+            }),
       k: 'good',
     });
+    devuelve(s, c, it, news);
     return;
   }
   const place = shopMsg(s.building.rooms.find((r) => r.id === c.room)?.type);
@@ -840,7 +953,8 @@ function stepOnce(s: GameState, part: number, rng: Rng, unseen: boolean, news: D
     if (!s.building.rooms.some((r) => r.id === c.room)) {
       // El taller ya no está: se devuelve lo pagado o el objeto.
       s.gold += c.gold;
-      if (c.item) s.inventory = [...s.inventory, c.item];
+      if (c.item) devuelve(s, c, c.item, news);
+      if (c.con) s.inventory = [...s.inventory, c.con];
       logEnd(s, c, 'cancelado');
       continue;
     }

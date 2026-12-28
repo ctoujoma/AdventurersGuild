@@ -7,9 +7,11 @@ import { useEffect, useState } from 'preact/hooks';
 import { DURA_PETICION, MAX_AMIGOS, type Quien } from '../../puente/buzon';
 import { escribeFijo, leeCodigo, leeFijo } from '../../puente/codigo';
 import { useAmigos } from '../duelo/Amigos';
+import type { Pide } from '../duelo/DueloApp';
 import { copia } from '../duelo/Codigo';
-import { LARGO_APODO, amigos, type Amigo } from '../platform/amigos';
+import { LARGO_APODO, amigos } from '../platform/amigos';
 import { t } from '../textos';
+import { useAvisoPractica } from './Practicar';
 import { useAvisoPendiente } from './RetoPendiente';
 
 const AMIGO = '#amigo=';
@@ -277,17 +279,18 @@ export function AvisoAmistad({
   online,
   beta,
   onVer,
-  onReta,
+  onDuelo,
 }: {
   online: boolean;
   beta: boolean;
   onVer: () => void;
-  onReta: (a: Amigo) => void;
+  onDuelo: (p: Pide) => void;
 }) {
   useAmigos();
   const [luego, setLuego] = useState<readonly string[]>([]);
   const quita = (id: string) => setLuego((x) => [...x, id]);
-  const pendiente = useAvisoPendiente(onReta);
+  const pendiente = useAvisoPendiente((amigo) => onDuelo({ que: 'reta', amigo }));
+  const practica = useAvisoPractica(onDuelo);
   if (amigos.reto) return null;
   if (online && pendiente) return pendiente;
   const { invita } = amigos;
@@ -338,7 +341,7 @@ export function AvisoAmistad({
     online && amigos.apodo && !amigos.lleno
       ? amigos.piden.find((x) => !luego.includes(x.id))
       : undefined;
-  if (!q) return null;
+  if (!q) return online ? practica : null;
   return (
     <div class="duelo-reto is-flota" role="alert">
       <b>{t('palomar.amistad.quiere', { quien: conCasa(q.nombre, q.casa) })}</b>

@@ -299,6 +299,8 @@ export interface Point {
 
 export interface SceneCallbacks {
   onHotspot?(id: string, label: string, at: Point): void;
+  /** Un toque donde no hay nada. */
+  onEmpty?(): void;
   onHero?(id: string, at: Point): void;
   onHover?(label: string | null, at: Point | null): void;
   /** Arrastrar a alguien a una sala: si se le puede coger, qué pasaría al soltarlo ahí y soltarlo. */

@@ -53,7 +53,7 @@ const measure = () =>
       return r.width > 0 && r.height > 0;
     };
     const sel =
-      '.panel, .herocard, .dawn-card, .uncle-note, .worksbar, .room-menu, .eventcard, .hud-tip';
+      '.panel, .herocard, .dawn-card, .uncle-note, .worksbar, .room-menu, .eventcard, .hud-pop';
     const root = [...document.querySelectorAll(sel)].filter(vis).at(-1);
     const stage = document.querySelector('.stage')?.getBoundingClientRect();
     const res = { overlay: root?.className ?? null };
@@ -154,7 +154,7 @@ await wait(600);
 await shot('03-casa');
 await click('.hud-stat');
 await shot('04-hud-cifra');
-await click('.hud-tip');
+await click('.hud-stat');
 
 // 2. Una partida con algo de vida: oro, héroes contratados, un grupo fuera y unos días pasados.
 await page.evaluate(() => {

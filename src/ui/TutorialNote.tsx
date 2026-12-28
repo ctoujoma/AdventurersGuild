@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { GameState } from '../core/model';
 import { payReady, type TutorialSkip, type TutorialStep } from '../core/tutorial';
 import { Icon } from './icons';
+import { RejectAsk } from './RejectAsk';
 import { faustoLook, moodOf, Speaker, Typed, VOICE } from './Speaker';
 import { t } from '../textos';
 
@@ -136,9 +137,13 @@ export function TutorialNote({
         )}
         {action}
         {step.id !== 'fin' && step.id !== 'o-fin' && (
-          <button class="notebook-skip" onClick={onSkipAll}>
-            {t('pantallas.tutorialnote.ya_se_jugar')}
-          </button>
+          <RejectAsk
+            clase="notebook-skip"
+            boton={t('pantallas.tutorialnote.ya_se_jugar')}
+            pregunta={t('pantallas.tutorialnote.saltar_pregunta')}
+            si={t('pantallas.tutorialnote.saltar_si')}
+            onReject={onSkipAll}
+          />
         )}
       </div>
     </aside>

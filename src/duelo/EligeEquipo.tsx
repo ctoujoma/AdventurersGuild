@@ -22,7 +22,7 @@ const caraDe = (h: Elegido) =>
     ? { ...generateLook(h.quien.seed, h.cls, h.quien.sex), ...h.quien.dress }
     : generateLook(`galeria-${h.cls}`, h.cls, 'f');
 /** Su retrato, con lo que lleva puesto (el arma, si pelea con ella). */
-const retrato = (h: Elegido) => ({
+export const retrato = (h: Elegido) => ({
   look: caraDe(h),
   marks: aspectoCon(h.quien?.aspecto, h.arma),
 });

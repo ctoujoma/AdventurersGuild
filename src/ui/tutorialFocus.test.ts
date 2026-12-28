@@ -30,4 +30,11 @@ describe('el foco del tutorial', () => {
     // La X de la ventana de equipar es un «cerrar» del tutorial (si se abre la casilla que no es).
     expect(SRC).toMatch(/equip-pop[\s\S]*data-tut="cerrar"/);
   });
+
+  it('el velo deja libre el lienzo de la escena, no el primero de la página (bloqueaba las obras)', () => {
+    const lee = (x: string) => readFileSync(new URL(x, import.meta.url), 'utf8');
+    expect(lee('TutorialFocus.tsx')).toContain("const SCENE = 'canvas.scene-canvas'");
+    expect(lee('TutorialFocus.tsx')).not.toContain("querySelector('canvas')");
+    expect(lee('SceneView.tsx')).toMatch(/<canvas[^>]*class="pixel scene-canvas"/);
+  });
 });

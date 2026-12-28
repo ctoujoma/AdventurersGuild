@@ -8,9 +8,12 @@ import {
   equipoDe,
   equipoValido,
   type Elegido,
+  type Equipo,
 } from '../core/duelo';
 import { conFichas, nivelMedio, type Casa } from '../core/duelo-ficha';
-import type { Hero } from '../core/model';
+import type { GameState, Hero } from '../core/model';
+import type { Tactica } from '../core/clases';
+import { tacticasDuelo, tacticasValidas } from './tacticas';
 
 const GUARDA = 'duelo';
 
@@ -69,3 +72,47 @@ export function fichados(heroes: readonly Elegido[], casa: Casa | null): Elegido
     ),
   );
 }
+
+// ---------- El que pelea por él cuando no está ----------
+
+/** Un grupo que se lleva solo: el equipo, con sus fichas, y las tácticas de cada uno. */
+export interface GrupoDuelo {
+  equipo: Equipo;
+  tacticas: Tactica[][];
+}
+
+/** El suyo, como está ahora: el preparado o, si no, los cuatro de más nivel. */
+export function grupoDe(game: GameState, semilla: string): GrupoDuelo {
+  const heroes = fichados(leeGrupo('', game.heroes, game.arbol).heroes, game);
+  return {
+    equipo: { semilla, heroes },
+    tacticas: heroes.map((e) =>
+      tacticasDuelo(
+        e,
+        game.heroes.find((h) => h.id === e.quien?.id),
+      ),
+    ),
+  };
+}
+
+/** El de otro, como llega; null si no vale (de otra versión, o no es un grupo). */
+export function leeGrupoDuelo(texto: string): GrupoDuelo | null {
+  try {
+    const g = JSON.parse(texto) as Partial<GrupoDuelo> | null;
+    const equipo = equipoValido(g?.equipo);
+    const tacticas = Array.isArray(g?.tacticas) ? g.tacticas.map(tacticasValidas) : [];
+    if (!equipo || tacticas.length !== equipo.heroes.length || tacticas.includes(null)) return null;
+    // («Con todo» hace falta la ficha de cada uno.)
+    if (equipo.heroes.some((e) => !e.ficha)) return null;
+    return { equipo, tacticas: tacticas as Tactica[][] };
+  } catch {
+    return null;
+  }
+}
+
+/** Quiénes son: si cambia alguno, es otro grupo. (Que suban de nivel o cambien de equipo, no.) */
+export const quienesSon = ({ equipo }: GrupoDuelo): string =>
+  equipo.heroes
+    .map((e) => (e.quien ? e.quien.seed : e.cls))
+    .sort()
+    .join('|');
