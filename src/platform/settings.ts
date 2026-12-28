@@ -54,8 +54,8 @@ export interface Settings {
   /** Vibración en los momentos con peso (si el móvil la tiene). */
   vibrate: boolean;
   /**
-   * Modo rendimiento, para móviles lentos: menos luces, relieve sencillo, menos resolución de lejos y
-   * paneles sin desenfoque (antes era solo «Pocas luces» y se guardaba como `fewLights`).
+   * Modo rendimiento, para móviles lentos: menos luces, relieve sencillo, menos resolución de lejos
+   * y al mover la cámara, y paneles sin desenfoque (antes era solo «Pocas luces» y se guardaba como `fewLights`).
    */
   ligero: boolean;
   /** Ya se le ha propuesto al ver que iba lento (`platform/vigia.ts`): no se insiste. */
