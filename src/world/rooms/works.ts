@@ -226,6 +226,14 @@ export function buildChoice(s: GameState, type: RoomType): { ok: boolean; cost: 
   return { ok: false, cost: ROOM_COST[type][1]! };
 }
 
+/** Si hay algún tramo de escalera que poner o quitar: igual, para en el primero (son cientos). */
+export function algunTramo(s: GameState): boolean {
+  for (let at = 1; at <= spanOf(s.building); at++)
+    for (let f = -MAX_DOWN; f < MAX_UP; f++)
+      if (!('error' in planStair(s, at, f)) || !('error' in planUnstair(s, at, f))) return true;
+  return false;
+}
+
 /**
  * Los huecos ya comprados y sin sala: la planta baja del solar (no el jardín), lo excavado y, en
  * las plantas de arriba, los que tienen sala debajo y salas a los dos lados o sala encima.

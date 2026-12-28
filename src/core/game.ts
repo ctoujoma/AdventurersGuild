@@ -218,6 +218,7 @@ import {
   planStair,
   planUnstair,
   planUpgrade,
+  copiaBorrador,
   drafting,
   laxly,
   problem,
@@ -612,15 +613,46 @@ export function tryWork(s: GameState, a: Action): GameState | { error: string } 
  * con `planIssue`, y el reducer no deja pagar hasta que cuadre.
  */
 export function tryWorks(s: GameState, steps: readonly Action[]): GameState | { error: string } {
-  return drafting(s.building, () => {
-    let cur = s;
-    for (const a of steps) {
-      const next = tryWork(cur, a);
-      if ('error' in next) return next;
-      cur = next;
-    }
-    return cur;
-  });
+  const { cur, error } = repasa(s, steps);
+  return error ? { error } : cur;
+}
+
+/** Un punto del borrador: la partida con lo hecho hasta ahí, y lo que lleva apuntado (`drafting`). */
+interface Punto {
+  cur: GameState;
+  borrador: ReturnType<typeof copiaBorrador>;
+}
+/**
+ * El último borrador, paso a paso: al apuntar una obra (o deshacerla) solo se hace lo que cambia. Se
+ * pregunta varias veces por toque, y con una taberna grande y muchas obras eran todas cada vez.
+ */
+let hecho: { s: GameState; steps: Action[]; puntos: Punto[] } | null = null;
+
+/** Hace las obras de una lista; si una falla, se queda en la anterior y dice por qué. */
+function repasa(s: GameState, steps: readonly Action[]): Punto & { error?: string } {
+  if (hecho?.s !== s) hecho = { s, steps: [], puntos: [] };
+  const h = hecho;
+  let n = 0;
+  while (n < steps.length && n < h.steps.length && h.steps[n] === steps[n]) n++;
+  // (Lo guardado de más vale si se repite: solo se tira al ir por otro camino.)
+  if (n < steps.length) {
+    h.steps.length = n;
+    h.puntos.length = n;
+  }
+  let p: Punto = n ? h.puntos[n - 1]! : { cur: s, borrador: null };
+  for (const a of steps.slice(n)) {
+    const antes = p;
+    const hace = () => {
+      const next = tryWork(antes.cur, a);
+      return 'error' in next ? next : { cur: next, borrador: copiaBorrador() };
+    };
+    const next = drafting(s.building, hace, antes.borrador);
+    if ('error' in next) return { ...antes, error: next.error };
+    p = next;
+    h.steps.push(a);
+    h.puntos.push(p);
+  }
+  return p;
 }
 
 /**
@@ -629,15 +661,8 @@ export function tryWorks(s: GameState, steps: readonly Action[]): GameState | { 
  * de verdad). Si un paso ya no vale, se queda en el anterior.
  */
 export function inDraft<T>(s: GameState, steps: readonly Action[], fn: (view: GameState) => T): T {
-  return drafting(s.building, () => {
-    let cur = s;
-    for (const a of steps) {
-      const next = tryWork(cur, a);
-      if ('error' in next) break;
-      cur = next;
-    }
-    return fn(cur);
-  });
+  const { cur, borrador } = repasa(s, steps);
+  return drafting(s.building, () => fn(cur), borrador);
 }
 
 /** Lo que impide pagar el borrador tal como está (salas sin paso, una que falta o el oro). */
@@ -803,12 +828,11 @@ function reduceAction(state: GameState, action: Action): GameState {
       const next = tryWorks(state, action.steps);
       if ('error' in next || planIssue(next)) return state;
       // Pagadas, el borrador guardado (si lo había) ya no hace falta.
-      if (next.worksDraft) {
-        const s = next === state ? { ...next } : next;
-        delete s.worksDraft;
-        return s;
-      }
-      return next;
+      // (Copiada: la del borrador se guarda, ver `repasa`.)
+      if (next === state && !next.worksDraft) return state;
+      const s = structuredClone(next);
+      delete s.worksDraft;
+      return s;
     }
     case 'hire': {
       if (canHire(state, action.id)) return state;

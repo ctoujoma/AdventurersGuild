@@ -63,6 +63,7 @@ import { Soltura } from '../soltura';
 import { dropFondo } from './fondo';
 import { Paced } from '../../art/paced';
 import { memo, memoOf, memoRound } from './memo';
+import { corrido, MONTADO, siluetas, trozo, type Silueta } from './montaje';
 import { GROUND } from '../geometry';
 import { Particles, WEARY_OUT, type Particle, type PKind } from '../particles';
 import * as Prop from '../props';
@@ -229,6 +230,7 @@ import {
   earthBuf,
   ceilingTex,
   facade,
+  facadeSteps,
   floorTex,
   groundTex,
   mirror,
@@ -425,6 +427,8 @@ interface Pin {
 
 /** Cada cuánto se pinta la escena con algo delante que la tapa entera (ms). */
 const TAPADA_MS = 500;
+/** Montando el edificio en un móvil lento y con la cámara quieta, cada cuánto se pinta (ms). */
+const MONTA_MS = 260;
 
 /** Lo que tapan los paneles y fichas abiertos, en píxeles CSS desde cada borde de la escena. */
 export interface Cover {
@@ -1191,7 +1195,8 @@ export class RoomScene {
   ): void {
     const fresh = !!pick && pick !== this.placing;
     this.placing = pick;
-    this.targets = list;
+    this.targetsDe = list;
+    this.targets = list?.map((s) => ({ ...s, rect: this.enElDeAhora(s.rect) })) ?? null;
     this.chosen = chosen;
     this.soft = soft;
     this.hover = null;
@@ -1339,12 +1344,38 @@ export class RoomScene {
     for (const bu of yardBushes(L)) bushArt(bu.seed);
   }
 
-  setModel(model: SceneModel): void {
-    const prev = this.model?.building;
-    this.model = model;
+  /** Lo que se ve. `entero`: sin esperar, para un cambio que va con su propio fundido. */
+  setModel(model: SceneModel, entero = false): void {
     const b = model.building;
     if (!b) return;
-    const key = JSON.stringify([
+    const key = this.claveDe(model, b);
+    // Ya se está montando: con lo último que se sepa, y se estrena al acabar.
+    const m = this.montaje;
+    if (m && m.key === key && !entero) {
+      m.campos.model = model;
+      return;
+    }
+    this.dejaMontaje();
+    if (key !== this.key) {
+      const L = roomsLayout(b);
+      // A la vista y ya jugando, a ratos; si no (al cargar, en un asalto, con la escena parada), de golpe.
+      this.empiezaMontaje(L, model, key, !!m);
+      if (!this.layout || !this.raf || this.raid || this.raidPlan || entero) this.acabaMontaje();
+      return;
+    }
+    this.model = model;
+    this.genteAlDia(model);
+    this.showRoble();
+    this.showCarbon(model);
+    if (this.layout && this.showPalomar(this.layout)) this.abarca(this.layout);
+    this.crowd.setPeople(model.heroes);
+    this.showAway();
+    this.showIncidents();
+  }
+
+  /** Lo que, si cambia, pide montar el edificio otra vez. */
+  private claveDe(model: SceneModel, b: Building): string {
+    return JSON.stringify([
       b,
       model.crest,
       model.rango,
@@ -1362,28 +1393,150 @@ export class RoomScene {
       matsStep(model.mats),
       (model.paints ?? []).map((p) => [p.room, p.tint]),
     ]);
+  }
+
+  /** Quién hay hoy, sin tocar el edificio. */
+  private genteAlDia(model: SceneModel): void {
     if (model.visitors) this.crowd.setVisitors(model.visitors);
     this.crowd.setStranger(!!model.stranger);
     this.crowd.setMessenger(model.messenger ?? null);
     this.crowd.setNightmare(model.nightmare ?? null);
     this.crowd.setTints(this.tintsNow(model));
     this.shiners = model.heroes.filter((h) => hasLegend(h.marks.gear)).map((h) => h.id);
-    if (key === this.key) {
-      this.showRoble();
-      this.showCarbon(model);
-      if (this.layout && this.showPalomar(this.layout)) this.abarca(this.layout);
-      this.crowd.setPeople(model.heroes);
-      this.showAway();
-      this.showIncidents();
+  }
+
+  // ---------- El montaje, a ratos (`montaje.ts`) ----------
+
+  /** El edificio que se está montando por detrás: sus campos (`MONTADO`), aparte de los que se ven. */
+  private montaje: {
+    key: string;
+    L: RoomsLayout;
+    campos: Record<string, unknown> & { model: SceneModel };
+    pasos: Paced<void>;
+    /** Lo que cambia, dibujado encima mientras tanto. */
+    siluetas: Silueta[];
+    /** Los fotogramas que se esperan antes de empezar: la silueta sale ya. */
+    espera: number;
+    /** Lo que hay que hacer con el edificio nuevo ya puesto. */
+    luego: (() => void)[];
+  } | null = null;
+  /** Las casillas de obra tal como llegan: las del edificio que se está montando. */
+  private targetsDe: Spot[] | null = null;
+
+  private empiezaMontaje(L: RoomsLayout, model: SceneModel, key: string, sigue: boolean): void {
+    // (Si el de antes se ha quedado a medias, sus dibujos siguen contando como los de este montaje.)
+    if (!sigue) memoRound();
+    const yo = this as unknown as Record<string, unknown>;
+    const campos = {
+      ...Object.fromEntries(MONTADO.map((k) => [k, yo[k]])),
+      layout: L,
+      model,
+    };
+    this.montaje = {
+      key,
+      L,
+      campos,
+      pasos: new Paced(this.monta(L, model)),
+      siluetas: this.layout ? siluetas(this.layout, L) : [],
+      espera: 1,
+      luego: [],
+    };
+    this.topDirty = true;
+  }
+
+  private *monta(L: RoomsLayout, model: SceneModel): Generator<void, void> {
+    yield* this.rebuild(L, model);
+    // Los dibujos nuevos, a la gráfica también a trozos (los que ya estaban no cuestan nada).
+    const vistos = new Set<unknown>();
+    const mallas: Mesh[] = [];
+    this.world.traverse((o) => o instanceof Mesh && mallas.push(o));
+    for (const { material } of mallas)
+      for (const u of Object.values((material as ShaderMaterial).uniforms ?? {})) {
+        if (!(u.value instanceof Texture) || vistos.has(u.value)) continue;
+        vistos.add(u.value);
+        this.renderer.initTexture(u.value);
+        yield;
+      }
+  }
+
+  /** Pone en la escena los campos del edificio que se monta (y guarda los de ahora), o al revés. */
+  private cambia(campos: Record<string, unknown>): void {
+    const yo = this as unknown as Record<string, unknown>;
+    for (const k of MONTADO) [yo[k], campos[k]] = [campos[k], yo[k]];
+  }
+
+  /** Un trozo del montaje (hasta `ms`); al acabarlo, se estrena. */
+  private avanzaMontaje(ms: number): void {
+    const m = this.montaje;
+    if (!m) return;
+    if (m.espera && ms < Infinity) {
+      m.espera--;
       return;
     }
-    this.key = key;
+    let listo = false;
+    this.cambia(m.campos);
+    try {
+      listo = m.pasos.step(ms);
+    } catch (e) {
+      // Si algo falla, se sigue con el edificio de antes.
+      this.montaje = null;
+      throw e;
+    } finally {
+      this.cambia(m.campos);
+    }
+    if (listo) this.estrena();
+  }
+
+  private acabaMontaje(): void {
+    this.avanzaMontaje(Infinity);
+  }
+
+  /** Lo que se estaba montando ya no vale (otra obra, o se ha deshecho): fuera. */
+  private dejaMontaje(): void {
+    const m = this.montaje;
+    if (!m) return;
+    this.montaje = null;
+    this.topDirty = true;
+    if (m.campos.look !== this.look) (m.campos.look as Look).abandon();
+    if (this.targetsDe) this.targets = this.targetsDe;
+  }
+
+  /** Un sitio del edificio que se está montando, donde cae en el que se ve. */
+  private enElDeAhora(r: Rect): Rect {
+    const m = this.montaje;
+    if (!m || !this.layout) return r;
+    return { ...r, x: r.x - corrido(this.layout.b, m.L.b, r.x) };
+  }
+
+  /** Dónde va a salir una sala que aún se está montando (o null). */
+  private dondeSale(id: string): Rect | null {
+    const r = this.montaje?.L.todas.find((x) => x.room.id === id)?.rect;
+    return r ? this.enElDeAhora(r) : null;
+  }
+
+  /** El edificio nuevo, a la vista en lugar del de antes. */
+  private estrena(): void {
+    const m = this.montaje!;
+    this.montaje = null;
+    const prev = this.model?.building;
+    this.key = m.key;
     // Lo que se mira (la sala en el centro de la vista): si las obras la corren (una escalera
     // nueva a su izquierda ensancha el edificio), la cámara se corre con ella.
     const seen = this.centerRoom();
-    const L = roomsLayout(b);
-    this.layout = L;
-    this.rebuild(L, model);
+    const L = m.L;
+    const model = m.campos.model;
+    this.scene.remove(this.world);
+    this.cambia(m.campos);
+    this.scene.add(this.world);
+    (m.campos.awayLook as Look | null)?.dispose();
+    const b = L.b;
+    this.lookFresh = true;
+    this.hoverProp = null;
+    if (this.targetsDe) this.targets = this.targetsDe;
+    this.topDirty = true;
+    this.shadowBoxes(L);
+    this.coverIdle();
+    this.genteAlDia(model);
     this.showRoble();
     this.setRain(L);
     // Solo si cambia el edificio la gente busca sitio de nuevo: un escudo o un adorno nuevos
@@ -1415,6 +1568,7 @@ export class RoomScene {
         const before = prev.rooms.find((x) => x.id === r.id);
         if (!before || r.level > before.level || (before.works && !r.works)) this.celebrate(r.id);
       }
+    for (const hacer of m.luego) hacer();
   }
 
   /** Hasta dónde llega la vista, y lo que se puede tocar en ella. */
@@ -2081,14 +2235,19 @@ export class RoomScene {
     const list = typeof room === 'string' ? [room] : room;
     if (!list.length) return;
     if (soft && list.some((id) => this.inView(id))) return;
-    const L = this.layout;
+    const L = this.montaje?.L ?? this.layout;
     const id = list[0]!;
-    if (id.startsWith('palomar')) return this.focusPalomar(id);
+    if (id.startsWith('palomar')) {
+      this.montaje?.luego.push(() => this.focusPalomar(id));
+      return this.focusPalomar(id);
+    }
     const p = L ? focusPoint(L, id) : null;
     if (!L || !p) return;
     this.aim = { room: id };
     const hit = L.todas.find((x) => x.room.id === id) ?? L.todas.find((x) => x.room.type === id);
-    this.aimAt(p, hit?.rect ?? null);
+    // (Si se está montando, a donde va a salir: su silueta ya se ve.)
+    const aqui = this.enElDeAhora({ ...p, w: 0, h: 0 });
+    this.aimAt({ x: aqui.x, y: p.y }, hit ? this.enElDeAhora(hit.rect) : null);
   }
 
   /** A una estancia de El Palomar (`palomar:posta`) o, si no la tiene, a la de arriba. */
@@ -2199,8 +2358,9 @@ export class RoomScene {
 
   /** Si se ve el centro de una sala, con algo de margen por los bordes. */
   private inView(id: string): boolean {
-    const r = this.layout?.todas.find((x) => x.room.id === id)?.rect;
-    if (!r) return false;
+    const s = (this.montaje?.L ?? this.layout)?.todas.find((x) => x.room.id === id)?.rect;
+    if (!s) return false;
+    const r = this.enElDeAhora(s);
     const { px, py, vw, vh, zoom } = this.camera;
     const cx = r.x + r.w / 2;
     const cy = r.y + r.h / 2;
@@ -2262,19 +2422,47 @@ export class RoomScene {
       this.update(dt * this.speed);
       // Tapada, la vida sigue pero casi no se pinta: lo de delante responde antes.
       const descansa = (this.tapada || this.oculta) && !this.afterDraw;
-      if (!descansa || now - this.pintada >= TAPADA_MS) {
+      // Montando en un móvil lento, el tiempo es para acabar antes (si no se mueve la vista).
+      const { x, y, zoom } = this.camera;
+      const en = `${x} ${y} ${zoom}`;
+      const monta =
+        !!this.montaje && !this.montaje.espera && this.resto > 35 && en === this.pintadaEn;
+      const cada = descansa ? TAPADA_MS : monta ? MONTA_MS : 0;
+      const pinta = now - this.pintada >= cada;
+      if (pinta) {
         this.pintada = now;
+        this.pintadaEn = en;
         if (this.lite) this.sueltaCam(now);
         this.placeCanvas();
         this.draw();
         this.onTick?.(now);
       }
       this.raf = requestAnimationFrame(loop);
+      this.aTrozos(now, pinta);
     };
     this.raf = requestAnimationFrame(loop);
   }
 
+  private pintadaEn = '';
+  /** Lo que tarda un fotograma pintado, sin contar el trozo de `aTrozos` que llevaba. */
+  private resto = 0;
+  private trozoDe = { now: 0, ms: 0, pinta: false };
+  /** Lo pendiente, un poco en cada fotograma: el edificio nuevo y la vista desde fuera. */
+  private aTrozos(now: number, pinta: boolean): void {
+    const antes = this.trozoDe;
+    const t0 = performance.now();
+    if (antes.pinta) this.resto = now - antes.now - antes.ms;
+    const ms = trozo(this.resto);
+    if (this.montaje) this.avanzaMontaje(ms);
+    else if (this.outside && this.coverMake && this.coverArt!.step(ms)) {
+      this.coverMake();
+      this.coverMake = null;
+    }
+    this.trozoDe = { now, ms: performance.now() - t0, pinta };
+  }
+
   stop(): void {
+    this.acabaMontaje();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.last = 0;
@@ -2291,9 +2479,10 @@ export class RoomScene {
     this.coverIdleId = requestIdleCallback(
       () => {
         this.coverIdleId = null;
-        if (this.inWorks) return;
+        if (this.inWorks || this.montaje) return;
         if (warm) this.warmPrograms();
         if (!this.moodLight || !this.coverMake) return;
+        if (warm) return this.coverIdle(false);
         // Un trozo cada vez, y a esperar otro rato libre.
         if (!this.coverArt!.step(6)) return this.coverIdle(false);
         this.coverMake();
@@ -2324,6 +2513,7 @@ export class RoomScene {
    * sombreadores. Si no, cada pieza iba la primera vez que salía en la vista, y explorar daba tirones.
    */
   calienta(): void {
+    this.acabaMontaje();
     this.warmPrograms();
     const vistas = new Set<Texture>();
     this.scene.traverse((o) => {
@@ -2495,6 +2685,10 @@ export class RoomScene {
    * martillazos un par de segundos, una detrás de otra.
    */
   raise(ids: string[]): void {
+    if (this.montaje) {
+      this.montaje.luego.push(() => this.raise(ids));
+      return;
+    }
     const gap = Math.min(0.5, 2 / Math.max(1, ids.length));
     ids.forEach((id, i) => {
       const t0 = this.t + i * gap;
@@ -2576,12 +2770,13 @@ export class RoomScene {
    */
   private snapFade(change: () => void): void {
     this.afterDraw = () => {
+      const ahora = this.montaje?.campos.model ?? this.model;
       const src = this.canvas;
       const box = src.getBoundingClientRect();
       const host = src.parentElement;
       if (!host || !box.width) {
         change();
-        if (this.model) this.setModel(this.model);
+        if (ahora) this.setModel(ahora, true);
         return;
       }
       const shot = document.createElement('canvas');
@@ -2607,7 +2802,7 @@ export class RoomScene {
       });
       host.appendChild(shot);
       change();
-      if (this.model) this.setModel(this.model);
+      if (ahora) this.setModel(ahora, true);
       // Al fotograma siguiente (ya con lo nuevo debajo), la foto se apaga y se quita.
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
@@ -3145,16 +3340,17 @@ export class RoomScene {
 
   // ---------- Montaje del edificio ----------
 
-  private rebuild(L: RoomsLayout, model: SceneModel): void {
-    memoRound();
-    // Lo de antes fuera (las láminas de cielo y partículas se quedan).
-    this.world.clear();
+  /**
+   * Monta el edificio, a trozos: cada `yield` es un sitio donde se puede dejar para luego. Solo toca
+   * lo de `MONTADO`; lo que es de la escena entera va en `estrena`.
+   */
+  private *rebuild(L: RoomsLayout, model: SceneModel): Generator<void, void> {
+    this.world = new Group();
     // La de antes se suelta tras el primer dibujo con la nueva (`lookFresh`): así three.js no
     // tiene que compilar otra vez los mismos sombreadores (se van con el último material que los
     // usa) y las texturas de los dibujos que se repiten pasan tal cual, sin volver a subirlas.
     this.look.dropPrev();
     this.look = new Look(this.shared, this.look);
-    this.lookFresh = true;
     this.lamps = [];
     this.haloSprites = new Map();
     this.flames = [];
@@ -3165,7 +3361,7 @@ export class RoomScene {
     this.styled = [];
     this.emitters = [];
     this.forgeLamps = [];
-    this.walls.clear();
+    this.walls = new Map();
     this.pins = [];
     this.perch = null;
     this.signs = [];
@@ -3177,10 +3373,9 @@ export class RoomScene {
     this.props = [];
     this.doors = [];
     this.hoverProp = null;
-    this.boxes.clear();
+    this.boxes = new Map();
     this.awayAt = '';
     this.awayGroup = null;
-    this.awayLook?.dispose();
     this.awayLook = null;
     this.awayPins = [];
     const b = L.b;
@@ -3188,7 +3383,8 @@ export class RoomScene {
 
     // El plano de corte, en dos: lo de encima del suelo, a la luz del día, y la tierra.
     const look = model.look ?? {};
-    const F = facade(L, look, conRango(model));
+    const F = yield* facadeSteps(L, look, conRango(model));
+    yield;
     // De noche (luz con ambiente), el óculo de cada hastial encendido (el desván tiene luz): un
     // brillo cálido con su halo, delante de la fachada. Como en `gable` (textures.ts): en los
     // hastiales de más de 24 de alto, salvo el del escudo pintado.
@@ -3258,7 +3454,6 @@ export class RoomScene {
       this.coverGlass.visible = false;
       g.add(this.coverGlass);
     };
-    this.coverIdle();
     // Los trozos del corte, como el corte: los mismos mientras no cambie (y su textura también).
     this.plane(
       g,
@@ -3266,12 +3461,14 @@ export class RoomScene {
       [at(F.x, GROUND, 0), at(fx1, GROUND, 0), at(fx1, F.y, 0), at(F.x, F.y, 0)],
       { ambient: OUTDOOR, sun: 1 },
     );
+    yield;
     this.plane(
       g,
       cutOf(F, cut).bottom,
       [at(F.x, fy1, 0), at(fx1, fy1, 0), at(fx1, GROUND, 0), at(F.x, GROUND, 0)],
       { ambient: EARTH, sun: 0 },
     );
+    yield;
     // Más tierra a los lados y negro debajo: al alejar la cámara o centrar una sala de una
     // esquina, la vista se sale del mundo. Un trozo de tierra que se repite (`TILE`).
     const n = Math.ceil(TERRAIN_PAD / TILE);
@@ -3305,8 +3502,12 @@ export class RoomScene {
     );
 
     // Salas, escaleras y huecos excavados.
-    for (const { room, rect } of L.rooms) if (room.type !== 'torre') this.roomBox(room, rect, b);
+    for (const { room, rect } of L.rooms) {
+      if (room.type !== 'torre') this.roomBox(room, rect, b);
+      yield;
+    }
     for (const s of stairCells(L)) {
+      yield;
       const left = b.rooms.some((r) => this.covers(r, s.s - 1, s.floor))
         ? 'sala'
         : s.floor < 0
@@ -3369,6 +3570,7 @@ export class RoomScene {
       }
     }
     for (const c of caveCells(L)) {
+      yield;
       const r = interior(c.rect);
       this.box(c.rect, 'cueva', CAVE, 0, `cueva${c.col}${c.floor}`, {
         back: caveBack(r.w, r.h, `cueva${c.col}${c.floor}`),
@@ -3379,6 +3581,7 @@ export class RoomScene {
 
     // Tejados: las dos vertientes, por detrás de su hastial.
     for (const run of F.runs) {
+      yield;
       const mid = (run.x0 + run.x1) / 2;
       const eave = run.base + 2;
       const ridge = run.base - run.h;
@@ -3408,7 +3611,6 @@ export class RoomScene {
     g.add(groundC, groundM);
     this.styled.push({ classic: groundC, mood: groundM });
     let gi = 0;
-    this.shadowBoxes(L);
     // `wide`: con luz con ambiente, el suelo que se repite se pinta entero a lo ancho, cada
     // trozo con su ruido (si no, se ve la repetición).
     const ground = (
@@ -3448,6 +3650,7 @@ export class RoomScene {
       { ...yard, repeat: nl },
       () => soil(TILE * nl, YARD_D / 2, true, 'patio-ancho', false),
     );
+    yield;
     ground(
       soil(TILE, YARD_D / 2, false, 'solares'),
       [
@@ -3459,6 +3662,7 @@ export class RoomScene {
       { ...yard, repeat: nr },
       () => soil(TILE * nr, YARD_D / 2, false, 'solares-ancho'),
     );
+    yield;
     // Detrás del edificio, la hierba del terreno; en el jardín, su césped (más abajo) hasta
     // `LAWN_D`, y de ahí a los árboles, el terreno otra vez.
     const garden = L.garden;
@@ -3475,6 +3679,7 @@ export class RoomScene {
         [at(a, GROUND, z), at(c, GROUND, z), at(c, GROUND, YARD_D), at(a, GROUND, YARD_D)],
         yard,
       );
+    yield;
     // Dentro del ancho del edificio, donde la planta baja está vacía (un solar sin construir,
     // a menudo encima de un hueco excavado), también hay terreno: si no, se vería el hueco.
     const used: [number, number][] = [];
@@ -3507,6 +3712,7 @@ export class RoomScene {
         yard,
       );
       used.push([gx0, gx1]);
+      yield;
     }
     used.sort((a, c) => a[0] - c[0]);
     let gx = L.left;
@@ -3519,7 +3725,9 @@ export class RoomScene {
         );
       gx = Math.max(gx, c);
     }
-    this.yard(L, model);
+    yield;
+    yield* this.yard(L, model);
+    yield;
 
     // La torre del vigía, sobre el caballete del tejado que tenga debajo.
     const tower = L.rooms.find((x) => x.room.type === 'torre');
@@ -4369,9 +4577,10 @@ export class RoomScene {
   }
 
   /** Lo de fuera: pozo, muñecos, establo, empalizada, el escudo y el farol de la puerta. */
-  private yard(L: RoomsLayout, model: SceneModel): void {
+  private *yard(L: RoomsLayout, model: SceneModel): Generator<void, void> {
     const g = this.world;
     this.chimneys(L);
+    yield;
     const y = L.b.yard;
     const px = L.patio.x;
     // Todo lo de fuera, en los dos estilos: el de siempre y, con luz con ambiente, suavizado
@@ -4427,7 +4636,9 @@ export class RoomScene {
         if (u) this.swayers.push({ u, x: t.x, k: t.h / 80, seed: t.x * 0.37 });
       }
     }
+    yield;
     this.plantGrass(L, classic, mood);
+    yield;
     for (const bu of yardBushes(L)) {
       const [a, b] = bushArt(bu.seed);
       this.swinging(
@@ -4457,7 +4668,9 @@ export class RoomScene {
         [classic, mood],
       );
     }
+    yield;
     this.gardenArt(L, model);
+    yield;
     if (y.establo > 0) put(stable(y.establo), px + 120, 150);
     if (y.empal > 0)
       for (let x = px; x < L.left - 20; x += 38)
@@ -6813,6 +7026,7 @@ export class RoomScene {
       !!this.roomDrag?.moved ||
       !!this.fromStash ||
       this.raising.length > 0 ||
+      !!this.montaje?.siluetas.length ||
       !!this.raid ||
       !!this.model?.incidents?.some((i) => i.duel) ||
       this.incidents.doorFights().length > 0 ||
@@ -6846,6 +7060,7 @@ export class RoomScene {
       const ctx = this.topCtx;
       ctx.clearRect(0, 0, view.vw, view.vh);
       if (this.routePts && !this.raid) this.raidRoute(this.routePts);
+      if (this.montaje) this.obraEnMarcha(this.montaje.siluetas);
       if (this.targets) this.marks(this.targets);
       this.roomGhost();
       this.scaffolds();
@@ -6911,11 +7126,8 @@ export class RoomScene {
       const goal = this.zoomAnim?.to ?? this.camera.zoom;
       if (!this.moodLight || goal > this.minZoom(this.cssW, this.cssH) + 0.001)
         this.outside = false;
-      if (this.outside && this.coverMake) {
-        this.coverMake();
-        this.coverMake = null;
-      }
-      const want = this.outside ? 1 : 0;
+      // (Hasta que esté hecha, ver `aTrozos`, se sigue viendo el corte.)
+      const want = this.outside && this.cover ? 1 : 0;
       const f = this.coverFade + Math.sign(want - this.coverFade) * dt * 2.5;
       this.coverFade = Math.max(
         0,
@@ -6971,14 +7183,45 @@ export class RoomScene {
     r.render(this.scene, this.cam3);
     if (raining) r.render(this.rainScene, this.flat);
     if (shadows) this.shared.uDepth.value = this.noDepth;
-    if (this.lookFresh) {
-      this.lookFresh = false;
-      this.look.dropPrev();
-    }
+    // (Un poco en cada fotograma: soltarla de golpe daba un tirón.)
+    if (this.lookFresh) this.lookFresh = !this.look.dropSome(8);
     // La foto para un fundido, ahora que el lienzo aún tiene el fotograma.
     const after = this.afterDraw;
     this.afterDraw = null;
     after?.();
+  }
+
+  /**
+   * Lo que se está montando, en silueta: lo que sale, en sombra con su contorno dorado y unas tablas
+   * que suben; lo que se va, solo en sombra.
+   */
+  private obraEnMarcha(list: readonly Silueta[]): void {
+    const { topCtx: ctx, camera } = this;
+    for (const { rect, va } of list) {
+      const x = Math.round(rect.x - camera.px);
+      const y = Math.round(rect.y - camera.py);
+      const w = Math.round(rect.w);
+      const h = Math.round(rect.h);
+      ctx.globalAlpha = va ? 0.55 : 0.7;
+      ctx.fillStyle = P.black;
+      ctx.fillRect(x, y, w, h);
+      ctx.globalAlpha = 1;
+      if (va) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = P.bark;
+      const sube = Math.floor(this.t * 14) % 12;
+      for (let j = h + 12 - sube; j > -12; j -= 12) ctx.fillRect(x, y + j, w, 3);
+      ctx.restore();
+      ctx.fillStyle = P.gold;
+      ctx.fillRect(x, y, w, 1);
+      ctx.fillRect(x, y + h - 1, w, 1);
+      ctx.fillRect(x, y, 1, h);
+      ctx.fillRect(x + w - 1, y, 1, h);
+    }
   }
 
   /** Los sitios de una obra: un recuadro de puntos que late; el elegido, lleno y con marca. */
@@ -7072,7 +7315,7 @@ export class RoomScene {
     this.floats = this.floats.filter((f) => this.t - f.t0 < LIFE);
     for (const f of this.floats) {
       const k = this.t - f.t0;
-      const rect = f.rect ?? (f.id ? this.roomRect(f.id) : null);
+      const rect = f.rect ?? (f.id ? (this.roomRect(f.id) ?? this.dondeSale(f.id)) : null);
       if (k < 0 || !rect) continue;
       const text = String(Math.abs(f.n));
       const tw = 10 + text.length * 4;
