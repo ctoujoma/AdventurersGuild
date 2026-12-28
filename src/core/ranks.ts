@@ -4,6 +4,7 @@
  * los premios (usuario, 25 dic): al entrar en un rango, una pieza a elegir entre tres; en el
  * escalón II, una bolsa de oro; en el III, otra mayor y unos planos.
  */
+import { GOALS } from '../data/goals';
 import type { RoomType } from '../data/rooms';
 import {
   BOLSA_GRADO,
@@ -13,6 +14,7 @@ import {
   QUIET_AFTER,
   PIEZA_RANGO,
   QUIET_FAME,
+  RANGOS_ANTES,
   RANKS,
   WING_RANK,
   gradoDe,
@@ -23,6 +25,7 @@ import {
   rankMsg,
 } from './balance';
 import { learnRecipe } from './crafting';
+import { goalMsg } from './goals';
 import { botin, clasesDe } from './hilos';
 import type { DawnEvent, GameState, Item } from './model';
 import { vezDe, versionDe } from './revanchas';
@@ -101,6 +104,23 @@ export function elegirPremio(s: GameState, i: number): void {
 }
 
 /**
+ * Las partidas de antes de la curva del 28 de diciembre, una vez, al cargarlas (usuario): al
+ * principio del rango en el que estaban, sin perder nada de lo abierto; los premios de los escalones
+ * ya cobrados (`grado`) no se repiten. Las de Cobre, cuya curva no cambia, se quedan como están.
+ */
+export function estrenaCurva(s: GameState): void {
+  if (s.famaCurva) return;
+  s.famaCurva = true;
+  const r = RANGOS_ANTES.filter((at) => s.rep >= at).length - 1;
+  if (r > 0) s.rep = RANKS[r]!.at;
+  // Los objetivos de llegar a un rango piden lo nuevo.
+  for (const g of s.goals?.active ?? []) {
+    const d = GOALS.find((x) => x.id === g.id);
+    if (d && 'have' in d && d.have === 'rep') Object.assign(g, { target: d.n, text: goalMsg(d) });
+  }
+}
+
+/**
  * Las partidas de antes de los escalones, una vez, al cargarlas (usuario, 25 dic): la fama de más de
  * `FAMA_ESTRENO` baja hasta ahí (la de antes queda apuntada), y una carta cuenta los escalones, con
  * una sola pieza a elegir. Las de Cobre no han pasado ninguno: empiezan sin carta.
@@ -108,7 +128,8 @@ export function elegirPremio(s: GameState, i: number): void {
 export function estrenaGrados(s: GameState): void {
   if (s.grado !== undefined) return;
   const antes = s.rep;
-  if (antes > FAMA_ESTRENO) {
+  estrenaCurva(s);
+  if (s.rep > FAMA_ESTRENO) {
     s.famaAntes = antes;
     s.rep = FAMA_ESTRENO;
   }
@@ -119,7 +140,7 @@ export function estrenaGrados(s: GameState): void {
     {
       rango,
       piezas: tresPiezas(s, rango, new Rng(`escalones-${s.seed}`)),
-      estreno: antes > FAMA_ESTRENO ? { antes } : {},
+      estreno: antes > s.rep ? { antes } : {},
     },
   ];
 }
