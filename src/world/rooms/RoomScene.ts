@@ -7871,7 +7871,10 @@ export class RoomScene {
       return;
     }
     const h = this.hit(w.x, w.y);
-    if (!h) return;
+    if (!h) {
+      this.cb.onEmpty?.();
+      return;
+    }
     this.cb.onSound?.('click', 0.5);
     this.cb.onHotspot?.(h.id, h.label, { x: cssX, y: cssY, wx: w.x, wy: w.y });
   }

@@ -17,7 +17,7 @@ import type { Action } from '../../core/game';
 import { priceOf } from '../../core/gear';
 import { MAT_SELL } from '../../core/balance';
 import { MATERIALS, MATERIAL_LIST, matsMsg, noCaben, type Mats } from '../../core/materials';
-import type { GameState, Item, Room } from '../../core/model';
+import type { GameState, Hero, Item, Room } from '../../core/model';
 import { TOPE_LEYENDA, devuelveDe, repetidasDe, subidaDe, topeDe } from '../../core/templado';
 import { itemName } from '../../data/items';
 import { t, tx } from '../../textos';
@@ -26,6 +26,8 @@ import { CifraIcono } from '../PiezaCifras';
 import { Why, apagado } from '../Why';
 import { piezaGana } from '../fichaCombate';
 import { Icon } from '../icons';
+import { Portrait } from '../Portrait';
+import { heroFrame, lookOf } from '../view';
 import { MatCost, MatIcon } from '../mats';
 
 /** «Común», «Buena»… (de un arma). */
@@ -66,6 +68,14 @@ const Gana = ({ de, a }: { de: Item; a: Item }) => (
   </span>
 );
 
+/** De quién es la pieza que se va a mejorar: su retrato y que le volverá. */
+export const DeQuien = ({ h }: { h: Hero }) => (
+  <span class="templar-dueno">
+    <Portrait look={lookOf(h)} scale={1} alive={false} frame={heroFrame(h)} />
+    <span class="row-sub">{t('talleres.templar.puesta', { heroe: h.name })}</span>
+  </span>
+);
+
 function Parte({ titulo, children }: { titulo: string; children: ComponentChildren }) {
   return (
     <section class="templar-parte">
@@ -79,12 +89,15 @@ export function TemplarArma({
   game,
   room,
   it,
+  dueno,
   onAct,
   onHecho,
 }: {
   game: GameState;
   room: Room;
   it: Item;
+  /** Quien la lleva puesta (si no está en el arcón): se le quita mientras dura y le vuelve. */
+  dueno?: Hero;
   onAct?: (a: Action) => void;
   /** Ya se ha encargado (o vendido): deja de estar elegida. */
   onHecho: () => void;
@@ -96,6 +109,7 @@ export function TemplarArma({
   const otra = repetidasDe(it, game.inventory)[0];
   const calidad = calidadArma(it.rarity);
   const nombre = itemName(it);
+  const suyo = dueno ? { heroId: dueno.id } : {};
   const haz = (a: Action) => {
     onAct?.(a);
     onHecho();
@@ -116,7 +130,7 @@ export function TemplarArma({
   /** El botón de subir, con la repetida o sin ella, y por qué no se puede. */
   const subir = (con?: Item) => {
     const coste = con ? sube!.con : sube!.sin!;
-    const why = canSubir(game, room.id, it.id, con?.id);
+    const why = canSubir(game, room.id, it.id, con?.id, dueno?.id);
     return (
       <>
         <button
@@ -127,7 +141,13 @@ export function TemplarArma({
             oro: coste.gold,
           })}
           onClick={() =>
-            haz({ type: 'subir', room: room.id, itemId: it.id, ...(con ? { con: con.id } : {}) })
+            haz({
+              type: 'subir',
+              room: room.id,
+              itemId: it.id,
+              ...suyo,
+              ...(con ? { con: con.id } : {}),
+            })
           }
         >
           {t(con ? 'talleres.templar.fundir' : 'talleres.templar.subir')}{' '}
@@ -159,7 +179,7 @@ export function TemplarArma({
   return (
     <article class="templar" aria-label={nombre}>
       <header>
-        <b>{nombre}</b>
+        <span class="row-sub">{estado}</span>
         <span
           class="templar-rombos"
           role="img"
@@ -170,7 +190,7 @@ export function TemplarArma({
           ))}
         </span>
       </header>
-      <span class="row-sub">{estado}</span>
+      {dueno && (mejora || sube) && <DeQuien h={dueno} />}
 
       {mejora && (
         <Parte titulo={t('talleres.templar.mejorar_a', { n: mejora.to })}>
@@ -183,19 +203,19 @@ export function TemplarArma({
             {onAct && (
               <button
                 class="btn btn-gold"
-                {...apagado(canTemper(game, room.id, it.id))}
+                {...apagado(canTemper(game, room.id, it.id, dueno?.id))}
                 aria-label={t('paneles.workshopinfo.mejorar_a_por_monedas', {
                   item_name: nombre,
                   to: mejora.to,
                   oro: mejora.gold,
                 })}
-                onClick={() => haz({ type: 'temper', room: room.id, itemId: it.id })}
+                onClick={() => haz({ type: 'temper', room: room.id, itemId: it.id, ...suyo })}
               >
                 {t('paneles.workshopinfo.mejorar')} <Icon name="coin" size={10} /> {mejora.gold}
               </button>
             )}
           </div>
-          {onAct && <Why why={canTemper(game, room.id, it.id)} />}
+          {onAct && <Why why={canTemper(game, room.id, it.id, dueno?.id)} />}
         </Parte>
       )}
 
@@ -256,7 +276,7 @@ export function TemplarArma({
         </>
       )}
 
-      {!fundeLeyenda && (
+      {!fundeLeyenda && !dueno && (
         <Parte titulo={t('talleres.templar.sobra')}>
           <div class="templar-dos">
             <div>

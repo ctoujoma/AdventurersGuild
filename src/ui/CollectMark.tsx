@@ -140,13 +140,14 @@ function bump(to: HTMLElement | null): void {
  * El efecto de recoger (pulido con el usuario, 27 de noviembre):
  * - chispas de píxel donde estaba la burbuja y un «+6» que sube y se desvanece;
  * - de 1 a 6 iconos (el dibujo solo, sin el marco, con un contorno claro y un halo) que vuelan en
- *   arco, escalonados, hasta su marcador (el oro, el pan, la jarra o la pestaña de Héroes);
+ *   arco, escalonados, hasta su marcador (el oro, el pan, la jarra o la pestaña de Héroes) o hasta
+ *   un punto de la pantalla (el héroe al que le vuelve su pieza), con chispas al llegar;
  * - cada uno que llega hace saltar el marcador y suena, un poco más agudo que el anterior; la
  *   cifra del marcador espera al primero y cuenta mientras llegan (`Counter`).
  */
 export function collectFx(
   from: HTMLElement,
-  target: string,
+  target: string | { x: number; y: number },
   kind: CollectKind,
   n = 1,
   plus?: string,
@@ -155,7 +156,8 @@ export function collectFx(
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const to = document.querySelector<HTMLElement>(target);
+  const punto = typeof target === 'string' ? null : target;
+  const to = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : null;
   const k = flyCount(kind, n);
   if (plus) {
     const tag = document.createElement('span');
@@ -182,15 +184,17 @@ export function collectFx(
   }
   sparks(cx, cy, 14, 30);
   const chip = from.querySelector('.collect-chip');
-  if (!to || !chip) {
+  if ((!to && !punto) || !chip) {
     audio.gather(kind, 0);
     return bump(to);
   }
-  const t = to.getBoundingClientRect();
-  const tx = t.left + t.width / 2;
-  const ty = t.top + t.height / 2;
-  to.dataset.landAt = String(performance.now() + FLY_MS);
-  to.dataset.landFor = String((k - 1) * FLY_GAP + 150);
+  const t = to?.getBoundingClientRect();
+  const tx = t ? t.left + t.width / 2 : punto!.x;
+  const ty = t ? t.top + t.height / 2 : punto!.y;
+  if (to) {
+    to.dataset.landAt = String(performance.now() + FLY_MS);
+    to.dataset.landFor = String((k - 1) * FLY_GAP + 150);
+  }
   for (let i = 0; i < k; i++) {
     const fly = iconCopy(chip);
     if (!fly) break;
@@ -220,6 +224,7 @@ export function collectFx(
     a.onfinish = () => {
       fly.remove();
       bump(to);
+      if (punto) sparks(tx, ty, 10, 22);
       audio.gather(kind, i);
     };
   }

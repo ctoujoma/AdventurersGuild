@@ -190,7 +190,6 @@ export function AlertBell({
       )}
       {open && (
         <>
-          <div class="alerts-scrim" onClick={() => setOpen(null)} />
           <div class="alerts-pop" role="dialog" aria-label={t('barra.alertbell.avisos_e_informes')}>
             {/* U1: el mismo marco que los paneles (título y X). */}
             <header class="panel-head alerts-head">

@@ -255,6 +255,19 @@ button:focus-visible {
   z-index: 6;
 }
 
+/* Con algo desplegado, la barra sube por encima de las hojas y paneles (no de Ajustes ni del título). */
+.hud.is-abierta {
+  z-index: 35;
+}
+
+/* Tocar fuera cierra lo desplegado. Detrás de los botones de la barra, para pasar de uno a otro con un
+   toque; tan grande porque en cristal el `backdrop-filter` de la barra hace de marco del `fixed`. */
+.hud-scrim {
+  position: fixed;
+  inset: -100vmax;
+  z-index: -1;
+}
+
 .hud-day {
   font-family: var(--pixel);
   color: var(--lemon);
@@ -438,26 +451,6 @@ button:focus-visible {
   transform: translate(-50%, 10px);
 }
 
-/* Explicación de una cifra de la barra, al tocarla. */
-.hud-tip {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 8px;
-  max-width: min(320px, calc(100% - 16px));
-  margin: 0;
-  padding: 6px 10px;
-  font-size: var(--t-m);
-  line-height: 1.35;
-  background: var(--sand);
-  color: var(--plum);
-  box-shadow:
-    0 0 0 2px var(--bark),
-    0 0 0 4px var(--ink),
-    0 6px 10px var(--sombra);
-  animation: note-in 0.18s ease-out both;
-  cursor: pointer;
-}
-
 /* Oro y fama con la rayita de su tope (U7): lo que cabe en el tesoro y lo que falta de rango. */
 .hud-stat:has(.hud-cap) {
   flex-direction: column;
@@ -595,6 +588,33 @@ button:focus-visible {
 .hud-res small {
   font-size: var(--t-s);
   color: var(--text-soft);
+}
+.hud-res .hud-res-2 {
+  grid-column: 2;
+}
+.hud-res.is-corto small {
+  color: var(--text-bad);
+}
+/* Lo ganado y lo gastado hoy. */
+.hud-oro-hoy {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 2px solid var(--tan);
+}
+.hud-oro-hoy span {
+  flex: 1;
+}
+.hud-oro-hoy b {
+  font-family: var(--pixel);
+  font-weight: 400;
+}
+.hud-oro-hoy .is-entra {
+  color: var(--text-good);
+}
+.hud-oro-hoy .is-sale {
+  color: var(--text-bad);
 }
 /* La semana, a lo ancho de la barra. */
 .hud-pop.hud-week {
@@ -7947,12 +7967,6 @@ select.crew-free {
   }
 }
 
-.alerts-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-}
-
 .alerts-pop {
   position: absolute;
   top: calc(100% + 10px);
@@ -10797,19 +10811,13 @@ div.item-count {
 }
 .item-who {
   position: absolute;
-  left: -19px;
-  bottom: -19px;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--pixel);
-  font-size: var(--t-s);
-  color: var(--gold);
-  background: var(--bark);
-  border: 2px solid var(--ink);
-  border-radius: 50%;
+  left: -14px;
+  bottom: 16px;
+  display: block;
+  line-height: 0;
+}
+.item-who > .portrait-frame {
+  zoom: 0.5;
 }
 /* El recuadro con todo lo de un objeto: una ficha de madera y papel, como las demás. */
 .item-tip {
@@ -12926,7 +12934,6 @@ div.item-count {
     .hold-help,
     .works-tip,
     .works-drawer-del,
-    .hud-tip,
     .hud-pop,
     .room-ask,
     .next-step,
@@ -18044,9 +18051,25 @@ div.item-count {
 .templar {
   display: grid;
   gap: 8px;
-  padding: 10px;
-  margin-top: 8px;
-  border: 2px solid var(--gold);
+}
+/* Las opciones de una pieza del taller, en su ventana: centrada, y lo de detrás desenfocado. */
+.pieza-scrim {
+  align-items: center;
+  padding: 8px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.pieza-pop h4 {
+  gap: 10px;
+}
+.pieza-pop h4 > span {
+  flex: 1;
+}
+.templar-dueno {
+  display: flex;
+  padding: 4px;
+  gap: 8px;
+  align-items: center;
 }
 .templar header,
 .templar-fila {

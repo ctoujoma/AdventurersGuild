@@ -307,9 +307,9 @@ export type Action =
   | { type: 'potion'; room: string }
   | { type: 'undoItem'; room: string; itemId: string }
   /** Mejorar un objeto del arcón en su taller (+1 a su habilidad principal, hasta +3). */
-  | { type: 'temper'; room: string; itemId: string }
+  | { type: 'temper'; room: string; itemId: string; heroId?: string }
   /** Subir un arma de calidad (Beta): con otra igual (`con`) o con materiales caros. */
-  | { type: 'subir'; room: string; itemId: string; con?: string }
+  | { type: 'subir'; room: string; itemId: string; con?: string; heroId?: string }
   | { type: 'cancelCraft'; id: string }
   /** Pintar una sala de un color (null: los de la casa), con el pintor del taller. */
   | { type: 'paint'; room: string; tint: TintId | null }
@@ -1534,15 +1534,15 @@ function reduceAction(state: GameState, action: Action): GameState {
       return s;
     }
     case 'temper': {
-      if (canTemper(state, action.room, action.itemId)) return state;
+      if (canTemper(state, action.room, action.itemId, action.heroId)) return state;
       const s = structuredClone(state);
-      startTemper(s, action.room, action.itemId);
+      startTemper(s, action.room, action.itemId, action.heroId);
       return s;
     }
     case 'subir': {
-      if (canSubir(state, action.room, action.itemId, action.con)) return state;
+      if (canSubir(state, action.room, action.itemId, action.con, action.heroId)) return state;
       const s = structuredClone(state);
-      startSubir(s, action.room, action.itemId, action.con);
+      startSubir(s, action.room, action.itemId, action.con, action.heroId);
       return s;
     }
     case 'undoItem': {
