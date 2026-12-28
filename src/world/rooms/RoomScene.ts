@@ -1035,17 +1035,16 @@ export class RoomScene {
   private raid: RaidShow | null = null;
   /**
    * Asalto (T1.2): la cámara sigue la pelea hasta que el jugador arrastra la vista (luego, «Seguir
-   * la pelea» la vuelve a poner); la sala que prefiere ver (la ventanita de la otra pelea) y la
-   * velocidad (×1/×2).
+   * la pelea» la vuelve a poner); la velocidad (×1/×2).
    */
   raidFollow = true;
-  raidPrefer: string | null = null;
   raidSpeed = 1;
   /**
-   * T3.3 (con Beta): el héroe elegido (tocado en la escena o en su tarjeta): cámara lenta mientras
-   * lo está (CB6), salvo con «Auto» (`raidAuto`), y sus blancos marcados en la escena.
+   * Con Beta: el héroe con la ficha abierta (`MandosAsalto`), con sus blancos marcados en la escena.
    */
   raidChosen: string | null = null;
+  /** Con Beta: tocar a uno de los nuestros en el asalto (lo mismo que su botón). */
+  raidToca: ((id: string) => void) | null = null;
   /** La capa lisa del asalto (flechas y aros, 4d-4), creada la primera vez que hace falta. */
   private capa: HTMLCanvasElement | null = null;
   private raidAutoOn = false;
@@ -1085,6 +1084,8 @@ export class RoomScene {
     ok: boolean;
     /** De dónde se le ha cogido (sus pies) y el camino de muestra hasta donde caería. */
     from?: Place | null;
+    /** Dónde pisaba al empezar a llevarlo (en el mundo). */
+    pisa?: Point | undefined;
     /** En el asalto (4d-4): el bandido al que se engancha la flecha (soltarlo ahí, su blanco). */
     foe?: string | null;
     trail?: { key: string; pts: Place[] | null };
@@ -6542,22 +6543,27 @@ export class RoomScene {
 
   private update(dt: number): void {
     this.t += dt;
+    let paso = dt;
+    // En el asalto, el peso de los golpes para a todos un instante (`RaidShow.paso`).
+    if (this.raid && !this.raidHold) {
+      this.raid.auto = this.raidAuto;
+      paso = this.raid.paso(dt, this.raidSpeed);
+    }
     // Se acaba la vista previa de un color: vuelve al de verdad, fundiéndose.
     if (this.preview && this.t > this.preview.until && !this.afterDraw)
       this.snapFade(() => (this.preview = null));
     // De noche (el asalto) todo va a su ritmo; de día, la gente sigue al reloj.
     // En el asalto en directo, mientras se arrastra a alguien, todo va a cámara lenta.
-    const picked = !!this.raidChosen && !this.raidAuto;
-    const slow = this.night && (this.drag?.moved || picked) && this.liveRaid ? RAID_SLOW : 1;
+    const slow = this.night && this.drag?.moved && this.liveRaid ? RAID_SLOW : 1;
     // Se avisa al entrar y al salir (la interfaz oscurece los bordes y apaga el sonido).
     if (slow < 1 !== this.slowed) {
       this.slowed = slow < 1;
       this.cb.onSlow?.(this.slowed);
     }
-    const w = this.night ? dt * slow : dt * this.pace;
+    const w = this.night ? paso * slow : dt * this.pace;
     this.wt += w;
     this.swingDoors(w);
-    if (this.night) this.raidStep(dt * slow);
+    if (this.night) this.raidStep(paso * slow);
     if (this.night) {
       const p = this.nightP();
       // A negro (sin asalto): quien no ha llegado a la cama se acuesta ahora, sin que se vea.
@@ -6876,7 +6882,6 @@ export class RoomScene {
       this.raidPlan = null;
       this.raidLive = null;
       this.raidFollow = true;
-      this.raidPrefer = null;
       this.raidChosen = null;
       // Con asalto no se acuesta a nadie de golpe (ni al acabar): cada uno va a lo suyo andando.
       n.out = true;
@@ -6888,9 +6893,9 @@ export class RoomScene {
     if (!raid) return;
     // Sigue corriendo aunque haya acabado: los números y los efectos acaban de subir y apagarse.
     raid.chosen = this.raidChosen;
-    raid.update(this.raidHold ? 0 : dt * this.raidSpeed);
+    raid.update(this.raidHold ? 0 : dt * (raid.enLineas ? 1 : this.raidSpeed));
     if (!raid.done) {
-      const f = raid.focus(this.raidPrefer);
+      const f = raid.focus();
       if (f && this.raidFollow && !this.pointers.size) this.camera.centerOn(f.x, f.y);
       return;
     }
@@ -6911,8 +6916,20 @@ export class RoomScene {
     }
   }
 
+  /** El temblor de los golpes del asalto y el acercamiento del último, sobre el lienzo. */
+  private sacude(): void {
+    const v = this.raid?.vista;
+    const css =
+      v && (v.zoom > 1.001 || v.x || v.y)
+        ? `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px) scale(${v.zoom.toFixed(3)})`
+        : '';
+    if (css !== this.sacudida) this.canvas.style.transform = this.sacudida = css;
+  }
+  private sacudida = '';
+
   private draw(): void {
     if (!this.layout || !this.camera.vw) return;
+    this.sacude();
     const { camera } = this;
     const view: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
     const t = this.t;
@@ -7793,18 +7810,12 @@ export class RoomScene {
     if (live) {
       const id = this.heroAt(cssX, cssY);
       if (!id) {
-        this.raidChosen = null;
         this.tapGoal(cssX, cssY);
         return;
       }
-      if (isBandit(id)) {
-        live.aim(id);
-        this.raidChosen = null;
-      } else if (isBeta() && live.live?.choices) {
-        // Con Beta (T3.3): tocar a uno de los nuestros lo elige (cámara lenta) o lo suelta.
-        this.raidChosen = this.raidChosen === id ? null : id;
-        this.cb.onSound?.('click', 0.6);
-      } else if (live.tap(id)) this.cb.onSound?.('click', 0.8);
+      if (isBandit(id)) live.aim(id);
+      else if (isBeta() && live.live?.choices) this.raidToca?.(id);
+      else if (live.tap(id)) this.cb.onSound?.('click', 0.8);
       return;
     }
     const who = this.heroAt(cssX, cssY);
@@ -7884,6 +7895,7 @@ export class RoomScene {
       this.cb.onSound?.('click', 0.4);
     }
     if (!d.moved) return;
+    d.pisa ??= this.crowd.where(d.id) ?? undefined;
     const { camera } = this;
     // En el asalto (4d-4, un solo gesto): cerca de un bandido, el héroe se queda en su sitio y sale
     // la flecha enganchada a él (soltar ahí: su blanco); si no, se le lleva a otra sala, como antes.
@@ -7972,6 +7984,39 @@ export class RoomScene {
     const id = this.heroAt(p.x, p.y);
     const u = id ? this.liveRaid?.live?.unit(id) : undefined;
     return u && u.side === 'h' && !u.down ? id : null;
+  }
+
+  /** Dónde pisa uno del asalto en la pantalla (si se le lleva con el dedo, donde estaba), o null. */
+  raidPies(id: string): Point | null {
+    const d = this.drag;
+    const w = (d?.id === id && d.pisa) || this.crowd.where(id);
+    return w && !('down' in w && w.down) ? this.camera.toScreen(w.x, w.y) : null;
+  }
+
+  /** Lleva a uno de los nuestros desde su botón, como si se le cogiera en la escena. */
+  raidLleva(id: string, clientX: number, clientY: number): void {
+    const u = this.liveRaid?.live?.unit(id);
+    if (!u || u.down) return this.raidSuelta(false);
+    const r = this.canvas.getBoundingClientRect();
+    const p = { x: clientX - r.left, y: clientY - r.top };
+    if (this.drag?.id !== id) {
+      this.cancelDrag();
+      this.drag = {
+        id,
+        ...p,
+        moved: true,
+        room: null,
+        ok: false,
+        from: this.crowd.where(id),
+      };
+    }
+    this.moveDrag(p);
+  }
+
+  /** Lo suelta donde está el dedo (`vale`) o lo deja donde estaba. */
+  raidSuelta(vale: boolean): void {
+    if (vale) this.endDrag();
+    else this.cancelDrag();
   }
 
   /** La casilla de mudanza bajo un punto de la pantalla (si es válida). */

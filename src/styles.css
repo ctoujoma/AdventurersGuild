@@ -14766,117 +14766,50 @@ div.item-count {
   min-height: 34px;
 }
 
-/* El asalto en directo: la barra de bandidos arriba, la cámara abajo a la derecha y la otra
-   pelea en una ventanita; las tarjetas en la columna de la izquierda (PC) o en una fila baja. */
+/* El asalto en directo: el cartel arriba, los mandos en la escena y, si se ha movido la vista, el
+   botón para volver a la pelea; en el móvil, la velocidad y «Saltar» en una fila baja. */
 .raid-hud {
   position: absolute;
   inset: 0;
   z-index: 8;
   pointer-events: none;
 }
-.raid-hud > * {
+.raid-hud > :not(.me) {
   pointer-events: auto;
 }
 .raid-hud .fbar {
   position: absolute;
+  z-index: 3;
   top: 0;
   left: 0;
   right: 0;
 }
-.raid-other {
-  position: absolute;
-  top: 66px;
-  right: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 220px;
-  padding: 8px;
-  background: var(--vidrio);
-  box-shadow: 0 0 0 2px var(--filo);
+/* La ficha de un héroe, bajo el cartel (y en el sitio de quién manda). */
+.raid-hud .me-ficha {
+  top: 60px;
 }
-.raid-other b {
-  font-family: var(--silk);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+.raid-hud:has(.me-ficha) .fmanda {
+  visibility: hidden;
 }
-.raid-other-who {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 8px;
+.raid-quedan {
   font-size: var(--t-s);
-}
-.raid-other-who > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.raid-other-who i {
-  position: relative;
-  display: block;
-  height: 4px;
-  background: var(--barra-fondo);
-}
-.raid-other-who s {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--lime);
-}
-.raid-other-who .is-foe s {
-  background: var(--red);
 }
 .raid-cam {
   position: absolute;
+  z-index: 3;
   right: 10px;
   bottom: 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 6px 5px 10px;
-  font-family: var(--silk);
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  background: var(--vidrio);
-  box-shadow: 0 0 0 2px var(--filo);
+  min-height: 40px;
 }
-.raid-cam span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.raid-cam span i {
-  width: 8px;
-  height: 8px;
-  background: var(--red);
-  border-radius: 50%;
-  animation: glow 1.2s steps(2) infinite;
-}
-.raid-cam .btn {
-  min-height: 30px;
-}
-.raid-tira.is-row {
+.raid-tira {
   /* Su fila, a todo lo ancho: en horizontal hay dos columnas y, sin sitio fijo, ocupaba la primera
      entera y dejaba la escena con ancho 0 (en negro). */
   grid-row: 3;
   grid-column: 1 / -1;
   z-index: 8;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   padding: 6px 6px max(6px, env(safe-area-inset-bottom));
   background: var(--vidrio-fuerte);
   box-shadow: 0 -1px 0 var(--filo);
-}
-.raid-tira.is-column {
-  height: 100%;
-  overflow: auto;
-  padding: 6px 2px;
 }
 
 /* Móvil de pie: tarjetas apretadas en una fila, cada cifra debajo; el resultado, en una hoja
@@ -15064,17 +14997,6 @@ div.item-count {
   .fres-who .portrait-frame {
     transform: scale(0.8);
     transform-origin: 0 50%;
-  }
-  .raid-other {
-    top: auto;
-    bottom: 54px;
-    left: 8px;
-    right: auto;
-    width: 180px;
-  }
-  .raid-cam {
-    right: 8px;
-    bottom: 8px;
   }
   /* Los mandos, en una fila (la ayuda, pequeña). */
   .fctl {
@@ -18319,6 +18241,9 @@ div.item-count {
 .me-tallo {
   stroke-width: 2;
   opacity: 0.7;
+}
+.me-tallo.is-off {
+  stroke: var(--steel);
 }
 /* Cada pieza cuelga de su punto, que se mueve en cada cuadro. */
 .me-sitio {

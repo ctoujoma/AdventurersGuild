@@ -64,7 +64,7 @@ import { heroUnit } from './ficha';
 import { PAUSA_GOLPE, RITMO, VIDA } from './combat';
 import { foeDef, type FoeId } from '../data/enemigos';
 import { BANDAS, bandaDe, banditType } from './bandas';
-import { ATAQUES } from './clases';
+import { ATAQUES, AVISO } from './clases';
 import type { Intent, MoveId } from './movimientos';
 import type {
   AssaultOutcome,
@@ -698,6 +698,15 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     this.note({ kind: 'move', ids: bands.map((b) => b.id), to: YARD, dur: setup.arrive });
     const guards = this.defs().filter((d) => d.guard && !d.balcon);
     if (guards.length && setup.route.length) this.move(guards, YARD);
+  }
+
+  /**
+   * Los especiales avisan antes de salir, como en las demás peleas (28 dic). La Trampa,
+   * no: se pone al momento, que aquí saltan pronto y llegaría tarde.
+   */
+  protected override avisoDe(id: AbilityId): number {
+    const { aviso: a, espera } = ATAQUES[id];
+    return a && !espera ? AVISO[a] : 0;
   }
 
   /** El golpe normal, como en las demás peleas (`PAUSA_GOLPE`). */

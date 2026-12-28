@@ -31,6 +31,14 @@ import type { Place } from './people';
 import { RaidFx, type FxKind } from './raidFx';
 import type { View } from './view3d';
 import { isBeta } from '../../core/motor/beta';
+import { t as tx } from '../../textos';
+import { Impact, calmMotion } from '../../ui/impact';
+import { sonidoPelea } from '../../ui/sonPelea';
+import { GESTOS } from '../visor/gestos';
+import type { Fx } from '../visor/vfx';
+import type { EstadoR3 } from '../visor/vfx-r3';
+import type { Spr } from '../visor/vfx-util';
+import { ANTES, GestosAsalto, type Figura } from './raidGestos';
 import {
   choiceRings,
   colorHeroe,
@@ -89,6 +97,11 @@ const MELEE_FX: Partial<Record<Blow, FxKind>> = {
 
 /** El asalto se ve algo más rápido de lo que dura en el núcleo. */
 export const RAID_SPEED = 1.6;
+/**
+ * El freno ante el golpe del cabecilla que alguien puede parar, como el de los jefes (`FRENO` en
+ * `ui/BossFight.tsx`): el ritmo y lo que dura (s de reloj).
+ */
+const FRENO = { ritmo: 0.12, dura: 2 };
 /** En directo, mientras el cabecilla avisa (y nadie se ha cubierto), va más despacio. */
 const WARN_SLOW = 0.6;
 
@@ -215,7 +228,7 @@ export class RaidShow {
   private held = new Map<string, FallStep>();
   private skipping = false;
   /** Dos líneas por bando y turnos (los planes de la v2; los de antes, como se pintaban). */
-  private enLineas: boolean;
+  readonly enLineas: boolean;
   /** Quien sigue en el balcón. */
   private arriba: string | null = null;
   /** De qué lado están los bandidos en cada sala donde se pelea (−1 izquierda, 1 derecha). */
@@ -244,11 +257,11 @@ export class RaidShow {
   /** Está avisando de su golpe fuerte, y si los nuestros ya se han cubierto. */
   private warned = false;
   private covered = false;
-  /** En directo, con Beta (T3.3): el héroe elegido (su aro y los de sus blancos). */
+  /** En directo, con Beta: el héroe con la ficha abierta (su aro y los de sus blancos). */
   chosen: string | null = null;
   /**
    * Lo que se ve de las intenciones en este fotograma (T3.3), en píxeles del mundo: las dos más
-   * próximas (para los iconos de encima, `RaidHud`) y los héroes a por quienes van.
+   * próximas (para los iconos de encima, `MandosAsalto`) y los héroes a por quienes van.
    */
   intents: { shown: FoeIntent[]; aimed: Body[] } = { shown: [], aimed: [] };
   /**
@@ -258,6 +271,15 @@ export class RaidShow {
   apunta: { who: string; x: number; y: number; to: string | null } | null = null;
   /** Lo de la capa lisa (flechas y aros, en px de la vista), para que lo pinte la escena. */
   capa: { flechas: FlechaCapa[]; aros: AroCapa[] } = { flechas: [], aros: [] };
+
+  /** El peso de los golpes, la cámara lenta del último y el freno (motor nuevo; `ui/impact.ts`). */
+  readonly impact = new Impact();
+  /** Con «Auto» no se frena. */
+  auto = false;
+  private gestos = new GestosAsalto(isBandit);
+  private apuntados = 0;
+  private suena: ReturnType<typeof sonidoPelea>;
+  private freno: { queda: number; de: object | null } = { queda: 0, de: null };
 
   constructor(
     private plan: RaidPlan,
@@ -270,6 +292,8 @@ export class RaidShow {
     this.fx = new RaidFx((id) => this.crowd.where(id));
     this.log = raidLog(plan);
     this.enLineas = (plan.engine ?? 1) >= 2;
+    this.gestos.quienes = Object.keys(plan.start);
+    this.suena = sonidoPelea(this.impact, (id) => !isBandit(id));
     this.leader =
       live?.units.find((u) => u.side === 'e' && isLeader(u))?.id ??
       this.log.find((e) => e.kind === 'warn')?.from ??
@@ -322,7 +346,48 @@ export class RaidShow {
   }
 
   get done(): boolean {
-    return this.t >= this.end + 0.5;
+    return this.t >= this.end + (this.impact.ended ? 0.8 : 0.5);
+  }
+
+  /**
+   * A qué ritmo se ve: mientras se pelea (motor nuevo), el de las demás peleas; el camino y la
+   * puerta, algo más deprisa.
+   */
+  private get velo(): number {
+    return this.enLineas && this.fights.size ? 1 : RAID_SPEED;
+  }
+
+  /**
+   * Los segundos que avanza la escena en `dt` de reloj: parada un instante en cada golpe, casi
+   * quieta con el freno y a cámara lenta en el último. Lo llama la escena, que mueve a la gente
+   * al mismo paso.
+   */
+  paso(dt: number, velocidad: number): number {
+    if (!this.enLineas) return dt;
+    this.freno.queda = Math.max(0, this.freno.queda - dt);
+    this.impact.speed = this.freno.queda > 0 && !this.auto ? FRENO.ritmo : velocidad;
+    return this.impact.step(dt);
+  }
+
+  /** Lo que se mueve la vista por el temblor (px de pantalla) y lo que se acerca. */
+  get vista(): { x: number; y: number; zoom: number } {
+    const { x, y } = this.impact.shake;
+    const g = this.enLineas && !calmMotion() ? this.gestos.tiembla : 0;
+    return { x: x + (Math.floor(this.t * 40) % 2 ? g : -g), y, zoom: this.impact.zoom };
+  }
+
+  /** Se frena al empezar un golpe del cabecilla que alguien puede parar; se suelta al pararlo. */
+  private frena(): void {
+    const live = this.live;
+    const it = this.leader ? live?.unit(this.leader)?.intent : undefined;
+    if (this.freno.de && it !== this.freno.de) this.freno = { queda: 0, de: null };
+    if (!it || !live?.choices || this.freno.de || live.result) return;
+    const pueden = live.defs().some((d) => {
+      if (d.down || !d.awake || d.to) return false;
+      const r = live.choices!(d.id).respuesta;
+      return !!r?.ready && r.para.includes(this.leader!);
+    });
+    if (pueden) this.freno = { queda: FRENO.dura, de: it };
   }
 
   /** Lo que queda por ver, en segundos de reloj (para alargar la noche lo justo). */
@@ -475,10 +540,16 @@ export class RaidShow {
    * Dónde mirar: la pelea más cercana a la cámara del tesoro (o la que se prefiera, si sigue); si
    * no hay ninguna, el grupo de bandidos que sigue en pie (o null si ya no queda ninguno).
    */
-  focus(prefer?: string | null): { x: number; y: number } | null {
+  focus(): { x: number; y: number } | null {
     // Con Beta apagada, como antes: el primer bandido en pie.
-    const fs = isBeta() ? this.brawls() : [];
-    const f = fs.find((x) => x.node === prefer) ?? fs[0];
+    const f = isBeta() ? this.brawls()[0] : undefined;
+    if (f && this.enLineas) {
+      // Los dos bandos a la vista, y algo más de suelo: ahí van los botones (`MandosAsalto`).
+      const xs = this.live!.units.filter((u) => u.node === f.node && !u.to && !u.down && !u.gone)
+        .map((u) => this.crowd.where(u.id)?.x)
+        .filter((x): x is number => x !== undefined);
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: f.y - 16 };
+    }
     if (f) return f;
     for (const id of this.slot.keys()) {
       if (!isBandit(id)) continue;
@@ -489,14 +560,29 @@ export class RaidShow {
   }
 
   update(dt: number): void {
-    this.t += dt * RAID_SPEED * (this.warning ? WARN_SLOW : 1);
-    // En directo, la pelea se juega hasta el segundo que se ve.
+    const velo = this.velo;
+    this.t += dt * velo * (this.warning && !this.enLineas ? WARN_SLOW : 1);
+    // En directo, la pelea se juega hasta el segundo que se ve (el motor nuevo, un poco más allá:
+    // las reacciones se ven venir).
     const live = this.live;
-    if (live) while (!live.result && live.t < this.t) live.tick();
+    const hasta = this.t + (this.enLineas ? ANTES : 0);
+    if (live) while (!live.result && live.t < hasta) live.tick();
     const log = this.log;
+    if (this.enLineas) {
+      while (this.apuntados < log.length && log[this.apuntados]!.t <= hasta)
+        this.gestos.feed(log[this.apuntados++]!);
+      this.frena();
+      const mov = this.gestos.mueve(this.t, (id) => this.figura(id));
+      for (const id of this.gestos.quienes) this.crowd.gesto(id, mov.get(id));
+      // El último golpe, a cámara lenta (si cae el último; no si se escapan).
+      if (this.t >= this.end && !this.impact.ended && !this.skipping) {
+        const ultimo = log.at(-1);
+        if (ultimo && this.t - ultimo.t < 1 && ultimo.kind !== 'escape') this.impact.finale(null);
+      }
+    }
     while (this.next < log.length && log[this.next]!.t <= this.t)
       this.apply(log[this.next++]!, false);
-    this.fx.update(dt * RAID_SPEED);
+    this.fx.update(dt * velo);
     const due = this.soon.filter((x) => x.t <= this.t);
     this.soon = this.soon.filter((x) => x.t > this.t);
     for (const x of due) x.fn();
@@ -585,6 +671,8 @@ export class RaidShow {
     this.drawLeader(ctx, px, py);
     if (isBeta() && this.live?.choices) this.drawIntents(ctx, px, py);
     this.fx.draw(ctx, px, py);
+    if (this.enLineas && view)
+      this.gestos.pinta(ctx, this.t, px, py, view.vw, view.vh, (spr) => this.estados(spr));
     // Los números de daño (y de cura) suben y se apagan.
     this.floats = this.floats.filter((f) => this.t - f.t0 < FLOAT_LIFE * RAID_SPEED);
     for (const f of this.floats) {
@@ -612,7 +700,7 @@ export class RaidShow {
   /**
    * T3.3 (con Beta): lo de la intención en el suelo de cada sala (siempre rojo y al píxel: la
    * telegrafía de las dos más próximas y la diana) y el aro del elegido y los de sus blancos (los
-   * bandidos no invocan). Los iconos van encima, en HTML (`RaidHud`), con `intents`.
+   * bandidos no invocan). Los iconos van encima, en HTML (`MandosAsalto`).
    */
   private drawIntents(ctx: CanvasRenderingContext2D, px: number, py: number): void {
     const live = this.live!;
@@ -725,7 +813,61 @@ export class RaidShow {
 
   // ---------- Por dentro ----------
 
+  /** Uno en pie en la escena y en su sitio, para los gestos. */
+  private figura(id: string): Figura | null {
+    const w = this.crowd.where(id);
+    const dibujo = this.crowd.dibujo(id);
+    if (!w || !dibujo || w.down || w.moving || w.bed) return null;
+    return { x: w.x, y: w.y, floor: w.floor, suyo: !isBandit(id), dibujo };
+  }
+
+  /** Lo que llevan encima (en directo): aturdidos, veneno, sangre, maldición y fuego. */
+  private estados(spr: (id: string) => Spr | null): Fx[] {
+    const live = this.live;
+    if (!live || live.result) return [];
+    return live.units.flatMap((u, i): Fx[] => {
+      const s = u.down || u.gone ? null : spr(u.id);
+      if (!s) return [];
+      const es: EstadoR3[] = [];
+      if ((u.stun ?? 0) > 0) es.push('aturdido');
+      if (u.poison) es.push('veneno');
+      if (u.bleed) es.push('sangrado');
+      if (u.ef?.maldito) es.push('maldito');
+      return [
+        ...es.map((estado): Fx => ({ k: 'estado', estado, spr: s, t: this.t, seed: i })),
+        ...(u.burn ? [{ k: 'arde' as const, spr: s, t: this.t, f: 0.7, seed: i }] : []),
+      ];
+    });
+  }
+
+  /** Lo que suena y pesa como en las demás peleas (los golpes y las caídas ya suenan aquí). */
+  private pesa(s: RaidEntry): void {
+    switch (s.kind) {
+      case 'hit':
+      case 'special':
+        // (Solo el peso.)
+        this.pesaMudo({ ...s, step: Math.round(s.t * 10) });
+        break;
+      case 'fallo':
+        this.float(s.from, tx('ficha.combate.fallo'), '#8b9bb4', this.t, true);
+        this.suena({ ...s, step: Math.round(s.t * 10) });
+        break;
+      case 'answer':
+      case 'purge':
+      case 'intent':
+      case 'unleash':
+      case 'maestria':
+        this.suena({ ...s, step: Math.round(s.t * 10) });
+    }
+  }
+  private pesaMudo = sonidoPelea(
+    this.impact,
+    (id) => !isBandit(id),
+    () => {},
+  );
+
   private apply(s: RaidEntry, skip: boolean): void {
+    if (this.enLineas && !skip) this.pesa(s);
     switch (s.kind) {
       case 'move':
         // El cabecilla se va sin descargar su golpe: ya avisará en la próxima pelea.
@@ -745,7 +887,7 @@ export class RaidShow {
           const p = this.enLineas ? this.llegada(s.to, id, from) : this.placeOf(s.to, id, from);
           this.at.set(id, s.to);
           if (skip) this.crowd.warp(id, p);
-          else this.crowd.runTo(id, p, Math.max(0.2, (s.t + s.dur - this.t) / RAID_SPEED));
+          else this.crowd.runTo(id, p, Math.max(0.2, (s.t + s.dur - this.t) / this.velo));
         }
         break;
       case 'turno':
@@ -892,7 +1034,7 @@ export class RaidShow {
         if (skip || !a) break;
         const x = s.cepo ? (a.x0 + a.x1) / 2 : this.puestos(node).get(s.from)?.x;
         if (x === undefined) break;
-        this.crowd.saltaA(s.from, x, s.go / RAID_SPEED);
+        this.crowd.saltaA(s.from, x, s.go / this.velo);
         const w = this.crowd.where(s.from);
         if (w) this.hooks.burst('dust', w.x, w.y - 2, 5);
         this.hooks.sound('whoosh', 0.7);
@@ -929,6 +1071,11 @@ export class RaidShow {
         if (skip) break;
         const id = s.from;
         this.skillNow = { id, skill: s.skill, t: s.t };
+        // Con su gesto de las demás peleas, el dibujo lo pone él.
+        if (this.enLineas && GESTOS[s.skill]) {
+          this.hooks.sound('swing', 0.9);
+          break;
+        }
         const w = this.crowd.where(id);
         if (!w) break;
         if (s.skill === 'provocar') {
@@ -990,6 +1137,8 @@ export class RaidShow {
     const skill = now && now.id === s.from && now.t === s.t ? now.skill : null;
     const land = () => this.land(s);
     if (!a || !b) return land();
+    // (El golpe de un especial o una reacción ya se ve en su gesto; la quemadura no la da nadie.)
+    if (this.enLineas && (s.quema || this.gestos.esSuyo(s.from))) return land();
     const dir = b.x >= a.x ? 1 : -1;
     const blow: Blow = skill === 'punalada' ? 'estocada' : (this.crowd.blowOf(s.from) ?? 'tajo');
     this.crowd.strike(s.from, dir, blow === 'grito' ? 'maza' : blow);
