@@ -119,6 +119,7 @@ import {
   GARDEN_PIECES,
   type Dress,
 } from '../data/custom';
+import { dejaPropina, recogePropina, vuelveDeVisita } from './visita';
 import { daCopa, type Premio } from './temporada';
 import type { RoomType } from '../data/rooms';
 import { arrival, bump, checkFeats, emptyStats } from './feats';
@@ -328,6 +329,14 @@ export type Action =
   | { type: 'palomarPostigos'; cerrados: boolean }
   /** Pintar su paloma (una letra por zona, `core/palomar.ts`). */
   | { type: 'palomarPinta'; paloma: string }
+  /**
+   * Visitar la taberna de un amigo (`core/visita.ts`): el héroe vuelve animado, y lo que se le deja sale de
+   * la bolsa. En la propia: recoger una propina e invitar a una jarra.
+   */
+  | { type: 'visitaVuelve'; hero: string }
+  | { type: 'visitaDeja'; n: number }
+  | { type: 'visitaRecoge'; n: number }
+  | { type: 'visitaInvita' }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
@@ -1612,6 +1621,14 @@ function reduceAction(state: GameState, action: Action): GameState {
       return nivelPalomar(state) >= PINTA_DESDE && esPaloma(action.paloma)
         ? { ...state, palomar: { ...palomarDe(state), paloma: action.paloma } }
         : state;
+    case 'visitaVuelve':
+      return vuelveDeVisita(state, action.hero);
+    case 'visitaDeja':
+      return dejaPropina(state, action.n);
+    case 'visitaRecoge':
+      return recogePropina(state, action.n);
+    case 'visitaInvita':
+      return state.beer < 1 ? state : { ...state, beer: state.beer - 1 };
     case 'palomarPostigos': {
       const { cerrado, ...p } = palomarDe(state);
       if (!p.nivel || !!cerrado === action.cerrados) return state;

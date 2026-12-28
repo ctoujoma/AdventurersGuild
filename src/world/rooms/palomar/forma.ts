@@ -22,7 +22,7 @@ export const TEJADO = 132;
 export const FUSTE = 120;
 /** Lo que se abomba la pared por dentro, y lo que hay de ahí al muro de fuera. */
 export const BARRIGA = 12;
-const GROSOR = BARRIGA + 7;
+export const GROSOR = BARRIGA + 7;
 /**
  * La planta de la torre, una sola para todo (muros, pisos, alero, tejado y fuste): por delante del
  * corte sale poco, en redondo (`HONDA`); por detrás llega más allá del fondo de las estancias
@@ -462,7 +462,7 @@ export function piezas(c: Cara): Pieza[] {
     if (arriba) out.push(...tornapuntas(suelo + FORJADO, n > 1 ? mb + GROSOR : mf, r, n > 1));
   });
   out.push(...cucurucho(-alto(c.nivel), c));
-  // En la segunda altura, la muestra de hierro. (La polea de los envíos sale el día que los haya.)
+  // En la segunda altura, la muestra de hierro. (Al otro lado, la polea de los envíos: `polea.ts`.)
   if (n > 1) {
     const g = muestra();
     out.push(lamina(g, mb + GROSOR + g.w / 2 - 2, estancias(c.nivel)[1]!.y + 22 + g.h, 0));

@@ -9,6 +9,8 @@ export type GameScene = RoomScene;
 
 interface Props {
   model: SceneModel;
+  /** De quién es la taberna que se ve: si cambia, se pasa a la otra de golpe. */
+  casa?: string;
   onReady: (scene: GameScene) => void;
   onHotspot: (id: string, label: string, at: Point) => void;
   onHero: (id: string, at: Point) => void;
@@ -93,9 +95,13 @@ export function SceneView(props: Props) {
     // La escena se crea una sola vez.
   }, []);
 
+  const { casa } = props;
+  const deQuien = useRef(casa);
   useEffect(() => {
-    scene.current?.setModel(model);
-  }, [model]);
+    if (deQuien.current === casa) scene.current?.setModel(model);
+    else scene.current?.muda(model);
+    deQuien.current = casa;
+  }, [model, casa]);
 
   useEffect(() => {
     if (!scene.current) return;

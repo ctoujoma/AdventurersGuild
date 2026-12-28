@@ -30,6 +30,10 @@ import gacetaTuyo from '../assets/novedades/gaceta-tuyo.jpg';
 import palomaPinta from '../assets/novedades/paloma-pinta.jpg';
 import palomaNidos from '../assets/novedades/paloma-nidos.jpg';
 import palomaReto from '../assets/novedades/paloma-reto.jpg';
+import visitasIr from '../assets/novedades/visitas-ir.jpg';
+import visitasDentro from '../assets/novedades/visitas-dentro.jpg';
+import visitasFirma from '../assets/novedades/visitas-firma.jpg';
+import visitasCesta from '../assets/novedades/visitas-cesta.jpg';
 import menus from '../assets/novedades/fluidez-menus.jpg';
 import carga from '../assets/novedades/fluidez-carga.jpg';
 import lista from '../assets/novedades/fluidez-heroes.jpg';
@@ -319,5 +323,13 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   paloma: {
     slides: [own(palomaPinta, 'pinta'), own(palomaNidos, 'nidos'), own(palomaReto, 'reto')],
+  },
+  visitas: {
+    slides: [
+      own(visitasIr, 'ir'),
+      own(visitasDentro, 'dentro'),
+      own(visitasFirma, 'firma'),
+      own(visitasCesta, 'cesta'),
+    ],
   },
 };

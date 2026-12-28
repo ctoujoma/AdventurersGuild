@@ -7,9 +7,10 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { DURA_PETICION } from '../../puente/buzon';
+import { DEJA_DESDE, DURA_CASA } from '../../puente/visitas';
 import { PALOMAR_HEROES } from '../core/balance';
 import type { Action } from '../core/game';
-import type { GameState } from '../core/model';
+import type { GameState, Hero } from '../core/model';
 import {
   PALOMAR_MAX,
   PINTA_DESDE,
@@ -30,11 +31,13 @@ import { Tablon } from '../duelo/Tablon';
 import '../duelo/duelo.css';
 import { amigos, type Amigo } from '../platform/amigos';
 import { porLeer } from '../platform/gaceta';
+import { visitas } from '../platform/visitas';
 import { t } from '../textos';
 import type { Estancia } from '../world/rooms/palomar/estancias';
 import { nidoDe, nidoVacio } from '../world/rooms/palomar/nidos';
 import { CampoApodo, Peticiones, PideAmistad, PonApodo, TuCodigo } from './AmistadPalomar';
 import { BufferImage } from './BufferImage';
+import { Envios } from './Envios';
 import { HojaAmigo } from './HojaAmigo';
 import { Icon, type IconName } from './icons';
 import { guardados } from './nidos';
@@ -43,13 +46,14 @@ import { Panel } from './Panel';
 import { Tabs } from './Tabs';
 import { PRIMER_RETO, faltaPrimerReto } from './tips';
 import { PideMejora, TarjetaNivel } from './TarjetaNivel';
+import { useVisitas } from './Visita';
 
 /** Las plantas, en el orden en que llegan (una por nivel). */
 const PLANTAS: readonly Estancia[] = ['nidos', 'posta', 'mesa'];
 const ICONO: Record<Estancia, IconName> = { nidos: 'pata', posta: 'pergamino', mesa: 'espadas' };
 
-/** Las pestañas: la sala (cómo está y mejorarla) y una por planta. */
-export type Pestana = 'sala' | Estancia;
+/** Las pestañas: la sala (cómo está y mejorarla), una por planta y los envíos (lo que sube la polea). */
+export type Pestana = 'sala' | 'envios' | Estancia;
 /** Lo que se abre encima de los nidos: un amigo (su id), añadir a alguien, pintar la paloma o nada. */
 export const ANADE = 'anade';
 const PINTA = 'pinta';
@@ -63,6 +67,7 @@ interface Props {
   onHoja: (h: string) => void;
   onAct: (a: Action) => void;
   onDuelo: (p: Pide) => void;
+  onVisita: (a: Amigo, h: Hero) => void;
   onClose: () => void;
 }
 
@@ -103,6 +108,7 @@ export function PalomarPanel(props: Props) {
             game={props.game}
             amigo={amigo}
             onReta={() => props.onDuelo({ que: 'reta', amigo })}
+            onVisita={(h) => props.onVisita(amigo, h)}
           />
         ) : anade ? (
           <Anade {...props} />
@@ -134,16 +140,20 @@ function Ruina({ game, onAct }: Props) {
       <section class="palomar-pregunta">
         <h3>{t('palomar.privacidad.titulo')}</h3>
         <ul>
-          {(['conecta', 'ven', 'guarda', 'codigo', 'retos', 'mundo', 'cierra'] as const).map(
-            (k) => (
-              <li key={k}>
-                {t(`palomar.privacidad.${k}`, {
-                  dias: DURA_PETICION / 86_400_000,
-                  reto: DIAS_RETO,
-                })}
-              </li>
-            ),
-          )}
+          {(
+            [
+              ...(['conecta', 'ven', 'visitan', 'guarda', 'codigo'] as const),
+              ...(['retos', 'mundo', 'cierra'] as const),
+            ] as const
+          ).map((k) => (
+            <li key={k}>
+              {t(`palomar.privacidad.${k}`, {
+                dias: DURA_PETICION / 86_400_000,
+                reto: DIAS_RETO,
+                copia: DURA_CASA / 86_400_000,
+              })}
+            </li>
+          ))}
         </ul>
         <CampoApodo valor={apodo} onCambia={setApodo} />
         <small>{t('palomar.amistad.apodo_luego')}</small>
@@ -211,11 +221,16 @@ function Coste({ game }: { game: GameState }) {
 function Abierto(props: Props) {
   const { game, pestana, onPestana, onAct } = props;
   useGaceta();
+  useVisitas();
   /** Cambia al aceptar (o dejar) la gaceta: el tablón se vuelve a mirar. */
   const [vez, setVez] = useState(0);
   const { nivel } = palomarDe(game);
   const plantas = PLANTAS.slice(0, nivel);
-  const vista = pestana === 'sala' || plantas.includes(pestana) ? pestana : 'nidos';
+  const conEnvios = nivel >= DEJA_DESDE;
+  const vista =
+    pestana === 'sala' || (pestana === 'envios' ? conEnvios : plantas.includes(pestana))
+      ? pestana
+      : 'nidos';
   return (
     <>
       <div class="room-tabs">
@@ -232,11 +247,24 @@ function Abierto(props: Props) {
               id: p,
               label: t(`palomar.pestana.${p}`),
               icon: ICONO[p],
+              // (Con las cinco no cabe más de una palabra: la de la que se mira.)
+              mudo: plantas.length > 2 && vista !== p,
               alert:
                 p === 'nidos' && amigos.apodo
                   ? amigos.piden.length
                   : Number(p === 'posta' && !!customOf(game).raven && porLeer()),
             })),
+            ...(conEnvios
+              ? [
+                  {
+                    id: 'envios' as const,
+                    label: t('palomar.pestana.envios'),
+                    icon: 'cofre' as const,
+                    mudo: vista !== 'envios',
+                    alert: visitas.porVer,
+                  },
+                ]
+              : []),
           ]}
           value={vista}
           onChange={onPestana}
@@ -252,6 +280,7 @@ function Abierto(props: Props) {
         </>
       )}
       {vista === 'mesa' && <Grupo game={game} />}
+      {vista === 'envios' && <Envios game={game} onAct={onAct} />}
     </>
   );
 }
@@ -339,7 +368,10 @@ function Sala({ game, onPestana, onAct }: Props) {
           <small>{t(cerrado ? 'palomar.conexion.cerrado' : 'palomar.conexion.abierto')}</small>
         </h3>
         <div class="palomar-fila">
-          <span>{t(cerrado ? 'palomar.estado.cerrado' : 'palomar.torre.cierra_que')}</span>
+          <span>
+            {t(cerrado ? 'palomar.estado.cerrado' : 'palomar.torre.cierra_que')}
+            {!cerrado && <small>{t('palomar.conexion.visitas')}</small>}
+          </span>
           <button
             class={`btn ${cerrado ? 'btn-gold' : 'btn-wood'}`}
             onClick={() => onAct({ type: 'palomarPostigos', cerrados: !cerrado })}

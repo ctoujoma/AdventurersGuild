@@ -391,3 +391,18 @@ paloma:
   reto:
     titulo: "Y lleva tus retos"
     texto: "Cuando retas a un amigo, la mensajera que espera en su barandilla lleva tus colores. La tuya también sale a dar vueltas a tu torre."
+visitas:
+  nombre: "Visitar tabernas (Beta)"
+  ir:
+    titulo: "Visita a tus amigos"
+    texto: "En El Palomar, toca el nido de un amigo y elige qué héroe va. Si tu amigo no está, verás su taberna como la dejó. Hace falta que haya abierto El Palomar con esta versión."
+  dentro:
+    titulo: "Como en tu casa"
+    texto: "Arrastra, acerca y toca lo que quieras: verás el nivel de cada sala y el de la tuya. Tu taberna se para mientras, y tu héroe vuelve con más moral, una vez al día."
+  firma:
+    titulo: "Deja propina y firma"
+    texto: "Podréis cuando los dos tengáis El Palomar a nivel 2. La propina sale de tu bolsillo y llega entera; en el libro de visitas eliges una frase. Una de cada al día por amigo."
+  # Lo de los postigos: también avisa a quien ya jugaba de que ahora se puede ver su taberna.
+  cesta:
+    titulo: "Y tus amigos vienen a la tuya"
+    texto: "Lo que te dejen sube en la cesta de la polea: tócala. Ven tu taberna, estés o no, pero no tu oro ni tus materiales. Si echas los postigos, no entra nadie."

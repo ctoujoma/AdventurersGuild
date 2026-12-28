@@ -20,6 +20,7 @@ conexion:
   titulo: "Conexión"
   abierto: "Abierto"
   cerrado: "Cerrado"
+  visitas: "Tu taberna está abierta a tus amigos: pueden venir a verla cuando quieran."
 # Por qué no se puede reparar, mejorar o mover.
 veto:
   al_maximo: "El Palomar ya está entero."
@@ -49,6 +50,8 @@ privacidad:
   titulo: "Antes de abrir los nidos"
   conecta: "Tu juego se conectará con el de tus amigos mientras juegas."
   ven: "Ellos ven tu apodo, el nombre y el escudo de tu taberna, tu paloma y si estás jugando. Tus rivales de duelo, tu apodo."
+  # {copia}: los días que se guarda la copia sin entrar.
+  visitan: "Pueden visitar tu taberna cuando quieran, estés o no: la ven como está, sin tu oro ni tus materiales. Para eso el puente guarda una copia, solo la última, {copia} días como mucho. Si echas los postigos, se borra."
   guarda: "La lista de amigos se queda en este aparato."
   # Al ponerse apodo también sale, sola. {dias}: lo que esperan las peticiones.
   codigo: "Con apodo tendrás un código para que te pidan amistad. El puente que une los juegos guarda tu código y las peticiones, con el apodo y la taberna de quien las manda, hasta que se contestan o pasan {dias} días. Puedes borrarlo cuando quieras."
@@ -60,13 +63,14 @@ privacidad:
   "no": "Ahora no"
 # Lo que da cada planta.
 trae:
-  n1: "Los nidos: tus amigos, quién está jugando y los duelos."
-  n2: "La posta: el tablón de fama, entre amigos y en la Comarca. Y podrás pintar tu paloma."
+  n1: "Los nidos: tus amigos, quién está jugando, visitar sus tabernas y los duelos."
+  n2: "La posta: el tablón de fama, entre amigos y en la Comarca. Podrás pintar tu paloma y, con la polea, dejar propinas y firmas cuando vayas de visita, y recibir las tuyas."
   n3: "La mesa: el cara a cara con cada amigo, su MVP y tu grupo de duelo preparado."
 pestana:
   nidos: "Amigos"
   posta: "Noticias"
   mesa: "Grupo"
+  envios: "Envíos"
 # Cómo está la torre.
 estado:
   cerca: "{n, plural, =0 {Ningún amigo jugando ahora} one {# amigo jugando ahora} other {# amigos jugando ahora}}"

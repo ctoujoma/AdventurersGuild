@@ -55,7 +55,7 @@ Lo contestado está abajo.
   no), con **apuestas de oro o materiales** si los dos quieren. **J4:** el héroe prestado no
   muere. **J5:** en la expedición conjunta se reparte a partes iguales, con **hasta 6 héroes** en
   total. **J6 (para más adelante):** regalos (una ronda a un amigo), visitar su taberna en directo
-  con propina, torneo mensual y caravanas de materiales. El gremio rival no se eligió.
+  con propina (**hecho**: [`palomar.md`](palomar.md)), torneo mensual y caravanas de materiales. El gremio rival no se eligió.
 - **El duelo espera al rework del combate.**
 
 ## Plan por fases
@@ -79,7 +79,7 @@ quien defiende: mandar a los que atacan pide el asedio en los dos sentidos (F5 d
 
 **El juego que va encima**, sin orden cerrado: dónde va la Arena (sala normal, jardín o tejado: bocetos),
 el Palomar, asaltar la taberna de un amigo (por turnos), apuestas y heridas en los duelos; y más
-adelante, jefe de la comarca, expedición conjunta (hasta 6 héroes), regalos, visitas con propina, torneo
+adelante, jefe de la comarca, expedición conjunta (hasta 6 héroes), regalos, torneo
 mensual y caravanas. Los contadores del tablón y el registro de lo épico (`core/feats.ts`) se pueden
 hacer ya, sin servidor.
 

@@ -80,6 +80,15 @@ export interface ActView {
 export const aCola = (a: ActView, pausa = false): boolean =>
   pausa || !!a.queued || (!a.ready && a.why === 'recarga');
 
+/**
+ * Si ya está en cola en la pelea de ahora mismo (la vista del botón va con algo de retraso). En
+ * plena pelea, tocar otra vez no la quita: quien insiste quiere que salga, y cada toque deshacía el
+ * de antes. Solo se quita en la pausa del principio.
+ */
+export const yaEnCola = (u: FightUnit | undefined, a: Pick<ActView, 'kind'>): boolean =>
+  (a.kind === 'ataque' ? u?.qAtaque : a.kind === 'ataque2' ? u?.qAtaque2 : u?.qRespuesta) !==
+  undefined;
+
 /** Los dos botones de un héroe, de lo que dice la pelea (`choices`). */
 export function actsOf(
   u: FightUnit,

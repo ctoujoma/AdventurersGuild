@@ -34,13 +34,13 @@ import type { MarchNow } from '../world/visor/marcha';
 import { Guion, stubScript, type Script } from '../world/visor/replay';
 import type { PixelBuffer } from '../art/pixel';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
-import { FightControls, FoeBar, type FoeChip } from './FightHud';
+import { FightControls, FoeBar, type FoeChip, QuienManda } from './FightHud';
 import { NOTA_CAMARA, NotaFausto, notaVista } from './FightHelp';
 import { verLeccion } from './leyenda';
 import { Icon } from './icons';
 import { FightResult, reportOf, resultOf } from './FightResult';
 import { actsOf, autoNow, byStep, phaseView } from './intenciones';
-import { aCola, type ActView } from './intenciones';
+import { aCola, yaEnCola, type ActView } from './intenciones';
 import { Impact, bandas } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
@@ -83,6 +83,10 @@ interface Props {
    * acabar, se le pasan para que el núcleo la resuelva igual.
    */
   onResult?: (orders: Order[]) => void;
+  /** Les pillan por sorpresa: sin la pausa del principio para colocarse. */
+  sorpresa?: boolean;
+  /** La han buscado ellos (el oso): se colocan aunque el enemigo sea uno solo. */
+  buscada?: boolean;
   /** El interruptor «Auto» (T3.3, ajuste `auto`): sin pausas ni cámara lenta; se recuerda. */
   auto?: boolean;
   onAuto?: (on: boolean) => void;
@@ -216,6 +220,8 @@ export function BossFight({
   game,
   onClose,
   onResult,
+  sorpresa = false,
+  buscada = false,
   auto = false,
   onGesta,
   onAuto,
@@ -406,11 +412,12 @@ export function BossFight({
     // si hay a quién elegir (más de un enemigo: un jefe con sus esbirros, una manada).
     const pausable =
       isLive &&
+      !sorpresa &&
       !!combat &&
       !!guion &&
       (engine?.version ?? 1) >= 2 &&
       conFilas(guion.script) &&
-      combat.foes().length > 1;
+      (buscada || combat.foes().length > 1);
     pausa.current = { on: false, done: !pausable, left: PAUSA, hold: false };
     let pistaVista = false;
     const empiezaPausa = () => {
@@ -914,11 +921,20 @@ export function BossFight({
     return ok;
   };
 
+  /** Enciende o apaga «Auto» (con su botón o con el cartel de quién manda). */
+  const cambiaAuto = onAuto
+    ? () => {
+        if (playing) combatRef.current?.order({ kind: 'auto', who: '', on: !auto });
+        onAuto(!auto);
+      }
+    : undefined;
+
   /** Uno de los dos botones (T3.3): contra lo que toca (el sugerido) y se suelta al héroe. */
   const act = (id: string, a: ActView) => {
     const to = a.to ? { to: a.to } : {};
-    // T4.5: si recarga, ya está en cola o es la pausa del principio, en cola (o fuera de ella).
+    // T4.5: si recarga o es la pausa del principio, en cola (en la pausa, otro toque la quita).
     if (aCola(a, colocar !== null)) {
+      if (colocar === null && yaEnCola(combatRef.current?.unit(id), a)) return;
       order({ who: id, kind: 'cola', act: a.kind, ...to });
       return;
     }
@@ -1160,14 +1176,7 @@ export function BossFight({
           paused={paused}
           onPause={!live ? () => setPaused((p) => !p) : undefined}
           auto={auto}
-          onAuto={
-            onAuto
-              ? () => {
-                  if (playing) combatRef.current?.order({ kind: 'auto', who: '', on: !auto });
-                  onAuto(!auto);
-                }
-              : undefined
-          }
+          onAuto={cambiaAuto}
           onSkip={() => skipRef.current()}
         />
       )
@@ -1305,6 +1314,7 @@ export function BossFight({
           />
         )}
         <div class="fight-bandas" ref={franjas} aria-hidden="true" />
+        {live && phase === 'fight' && <QuienManda auto={auto} onManda={cambiaAuto} />}
         {slow && playing && !colocando && phase === 'fight' && (
           <>
             <span class="fight-slow" aria-hidden="true" />
@@ -1374,7 +1384,6 @@ export function BossFight({
               label={t('paneles.bossfight.el_grupo')}
               playing={playing}
               chosen={chosen}
-              tag={!live ? t('paneles.pelea.repeticion') : undefined}
               onSkill={(id) => order({ who: id, kind: 'skill' })}
               onAct={act}
               onPick={(id) => setChosen(chosen === id ? null : id)}

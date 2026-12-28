@@ -6,6 +6,9 @@ Encargo: [`encargos/palomar.md`](encargos/palomar.md). Plan del online: [`online
   https://claude.ai/artifact/EGzzfv6zFjxTcesSgBLuhC
 - **Paso 2 (en el juego, con Beta):** hecho lo de «En el juego». Falta lo de «Lo que falta», en PR aparte.
 
+- **Visitar tabernas:** decidido (17 de 17) y hecho. Página «Visitar tabernas: decisiones» (privada):
+  https://claude.ai/artifact/Sc5v1qtPgco4T4154Ugxgd. Abajo, «Las visitas, hechas».
+
 Los ids de las decisiones no se cambian nunca: con ellos se guardan las respuestas.
 
 ## Lo decidido
@@ -43,7 +46,7 @@ De sus notas:
 - **Carbón:** sigue en su cartel y a ratos vuela alrededor de la torre. Si no se tiene, la gaceta ofrece contratarlo.
 - **Las que vuelan** alrededor de la torre: las de los amigos que están jugando, con sus colores, Migas y cinco grises sin
   dueño, que están siempre que haya conexión (usuario, 27 de diciembre). Sin conexión se van todas y se cierran los postigos.
-- **La polea** no debe complicar: sale con lo que llegue.
+- **La polea** no debe complicar: salió con las visitas.
 - **De lejos**, con la torre cerrada, las ventanas son huecos de verdad: se ve lo de dentro.
 - **Gaceta:** cada 24 horas de reloj como mucho; sin noticias, no viene.
 - **Nombres:** al preguntar, explicar que hay un nombre público (por piezas) y el de siempre, que solo ven los amigos.
@@ -71,7 +74,7 @@ sitio es también una pestaña de la ventana:
 | Los nidos (arriba)    | Amigos   | Un nido por amigo (40), encendido si juega; añadir, retar, quitar |
 | La posta              | Noticias | Tablón de amigos y de la Comarca, gaceta                          |
 | La mesa de la comarca | Grupo    | El grupo de duelo; más adelante, expedición conjunta y torneo     |
-| La polea (por fuera)  | Envíos   | Más adelante: regalos, visitas y caravanas. No sale hasta que haya |
+| La polea (por fuera)  | Envíos   | Propinas, firmas y libro; más adelante, regalos y caravanas       |
 
 **Decidido por el usuario en el chat** (26 y 27 de diciembre):
 
@@ -146,16 +149,42 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 **De juego**
 
-- **La hoja del amigo** crece con cada cosa nueva: visitar, regalar, prestar, asaltar y más estadísticas.
+- **La hoja del amigo** crece con cada cosa nueva: regalar, prestar, asaltar y más estadísticas.
 
 **Más adelante, por este orden**
 
-1. **Visitar la taberna de un amigo**: elegido como lo primero después de El Palomar. Estrena la polea y su pestaña «Envíos».
-2. **Retar a quien no está**, contra su grupo llevado por el juego: tras el combate nuevo. (El reto en directo que ve al
+1. **Retar a quien no está**, contra su grupo llevado por el juego: tras el combate nuevo. (El reto en directo que ve al
    conectarse ya está: «Los retos pendientes».)
-3. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
-4. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
+2. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
+3. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
    desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
+
+**Las visitas, hechas** (28 de diciembre). Lo que eligió el usuario:
+
+| Decisión              | Respuesta                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `que` · `ve`          | Se entra y se recorre como la propia, sin cambiar nada; se ve todo menos las cuentas               |
+| `cuando` · `permiso`  | Siempre (si no está, como la dejó) y todos los amigos, sin preguntar                               |
+| `quien` · `premio`    | Va un héroe a elegir; vuelve con +5 de moral, una vez al día                                       |
+| `reloj` · `viaje`     | La partida se para. Paloma por el arco, fundido, fachada que se abre: ~3 s, se salta tocando       |
+| `puerta` · `tocar`    | Desde la hoja del amigo. Al tocar una sala, su nivel y el de la tuya; un héroe, nombre y nivel     |
+| `propina` · `libro`   | 10, 25 o 50 de tu bolsillo, llega entera; firma con una frase hecha. Una de cada al día por amigo  |
+| `aviso` · `invitar`   | Si está, lo ve en el momento y puede invitar a una jarra de su bodega; si no, al volver, en la cesta |
+| `polea` · `nivel`     | La cesta sube llena y abre «Envíos». Visitar, con el nivel 1; propina, libro y polea, con el 2      |
+
+- **La copia** (`ui/retrato.ts`): lo que pide la escena, sin oro, materiales ni nada más; 4–7 KB comprimida. El juego la
+  sube al puente al tener la torre abierta, y otra vez cuando cambia; con quien está, se pide la de ese momento. El puente
+  guarda **una por persona**, 90 días como mucho, y la borra al echar los postigos.
+- **El puente** (`puente/visitas.ts`, desde `buzon.ts`) solo atiende entre amigos y pone los límites (una propina y una
+  firma cada 20 h). Pasan claves: la frase es un número (`data/frases.ts`), nunca texto. Con un juego de antes no se ve y
+  todo lo demás va igual.
+- **Dónde está:** `platform/visitas.ts` (lo que va y viene, el libro y lo de la cesta, en el navegador), `core/visita.ts`
+  (reglas y acciones `visita*`), `ui/Visita.tsx` (viaje, barra, fichas, propina y firma), `ui/Envios.tsx` (aviso, cesta y
+  libro), `palomar/polea.ts` (la cesta) y `RoomScene.muda` y `llega` (cambiar de taberna y la llegada).
+- Con mucha gente, la escena dibuja a 30 de golpe y a los demás de uno en uno (`Crowd.trae`); a quien viene de visita
+  (`SceneHero.deVisita`), al momento.
+- **El libro lo ve solo su dueño:** quién más ha pasado por casa de un amigo no se enseña.
+- **Falta** probarlo con el puente publicado y dos móviles.
 
 **La paloma pintada y los escudos, hechos** (28 de diciembre):
 

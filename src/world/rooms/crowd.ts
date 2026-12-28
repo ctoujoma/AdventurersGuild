@@ -76,8 +76,14 @@ export interface PaintSpan {
   w: number;
 }
 
-/** Como mucho, tantas figuras animadas a la vez (y de ellas, tantos visitantes). */
-export const MAX_ACTORS = 30;
+/**
+ * La gente de la casa que se dibuja: toda (en modo rendimiento, `TOPE_LIGERO`: cada uno son 1 MB de
+ * dibujo). De golpe, las primeras `DE_GOLPE`; las demás, de una en una (`trae`), que hacer los
+ * dibujos de cien a la vez para un móvil unos segundos.
+ */
+export const TOPE_LIGERO = 60;
+export const DE_GOLPE = 30;
+/** Visitantes a la vez. */
 const MAX_VISITORS = 8;
 /** Los visitantes llegan repartidos entre la mañana y poco antes del anochecer y se quedan un rato. */
 const ARRIVE_FROM = 0.04;
@@ -838,6 +844,9 @@ const MUSTER_STAGGER = 0.45;
  */
 const MUSTER_WAIT = 12;
 const MUSTER_MAX = 90;
+/** Lo que se espera a que alguien llegue a su sala (s): el que está en la escena y el que no cabe. */
+const TARDA_MAX = 75;
+const TARDA_FUERA = 20;
 const NOD_CYCLE = 4.6;
 /** Lo que dura el gesto de encajar un golpe. */
 const HURT_TIME = 0.25;
@@ -1449,20 +1458,43 @@ export class Crowd {
   }
 
   /** La gente de la casa: altas, bajas y cambios (sale de misión, vuelve, se hiere…). */
+  /** Se cambia de taberna: nadie de la de antes (ni saliendo por la puerta de la nueva). */
+  vacia(): void {
+    this.bajan();
+    for (const id of [...this.actors.keys()]) this.remove(id);
+    this.faltan = [];
+    this.esperan = [];
+    this.lastStatus = new Map();
+    this.away.clear();
+    this.visitors = { day: -1, kinds: [] };
+    this.ready = false;
+  }
+
   setPeople(heroes: readonly SceneHero[]): void {
     // A quien le cambia lo que tiene que hacer, deja la visita.
     this.bajan((a) => {
       const h = heroes.find((x) => x.id === a.hero.id);
       return !h || !this.libre(h) || h.goTo !== a.hero.goTo;
     });
+    // (Quien trabaja, antes que quien pasea: si no cabe en la escena, no llega nunca a su sala.)
     const order = (h: SceneHero) =>
-      h.guard || h.vault || h.balcon ? 0 : h.status === 'herido' ? 1 : h.status === 'ok' ? 2 : 3;
+      h.guard || h.vault || h.balcon
+        ? 0
+        : h.status === 'herido'
+          ? 1
+          : h.status !== 'ok'
+            ? 4
+            : h.work
+              ? 2
+              : 3;
     const home = heroes.filter((h) => h.status !== 'mision').sort((a, b) => order(a) - order(b));
-    const shown = new Set(home.slice(0, MAX_ACTORS).map((h) => h.id));
+    const shown = new Set(home.slice(0, this.tope).map((h) => h.id));
+    this.esperan = home.filter((h) => h.due && h.work && h.status === 'ok');
     // Vuelven de misión (aunque no se les viera salir: otra sesión, o un grupo grande).
     for (const h of home)
       if (this.lastStatus.get(h.id) === 'mision' && !this.actors.has(h.id)) this.away.add(h.id);
     this.lastStatus = new Map(heroes.map((h) => [h.id, h.status]));
+    for (const h of home) if (h.deVisita) shown.add(h.id);
     // Los que se van de la casa (despedidos, o candidatos que se cansan de esperar) salen
     // andando por la puerta; si se van muchos a la vez (otra partida), se quitan sin más.
     const lost = [...this.actors.values()].filter(
@@ -1543,8 +1575,18 @@ export class Crowd {
     // Quien llega nuevo con la partida en marcha (un candidato, alguien que se une) entra por la
     // puerta; si llegan muchos a la vez (al cargar otra partida), ya están en su sitio.
     const fresh = home.filter((h) => shown.has(h.id) && !this.actors.has(h.id));
-    const walkIn = this.ready && fresh.length <= 3;
-    for (const h of fresh) this.add(h, walkIn);
+    // (Los que ya esperaban su turno para aparecer no son nuevos.)
+    const cola = new Set(this.faltan.map((h) => h.id));
+    const nuevos = fresh.filter((h) => !cola.has(h.id));
+    const walkIn = this.ready && nuevos.length <= 3;
+    let caben = DE_GOLPE;
+    for (const a of this.actors.values()) if (!a.hero.visitor) caben--;
+    this.faltan = [];
+    for (const h of fresh) {
+      const llega = walkIn && !cola.has(h.id);
+      if (llega || h.deVisita || this.away.has(h.id) || caben-- > 0) this.add(h, llega);
+      else this.faltan.push(h);
+    }
     if (this.S) this.ready = true;
     this.rehome();
     for (const a of redo) this.decide(a);
@@ -1557,6 +1599,19 @@ export class Crowd {
       this.put(a, outside());
       a.wait = 0;
     }
+  }
+
+  /** Los de la casa que aún no se han dibujado, por orden (ver `trae`). */
+  private faltan: SceneHero[] = [];
+  /** Cuánta gente de la casa se dibuja como mucho. */
+  tope = Infinity;
+
+  /** Pone en su sitio al siguiente de los que faltan por dibujar (la escena, cada poco). */
+  trae(): void {
+    if (this.scripted || !this.S) return;
+    const h = this.faltan.shift();
+    if (!h || this.actors.has(h.id)) return;
+    this.add(h);
   }
 
   /** Los que vuelven de un encargo esperan fuera (sin aparecer) hasta `letIn`. */
@@ -1817,7 +1872,6 @@ export class Crowd {
     }
     if ((a && !a.leaving) || !this.S || !this.L || this.scripted) return;
     if (a) this.remove(STRANGER_ID);
-    // (Sin mirar `MAX_ACTORS`: con la taberna llena no salía, y sin él no hay a quién tocar.)
     this.add({
       id: STRANGER_ID,
       name: t('escena.crowd.forastero_encapuchado'),
@@ -1911,7 +1965,7 @@ export class Crowd {
       const due = tod >= at && tod < at + STAY && this.time === 'day';
       // Con el reloj rápido, que al menos se siente un rato antes de irse.
       const done = this.time !== 'day' || tod >= at + STAY * 2 || (a?.sat ?? 0) >= 6;
-      if (due && !a && present < MAX_VISITORS && this.actors.size < MAX_ACTORS) {
+      if (due && !a && present < MAX_VISITORS) {
         this.addVisitor(id, kinds[i]!, i);
         present++;
       } else if (!due && a && !a.leaving && (tod < at || done)) {
@@ -2057,8 +2111,32 @@ export class Crowd {
       .forEach((x, i) => (x.muster = { ...m, go: this.now + i * MUSTER_STAGGER }));
   }
 
+  /** Los que aún no han llegado a su sala, y cuánto llevan (s de la escena, de día). */
+  private esperan: SceneHero[] = [];
+  private tarda = new Map<string, number>();
+
+  /**
+   * A quien no ha podido llegar a su sala (no cabe en la escena, o se ha quedado por el camino) se
+   * le da por llegado pasado un rato: si no, su sala no hacía nada en todo el día.
+   */
+  private rezagados(dt: number): void {
+    if (!this.esperan.length || this.time !== 'day' || this.scripted) {
+      this.tarda.clear();
+      return;
+    }
+    const ids = new Set(this.esperan.map((h) => h.id));
+    for (const id of this.tarda.keys()) if (!ids.has(id)) this.tarda.delete(id);
+    for (const h of this.esperan) {
+      const lleva = (this.tarda.get(h.id) ?? 0) + dt;
+      const llega = lleva > (this.actors.has(h.id) ? TARDA_MAX : TARDA_FUERA);
+      this.tarda.set(h.id, llega ? 0 : lleva);
+      if (llega) this.onArrive?.(h.id, h.work!);
+    }
+  }
+
   update(dt: number, t: number): void {
     this.now = t;
+    this.rezagados(dt);
     for (const a of this.actors.values()) {
       if (a.arriba && t >= a.arriba.hasta) this.bajaTorre(a);
       if (a.gone) continue;

@@ -116,3 +116,6 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   brindis, los de las tuyas y el permiso. Imágenes propias `src/assets/novedades/gaceta-*.jpg`, de `tools/shots/gaceta-novedades.mjs`.
 - `paloma` (28 dic, solo con Beta y la posta hecha): pintar la paloma, el escudo de cada nido y la mensajera con los colores
   de quien reta. Imágenes propias `src/assets/novedades/paloma-*.jpg`, de `tools/shots/paloma-novedades.mjs`.
+- `visitas` (28 dic, solo con Beta y la torre reparada: `when: nivelPalomar > 0`): visitar a un amigo, lo que se ve dentro, la
+  propina y la firma, y que ahora vienen a la tuya (con los postigos para cerrarla). Imágenes propias
+  `src/assets/novedades/visitas-*.jpg`, de `tools/shots/visitas-novedades.mjs`.
