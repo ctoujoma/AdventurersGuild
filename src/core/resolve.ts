@@ -175,7 +175,7 @@ export function questEstimate(
     const rows = est.rows.map((x) =>
       x.skill === 'Combate' ? { ...x, power: r.poder, diff: r.pide, p: r.p } : { ...x, p: r.p },
     );
-    return { rows, total: r.p, level: nivelRiesgo(r.p), reveal, jefe: r.barra };
+    return { rows, total: r.p, level: nivelRiesgo(r.p, FACIL_JEFE), reveal, jefe: r.barra };
   }
   const poder = poderGrupo(party, fac, arbol);
   const rows = est.rows.map((r) =>
@@ -187,8 +187,10 @@ export function questEstimate(
 
 /** Desde aquí, «Pan comido». */
 const FACIL = 0.75;
-const nivelRiesgo = (p: number): Estimate['level'] =>
-  p >= FACIL ? 0 : p >= 0.5 ? 1 : p >= 0.25 ? 2 : 3;
+/** Contra un jefe, desde aquí (usuario, 28 dic): con 0,75 se perdía una de cada ocho. */
+const FACIL_JEFE = 0.85;
+const nivelRiesgo = (p: number, facil = FACIL): Estimate['level'] =>
+  p >= facil ? 0 : p >= 0.5 ? 1 : p >= 0.25 ? 2 : 3;
 
 /** Lo de un héroe que cuenta contra un jefe: su poder (ahora y sano), su nivel, su vida y su arma. */
 interface ContraJefe {
@@ -227,7 +229,7 @@ function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], q: Quest) {
     revancha: !!vez,
   };
   const sano = media((x) => x.sano) * n;
-  const entero = poderPara(boss, { ...g, cuantos: JEFE_PLAZAS, vida: 1, arma: 0 }, FACIL);
+  const entero = poderPara(boss, { ...g, cuantos: JEFE_PLAZAS, vida: 1, arma: 0 }, FACIL_JEFE);
   return {
     poder: media((x) => x.poder) * n,
     pide,
@@ -235,7 +237,7 @@ function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], q: Quest) {
     // Para la hoja: lo que haría falta para que fuera «Pan comido» (la fuerza del jefe a secas
     // engañaba: igualarla no es ganar) y lo que puede el grupo. Lo que pide es siempre lo de un
     // grupo entero y sano: ir menos, heridos o con el arma en contra resta de lo vuestro.
-    barra: { poder: (sano * entero) / poderPara(boss, g, FACIL), pide: pide * entero },
+    barra: { poder: (sano * entero) / poderPara(boss, g, FACIL_JEFE), pide: pide * entero },
   };
 }
 

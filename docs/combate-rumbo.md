@@ -963,10 +963,10 @@ crítico por azar hace de verdad lo que ya enseña; las otras seis, un poder pro
 - Con 1,2 golpes de cura, Amén subía 30 puntos: la cura pesa mucho (se queda en 0,35).
 - **Varias a la vez** (prototipo; nivel 12, todos con legendarias +5; 700–1.000 peleas; puntos sobre el +5 de hoy, contra uno / tres /
   expedición): una arma +6/+8/+3, tres +20/+16/+9, todo el grupo con sus tres piezas +35/+35/+26. Demasiado.
-- **Propuesta para frenarlo, sin contestar:** cada héroe despierta una sola pieza y las cifras bajan cerca de un 25 %: tres armas,
-  +15/+14/+7. Cifras: siguiente golpe ×0,6 de espera; Tajo 7 s; Punto final ×0,7; veneno 4 golpes; piedras 30 %; Amén 0,25; cadena
-  0,45 s; marca 1,5 s; hielo 0,6 s; quemadura 3,5; rayo 60/30 %; Reverencia 1,5 s; coraza y escudo 12 %; botas 35 %; corona 2,5 %. Lo demás, igual.
-- **Duelo** (4 contra 4, mismo equipo, ya con el recorte): igualados, 50 %; una despierta de más, 56 %; dos, 64 %; cuatro, 79 %.
+- **Freno: poderes más flojos y sin límite de piezas** (usuario, 28 dic: «que no sea tan bueno y mantener todos los que se lleven»;
+  la cifra, sin contestar). Contra uno / tres / expedición, a la **mitad** de la página (recomendado): una arma +4/+5/+2, tres
+  +10/+10/+5, todo el grupo con sus tres piezas +20/+25/+18. A un tercio: +2/+4/+0, +9/+6/+5 y +15/+17/+11. (400–600 peleas: ±5.)
+- **Duelo** (4 contra 4, mismo equipo; con un recorte del 25 %, no con la mitad): igualados, 50 %; una despierta de más, 56 %; dos, 64 %; cuatro, 79 %.
 - **Asaltos:** las piezas cuentan, las armas no: `fxOf` (`core/assault.ts`) no pasa el crítico por azar, ni la maestría
   (`efecto`), las mejoras del árbol ni el segundo especial. Es de hoy, sin tocar: arreglarlo hace los asaltos más fáciles.
 
@@ -975,8 +975,8 @@ crítico por azar hace de verdad lo que ya enseña; las otras seis, un poder pro
 86–95 % y se ganaba el 75–84 %): ahora es una curva ajustada (`PELEA_RIESGO`). Y la hoja cuenta el árbol. Con «Pan comido», el
 combate se pierde un 1,4 % (antes, 2,6 %). La pista de riesgo de las expediciones usa la misma curva (sin medir aparte).
 
-- Contra jefes acierta (promete 88 %, gana 88 %), pero «Pan comido» empieza en el 75 % (`FACIL`): se pierde el 12 %. Con 80, 85 o
-  90 %, el 10, 7 o 4 %. **Sin contestar.**
+- Contra jefes acierta (promete 88 %, gana 88 %), pero «Pan comido» empezaba en el 75 %: se perdía el 12 %. Ahora, desde el
+  85 % (`FACIL_JEFE`; usuario, 28 dic): el 7 %. La raya de la barra marca lo que hace falta para ese 85 %.
 - **Poder a la vista** (idea del usuario, para elegir equipo en los duelos): ya se calcula (`poderFicha`). En 1.500 duelos al azar, el
   equipo con más poder gana el 70 % (con más nivel, el 56 %); con un 10–20 % más, el 79 %. **Sin hacer.**
 
