@@ -153,13 +153,32 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 **Más adelante, por este orden**
 
-1. **Retar a quien no está**, contra su grupo llevado por el juego. Propuestas hechas (28 de diciembre), **a la espera de
-   que el usuario elija; no programar antes**: [«Retar a quien no está»](https://claude.ai/artifact/Xn8EKmKYRibdTVEmVsjkFD)
-   (código en `tools/palomar/ausente/`). Lo medido, abajo. (El reto en directo que ve al conectarse ya está: «Los retos
-   pendientes».)
+1. **Practicar contra el grupo de un amigo que no está**, llevado por el juego (antes, «Retar a quien no está»; página de
+   propuestas: https://claude.ai/artifact/Xn8EKmKYRibdTVEmVsjkFD, código en `tools/palomar/ausente/`). Respondido el 28 de
+   diciembre, abajo. **Falta que el usuario dé el sí a los nombres; no programar antes.** (El duelo en directo que se deja
+   pedido ya está: «Los retos pendientes».)
 2. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
 3. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
    desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
+
+**Practicar contra su grupo: lo que eligió el usuario**
+
+| Decisión              | Respuesta                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `boton` · `cuando`    | Si no está, dos botones: pedir un duelo en directo o pelear ya con su grupo. Si está, solo el directo   |
+| `nivel`               | Con el 3, el de la mesa                                                                                |
+| `grupo` · `mando`     | Su grupo de duelo, llevado por las tácticas de cada héroe                                              |
+| `fuerza` · `rondas`   | Con todo o igualados, lo elige quien juega; una pelea                                                  |
+| `marcador` · `premio` | Nada en el cara a cara ni premio: solo «Vencido {n} veces», que vuelve a cero si cambia de grupo       |
+| `veces`               | Las que quiera; suma una al día como mucho                                                             |
+| `aviso` · `devuelve`  | **No en la polea** (nota suya): en la hoja del amigo, donde ya salen los retos                          |
+| `repite`              | Se puede ver la pelea entera                                                                           |
+
+- **Su nota general:** hay demasiados nombres que no entiende quien no ha estado en el desarrollo. Hay que distinguir de un
+  vistazo lo que se juega en directo de lo que se juega contra el grupo de alguien que no está.
+- **Propuesto, sin responder:** dos palabras para todo. **Duelo en directo**: jugáis los dos. **Practicar**: juegas contra el
+  juego (el muñeco de paja o el grupo de un amigo). Y nombres llanos en la torre: «Envíos» → «Visitas», las plantas como sus
+  pestañas (Amigos, Noticias, Grupo) y «Echar los postigos» → «Desconectarme».
 
 **Retar a quien no está: lo comprobado** con el motor real, 80 peleas por caso, sin tocar `core/duelo*`:
 
@@ -167,8 +186,8 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
   manos (0,95), el 83 %. Con todo, dos niveles de ventaja (12 contra 10) dan el 85 % y cinco, el 100 %.
 - Un grupo ocupa 1,8 KB (0,6 comprimido) y las órdenes de una pelea, 1,4 KB (0,25): cabe guardar la repetición, y el juego
   del otro puede volver a calcularla para comprobar el resultado (con la misma versión).
-- En los duelos no valen las tácticas de cada héroe, y su ficha no las lleva: si se eligen, hace falta un conductor nuevo
-  en `src/duelo/` que las lea.
+- En los duelos no valen las tácticas de cada héroe, y su ficha no las lleva: hace falta un conductor nuevo en
+  `src/duelo/` que las lea. (El muñeco no es el «Auto» de los encargos: tiene reglas fijas, iguales para todos.)
 
 **Las visitas, hechas** (28 de diciembre). Lo que eligió el usuario:
 
