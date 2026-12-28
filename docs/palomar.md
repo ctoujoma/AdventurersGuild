@@ -92,6 +92,7 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
 | Reparar, mejorar, mover, postigos y cuándo empieza lo online               | `core/palomar.ts`, `PALOMAR_COSTE` en `core/balance.ts`                      |
 | La torre: `sitio` (dónde), `forma` (3D), `estancias` y `aves` (dibujos)    | `world/rooms/palomar/`; lo monta `index.ts` (`PalomarArt`)                   |
 | Los nidos con los amigos, las que vuelan, Migas y Carbón                   | `palomar/vida.ts`; quién hay, `ui/nidos.ts` (`SceneModel.palomar`)           |
+| Pintar la paloma propia, y cómo se ve cada una                             | `ui/PintaPaloma.tsx`; `palomar/aves.ts` (`pintada`) y `nidos.ts` (`plumaDe`)  |
 | Los héroes libres que suben un rato                                        | `Crowd.subeTorre` hasta el último tramo; de ahí, `palomar/visitas.ts`        |
 | La ventana: la sala y una pestaña por planta                               | `ui/PalomarPanel.tsx`; los duelos, a pantalla completa (`duelo/DueloApp.tsx`) |
 | La tarjeta de nivel y la ventana de «Mejorar», las de todas las salas      | `ui/TarjetaNivel.tsx` (la usa también `RoomPanel.tsx`)                       |
@@ -142,8 +143,6 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 - **Puntos de arte del usuario** (27 de diciembre), hechos: la franja de rejilla vieja a los lados de la pared de los
   nidos (era el dibujo repetido en espejo; ahora, tablas), y la torre que iba a otra velocidad que el edificio (de arriba
   abajo se movía como la fachada, no como algo de detrás). Pueden venir más.
-- **Pintar la paloma** por zonas (cuerpo, cuello, alas y lazo), gratis y desde el nivel 2. Tus amigos la ven así.
-- **El escudo de cada nido, el de la taberna de ese amigo**: hoy es de muestra (pide el puente).
 
 **De juego**
 
@@ -153,7 +152,6 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 **Del puente** (de quien lleva el online; no tocarlo desde aquí)
 
-- El escudo y la paloma de cada amigo (hoy salen de su id).
 - Que la invitación a un duelo diga quién invita y espere.
 
 **Más adelante, por este orden**
@@ -164,6 +162,18 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 3. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
 4. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
    desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
+
+**La paloma pintada y los escudos, hechos** (28 de diciembre):
+
+- Se pinta en «Amigos» → «Tu paloma» (`ui/PintaPaloma.tsx`), desde el nivel 2: cuatro zonas y doce colores. Son cuatro
+  letras en la partida (`PalomarState.paloma`; `ZONAS` y `TINTES` en `core/palomar.ts`, los tonos en `aves.ts`). Añadir
+  un color es una letra más; quien tenga una versión anterior lo ve blanco.
+- Va con el escudo de la taberna en la ficha del buzón (`Cara`, `puente/buzon.ts`): el puente la reparte a los amigos que
+  estén y no la guarda; cada juego recuerda la última que vio. Al ir probando colores se manda una vez, segundo y medio
+  después del último. Con quien nunca se coincide, el escudo llega por el tablón (si se muestra); la paloma, al coincidir.
+- Sin pintar, el plumaje sale de su id, como antes. Sin saber su escudo, la tabla del nido queda vacía.
+- Se ve en su nido (el escudo entero con ocho nidos; en pequeño con más), en su hoja, dando vueltas a la torre y en la
+  mensajera que trae sus retos. La propia, ya pintada, también sale por el arco a dar vueltas.
 
 **Los recados, hechos** (27 de diciembre): al retar se aparta el panel y se ve la torre, con la espera en una tarjeta
 abajo. La paloma del amigo coge la carta, pasa por delante y se pierde a lo lejos; vuelve con la respuesta y, si es que

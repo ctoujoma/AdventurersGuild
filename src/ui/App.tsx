@@ -469,6 +469,12 @@ export function App() {
     () => (online ? amigos.enciende(deLaCasa.slice(0, 20)) : undefined),
     [online, deLaCasa],
   );
+  // Cómo le ven sus amigos: su paloma y el escudo de la taberna.
+  const { color, symbol } = customOf(game);
+  const { paloma = '' } = palomarDe(game);
+  useEffect(() => {
+    if (online) amigos.ponCara(paloma, [color, symbol]);
+  }, [online, paloma, color, symbol]);
   // Abierto con el enlace de alguien: su código se guarda hasta que se pueda usar.
   useEffect(() => {
     const mira = () => {

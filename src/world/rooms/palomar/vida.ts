@@ -2,9 +2,10 @@
  * La vida de El Palomar: el nido de cada amigo (encendido y con la paloma despierta si está jugando; a
  * oscuras y dormida si no) y las palomas que vuelan alrededor de la torre: las de los amigos que están
  * jugando, Migas, la del tío, y unas bravías sin dueño, que dicen de lejos que hay conexión aunque no haya
- * nadie. Sin conexión no vuela ninguna. En ruinas, las de los
- * amigos de antes esperan dormidas entre los escombros. Carbón, cuando se va de su cartel, da una vuelta por
+ * nadie. Sin conexión no vuela ninguna. En ruinas, las de los amigos de antes esperan dormidas entre los escombros. Carbón, cuando se va de su cartel, da una vuelta por
  * la torre (también en ruinas).
+ *
+ * La suya, si la ha pintado, también sale por el arco a dar vueltas.
  *
  * Los recados: al retar a un amigo, su paloma sale con la carta, pasa por delante y se pierde a lo lejos;
  * con la respuesta (o si se retira), vuelve. Si le retan a él, llega una mensajera con el plumaje de quien
@@ -24,10 +25,30 @@ import { DEPTH } from '../layout';
 import { MID } from '../salas/kit';
 import { scaleAt } from '../view3d';
 import { memo } from '../memo';
-import { NIDO, VUELO, cosas, nidoGrande, nidoTira, palomaTira, type Raza } from './aves';
-import { ARCO, CANDIL, DENTRO, escudito, mueble, nidosDe, tramo, type Hueco } from './estancias';
+import {
+  NIDO,
+  VUELO,
+  cosas,
+  nidoGrande,
+  nidoTira,
+  palomaTira,
+  claveDe,
+  pintada,
+  type Pluma,
+} from './aves';
+import {
+  ARCO,
+  CANDIL,
+  DENTRO,
+  escudito,
+  escudoGrande,
+  mueble,
+  nidosDe,
+  tramo,
+  type Hueco,
+} from './estancias';
 import { APLASTA } from './forma';
-import { huella, razaDe } from './nidos';
+import { plumaDe } from './nidos';
 
 /** Dónde va la pared de los nidos: su dibujo, dónde empieza en él la de la sala, y su escala. */
 export interface Pared {
@@ -63,6 +84,7 @@ const PRISA = 1.3;
 const SIN_RECADOS: Recados = { van: [], llega: null };
 const MENSAJERA = 'mensajera';
 const GACETA = 'gaceta';
+const MIA = 'mia';
 /**
  * Dónde se posa Carbón con ella: en la balanza del mostrador de la posta (`estancias.ts`), a lo ancho desde
  * la izquierda de la sala, a lo alto en su dibujo, y a su misma profundidad.
@@ -73,7 +95,7 @@ type Punto = [number, number, number];
 
 interface Ave {
   id: string;
-  raza: Raza | 'carbon';
+  raza: Pluma | 'carbon';
   /** La que vuela, de perfil. */
   mesh: Mesh;
   mat: ShaderMaterial;
@@ -119,10 +141,12 @@ const entre = (a: number, b: number) => a + Math.random() * (b - a);
 const suave = (t: number) => t * t * (3 - 2 * t);
 /** Los nidos enteros de la ruina. */
 const enteros = () => nidosDe(40).filter((_, i) => !i || (i * 5) % 4 === 0);
-const tiraNido = (r: Raza, grande: boolean): Strip =>
-  memo(`palomar:tira:${r}:${grande}`, () => strip(grande ? nidoGrande(r) : nidoTira(r)));
-const tiraVuelo = (r: Raza | 'carbon'): Strip =>
-  memo(`palomar:vuela:${r}`, () => (r === 'carbon' ? ravenStrip() : palomaTira(r)));
+const tiraNido = (r: Pluma, grande: boolean): Strip =>
+  memo(`palomar:tira:${claveDe(r)}:${grande}`, () => strip(grande ? nidoGrande(r) : nidoTira(r)));
+const tiraVuelo = (r: Pluma | 'carbon'): Strip =>
+  r === 'carbon'
+    ? memo('palomar:vuela:carbon', ravenStrip)
+    : memo(`palomar:vuela:${claveDe(r)}`, () => palomaTira(r));
 
 export class PalomarVida {
   readonly group = new Group();
@@ -147,8 +171,10 @@ export class PalomarVida {
     en: En,
     recados: Recados = SIN_RECADOS,
     gaceta = false,
+    paloma = '',
   ): void {
-    const key = JSON.stringify([amigos, conectado, nivel, pared, en(0, 0, 0).x, recados, gaceta]);
+    const x0 = en(0, 0, 0).x;
+    const key = JSON.stringify([amigos, conectado, nivel, pared, x0, recados, gaceta, paloma]);
     if (key === this.hecha) return;
     this.hecha = key;
     this.pared = pared;
@@ -162,6 +188,8 @@ export class PalomarVida {
     this.aves = [];
     this.nidos(amigos, conectado, nivel, recados.van);
     if (nivel) this.migas(conectado);
+    // La suya, si la ha pintado: vive dentro, y sale por el arco a dar una vuelta de vez en cuando.
+    if (paloma && nivel && conectado) this.aves.push(this.ave(MIA, pintada(paloma), null));
     this.aves.push(this.ave('carbon', 'carbon', null));
     this.aves.at(-1)!.queda = Infinity;
     // (De lejos, por el lado de su cartel.)
@@ -174,7 +202,7 @@ export class PalomarVida {
     for (const a of this.aves) this.manda(a, recados.van.includes(a.id));
     if (nivel) {
       this.bravias(conectado, antes);
-      this.mensajera(conectado ? recados.llega : null, antes.get(MENSAJERA));
+      this.mensajera(conectado ? recados.llega : null, amigos, antes.get(MENSAJERA));
       if (pared.posta !== undefined) this.carbon(gaceta, antes.get(GACETA));
     }
     old.dispose();
@@ -226,10 +254,13 @@ export class PalomarVida {
     amigos.slice(0, huecos.length).forEach((a, i) => {
       const h = huecos[i]!;
       const [x, y] = [h.x + p.dx, h.y + p.dy];
-      const raza = razaDe(a.id);
+      const raza = plumaDe(a.id, a.paloma);
       const aqui = a.aqui && conectado && nivel > 0;
       const { ave, escudo } = grande ? DENTRO[n as 8 | 16] : { ave: [2, 2], escudo: [2, 9] };
-      escudito(b, x + escudo[0]!, y + escudo[1]!, huella(a.id));
+      // (Hasta saber cuál es el suyo, la tabla vacía.)
+      if (a.escudo && n === 8 && grande)
+        b.blit(escudoGrande(a.escudo), x + escudo[0]!, y + escudo[1]!);
+      else if (a.escudo) escudito(b, x + escudo[0]!, y + escudo[1]!, a.escudo);
       const [cw, ch, cx] = n > 16 ? [11, 9, 0] : n > 8 ? [16, 14, 1] : [21, 18, 3];
       this.sitios.push({
         id: a.id,
@@ -267,7 +298,7 @@ export class PalomarVida {
   }
 
   /** Una posada en la barandilla del arco, a `dx` de su eje. */
-  private barandilla(id: string, raza: Raza, dx: number, luz = 0.7): Ave {
+  private barandilla(id: string, raza: Pluma, dx: number, luz = 0.7): Ave {
     const tira = tiraVuelo(raza);
     return this.posa(id, raza, this.enBarandilla(tira, dx), luz);
   }
@@ -316,9 +347,14 @@ export class PalomarVida {
   }
 
   /** La que trae un reto: llega de lejos, espera en la barandilla y se va cuando se contesta. */
-  private mensajera(de: string | null, antes: Ave | undefined): void {
+  private mensajera(
+    de: string | null,
+    amigos: readonly AmigoPalomar[],
+    antes: Ave | undefined,
+  ): void {
     if (de === null && (!antes || antes.modo === 'fuera')) return;
-    const raza = de === null ? (antes!.raza as Raza) : razaDe(de);
+    const raza =
+      de === null ? (antes!.raza as Pluma) : plumaDe(de, amigos.find((x) => x.id === de)?.paloma);
     const tira = tiraVuelo(raza);
     const a = this.barandilla(MENSAJERA, raza, -2 - tira.w, 1.05);
     a.casa = this.enBarandilla(tira, -2 - tira.w);
@@ -434,7 +470,7 @@ export class PalomarVida {
     }
   }
 
-  private ave(id: string, raza: Raza | 'carbon', posada: Ave['posada']): Ave {
+  private ave(id: string, raza: Ave['raza'], posada: Ave['posada']): Ave {
     const tira = tiraVuelo(raza);
     const [w, h] = [tira.w / 2, tira.h / 2];
     const v = (x: number, y: number) => new Vector3(x, y, 0).add(LEJOS);

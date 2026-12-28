@@ -10,6 +10,7 @@ import { palomarDe } from '../core/palomar';
 import { CUALES } from '../core/temporada';
 import { CLASS_NAMES } from '../data/labels';
 import { carasACara, mvpDe, rachaDe, sanadorDe, type Cara, type Gesta } from '../duelo/caraACara';
+import { Escudo } from '../duelo/Tablon';
 import { amigos, type Amigo } from '../platform/amigos';
 import { miraTablon } from '../platform/tablon';
 import { currentLang, t, tx } from '../textos';
@@ -44,7 +45,7 @@ export function HojaAmigo({
   return (
     <>
       <div class="palomar-quien">
-        <BufferImage buf={nidoDe(a.id, esta)} scale={4} />
+        <BufferImage buf={nidoDe(a, esta)} scale={4} />
         <div>
           {a.casa && <b>{a.casa}</b>}
           <span class={esta ? 'is-aqui' : ''} role="status">
@@ -53,6 +54,7 @@ export function HojaAmigo({
               : t(esta ? 'duelo.amigos.esta' : 'duelo.amigos.no_esta')}
           </span>
         </div>
+        {a.escudo && <Escudo escudo={a.escudo} scale={2} />}
       </div>
       <button class="btn btn-gold" disabled={!esta} onClick={onReta}>
         <Icon name="espadas" size={14} /> {t('palomar.hoja.reta')}

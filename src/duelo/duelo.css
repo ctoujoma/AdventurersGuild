@@ -982,6 +982,58 @@
   gap: 4px;
   min-width: 0;
 }
+.palomar-quien .tablon-escudo {
+  margin-left: auto;
+}
+.palomar-fila > span > b,
+.palomar-fila > span > small {
+  display: block;
+}
+/* Pintar la paloma: cómo queda, la zona y los colores. */
+.paloma-vista {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.paloma-vista > div {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+.paloma-vista span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.paloma-zonas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.paloma-zonas .btn {
+  flex-direction: column;
+  gap: 4px;
+  padding-inline: 2px;
+}
+.paloma-zonas .btn[aria-pressed='true'] {
+  color: var(--gold);
+}
+.paloma-zonas i {
+  display: block;
+  width: 24px;
+  height: 10px;
+  margin: 0 auto 4px;
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.paloma-tintes {
+  display: grid;
+  grid-template-columns: repeat(6, 44px);
+  justify-content: center;
+  gap: 8px;
+}
 .palomar-quien .is-aqui {
   color: #63c74d;
 }

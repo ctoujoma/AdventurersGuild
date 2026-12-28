@@ -7,6 +7,8 @@ import { P } from '../../../art/palette';
 import { PixelBuffer } from '../../../art/pixel';
 import { cobweb } from '../../paint';
 import * as Prop from '../../props';
+import { CREST_COLORS, type CrestColor } from '../../../data/custom';
+import { memo } from '../memo';
 import {
   FREE,
   FRONT,
@@ -40,34 +42,47 @@ export type Estancia = 'nidos' | 'posta' | 'mesa';
 export const ARRIBA = { w: 190, h: 108 };
 export const ABAJO = { w: 172, h: 90 };
 
-/** Escudos de los amigos de ejemplo: campo, símbolo. */
-export const ESCUDOS: [string, string][] = [
-  [P.red, P.sand],
-  [P.sky, P.white],
-  [P.leaf, P.lemon],
-  [P.gold, P.wine],
-  [P.grape, P.sand],
-  [P.fog, P.navy],
-  [P.orange, P.white],
-  [P.ocean, P.gold],
+/** El escudo de una taberna: su color y su símbolo (`data/custom.ts`). */
+export type Escudo = readonly [color: string, simbolo: string];
+const campoDe = (color: string) => CREST_COLORS[color as CrestColor] ?? CREST_COLORS.vino;
+
+/** Los símbolos en pequeño (5 × 4): arena, blanco, oro o limón. */
+const SIMBOLOS: Record<string, readonly string[]> = {
+  jarra: ['ssss.', 'sss.s', 'sss.s', 'ssss.'],
+  espada: ['..w..', '..w..', '.ooo.', '..s..'],
+  llave: ['.sss.', '.s.s.', '..s..', '..ss.'],
+  estrella: ['..l..', 'lllll', '.lll.', '.l.l.'],
+  dragon: ['s..ss', '.ssss', '.sss.', 's..s.'],
+  luna: ['.sss.', 'ss...', 'ss...', '.sss.'],
+};
+const TINTA: Record<string, string> = { s: P.sand, w: P.white, o: P.gold, l: P.lemon };
+
+/** Los de los gremios de la comarca, pintados en el tablón y en el mapa (adorno). */
+const GREMIOS: readonly Escudo[] = [
+  ['oro', 'llave'],
+  ['vino', 'espada'],
+  ['mar', 'luna'],
+  ['bosque', 'estrella'],
+  ['noche', 'dragon'],
 ];
 
-/** Escudo pequeño (7 × 6): el color y una señal del símbolo. */
-export function escudito(b: PixelBuffer, x: number, y: number, i: number) {
-  const [c, s] = ESCUDOS[i % ESCUDOS.length]!;
+/** Escudo pequeño (7 × 6). */
+export function escudito(b: PixelBuffer, x: number, y: number, [color, simbolo]: Escudo) {
+  const c = campoDe(color).field;
   b.rect(x, y, 7, 4, c);
   b.hline(x + 1, y + 4, 5, c);
   b.hline(x + 2, y + 5, 3, c);
-  b.hline(x, y, 7, P.sand);
-  const k = i % 4;
-  if (k === 0) b.vline(x + 3, y + 1, 4, s);
-  if (k === 1) b.hline(x + 1, y + 2, 5, s);
-  if (k === 2) {
-    b.vline(x + 3, y + 1, 3, s);
-    b.hline(x + 2, y + 2, 3, s);
-  }
-  if (k === 3) b.rect(x + 2, y + 2, 3, 2, s);
+  b.hline(x, y, 7, P.gold);
+  (SIMBOLOS[simbolo] ?? SIMBOLOS.jarra!).forEach((fila, j) =>
+    [...fila].forEach((k, i) => TINTA[k] && b.set(x + 1 + i, y + 1 + j, TINTA[k])),
+  );
 }
+/** El escudo entero (14 × 14), donde cabe. */
+export const escudoGrande = ([color, simbolo]: Escudo): PixelBuffer =>
+  memo(`palomar:escudo:${color}:${simbolo}`, () => {
+    const c = campoDe(color);
+    return Prop.shield(c.field, c.dark, simbolo);
+  });
 
 // ---------- Arriba: los nidos ----------
 
@@ -105,19 +120,6 @@ export function nido(b: PixelBuffer, { x, y }: Hueco, roto = 0) {
   b.hline(x - 1, y + 10, 13, P.rust);
 }
 
-/** La paloma en su nido: encendido si está jugando; debajo, su escudo. */
-export function ocupa(
-  b: PixelBuffer,
-  h: Hueco,
-  ave: PixelBuffer | null,
-  despierta: boolean,
-  escudo: number,
-) {
-  if (despierta) CANDIL.forEach((c, j) => b.hline(h.x + (j ? 0 : 1), h.y + j, j ? 11 : 9, c));
-  if (ave) b.blit(ave, h.x + 2, h.y + 2);
-  escudito(b, h.x + 2, h.y + 9, escudo);
-}
-
 /** Cuántos nidos hay puestos según los amigos: se amplían solos. */
 export const TRAMOS = [8, 16, 40] as const;
 export const tramo = (amigos: number) => TRAMOS.find((n) => amigos <= n) ?? 40;
@@ -140,7 +142,7 @@ export function nidosDe(n: number): (Hueco & { cx: number; cy: number })[] {
   return out.sort((a, c) => a.d - c.d);
 }
 /** Dónde va la paloma y dónde el escudo dentro de un nido grande. */
-export const DENTRO = { 8: { ave: [8, 7], escudo: [6, 24] }, 16: { ave: [4, 3], escudo: [18, 6] } };
+export const DENTRO = { 8: { ave: [8, 7], escudo: [6, 23] }, 16: { ave: [4, 3], escudo: [18, 6] } };
 /** Los dos muebles de nidos grandes, vacíos, del tamaño de la pared (152 × 86). */
 export function mueble(n: 8 | 16, oro: boolean): PixelBuffer {
   const b = new PixelBuffer(152, 86);
@@ -319,7 +321,7 @@ function tablon(b: PixelBuffer, x: number, y: number) {
   const barras = [40, 33, 29, 18, 11];
   barras.forEach((w, i) => {
     const fy = y + 8 + i * 9;
-    escudito(b, x + 5, fy, [3, 0, 1, 2, 4][i]!);
+    escudito(b, x + 5, fy, GREMIOS[i]!);
     b.rect(x + 15, fy + 1, 42, 4, P.clay);
     b.rect(x + 15, fy + 1, w, 4, [P.gold, P.mist, P.orange, P.steel, P.steel][i]!);
     b.hline(x + 15, fy + 1, w, [P.lemon, P.white, P.tan, P.fog, P.fog][i]!);
@@ -554,7 +556,7 @@ function mapaTapiz(b: PixelBuffer, x: number, y: number) {
     [48, 30, 1],
     [33, 20, 3],
     [66, 34, 4],
-  ].forEach(([a, d, i]) => escudito(b, x + a!, y + d!, i!));
+  ].forEach(([a, d, i]) => escudito(b, x + a!, y + d!, GREMIOS[i!]!));
   // La guarida: una calavera con cuernos.
   b.ellipse(x + 69, y + 12, 5, 4.5, P.wine);
   b.rect(x + 67, y + 10, 5, 4, P.white);
@@ -564,8 +566,7 @@ function mapaTapiz(b: PixelBuffer, x: number, y: number) {
   b.line(x + 73, y + 6, x + 72, y + 9, P.white);
   for (let i = 0; i < w; i += 3) b.vline(x + i, y + h + 1, 2, P.gold);
 }
-function pendon(b: PixelBuffer, x: number, y: number, i: number, alto = 34) {
-  const [c, s] = ESCUDOS[i]!;
+function pendon(b: PixelBuffer, x: number, y: number, c: string, s: string, alto = 34) {
   b.rect(x - 1, y - 1, 15, 2, P.gold);
   b.rect(x, y + 1, 13, alto, c);
   b.vline(x, y + 1, alto, P.plum);
@@ -697,8 +698,8 @@ export const salaMesa: RoomArt = {
     }
     if (room.level > 2) guirnalda(b, 4, b.w - 6, 5);
     mapaTapiz(b, 29, 17);
-    pendon(b, 8, 13, 0, 30);
-    pendon(b, 117, 13, 1, 30);
+    pendon(b, 8, 13, P.red, P.sand, 30);
+    pendon(b, 117, 13, P.sky, P.white, 30);
   },
   things: (_r, w) => [
     hung(chandelier(2), w / 2, MID, 0, { ...ceilingGlow(w, 1, 3), color: LANTERN, r: 160 }),

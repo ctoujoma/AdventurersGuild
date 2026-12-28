@@ -4,6 +4,7 @@ import {
   DURA_PETICION,
   MAX_AMIGOS,
   MAX_PIDEN,
+  leeCara,
   type ABuzon,
   type CableBuzon,
   type DeBuzon,
@@ -368,5 +369,50 @@ describe('el código de siempre y las peticiones', () => {
     await ana.di({ k: 'acepta', a: LEO! });
     await ana.con('Ana');
     expect(ana.carta.piden).toHaveLength(1);
+  });
+});
+
+describe('cómo se le ve a cada uno (su paloma y su escudo)', () => {
+  const soy = (nombre: string, amigos: string[], cara?: unknown): ABuzon =>
+    ({ k: 'soy', llave: `llave-${nombre}`, nombre, aqui: true, amigos, cara }) as ABuzon;
+  const CARA = { paloma: 'brav', escudo: ['mar', 'llave'] };
+
+  it('llega a los amigos al entrar y al cambiarla', async () => {
+    const entra = pueblo();
+    const [ana, leo] = [entra(ANA!), entra(LEO!)];
+    await ana.di(soy('Ana', [LEO!], CARA));
+    await leo.di(soy('Leo', [ANA!], { paloma: '', escudo: ['oro', 'luna'] }));
+    expect(leo.ultimo).toMatchObject({ k: 'amigos', aqui: [{ id: ANA, cara: CARA }] });
+    expect(ana.ultimo).toMatchObject({ id: LEO, cara: { paloma: '', escudo: ['oro', 'luna'] } });
+    const n = leo.oye.length;
+    await ana.di(soy('Ana', [LEO!], CARA));
+    expect(leo.oye).toHaveLength(n);
+    await ana.di(soy('Ana', [LEO!], { ...CARA, paloma: 'rrrr' }));
+    expect(leo.ultimo).toMatchObject({ k: 'amigo', id: ANA, cara: { paloma: 'rrrr' } });
+  });
+
+  it('un juego anterior no la manda, y todo lo demás va igual', async () => {
+    const entra = pueblo();
+    const [ana, leo] = [entra(ANA!), entra(LEO!)];
+    await ana.soy('Ana', [LEO!]);
+    await leo.di(soy('Leo', [ANA!], CARA));
+    expect(leo.ultimo).toEqual({ k: 'amigos', aqui: [{ id: ANA, nombre: 'Ana', casa: '' }] });
+    expect(ana.ultimo).toMatchObject({ k: 'amigo', id: LEO, nombre: 'Leo', aqui: true });
+  });
+
+  it('solo pasan claves cortas', () => {
+    expect(leeCara(CARA)).toEqual(CARA);
+    for (const mala of [
+      undefined,
+      null,
+      'brav',
+      { paloma: 'brav' },
+      { ...CARA, paloma: 'hola que tal' },
+      { ...CARA, paloma: 'BRAV' },
+      { ...CARA, escudo: ['mar'] },
+      { ...CARA, escudo: ['mar', 'una frase'] },
+      { ...CARA, escudo: ['mar', 7] },
+    ])
+      expect(leeCara(mala)).toBeUndefined();
   });
 });

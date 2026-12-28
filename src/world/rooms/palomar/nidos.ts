@@ -1,10 +1,10 @@
 /**
- * Los nidos de los amigos: a cada uno, su paloma (el plumaje sale de quién es, siempre el mismo) y su
- * nido, encendido con la paloma despierta si está jugando o a oscuras y dormida si no.
+ * Los nidos de los amigos: a cada uno, su paloma (como la haya pintado; si no, un plumaje que sale de quién
+ * es, siempre el mismo) y su nido, encendido con la paloma despierta si está jugando o a oscuras y dormida si no.
  */
 import { PixelBuffer } from '../../../art/pixel';
 import { memo } from '../memo';
-import { NIDO, RAZA_IDS, nidoGrande, type Raza } from './aves';
+import { NIDO, RAZA_IDS, claveDe, nidoGrande, pintada, type Pluma, type Raza } from './aves';
 import { CANDIL } from './estancias';
 import { P } from '../../../art/palette';
 
@@ -15,6 +15,9 @@ export function huella(id: string): number {
   return h >>> 0;
 }
 export const razaDe = (id: string): Raza => RAZA_IDS[huella(id) % RAZA_IDS.length]!;
+/** La paloma de alguien: la que ha pintado o, si no, la que le toca. */
+export const plumaDe = (id: string, paloma?: string): Pluma =>
+  paloma ? pintada(paloma) : razaDe(id);
 
 /** El hueco de madera, con su candil si está despierta. */
 function hueco(luz: boolean): PixelBuffer {
@@ -37,15 +40,17 @@ function hueco(luz: boolean): PixelBuffer {
   return b;
 }
 
-const con = (raza: Raza, luz: boolean, pose: number) =>
-  memo(`palomar:nido:${raza}:${luz}:${pose}`, () => {
+const con = (raza: Pluma, luz: boolean, pose: number) =>
+  memo(`palomar:nido:${claveDe(raza)}:${luz}:${pose}`, () => {
     const b = hueco(luz);
     b.blit(nidoGrande(raza)[pose]!, 5, 5);
     return b;
   });
 
-export const nidoDe = (id: string, esta: boolean): PixelBuffer =>
-  con(razaDe(id), esta, esta ? NIDO.frente : NIDO.duerme);
+export const nidoDe = (
+  { id, paloma }: { id: string; paloma?: string },
+  esta: boolean,
+): PixelBuffer => con(plumaDe(id, paloma), esta, esta ? NIDO.frente : NIDO.duerme);
 
 /** Un nido sin nadie; con `migas`, el de la paloma del tío. */
 export const nidoVacio = (migas = false): PixelBuffer =>

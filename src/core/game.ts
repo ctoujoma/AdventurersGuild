@@ -189,9 +189,12 @@ import {
   stepRoble,
 } from './roble';
 import {
+  PINTA_DESDE,
   abrePalomar,
   costePalomar,
+  esPaloma,
   escaleraPalomar,
+  nivelPalomar,
   palomarDe,
   palomarVeto,
   puedeMoverPalomar,
@@ -322,6 +325,8 @@ export type Action =
   | { type: 'palomarMejora' }
   | { type: 'palomarMueve'; at: number }
   | { type: 'palomarPostigos'; cerrados: boolean }
+  /** Pintar su paloma (una letra por zona, `core/palomar.ts`). */
+  | { type: 'palomarPinta'; paloma: string }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
@@ -1578,6 +1583,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       const s = tryWork(state, action);
       return 'error' in s ? state : s;
     }
+    case 'palomarPinta':
+      return nivelPalomar(state) >= PINTA_DESDE && esPaloma(action.paloma)
+        ? { ...state, palomar: { ...palomarDe(state), paloma: action.paloma } }
+        : state;
     case 'palomarPostigos': {
       const { cerrado, ...p } = palomarDe(state);
       if (!p.nivel || !!cerrado === action.cerrados) return state;
