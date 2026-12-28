@@ -75,6 +75,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'gaceta', when: (s) => nivelPalomar(s) > 1 },
   // Pintar la paloma y los escudos de los nidos: a quien ya puede pintarla (solo con Beta).
   { id: 'paloma', when: (s) => nivelPalomar(s) >= PINTA_DESDE },
+  // Visitar la taberna de un amigo, y que él pueda venir a la tuya: con la torre reparada (solo con Beta).
+  { id: 'visitas', when: (s) => nivelPalomar(s) > 0 },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

@@ -51,6 +51,8 @@ export interface SceneHero {
    * avisa al verle en ella (`onArrive`), y repite el aviso mientras siga esperándole.
    */
   due?: boolean;
+  /** El héroe de un amigo, de visita: se le ve siempre, aunque la casa esté llena. */
+  deVisita?: boolean;
   /** Trabajador: duerme en el dormitorio del servicio o se va a dormir al pueblo. */
   staff?: 'casa' | 'pueblo';
   /** Visitante del salón: entra, se sienta un rato y se va. */

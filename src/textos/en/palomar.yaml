@@ -19,6 +19,7 @@ conexion:
   titulo: "Connection"
   abierto: "Open"
   cerrado: "Closed"
+  visitas: "Your tavern is open to your friends: they can come and see it whenever they like."
 veto:
   al_maximo: "The Pigeon Post is already whole."
   heroes: "It takes {n} level {nivel} heroes: you have {llevas}."
@@ -43,6 +44,7 @@ privacidad:
   titulo: "Before you open the nests"
   conecta: "Your game will connect to your friends' games while you play."
   ven: "They see your nickname, your tavern's name and crest, your pigeon and whether you're playing. Your duel rivals see your nickname."
+  visitan: "They can visit your tavern whenever they like, whether you're around or not: they see it as it is, without your gold or materials. For that the bridge keeps one copy, only the latest, for {copia} days at most. Close the shutters and it's deleted."
   guarda: "Your friends list stays on this device."
   codigo: "With a nickname you get a code so others can send you friend requests. The bridge that links the games stores your code and the requests, with the sender's nickname and tavern, until they're answered or {dias} days go by. You can delete it whenever you like."
   retos: "If you leave a challenge for someone who's away, the bridge notes who challenged whom, for {reto} days at most."
@@ -51,13 +53,14 @@ privacidad:
   acepta: "Accept and repair"
   "no": "Not now"
 trae:
-  n1: "The nests: your friends, who's playing, and duels."
-  n2: "The post room: the fame board, among friends and in the region. And you can paint your pigeon."
+  n1: "The nests: your friends, who's playing, visiting their taverns, and duels."
+  n2: "The post room: the fame board, among friends and in the region. You can paint your pigeon and, with the pulley, leave tips and notes when you go visiting, and get your own."
   n3: "The table: a head to head with each friend, their MVP and your duel party ready to go."
 pestana:
   nidos: "Friends"
   posta: "News"
   mesa: "Party"
+  envios: "Parcels"
 estado:
   cerca: "{n, plural, =0 {No friends playing now} one {# friend playing now} other {# friends playing now}}"
   buscando: "Looking for your friends…"

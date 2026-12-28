@@ -1449,6 +1449,16 @@ export class Crowd {
   }
 
   /** La gente de la casa: altas, bajas y cambios (sale de misión, vuelve, se hiere…). */
+  /** Se cambia de taberna: nadie de la de antes (ni saliendo por la puerta de la nueva). */
+  vacia(): void {
+    this.bajan();
+    for (const id of [...this.actors.keys()]) this.remove(id);
+    this.lastStatus = new Map();
+    this.away.clear();
+    this.visitors = { day: -1, kinds: [] };
+    this.ready = false;
+  }
+
   setPeople(heroes: readonly SceneHero[]): void {
     // A quien le cambia lo que tiene que hacer, deja la visita.
     this.bajan((a) => {
@@ -1473,6 +1483,7 @@ export class Crowd {
     for (const h of home)
       if (this.lastStatus.get(h.id) === 'mision' && !this.actors.has(h.id)) this.away.add(h.id);
     this.lastStatus = new Map(heroes.map((h) => [h.id, h.status]));
+    for (const h of home) if (h.deVisita) shown.add(h.id);
     // Los que se van de la casa (despedidos, o candidatos que se cansan de esperar) salen
     // andando por la puerta; si se van muchos a la vez (otra partida), se quitan sin más.
     const lost = [...this.actors.values()].filter(

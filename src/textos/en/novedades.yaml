@@ -391,3 +391,17 @@ paloma:
   reto:
     titulo: "And it carries your challenges"
     texto: "When you challenge a friend, the messenger waiting on their railing wears your colours. Yours also goes out for a turn around your own tower."
+visitas:
+  nombre: "Visiting taverns (Beta)"
+  ir:
+    titulo: "Visit your friends"
+    texto: "At the Pigeon Post, tap a friend's nest and choose which hero goes. If your friend is away, you'll see their tavern as they left it. They need to have opened the Pigeon Post with this version."
+  dentro:
+    titulo: "Make yourself at home"
+    texto: "Drag, zoom and tap anything: you'll see each room's level next to yours. Your own tavern waits meanwhile, and your hero comes back with better morale, once a day."
+  firma:
+    titulo: "Leave a tip and sign"
+    texto: "You'll both need your Pigeon Post at level 2. The tip comes out of your own pocket and arrives in full; in the guest book, you pick a line. One of each a day per friend."
+  cesta:
+    titulo: "And your friends visit yours"
+    texto: "Whatever they leave comes up in the pulley basket: tap it. They can see your tavern whether you're there or not, but never your gold or materials. Close the shutters and nobody gets in."

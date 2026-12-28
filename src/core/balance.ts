@@ -1487,4 +1487,8 @@ export const PAGA_ALTA = 200;
  * al tener estos héroes al nivel máximo. Mover la torre es gratis.
  */
 export const PALOMAR_COSTE = [2500, 1000, 1000] as const;
+/** Lo que se anima el héroe que ha ido de visita a la taberna de un amigo (una vez al día). */
+export const VISITA_MORAL = 5;
+/** Lo que se le puede dejar de propina. */
+export const VISITA_PROPINAS = [10, 25, 50] as const;
 export const PALOMAR_HEROES = 4;

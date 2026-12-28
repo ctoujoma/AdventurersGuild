@@ -697,6 +697,10 @@ export function roomLabel(b: Building, id: string): string {
   return t('escena.roomscene.nivel', { nombre: name, nivel: r.level });
 }
 
+/** Al llegar a la taberna de un amigo: lo que se ve la fachada y lo que tarda la vista en entrar (ms). */
+const FACHADA = 800;
+const ENTRA = 1250;
+
 /**
  * Lo más que se espera, en segundos de la escena, a que salga el grupo de una expedición: lo que
  * se esperan en la puerta (`MUSTER_MAX`) y el camino hasta el borde, con holgura.
@@ -1103,7 +1107,16 @@ export class RoomScene {
   /** El pellizco en marcha: distancia y zoom al empezar, y el punto entre los dedos (en la vista). */
   private pinch: { d0: number; z0: number; mid: Point; raw: number } | null = null;
   /** El zoom animado en marcha (ver `zoomTo`). */
-  private zoomAnim: { from: number; to: number; t0: number; ax: number; ay: number } | null = null;
+  private zoomAnim: {
+    from: number;
+    to: number;
+    t0: number;
+    ax: number;
+    ay: number;
+    /** Al llegar a una taberna (`llega`): lo que dura, y el centro de la vista, de dónde a dónde. */
+    ms?: number;
+    viaje?: { de: Point; a: Point };
+  } | null = null;
   /** Lo que va corrido el lienzo (ver `placeCanvas`), en píxeles CSS. */
   private shift = { x: 0, y: 0 };
   /** El tamaño del lienzo en píxeles del juego (para no rehacerlo si no cambia). */
@@ -1373,6 +1386,89 @@ export class RoomScene {
     this.showIncidents();
   }
 
+  /** Se está cambiando de taberna (no de obras): nada está recién hecho. */
+  private deOtra = false;
+  /** A la taberna de un amigo, o de vuelta a la suya: de golpe (va con su propio fundido). */
+  muda(model: SceneModel): void {
+    this.deOtra = true;
+    this.crowd.vacia();
+    this.particles.list = [];
+    try {
+      this.setModel(model, true);
+    } finally {
+      this.deOtra = false;
+    }
+    this.follow(null);
+    this.aim = null;
+    this.marker = null;
+  }
+
+  /**
+   * La llegada a la taberna en la que se acaba de entrar: se ve cerrada, desde fuera, se abre y la vista
+   * entra hasta el salón; entonces avisa con `ya`. Con `calma`, ya dentro. Devuelve cómo saltárselo.
+   */
+  llega(calma: boolean, ya: () => void): () => void {
+    const L = this.layout;
+    const p = L ? focusPoint(L, 'sala') : null;
+    if (!L || !p || !this.cssW) {
+      ya();
+      return () => {};
+    }
+    const cerca = this.startZoom(this.cssW, this.cssH);
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    let cuadro = 0;
+    const para = () => {
+      clearTimeout(espera);
+      cancelAnimationFrame(cuadro);
+    };
+    const dentro = () => {
+      para();
+      this.outside = false;
+      this.zoomAnim = null;
+      this.camera.setView(this.cssW, this.cssH, cerca);
+      this.fitCanvas();
+      this.frame();
+    };
+    const llegado = () => {
+      dentro();
+      ya();
+    };
+    dentro();
+    if (calma) {
+      ya();
+      return () => {};
+    }
+    const a = this.camera.goal;
+    this.camera.setView(this.cssW, this.cssH, this.minZoom(this.cssW, this.cssH));
+    this.fitCanvas();
+    // (El suelo, abajo: que no se vaya media vista en el sótano.)
+    this.camera.centerOn(p.x, GROUND - this.camera.vh * 0.32, false);
+    // La fachada, puesta desde el principio (se acaba de hacer detrás del fundido).
+    if (this.moodLight) {
+      if (this.coverMake) {
+        this.coverArt!.step(Infinity);
+        this.coverMake();
+        this.coverMake = null;
+      }
+      this.outside = true;
+      this.coverFade = 1;
+    }
+    const abre = () => {
+      this.outside = false;
+      this.zoomAnim = {
+        ...{ from: this.camera.zoom, to: cerca, t0: performance.now() + 150, ax: 0, ay: 0 },
+        ms: ENTRA,
+        viaje: { de: this.camera.goal, a },
+      };
+      espera = setTimeout(ya, ENTRA + 150);
+    };
+    // (Se cuenta desde que se ha pintado: montar una taberna grande lleva un rato.)
+    cuadro = requestAnimationFrame(() => {
+      cuadro = requestAnimationFrame(() => (espera = setTimeout(abre, FACHADA)));
+    });
+    return llegado;
+  }
+
   /** Lo que, si cambia, pide montar el edificio otra vez. */
   private claveDe(model: SceneModel, b: Building): string {
     return JSON.stringify([
@@ -1563,7 +1659,7 @@ export class RoomScene {
     this.abarca(L);
     if (!this.framed && this.cssW) this.frame();
     // Polvo y monedas donde algo ha mejorado o se ha construido.
-    if (prev)
+    if (prev && !this.deOtra)
       for (const r of b.rooms) {
         const before = prev.rooms.find((x) => x.id === r.id);
         if (!before || r.level > before.level || (before.works && !r.works)) this.celebrate(r.id);
@@ -2117,11 +2213,18 @@ export class RoomScene {
   private stepZoomAnim(now: number): void {
     const a = this.zoomAnim;
     if (!a) return;
-    const k = Math.min(1, Math.max(0, (now - a.t0) / ZOOM_TIME));
-    // Rápido al salir y suave al llegar.
-    const e = 1 - (1 - k) * (1 - k);
+    const k = Math.min(1, Math.max(0, (now - a.t0) / (a.ms ?? ZOOM_TIME)));
+    // Rápido al salir y suave al llegar (en un viaje, suave también al salir).
+    const e = a.viaje ? k * k * (3 - 2 * k) : 1 - (1 - k) * (1 - k);
     const to = Math.max(this.minZoom(this.cssW, this.cssH), a.to);
     this.camera.zoomAround(k >= 1 ? to : a.from + (to - a.from) * e, a.ax, a.ay);
+    if (a.viaje) {
+      // (El centro va con el zoom: de lejos se mueve mucho y al acercarse, casi nada.)
+      const { de, a: al } = a.viaje;
+      const z = this.camera.zoom;
+      const m = k >= 1 ? 1 : (1 / a.from - 1 / z) / (1 / a.from - 1 / to || 1);
+      this.camera.centerOn(de.x + (al.x - de.x) * m, de.y + (al.y - de.y) * m, false);
+    }
     this.fitCanvas();
     if (k >= 1) this.zoomAnim = null;
   }

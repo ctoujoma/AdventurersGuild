@@ -111,12 +111,12 @@ export function Reta({ amigo: a, onReta }: { amigo: Amigo; onReta: () => void })
   return (
     <>
       {esta || !amigos.conRetos ? (
-        <button class="btn btn-gold" disabled={!esta} onClick={onReta}>
+        <button class="btn btn-wood" disabled={!esta} onClick={onReta}>
           <Icon name="espadas" size={14} /> {t('palomar.hoja.reta')}
         </button>
       ) : (
         !p && (
-          <button class="btn btn-gold" onClick={() => amigos.queda('deja', a.id)}>
+          <button class="btn btn-wood" onClick={() => amigos.queda('deja', a.id)}>
             <Icon name="espadas" size={14} /> {t('palomar.pendiente.deja')}
           </button>
         )
