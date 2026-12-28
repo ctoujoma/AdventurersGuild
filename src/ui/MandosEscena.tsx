@@ -157,6 +157,109 @@ interface Props extends Mandos {
   teclas?: boolean;
 }
 
+/** El aviso de un enemigo, con su anillo: tocarlo lo para. */
+export function AvisoMando({
+  a,
+  playing,
+  onToca,
+}: {
+  a: MandoAviso;
+  playing: boolean;
+  onToca: (id: string) => void;
+}) {
+  return (
+    <button
+      class={`me-aviso ${a.paran.length ? 'is-para' : ''}`}
+      style={{ '--c': a.color, '--q': a.queda }}
+      disabled={!playing || !a.paran.length}
+      aria-label={t('peleas.mandos.parar', { nombre: a.nombre })}
+      onClick={() => onToca(a.paran[0]!)}
+    >
+      <i />
+      <PixIcon id={a.icono} color={a.color} size={24} />
+      <span>{a.nombre}</span>
+    </button>
+  );
+}
+
+/** El botón de un héroe con lo que hace ahora. */
+export function BotonMando({
+  h,
+  playing,
+  onPress,
+  onToca,
+}: { h: MandoHeroe } & Pick<Props, 'playing' | 'onPress' | 'onToca'>) {
+  const a = mandoDe(h);
+  const estado: EstadoBoton = a?.now
+    ? 'is-para'
+    : h.lanza
+      ? 'is-lanza'
+      : a?.ready
+        ? 'is-listo'
+        : 'is-gris';
+  // Agarrado, aturdido…: el porqué, debajo.
+  const no = a && !a.ready && !h.lanza && a.why && a.why !== 'recarga' ? a.why : undefined;
+  return (
+    <button
+      class={`me-boton ${estado} ${a ? '' : 'is-caido'}`}
+      data-heroe={h.id}
+      disabled={!a || !playing}
+      aria-label={a ? `${h.nombre}: ${a.name}` : h.nombre}
+      onPointerDown={(e) => onPress(h.id, e)}
+      onClick={(e) => {
+        // Con el dedo o el ratón decide `onPress`; esto, para el teclado.
+        if (e.detail === 0) onToca(h.id);
+      }}
+    >
+      {a && (
+        <BotonHeroe
+          estado={estado}
+          icon={a.icon}
+          color={a.now ? (a.color ?? colorEspecial(a.id)) : colorEspecial(a.id)}
+          carga={h.lanza?.queda ?? a.charge}
+          dos={h.acts.filter((x) => x.kind !== 'respuesta' && x.ready).length > 1}
+          cola={h.acts.some((x) => x.queued)}
+          critico={!!a.counter}
+          tarde={h.tarde && { icon: h.tarde.icon, color: h.tarde.color!, carga: h.tarde.charge }}
+        />
+      )}
+      {no && <span class="me-no">{whyText(no)}</span>}
+    </button>
+  );
+}
+
+/** La ficha del que se mantiene pulsado: su vida y sus habilidades. */
+export function FichaMando({ f }: { f: MandoHeroe }) {
+  return (
+    <section class="me-ficha" aria-label={f.nombre}>
+      <h2>
+        {f.nombre} <small>{f.vida}</small>
+      </h2>
+      {f.acts.map((a) => (
+        <p key={a.kind}>
+          <PixIcon
+            id={a.icon}
+            color={a.kind === 'respuesta' ? a.color! : colorEspecial(a.id)}
+            size={22}
+          />
+          <span>
+            <b>{a.name}</b>
+            {' · '}
+            {a.ready
+              ? t('peleas.mandos.lista')
+              : a.secs !== undefined
+                ? t('peleas.intencion.recarga', { s: a.secs })
+                : a.why
+                  ? whyText(a.why)
+                  : ''}
+            <small>{a.text}</small>
+          </span>
+        </p>
+      ))}
+    </section>
+  );
+}
+
 /** La fila: entre dos botones, y lo que se deja al borde (móvil y ancho). */
 const ANCHO = 700;
 const filaDe = (w: number, n: number) =>
@@ -311,8 +414,8 @@ export function MandosEscena({
             <line
               key={h.id}
               ref={ref(`t-${h.id}`)}
-              class="me-tallo"
-              stroke={a && vivo ? (a.now ? a.color : colorEspecial(a.id)) : '#5a6988'}
+              class={`me-tallo ${vivo ? '' : 'is-off'}`}
+              stroke={vivo ? (a.now ? a.color : colorEspecial(a.id)) : undefined}
             />
           );
         })}
@@ -343,90 +446,19 @@ export function MandosEscena({
           ref={ref(`a-${a.id}`)}
           class={`me-sitio ${a.paran.length ? 'is-para' : ''}`}
         >
-          <button
-            class={`me-aviso ${a.paran.length ? 'is-para' : ''}`}
-            style={{ '--c': a.color, '--q': a.queda }}
-            disabled={!playing || !a.paran.length}
-            aria-label={t('peleas.mandos.parar', { nombre: a.nombre })}
-            onClick={() => onToca(a.paran[0]!)}
-          >
-            <i />
-            <PixIcon id={a.icono} color={a.color} size={24} />
-            <span>{a.nombre}</span>
-          </button>
+          <AvisoMando a={a} playing={playing} onToca={onToca} />
         </span>
       ))}
-      {heroes.map((h) => {
-        const a = mandoDe(h);
-        const estado: EstadoBoton = a?.now
-          ? 'is-para'
-          : h.lanza
-            ? 'is-lanza'
-            : a?.ready
-              ? 'is-listo'
-              : 'is-gris';
-        // Agarrado, aturdido…: el porqué, debajo.
-        const no = a && !a.ready && !h.lanza && a.why && a.why !== 'recarga' ? a.why : undefined;
-        return (
-          <span key={h.id} ref={ref(`b-${h.id}`)} class={`me-sitio ${a?.now ? 'is-para' : ''}`}>
-            <button
-              class={`me-boton ${estado} ${a ? '' : 'is-caido'}`}
-              data-heroe={h.id}
-              disabled={!a || !playing}
-              aria-label={a ? `${h.nombre}: ${a.name}` : h.nombre}
-              onPointerDown={(e) => onPress(h.id, e)}
-              onClick={(e) => {
-                // Con el dedo o el ratón decide `onPress`; esto, para el teclado.
-                if (e.detail === 0) onToca(h.id);
-              }}
-            >
-              {a && (
-                <BotonHeroe
-                  estado={estado}
-                  icon={a.icon}
-                  color={a.now ? (a.color ?? colorEspecial(a.id)) : colorEspecial(a.id)}
-                  carga={h.lanza?.queda ?? a.charge}
-                  dos={h.acts.filter((x) => x.kind !== 'respuesta' && x.ready).length > 1}
-                  cola={h.acts.some((x) => x.queued)}
-                  critico={!!a.counter}
-                  tarde={
-                    h.tarde && { icon: h.tarde.icon, color: h.tarde.color!, carga: h.tarde.charge }
-                  }
-                />
-              )}
-              {no && <span class="me-no">{whyText(no)}</span>}
-            </button>
-          </span>
-        );
-      })}
-      {f && (
-        <section class="me-ficha" aria-label={f.nombre}>
-          <h2>
-            {f.nombre} <small>{f.vida}</small>
-          </h2>
-          {f.acts.map((a) => (
-            <p key={a.kind}>
-              <PixIcon
-                id={a.icon}
-                color={a.kind === 'respuesta' ? a.color! : colorEspecial(a.id)}
-                size={22}
-              />
-              <span>
-                <b>{a.name}</b>
-                {' · '}
-                {a.ready
-                  ? t('peleas.mandos.lista')
-                  : a.secs !== undefined
-                    ? t('peleas.intencion.recarga', { s: a.secs })
-                    : a.why
-                      ? whyText(a.why)
-                      : ''}
-                <small>{a.text}</small>
-              </span>
-            </p>
-          ))}
-        </section>
-      )}
+      {heroes.map((h) => (
+        <span
+          key={h.id}
+          ref={ref(`b-${h.id}`)}
+          class={`me-sitio ${h.acts.some((a) => a.now) ? 'is-para' : ''}`}
+        >
+          <BotonMando h={h} playing={playing} onPress={onPress} onToca={onToca} />
+        </span>
+      ))}
+      {f && <FichaMando f={f} />}
     </div>
   );
 }

@@ -5,13 +5,6 @@
   /* Lo fijo del juego, dentro de su hueco. */
   transform: translateZ(0);
 }
-.ca {
-  right: auto;
-  bottom: auto;
-}
-.ca[hidden] {
-  display: none;
-}
 .ca-empieza {
   position: absolute;
   z-index: 60;
@@ -29,96 +22,4 @@
 }
 .mq .ca-empieza .mq-ya {
   margin-top: 8px;
-}
-.ca-hoja {
-  position: absolute;
-  z-index: 70;
-  inset: 0;
-  background: #181425;
-}
-/* Los mandos nuevos: fuera las fichas de arriba, las tarjetas y el cartel de la cámara. */
-body:not([data-modo='hoy'])
-  :is(
-    .raid-hud .fbar-foes,
-    .raid-hud .fbar-where,
-    .raid-hud .fbar-banner,
-    .raid-other,
-    .raid-cam.is-on,
-    .raid-tira .tc
-  ) {
-  display: none !important;
-}
-.ca-arriba {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 3px 10px;
-  background: var(--velo-fuerte);
-  font: 700 15px/1.4 var(--body);
-}
-.ca-arriba strong {
-  color: #feae34;
-}
-.ca-flecha {
-  stroke: #feae34;
-  stroke-width: 4;
-  stroke-dasharray: 10 6;
-}
-.ca-sala,
-.ca-ver {
-  border: 0;
-  background: var(--velo-fuerte);
-  color: #fff;
-  font: 700 14px/1.3 var(--body) !important;
-  white-space: nowrap;
-}
-.ca-sala {
-  position: absolute;
-  bottom: 28px;
-  left: 0;
-  max-width: 56px;
-  overflow: hidden;
-  padding: 2px 4px;
-  text-overflow: ellipsis;
-  transform: translateX(-50%);
-}
-.ca-fuera {
-  position: absolute;
-  right: 6px;
-  bottom: 8px;
-  left: 6px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.ca-fuera > div {
-  display: grid;
-  background: var(--velo);
-}
-.ca-ver {
-  min-height: 30px;
-  padding: 2px 10px;
-  text-align: left;
-}
-.ca-fuera > div > span {
-  display: flex;
-  gap: 8px;
-  padding: 6px 8px 10px;
-}
-.me-boton.ca-dentro {
-  position: relative;
-  top: 0;
-  left: 0;
-  scale: 1;
-}
-body:not([data-modo='hoy']) .side.is-raid {
-  display: none;
-}
-/* Con la vista suelta, el botón para volver a la pelea no se tapa. */
-body:has(.raid-cam:not(.is-on)) .ca-fuera {
-  bottom: 70px;
-}
-body[data-modo='abajo'] .raid-cam {
-  bottom: 110px;
 }

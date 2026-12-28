@@ -697,20 +697,10 @@ pelea:
   atajo_velocidad: "Speed ×{n} (key {n})"
   atajo_saltar: "Skip to the end (S)"
   saltar: "Skip"
-  # El asalto: la cámara sigue la pelea (y la sala), o se mira libre.
+  # El asalto: el cartel, y volver a la pelea cuando se ha movido la vista.
   asalto: "Raid! {banda, mayus}"
-  camara_sigue: "The camera follows the fight · {sala}"
-  mirar_libre: "Look around"
+  bandidos_en_pie: "Bandits standing: {n} of {max}"
   seguir_pelea: "Follow the fight"
-  # La otra pelea, a la vez, en otra sala (la ventanita).
-  otra_pelea: "Another fight: {sala}"
-  ver_otra: "Watch it"
-  # La sala de una pelea del asalto cuando no tiene nombre de sala.
-  fuera: "outside"
-  saco: "sack {n}"
-  cabecilla: "Leader"
-  bandido: "Bandit"
-  patio: "yard"
 # La pantalla de resultado de una pelea (T1.2).
 resultado:
   victoria: "Victory!"

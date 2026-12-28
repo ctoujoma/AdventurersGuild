@@ -257,11 +257,11 @@ export class RaidShow {
   /** Está avisando de su golpe fuerte, y si los nuestros ya se han cubierto. */
   private warned = false;
   private covered = false;
-  /** En directo, con Beta (T3.3): el héroe elegido (su aro y los de sus blancos). */
+  /** En directo, con Beta: el héroe con la ficha abierta (su aro y los de sus blancos). */
   chosen: string | null = null;
   /**
    * Lo que se ve de las intenciones en este fotograma (T3.3), en píxeles del mundo: las dos más
-   * próximas (para los iconos de encima, `RaidHud`) y los héroes a por quienes van.
+   * próximas (para los iconos de encima, `MandosAsalto`) y los héroes a por quienes van.
    */
   intents: { shown: FoeIntent[]; aimed: Body[] } = { shown: [], aimed: [] };
   /**
@@ -540,10 +540,16 @@ export class RaidShow {
    * Dónde mirar: la pelea más cercana a la cámara del tesoro (o la que se prefiera, si sigue); si
    * no hay ninguna, el grupo de bandidos que sigue en pie (o null si ya no queda ninguno).
    */
-  focus(prefer?: string | null): { x: number; y: number } | null {
+  focus(): { x: number; y: number } | null {
     // Con Beta apagada, como antes: el primer bandido en pie.
-    const fs = isBeta() ? this.brawls() : [];
-    const f = fs.find((x) => x.node === prefer) ?? fs[0];
+    const f = isBeta() ? this.brawls()[0] : undefined;
+    if (f && this.enLineas) {
+      // Los dos bandos a la vista, y algo más de suelo: ahí van los botones (`MandosAsalto`).
+      const xs = this.live!.units.filter((u) => u.node === f.node && !u.to && !u.down && !u.gone)
+        .map((u) => this.crowd.where(u.id)?.x)
+        .filter((x): x is number => x !== undefined);
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: f.y - 16 };
+    }
     if (f) return f;
     for (const id of this.slot.keys()) {
       if (!isBandit(id)) continue;
@@ -694,7 +700,7 @@ export class RaidShow {
   /**
    * T3.3 (con Beta): lo de la intención en el suelo de cada sala (siempre rojo y al píxel: la
    * telegrafía de las dos más próximas y la diana) y el aro del elegido y los de sus blancos (los
-   * bandidos no invocan). Los iconos van encima, en HTML (`RaidHud`), con `intents`.
+   * bandidos no invocan). Los iconos van encima, en HTML (`MandosAsalto`).
    */
   private drawIntents(ctx: CanvasRenderingContext2D, px: number, py: number): void {
     const live = this.live!;

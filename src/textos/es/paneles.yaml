@@ -702,20 +702,10 @@ pelea:
   atajo_velocidad: "Velocidad ×{n} (tecla {n})"
   atajo_saltar: "Saltar al final (S)"
   saltar: "Saltar"
-  # El asalto: la cámara sigue la pelea (y la sala), o se mira libre.
+  # El asalto: el cartel, y volver a la pelea cuando se ha movido la vista.
   asalto: "¡Asalto! {banda, mayus}"
-  camara_sigue: "La cámara sigue la pelea · {sala}"
-  mirar_libre: "Mirar libre"
+  bandidos_en_pie: "Bandidos en pie: {n} de {max}"
   seguir_pelea: "Seguir la pelea"
-  # La otra pelea, a la vez, en otra sala (la ventanita).
-  otra_pelea: "Otra pelea: {sala}"
-  ver_otra: "Ver esa"
-  # La sala de una pelea del asalto cuando no tiene nombre de sala.
-  fuera: "fuera"
-  saco: "saco {n}"
-  cabecilla: "Cabecilla"
-  bandido: "Bandido"
-  patio: "patio"
 # La pantalla de resultado de una pelea (T1.2).
 resultado:
   victoria: "¡Victoria!"

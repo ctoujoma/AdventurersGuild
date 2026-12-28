@@ -179,7 +179,7 @@ import { TabernaPanel } from './panels/TabernaPanel';
 import { ArconPanel, type ArconTab } from './panels/ArconPanel';
 import { QuestSheet } from './QuestSheet';
 import { SceneView, type GameScene } from './SceneView';
-import { RaidCards, RaidHud } from './RaidCrew';
+import { RaidHud, RaidTira } from './RaidCrew';
 import { RaidCrewViejo } from './RaidCrewViejo';
 import { BossFightViejo } from './BossFightViejo';
 import { ExpFightReplayViejo } from './ExpFightReplayViejo';
@@ -3673,29 +3673,18 @@ export function App() {
       {/* En el modo obras, la cinta manda: sin pestañas, más escena. */}
       {!wide ? (
         raidLive && settings.beta ? (
-          // El asalto en directo: las tarjetas, en una fila baja en lugar de las pestañas.
-          <RaidCards
-            game={game}
+          // El asalto en directo: sus mandos, en una fila baja en lugar de las pestañas.
+          <RaidTira
             scene={scene}
-            wide={false}
             auto={settings.auto}
             onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
           />
         ) : (
           tabBar
         )
-      ) : raidLive && settings.beta ? (
-        // En PC, en la columna de la izquierda (el menú no hace falta durante el asalto).
-        <aside class="side is-raid">
-          <RaidCards
-            game={game}
-            scene={scene}
-            wide
-            auto={settings.auto}
-            onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
-          />
-        </aside>
       ) : (
+        // (En el asalto, los mandos van en la escena: la columna no hace falta.)
+        !(raidLive && settings.beta) &&
         !works.planning && (
           // En PC (U6), la columna de la izquierda entera: pestañas con su nombre, quién está
           // fuera y, abajo del todo, el reloj (que así no tapa el sótano).
