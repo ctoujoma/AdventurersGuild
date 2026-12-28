@@ -148,6 +148,7 @@ export function visitanteEnEscena(v: Visitante, id: string): SceneHero | null {
     status: 'ok',
     look: aspecto(v.seed, cls, v.sex, ropa),
     marks: {},
+    deVisita: true,
   };
 }
 

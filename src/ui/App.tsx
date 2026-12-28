@@ -2501,6 +2501,8 @@ export function App() {
             return d;
           }}
           onArrive={(id, room) => {
+            // (En la taberna de otro hay gente con los mismos ids que la tuya.)
+            if (fueraRef.current) return;
             // Solo importa si algo espera a que llegue: vestirle, su tarea nueva o un incidente.
             const g = gameRef.current;
             const waits =

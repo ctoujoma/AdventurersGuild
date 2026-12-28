@@ -181,7 +181,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 - **Dónde está:** `platform/visitas.ts` (lo que va y viene, el libro y lo de la cesta, en el navegador), `core/visita.ts`
   (reglas y acciones `visita*`), `ui/Visita.tsx` (viaje, barra, fichas, propina y firma), `ui/Envios.tsx` (aviso, cesta y
   libro), `palomar/polea.ts` (la cesta) y `RoomScene.muda` y `llega` (cambiar de taberna y la llegada).
-- La escena dibuja a 30 personas como mucho (`MAX_ACTORS`) y se queda con las primeras: el héroe de visita va el primero.
+- La escena dibuja a 30 personas como mucho (`MAX_ACTORS`); a quien viene de visita (`SceneHero.deVisita`), siempre.
 - **El libro lo ve solo su dueño:** quién más ha pasado por casa de un amigo no se enseña.
 - **Falta** probarlo con el puente publicado y dos móviles.
 

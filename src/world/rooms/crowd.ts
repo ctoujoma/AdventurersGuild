@@ -1470,6 +1470,7 @@ export class Crowd {
     for (const h of home)
       if (this.lastStatus.get(h.id) === 'mision' && !this.actors.has(h.id)) this.away.add(h.id);
     this.lastStatus = new Map(heroes.map((h) => [h.id, h.status]));
+    for (const h of home) if (h.deVisita) shown.add(h.id);
     // Los que se van de la casa (despedidos, o candidatos que se cansan de esperar) salen
     // andando por la puerta; si se van muchos a la vez (otra partida), se quitan sin más.
     const lost = [...this.actors.values()].filter(

@@ -24,9 +24,14 @@ import type { GameScene } from './SceneView';
 export const idVisita = (x: Dentro) => `${VISITANTE}:${x.id}`;
 export const esVisita = (id: string) => id.startsWith(`${VISITANTE}:`);
 
-/** Los de visita, en la taberna (los primeros: que quepan). */
+/** Los que se ven de visita a la vez, como mucho. */
+const MAX_VISITAS = 8;
+
+/** Los de visita, en la taberna. */
 export function conVisitas(m: SceneModel, dentro: readonly Dentro[]): SceneModel {
-  const vienen = dentro.flatMap((x) => visitanteEnEscena(x.heroe, idVisita(x)) ?? []);
+  const vienen = dentro
+    .slice(0, MAX_VISITAS)
+    .flatMap((x) => visitanteEnEscena(x.heroe, idVisita(x)) ?? []);
   return vienen.length ? { ...m, heroes: [...vienen, ...m.heroes] } : m;
 }
 
