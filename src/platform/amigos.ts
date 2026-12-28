@@ -16,6 +16,7 @@ import {
   type Quien,
 } from '../../puente/buzon';
 import { esId, idDe, leeFijo } from '../../puente/codigo';
+import type { AVisitas, DeVisitas } from '../../puente/visitas';
 import { Cable } from './cable';
 import { repasaInvitacion, type Invitacion } from './invitacion';
 import { PUENTE } from './puente';
@@ -77,6 +78,9 @@ export class Amigos {
   conRetos = false;
   /** A quién no se le ha podido dejar uno. */
   sinDejar = '';
+  /** El puente entiende las visitas; lo que diga de ellas lo oye `platform/visitas.ts`. */
+  conVisitas = false;
+  onVisitas: (m: DeVisitas) => void = () => {};
   /** En una partida: a los retos se contesta solo. */
   ocupado = false;
   /** Quién es este juego (null hasta saberlo, o si el navegador no puede). */
@@ -301,6 +305,13 @@ export class Amigos {
     this.avisa();
   }
 
+  /** De las visitas a tabernas (`platform/visitas.ts`). Dice si ha podido salir. */
+  visitas(m: AVisitas): boolean {
+    if (!this.conVisitas) return false;
+    this.di(m);
+    return true;
+  }
+
   /** El reto que hay, para aceptarlo (ya no se enseña más). */
   coge(): Reto | null {
     const r = this.reto;
@@ -335,6 +346,7 @@ export class Amigos {
       ...(this.cara ? { cara: this.cara } : {}),
       ...(this.apodo ? { fijo: true } : {}),
       retos: true,
+      visitas: true,
       aqui: !document.hidden,
       amigos: this.lista.map((x) => x.id),
     });
@@ -368,7 +380,7 @@ export class Amigos {
       },
       corta: () => {
         this.cable = null;
-        this.dentro = this.conCarta = this.conRetos = false;
+        this.dentro = this.conCarta = this.conRetos = this.conVisitas = false;
         this.aqui.clear();
         const espera = REINTENTOS[Math.min(this.fallos++, REINTENTOS.length - 1)];
         this.vuelve = setTimeout(() => this.conecta(), espera);
@@ -381,7 +393,7 @@ export class Amigos {
     clearTimeout(this.vuelve);
     this.cable?.cierra();
     this.cable = null;
-    this.dentro = this.conCarta = this.conRetos = false;
+    this.dentro = this.conCarta = this.conRetos = this.conVisitas = false;
     this.aqui.clear();
     this.pendientes = [];
     this.olvida();
@@ -408,7 +420,12 @@ export class Amigos {
       this.pendientes = m.hay;
       this.conRetos = true;
     } else if (m.k === 'sinDejar') this.sinDejar = m.a;
-    else if (!this.esAmigo(m.de)) return;
+    else if (m.k === 'visitas' || m.k === 'invitado' || m.k === 'cerrada') {
+      this.conVisitas = true;
+      this.onVisitas(m);
+    } else if (!this.esAmigo(m.de)) return;
+    else if (m.k === 'casa' || m.k === 'sinCasa' || m.k === 'dejado' || m.k === 'invita')
+      this.onVisitas(m);
     else if (m.k === 'reto') {
       if (this.ocupado || (this.reto && this.reto.de !== m.de))
         return this.di({ k: 'no', a: m.de, por: 'ocupado' });

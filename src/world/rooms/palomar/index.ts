@@ -61,6 +61,7 @@ import {
   type Punto3,
 } from './forma';
 import type { SitioPalomar } from './sitio';
+import { PalomarPolea } from './polea';
 import { PalomarVisitas, type Visita } from './visitas';
 import { PalomarVida, type Pared } from './vida';
 
@@ -133,12 +134,15 @@ export class PalomarArt {
 
   private vida: PalomarVida;
   private visitas: PalomarVisitas;
+  private polea: PalomarPolea;
 
   constructor(private shared: Shared) {
     this.look = new Look(shared);
     this.vida = new PalomarVida(shared);
     this.visitas = new PalomarVisitas(shared);
-    this.group.add(this.torre, this.tapaG, this.vida.group, this.visitas.group);
+    this.polea = new PalomarPolea(shared);
+    this.group.add(this.torre, this.tapaG, this.polea.group);
+    this.group.add(this.vida.group, this.visitas.group);
     this.group.visible = false;
   }
 
@@ -159,6 +163,7 @@ export class PalomarArt {
     this.build();
     const { nivel, amigos = [], recados, gaceta, paloma } = this.data!;
     const en = (x: number, y: number, d: number) => this.en(x, y, d);
+    this.polea.set(nivel, this.sitio.y, !!this.data!.cesta, en);
     this.vida.set(amigos, this.abierta, nivel, this.pared(), en, recados, gaceta, paloma);
   }
 
@@ -190,6 +195,7 @@ export class PalomarArt {
   update(dt: number, gente: readonly Visita[], t: number, carbon: boolean, quietas = false): void {
     if (!this.sitio) return;
     this.vida.update(dt, carbon, quietas);
+    this.polea.update(dt, quietas);
     const en = (x: number, y: number, d: number) => this.en(x, y, d);
     this.visitas.update(gente, this.data!.nivel, this.sitio.y, en, t);
   }
@@ -247,12 +253,15 @@ export class PalomarArt {
   }
 
   /** Dónde se ve cada estancia (y el tejado), con la cámara en `ojo`: para tocarla y mirarla. */
-  zonas(ojo: Ojo): { id: Estancia | 'tejado'; x: number; y: number; w: number; h: number }[] {
+  zonas(
+    ojo: Ojo,
+  ): { id: Estancia | 'polea' | 'tejado'; x: number; y: number; w: number; h: number }[] {
     const { sitio: s, data } = this;
     if (!s || !data) return [];
     const c = this.corre(ojo);
     const [x, pie] = [s.x + c.x, s.y + c.y];
     const a = pie - alto(data.nivel);
+    const polea = PalomarPolea.zona(data.nivel);
     return [
       ...estancias(data.nivel).map((e) => ({
         id: e.type,
@@ -261,6 +270,7 @@ export class PalomarArt {
         w: e.w + 2 * BARRIGA,
         h: e.h,
       })),
+      ...(polea ? [{ id: 'polea' as const, ...polea, x: x + polea.x, y: pie + polea.y }] : []),
       { id: 'tejado' as const, x: x - 70, y: a - TEJADO * 0.8, w: 140, h: TEJADO * 0.8 },
     ];
   }

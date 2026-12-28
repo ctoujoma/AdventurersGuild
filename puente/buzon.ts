@@ -5,14 +5,22 @@
  * Dos son amigos si cada uno tiene al otro en su lista: a quien no está en la tuya, ni se le dice si
  * estás ni te llega nada suyo, salvo una petición si sabe tu código. Quién eres lo prueba tu llave
  * (`idDe`). Cada juego lleva su propia lista y la enseña al entrar: aquí solo vive mientras está
- * conectado (en su propio cable). Lo único que se guarda es la `Carta`, y solo de quien quiere código, y los
- * retos pendientes.
+ * conectado (en su propio cable). Lo único que se guarda es la `Carta`, y solo de quien quiere código, los retos
+ * pendientes y lo de las visitas (`visitas.ts`).
  *
  * Un reto pendiente es para quien no está: uno por pareja, apuntado en los dos buzones. Al volver, el otro se
  * apunta (o no); desde entonces, sus juegos les avisan en cuanto coincidan. Se borra al jugarlo o a los siete días.
  */
-import { LARGO_FIJO, esId, idDe, leeCodigo, leeFijo, nuevoCodigo } from './codigo';
+import { LARGO_FIJO, esId, idDe, leeCodigo, leeFijo, limpia, nuevoCodigo } from './codigo';
 import type { Almacen, Cable } from './sala';
+import {
+  MAX_FOTO,
+  Visitas,
+  type AVisitas,
+  type DeVisitas,
+  type RecadoVisita,
+  type VueltaVisita,
+} from './visitas';
 
 /** Cuántos amigos caben (en un cable no cabe mucho más, ni se puede llamar a más de una vez). */
 export const MAX_AMIGOS = 40;
@@ -48,8 +56,11 @@ export interface Ficha {
   amigos: string[];
   /** Quiere código, y entiende lo que se le mande de las peticiones. */
   fijo?: boolean;
-  /** Entiende los retos pendientes. */
+  /** Entiende los retos pendientes, y las visitas. */
   retos?: boolean;
+  visitas?: boolean;
+  /** En qué taberna está de visita. */
+  visita?: string;
 }
 export interface CableBuzon extends Cable {
   /** Cuál es (el mismo cable puede venir envuelto en objetos distintos). */
@@ -100,7 +111,9 @@ export type ABuzon =
       amigos: string[];
       fijo?: boolean;
       retos?: boolean;
+      visitas?: boolean;
     }
+  | AVisitas
   | { k: 'reta'; a: string; codigo: string }
   | { k: 'retira'; a: string }
   | { k: 'no'; a: string; por: PorNo }
@@ -120,6 +133,7 @@ export type ABuzon =
   /** Fuera el código y las peticiones. */
   | { k: 'borra' };
 export type DeBuzon =
+  | DeVisitas
   /** Los que están, al entrar. */
   | { k: 'amigos'; aqui: Quien[] }
   | { k: 'amigo'; id: string; nombre: string; casa?: string; cara?: Cara; aqui: boolean }
@@ -143,8 +157,9 @@ export type Recado = { de: string; nombre: string; casa?: string; cara?: Cara } 
   | { k: 'deja' }
   | { k: 'apunta' }
   | { k: 'recoge' }
+  | RecadoVisita
 );
-export interface Vuelta {
+export interface Vuelta extends Partial<Omit<VueltaVisita, 'vale'>> {
   aqui: boolean;
   nombre: string;
   casa?: string;
@@ -164,10 +179,21 @@ export interface Codigos {
 }
 
 const NADIE: Vuelta = { aqui: false, nombre: '' };
+const DE_VISITAS: readonly unknown[] = [
+  'casa',
+  'cierra',
+  'visita',
+  'sale',
+  'propina',
+  'firma',
+  'invita',
+  'recogidas',
+];
 const MOTIVOS: readonly unknown[] = ['ausente', 'ocupado', 'no'];
 
 export class Buzon {
   private ritmo = { t: 0, n: 0 };
+  private readonly visitas: Visitas;
 
   constructor(
     private readonly cables: () => CableBuzon[],
@@ -175,12 +201,16 @@ export class Buzon {
     private readonly almacen: Almacen,
     private readonly codigos: Codigos,
     private readonly ahora: () => number = Date.now,
-  ) {}
+  ) {
+    this.visitas = new Visitas(cables, otro, almacen, ahora, () => this.alarma());
+  }
 
   async mensaje(c: CableBuzon, texto: string): Promise<void> {
     const t = Math.floor(Date.now() / 1000);
     this.ritmo = this.ritmo.t === t ? { t, n: this.ritmo.n + 1 } : { t, n: 1 };
-    if (texto.length > 4000 || this.ritmo.n > POR_SEGUNDO) return c.close(4001, 'abuso');
+    // (La copia de su taberna es lo único largo, y solo de quien se ha presentado.)
+    const tope = c.ficha?.visitas && texto.startsWith('{"k":"casa"') ? MAX_FOTO + 100 : 4000;
+    if (texto.length > tope || this.ritmo.n > POR_SEGUNDO) return c.close(4001, 'abuso');
     let m: ABuzon;
     try {
       m = JSON.parse(texto) as ABuzon;
@@ -207,6 +237,7 @@ export class Buzon {
       if (c.ficha.amigos.includes(m.a)) await this.pendiente(c, yo, m.k, m.a);
       return;
     }
+    if (DE_VISITAS.includes(m?.k)) return this.visitas.mensaje(c, yo, m as AVisitas);
     if (!c.ficha.fijo) return;
     if (m?.k === 'pide') {
       const codigo = leeFijo(String(m.codigo));
@@ -261,12 +292,16 @@ export class Buzon {
       amigos,
       ...(m.fijo === true ? { fijo: true } : {}),
       ...(m.retos === true ? { retos: true } : {}),
+      ...(m.visitas === true ? { visitas: true } : {}),
+      ...(antes?.visita && amigos.includes(antes.visita) ? { visita: antes.visita } : {}),
     };
     c.pon(c.ficha);
     if (c.ficha.fijo) await this.estrena(c);
     const aqui = this.aqui();
     const yo = { ...quienEs(c.ficha, c.id), k: 'esta' } as const;
     if (c.ficha.retos && !(antes && igual(antes.amigos, amigos))) await this.repasaRetos(c);
+    if (c.ficha.visitas && !(antes?.visitas && igual(antes.amigos, amigos)))
+      await this.visitas.entra(c);
     // A los que ha quitado, que ya no está; a los demás, si ha cambiado algo.
     const fuera = antes?.amigos.filter((x) => !amigos.includes(x)).slice(0, 5) ?? [];
     for (const id of fuera) void this.llama(id, { ...yo, aqui: false });
@@ -305,6 +340,8 @@ export class Buzon {
       return NADIE;
     }
     if (m.k === 'deja' || m.k === 'apunta' || m.k === 'recoge') return this.llegaPendiente(m);
+    if (m.k !== 'esta' && m.k !== 'reto' && m.k !== 'retira' && m.k !== 'no')
+      return { ...NADIE, ...(await this.visitas.deOtro(m)) };
     const suyos = this.cables().filter((c) => c.ficha?.amigos.includes(m.de));
     const f = suyos.find((c) => c.ficha!.aqui)?.ficha;
     const { de, nombre, casa = '', cara } = m;
@@ -322,6 +359,7 @@ export class Buzon {
 
   /** Se ha ido uno de sus cables: si era el último que miraba, se les dice a sus amigos. */
   async corta(c: CableBuzon): Promise<void> {
+    if (c.ficha?.visita) await this.visitas.sale(c, quienEs(c.ficha, c.id));
     if (!c.ficha?.aqui || this.aqui(c.clave)) return;
     const m = { ...quienEs(c.ficha, c.id), k: 'esta', aqui: false } as const;
     await Promise.all(c.ficha.amigos.map((id) => this.llama(id, m)));
@@ -331,6 +369,7 @@ export class Buzon {
   async repasa(): Promise<void> {
     await this.cambia(() => {});
     if (await this.almacen.get('retos')) await this.cambiaRetos((rs) => rs);
+    await this.visitas.repasa();
   }
 
   // ---------- Los retos pendientes ----------
@@ -432,6 +471,7 @@ export class Buzon {
     const ts = [
       ...(s ? [...s.piden, ...s.pedidas, ...s.aceptan] : []).map((x) => x.t + DURA_PETICION),
       ...rs.map((x) => x.t + DURA_PENDIENTE),
+      ...(await this.visitas.plazos()),
     ];
     if (ts.length) await this.almacen.setAlarm(Math.min(...ts));
   }
@@ -565,9 +605,6 @@ export class Buzon {
 }
 
 const di = (m: DeBuzon): string => JSON.stringify(m);
-/** Un nombre como venga: sin nada invisible y corto. */
-const limpia = (x: unknown): string =>
-  (typeof x === 'string' ? x : '').replace(/\p{C}/gu, '').trim().slice(0, 20);
 const quienEs = (f: Ficha, id: string) => ({
   de: id,
   nombre: f.nombre,

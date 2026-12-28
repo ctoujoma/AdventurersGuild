@@ -16,6 +16,21 @@ import { hideLoader } from './loader';
 import { useMapAhead } from './mapAhead';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useBackButton } from '../platform/back';
+import { visitas } from '../platform/visitas';
+import { AvisoVisita, conVisitas, esVisita, idVisita } from './Envios';
+import {
+  BarraVisita,
+  BotonesVisita,
+  Etiqueta,
+  FichaVisita,
+  HojaDeVisita,
+  VeloVisita,
+  textoVuelta,
+  useCasaAbierta,
+  useVisita,
+  type HojaVisita,
+} from './Visita';
+import { VISITANTE } from './retrato';
 import { Vigia } from '../platform/vigia';
 import { Held } from './held';
 import { HoldHelp } from './HoldHelp';
@@ -223,6 +238,9 @@ interface Bubble {
   key: number;
 }
 
+/** Lo que se mira en la torre con cada pestaña de El Palomar. */
+const enLaTorre = (p: Pestana) =>
+  p === 'sala' ? 'palomar' : `palomar:${p === 'envios' ? 'polea' : p}`;
 const freshGame = () => newGame(Date.now().toString(36), { tutorial: true });
 
 /** Bocadillo de texto anclado a un punto de la escena: se mueve con la cámara. */
@@ -459,11 +477,67 @@ export function App() {
   const online = settings.beta && conPartida && palomarOnline(game);
   /** Se espera a quien se ha retado, con la torre a la vista: los que no han contestado. */
   const [recado, setRecado] = useState<string[] | null>(null);
-  const nidos = useNidos(online, recado ?? NADIE);
+  const scene = useRef<GameScene | null>(null);
+  const gameRef = useRef(game);
+  /** De visita en la taberna de un amigo (la suya, parada). */
+  const visitaA = useVisita(scene, settings.calm, (id, v) => {
+    setHojaVisita(null);
+    setFichaVisita('');
+    scene.current?.setTime(clockRef.current / DAY_SECONDS);
+    scene.current?.home();
+    const h = gameRef.current.heroes.find((x) => x.id === id);
+    if (!v || !h || !visitas.anima()) return;
+    dispatch({ type: 'visitaVuelve', hero: id });
+    toast(textoVuelta(h, v));
+  });
+  const fuera = !!visitaA.paso;
+  const fueraRef = useRef(fuera);
+  fueraRef.current = fuera;
+  const [hojaVisita, setHojaVisita] = useState<HojaVisita>(null);
+  /** Lo que se ha tocado allí (ver `FichaVisita`), y el amigo que ha venido a la suya. */
+  const [fichaVisita, setFichaVisita] = useState('');
+  const [miraVisita, setMiraVisita] = useState('');
+  const propinaVa = useRef(0);
+  useCasaAbierta(online, conPartida, gameRef);
+  useEffect(() => {
+    visitas.onDejado = (que, bien) => {
+      const amigo = visitas.visita?.amigo.nombre ?? '';
+      const n = propinaVa.current;
+      if (bien && que === 'propina') dispatch({ type: 'visitaDeja', n });
+      audio.play(!bien ? 'thud' : que === 'propina' ? 'coin' : 'select');
+      setHojaVisita(null);
+      toast(t(`visitas.${que}.${bien ? 'hecho' : 'no'}`, { amigo, n }));
+    };
+    visitas.onLlega = (x) => {
+      audio.play('open', 0.5);
+      setMiraVisita(idVisita(x));
+    };
+    visitas.onBrindis = (de, mio) => {
+      if (mio) {
+        if (!fueraRef.current) return;
+        toast(t('visitas.te_invita', { amigo: visitas.visita?.amigo.nombre ?? '' }));
+        scene.current?.cheer('barra', [VISITANTE]);
+        return;
+      }
+      dispatch({ type: 'visitaInvita' });
+      const x = visitas.dentro.find((d) => d.id === de);
+      if (!x || fueraRef.current) return;
+      setMiraVisita('');
+      toast(t('visitas.llega.invitado', { heroe: x.heroe.nombre }));
+      scene.current?.cheer('barra', [idVisita(x)]);
+    };
+  });
+  // (De camino, su paloma lleva el recado; sin pintar, Migas.)
+  const deCamino = visitaA.paso === 'paloma' || visitaA.paso === 'velo';
+  const nidos = useNidos(
+    online,
+    recado ?? (deCamino ? [palomarDe(game).paloma ? 'mia' : 'migas'] : NADIE),
+  );
   const conTablon = online && nivelPalomar(game) > 1;
   useGaceta();
   /** Hay gaceta sin leer (la tiene Carbón, en la posta). */
   const gaceta = conTablon && !!customOf(game).raven && porLeer();
+  const cesta = conTablon && visitas.porVer > 0;
   useEffect(() => {
     if (conTablon) entregaGaceta();
   }, [game.day]);
@@ -492,7 +566,6 @@ export function App() {
   const [records, setRecords] = useState(loadRecords);
   /** Mejor llegada antes de esta partida, para comparar en la apertura. */
   const [prevBest] = useState(() => loadRecords().bestArrival);
-  const scene = useRef<GameScene | null>(null);
   // Ajustes: volúmenes, velocidad de la escena y aspecto; se guardan al cambiar.
   useEffect(() => {
     audio.setLevels(settings);
@@ -511,7 +584,6 @@ export function App() {
     }
     saveSettings(settings);
   }, [settings]);
-  const gameRef = useRef(game);
   gameRef.current = game;
 
   useEffect(() => {
@@ -795,7 +867,8 @@ export function App() {
    */
   const comeBack = (seconds: number) => {
     // Mientras dura el tutorial, el tiempo no corre ni con la taberna cerrada.
-    if (!realTime || passing || tutorialOn(gameRef.current)) return;
+    // (Ni de visita en otra.)
+    if (!realTime || passing || fueraRef.current || tutorialOn(gameRef.current)) return;
     dispatch({ type: 'tick', to: clockRef.current });
     // A medio asalto en directo no se pone al día: la pelea se queda en pausa y sigue al volver
     // (si no, la noche pasaría dos veces).
@@ -967,8 +1040,12 @@ export function App() {
   // pagar obras rehacía el edificio dos veces: primero con el de antes).
   const shownGame = !dawnOpen && !paying && !passing ? game : sceneGame;
   const model = useMemo(
-    () => conAmigos(sceneModel(draft ?? shownGame, spotHeroes), { ...nidos, gaceta }),
-    [shownGame, draft, spotHeroes, nidos, gaceta],
+    () =>
+      conVisitas(
+        conAmigos(sceneModel(draft ?? shownGame, spotHeroes), { ...nidos, gaceta, cesta }),
+        online ? visitas.dentro : [],
+      ),
+    [shownGame, draft, spotHeroes, nidos, gaceta, cesta, online, visitas.dentro],
   );
   useEffect(() => {
     const s = scene.current;
@@ -1045,19 +1122,18 @@ export function App() {
   };
 
   /** Abre el panel de El Palomar por una planta (o un amigo), con la vista en ella. */
-  const openPalomar = (p: Estancia = 'nidos', hoja = '') => {
+  const openPalomar = (p: Pestana = 'nidos', hoja = '') => {
     setNido(hoja);
     setCardRoom(null);
     setPlanta(p);
     openPanel('palomar');
-    scene.current?.focus(`palomar:${p}`);
+    scene.current?.focus(enLaTorre(p));
   };
   // Un reto en camino: se aparta el panel y se mira a los nidos; luego, a donde se estaba.
   const enEspera = !!recado;
   useEffect(() => {
     if (!enEspera) return;
-    const mira = (p: Pestana) =>
-      setTimeout(() => scene.current?.focus(p === 'sala' ? 'palomar' : `palomar:${p}`), 60);
+    const mira = (p: Pestana) => setTimeout(() => scene.current?.focus(enLaTorre(p)), 60);
     const id = mira('nidos');
     return () => {
       clearTimeout(id);
@@ -1077,6 +1153,7 @@ export function App() {
     setTimeout(() => scene.current?.focus(`palomar:${nueva}`), 60);
   };
   const duelo = (p: Pide | null) => {
+    visitaA.corta();
     // (Empezado, ya no se ofrece más.)
     if (p?.que === 'primero') dispatch({ type: 'tip', id: PRIMER_RETO });
     setPide(p);
@@ -1106,6 +1183,16 @@ export function App() {
 
   const onHotspot = (id: string, label?: string) => {
     setHint(false);
+    if (fuera) {
+      // En la de otro solo se mira.
+      const [que, act, sala] = id.split(':');
+      const room = que === 'sala' ? act : que === 'cosa' ? sala : undefined;
+      if (que !== 'palomar' && !room) return;
+      audio.play('open', 0.4);
+      setHojaVisita(null);
+      setFichaVisita(room ? `sala:${room}` : 'palomar');
+      return;
+    }
     if (id.startsWith('bicho:')) {
       // Un animal de la casa o un bicho de una sala rota: hace lo suyo en la escena y dice algo.
       const lines = PET_LINES[id.slice(6).split(':')[0] as keyof typeof PET_LINES];
@@ -1148,6 +1235,7 @@ export function App() {
       if (works.planning) return works.startPick({ kind: 'palomar' });
       if (tutorialOn(gameRef.current)) return;
       const [, p, amigo] = id.split(':');
+      if (p === 'polea') return openPalomar('envios');
       return openPalomar(p === 'tejado' || amigo ? 'nidos' : (p as Estancia), amigo);
     }
     if (id.startsWith('sala:')) {
@@ -1364,6 +1452,7 @@ export function App() {
     !!card ||
     !!roble ||
     !!panel ||
+    fuera ||
     !!works.pick;
   /**
    * El Campo de pruebas (con Beta; `ui/CampoPruebas.tsx`): peleas de prueba en directo, con la
@@ -1433,6 +1522,9 @@ export function App() {
     else if (roble) closeRoble();
     else if (card) setCard(null);
     else if (panel) openPanel(null);
+    else if (hojaVisita) setHojaVisita(null);
+    else if (fichaVisita) setFichaVisita('');
+    else if (fuera) visitaA.vuelve();
     else if (works.pick) works.cancelPick();
   };
   useEffect(() => {
@@ -1762,6 +1854,7 @@ export function App() {
     settingsOpen ||
     saveMenu ||
     dueloOpen ||
+    fuera ||
     !!watching;
   busyRef.current = busy;
   // El que se unió en una expedición: al volver (tras su informe y con nada más abierto), se le
@@ -2079,6 +2172,7 @@ export function App() {
     !joiner &&
     !settingsOpen &&
     !dueloOpen &&
+    !fuera &&
     !saveMenu;
   useEffect(() => {
     clockRef.current = game.clock ?? 0;
@@ -2229,7 +2323,21 @@ export function App() {
       onEndDay={() => endDay()}
     />
   );
-  const tabBar = (
+  const tabBar = visitaA.otra ? (
+    <BotonesVisita
+      x={visitaA}
+      hoja={hojaVisita}
+      onHoja={(h) => {
+        setFichaVisita('');
+        setHojaVisita(h);
+      }}
+      onHeroe={() => {
+        setHojaVisita(null);
+        setFichaVisita(`heroe:${VISITANTE}`);
+        scene.current?.focusHero(VISITANTE);
+      }}
+    />
+  ) : (
     <TabBar
       hidden={works.planning}
       tab={tab}
@@ -2257,29 +2365,33 @@ export function App() {
 
   return (
     // U17: en el título solo la taberna de fondo (sin barra, reloj ni pestañas).
-    <div class={`game ${screen !== 'game' ? 'on-title' : ''}`}>
-      <Hud
-        onGo={goTo}
-        game={passing ? sceneGame : game}
-        onSettings={() => setSettingsOpen(true)}
-        onSaves={() => setSaveMenu(true)}
-        onTitle={toTitle}
-        reports={game.reports}
-        onReport={openReport}
-        onReadAll={() => {
-          audio.play('select');
-          dispatch({ type: 'readAll' });
-        }}
-        onHistory={() => openHistory('tablon')}
-        bell={bell}
-        onBell={setBell}
-        alerts={alerts}
-        onAlert={goAlert}
-        onHush={hush}
-        hushedCount={allAlerts.length - alerts.length}
-        onUnhush={() => setHushed({})}
-        quiet={passing || paying || dawnOpen || !!bossCall || !!watching || screen !== 'game'}
-      />
+    <div class={`game ${screen !== 'game' ? 'on-title' : ''} ${fuera ? 'en-visita' : ''}`}>
+      {visitaA.otra ? (
+        <BarraVisita x={visitaA} />
+      ) : (
+        <Hud
+          onGo={goTo}
+          game={passing ? sceneGame : game}
+          onSettings={() => setSettingsOpen(true)}
+          onSaves={() => setSaveMenu(true)}
+          onTitle={toTitle}
+          reports={game.reports}
+          onReport={openReport}
+          onReadAll={() => {
+            audio.play('select');
+            dispatch({ type: 'readAll' });
+          }}
+          onHistory={() => openHistory('tablon')}
+          bell={bell}
+          onBell={setBell}
+          alerts={alerts}
+          onAlert={goAlert}
+          onHush={hush}
+          hushedCount={allAlerts.length - alerts.length}
+          onUnhush={() => setHushed({})}
+          quiet={passing || paying || dawnOpen || !!bossCall || !!watching || screen !== 'game'}
+        />
+      )}
       <div class="stage" ref={stageRef}>
         {raidLive && settings.beta && (
           <RaidHud
@@ -2291,7 +2403,8 @@ export function App() {
           />
         )}
         <SceneView
-          model={model}
+          model={visitaA.modelo ?? model}
+          casa={visitaA.otra ? visitaA.v?.amigo.id : undefined}
           onReady={(s) => {
             scene.current = s;
             s.setTime(clockRef.current / DAY_SECONDS);
@@ -2308,6 +2421,17 @@ export function App() {
           onHero={(id, at) => {
             setHint(false);
             setBubble(null);
+            if (fuera) {
+              audio.play('open', 0.4);
+              setHojaVisita(null);
+              setFichaVisita(`heroe:${id}`);
+              return;
+            }
+            if (esVisita(id)) {
+              audio.play('open', 0.4);
+              setMiraVisita(id);
+              return;
+            }
             // El forastero de la tormenta: su oferta.
             if (id === STRANGER_ID) {
               audio.play('open', 0.6);
@@ -2363,7 +2487,7 @@ export function App() {
             setCard(id);
           }}
           onHover={(label, at) => setHover(label && at ? { label, at } : null)}
-          canDrag={(id) => !works.planning && canDrag(gameRef.current, id)}
+          canDrag={(id) => !works.planning && !fuera && canDrag(gameRef.current, id)}
           onDragOver={(id, room, at) => {
             setBubble(null);
             setHint(false);
@@ -2421,6 +2545,48 @@ export function App() {
             haptic('select');
           }}
         />
+        {online && !fuera && (
+          <AvisoVisita
+            game={game}
+            scene={scene}
+            mira={miraVisita}
+            quieto={!calm || busy || works.planning}
+            onMira={setMiraVisita}
+          />
+        )}
+        {fuera && (
+          <div class="visita">
+            {visitaA.otra && visitaA.v && (
+              <>
+                <Etiqueta
+                  scene={scene}
+                  id={VISITANTE}
+                  nombre={visitaA.v.heroe.nombre}
+                  de={t('visitas.de_visita')}
+                />
+                {fichaVisita && !hojaVisita && (
+                  <FichaVisita
+                    game={game}
+                    x={visitaA}
+                    que={fichaVisita}
+                    onClose={() => setFichaVisita('')}
+                  />
+                )}
+                {hojaVisita && (
+                  <HojaDeVisita
+                    key={hojaVisita}
+                    game={game}
+                    x={visitaA}
+                    hoja={hojaVisita}
+                    onDeja={(n) => (propinaVa.current = n)}
+                    onClose={() => setHojaVisita(null)}
+                  />
+                )}
+              </>
+            )}
+            <VeloVisita x={visitaA} />
+          </div>
+        )}
         {dragTip && (
           <span
             class={`droptip ${dragTip.ok ? 'ok' : 'bad'}`}
@@ -2846,7 +3012,7 @@ export function App() {
             onPestana={(p) => {
               audio.play('select', 0.5);
               setPlanta(p);
-              scene.current?.focus(p === 'sala' ? 'palomar' : `palomar:${p}`);
+              scene.current?.focus(enLaTorre(p));
             }}
             onHoja={(h) => {
               audio.play('select', 0.5);
@@ -2854,6 +3020,11 @@ export function App() {
             }}
             onAct={actPalomar}
             onDuelo={duelo}
+            onVisita={(amigo, h) => {
+              openPanel(null);
+              scene.current?.focus('palomar:nidos');
+              visitaA.empieza(amigo, h);
+            }}
             onClose={() => openPanel(null)}
           />
         )}
@@ -3506,8 +3677,8 @@ export function App() {
           // fuera y, abajo del todo, el reloj (que así no tapa el sótano).
           <aside class="side">
             {tabBar}
-            <AwayList game={game} onGo={goTo} />
-            {!game.over && !works.pick && dayBar}
+            {!visitaA.otra && <AwayList game={game} onGo={goTo} />}
+            {!game.over && !visitaA.otra && !works.pick && dayBar}
           </aside>
         )
       )}
@@ -3739,6 +3910,7 @@ export function App() {
         panel !== 'palomar' &&
         !works.planning &&
         !dueloOpen &&
+        !fuera &&
         !raidLive &&
         !watching && (
           <AvisoAmistad

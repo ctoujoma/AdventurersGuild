@@ -64,5 +64,7 @@ export function useNidos(online: boolean, van: readonly string[]): Nidos {
 const quienReta = (): string | null =>
   amigos.reto?.de ?? amigos.pendientes.find((p) => !p.mio && !p.si)?.id ?? null;
 
-export const conAmigos = (m: SceneModel, n: Nidos & { gaceta: boolean }): SceneModel =>
-  m.palomar ? { ...m, palomar: { ...m.palomar, ...n } } : m;
+export const conAmigos = (
+  m: SceneModel,
+  n: Nidos & { gaceta: boolean; cesta: boolean },
+): SceneModel => (m.palomar ? { ...m, palomar: { ...m.palomar, ...n } } : m);

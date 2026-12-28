@@ -39,3 +39,6 @@ export async function sha(texto: string): Promise<string> {
 /** Quién es cada uno en el puente: sale de su llave, que solo tiene él. Con esto no se puede ser él. */
 export const idDe = sha;
 export const esId = (x: unknown): x is string => typeof x === 'string' && /^[\w-]{22}$/.test(x);
+/** Un nombre como venga: sin nada invisible y corto. */
+export const limpia = (x: unknown): string =>
+  (typeof x === 'string' ? x : '').replace(/\p{C}/gu, '').trim().slice(0, 20);

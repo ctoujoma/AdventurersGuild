@@ -132,6 +132,8 @@ export interface PalomarScene {
   /** Los amigos (los pone la interfaz: el núcleo no sabe de lo online) y si hay conexión. */
   amigos?: readonly AmigoPalomar[];
   conectado?: boolean;
+  /** Hay algo que recoger de las visitas: la cesta de la polea, llena. */
+  cesta?: boolean;
   recados?: Recados;
   /** Hay gaceta sin leer: Carbón espera con ella en la posta. */
   gaceta?: boolean;

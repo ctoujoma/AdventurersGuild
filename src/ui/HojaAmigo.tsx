@@ -19,6 +19,7 @@ import { BufferImage } from './BufferImage';
 import { Portrait } from './Portrait';
 import { Reta } from './RetoPendiente';
 import { lookOf } from './view';
+import { Visitar } from './Visita';
 
 const cifra = (n: number) => new Intl.NumberFormat(currentLang()).format(n);
 
@@ -33,10 +34,12 @@ export function HojaAmigo({
   game,
   amigo: a,
   onReta,
+  onVisita,
 }: {
   game: GameState;
   amigo: Amigo;
   onReta: () => void;
+  onVisita: (h: Hero) => void;
 }) {
   const { nivel } = palomarDe(game);
   const [seguro, setSeguro] = useState(false);
@@ -56,6 +59,7 @@ export function HojaAmigo({
         </div>
         {a.escudo && <Escudo escudo={a.escudo} scale={2} />}
       </div>
+      <Visitar game={game} amigo={a} onVisita={onVisita} />
       <Reta amigo={a} onReta={onReta} />
       {nivel >= 3 ? (
         <CaraACara cara={cara} />
