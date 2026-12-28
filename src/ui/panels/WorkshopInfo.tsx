@@ -40,9 +40,10 @@ import {
 } from '../../core/crafting';
 import type { Action } from '../../core/game';
 import type { GameState, Item, Room } from '../../core/model';
-import { itemEffect, itemName } from '../../data/items';
+import { RARITY_NAMES, itemEffect, itemName } from '../../data/items';
 import { absentText } from '../absent';
-import { tierOf } from '../../art/tiers';
+import { tierOf, type Tier } from '../../art/tiers';
+import { SLOTS, SLOT_NAMES, slotOf, type Slot } from '../../core/gear';
 import { MatCost } from '../mats';
 import { ItemGrid } from '../ItemGrid';
 import { RECIPES } from '../../data/recipes';
@@ -442,18 +443,64 @@ function TemperGrid({
   onAct?: (a: Action) => void;
 }) {
   const [pick, setPick] = useState<string | null>(null);
+  const [ranura, setRanura] = useState<Slot | null>(null);
+  const [nivel, setNivel] = useState<Tier | null>(null);
   const work = forWork(game, room);
   if (!work.length) return <span class="row-sub">{t('paneles.workshopinfo.no_hay_nada_en')}</span>;
   const sel = work.find((w) => w.key === pick);
+  // Los filtros, como en Héroes: solo lo que hay, con cuántas; si se acaban las de uno, se quita.
+  const ranuras = SLOTS.map((v) => ({
+    v,
+    n: work.filter((w) => slotOf(w.it) === v).length,
+  })).filter((x) => x.n);
+  const porRanura = ranuras.some((x) => x.v === ranura) ? ranura : null;
+  const deRanura = work.filter((w) => !porRanura || slotOf(w.it) === porRanura);
+  const niveles = ([0, 1, 2, 3, 4] as Tier[])
+    .map((v) => ({ v, n: deRanura.filter((w) => tierOf(w.it.rarity) === v).length }))
+    .filter((x) => x.n);
+  const porNivel = niveles.some((x) => x.v === nivel) ? nivel : null;
+  const vistas = deRanura.filter((w) => porNivel === null || tierOf(w.it.rarity) === porNivel);
   return (
     <>
       <span class="row-sub">
         {t(isBeta() ? 'talleres.templar.intro' : 'paneles.workshopinfo.lo_del_arcon_que')}{' '}
         {isBeta() && <LeyendaEquipo />}
       </span>
+      {ranuras.length > 1 && (
+        <div class="cls-filter" role="group" aria-label={t('paneles.arcon.filtrar_por_ranura')}>
+          <button class="cls-chip" aria-pressed={!porRanura} onClick={() => setRanura(null)}>
+            {t('talleres.templar.todas', { n: work.length })}
+          </button>
+          {ranuras.map(({ v, n }) => (
+            <button
+              key={v}
+              class="cls-chip"
+              aria-pressed={porRanura === v}
+              onClick={() => setRanura(porRanura === v ? null : v)}
+            >
+              {SLOT_NAMES[v]} <small>{n}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      {(niveles.length > 1 || porNivel !== null) && (
+        <div class="cls-filter" role="group" aria-label={t('paneles.arcon.filtrar_por_nivel')}>
+          {niveles.map(({ v, n }) => (
+            <button
+              key={v}
+              class={`cls-chip tier-${v}`}
+              aria-pressed={porNivel === v}
+              onClick={() => setNivel(porNivel === v ? null : v)}
+            >
+              <i class="cls-dot" aria-hidden="true" />
+              {RARITY_NAMES[v]} <small>{n}</small>
+            </button>
+          ))}
+        </div>
+      )}
       <ItemGrid
         label={t('paneles.workshopinfo.lo_del_arcon_para')}
-        entries={work.map(({ it, key, h }) => ({ it, key, who: h?.name, hero: h }))}
+        entries={vistas.map(({ it, key, h }) => ({ it, key, who: h?.name, hero: h }))}
         selected={pick}
         onPick={setPick}
       />

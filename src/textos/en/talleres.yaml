@@ -74,6 +74,7 @@ la_usan: "used by: {quien}"
 como_se_aprende: "Learn it by dismantling one in “Temper” or as a reward from quests and stories."
 # «Templar» con Beta: la ficha de un arma (ui/panels/TemplarArma.tsx).
 templar:
+  todas: "All {n}"
   puesta: "{heroe} is wearing it: it's taken off meanwhile and goes back when you collect it."
   es_de: "It belongs to {heroe}: it goes back when you collect it."
   en_taller: "At the workshop: {objeto}. {listo, select, si {It's done: collect it and it goes back.} other {It goes back when you collect it.}}"

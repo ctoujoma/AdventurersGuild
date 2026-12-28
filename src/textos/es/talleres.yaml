@@ -77,6 +77,7 @@ la_usan: "la usan: {quien}"
 como_se_aprende: "Se aprende desmontando uno en «Templar» o como premio de encargos e historias."
 # «Templar» con Beta: la ficha de un arma (ui/panels/TemplarArma.tsx). `calidad`: 0 común … 4 legendaria.
 templar:
+  todas: "Todas {n}"
   puesta: "La lleva {heroe}: se le quita mientras dura y le vuelve al recogerla."
   es_de: "Es de {heroe}: le vuelve al recogerlo."
   en_taller: "En el taller: {objeto}. {listo, select, si {Ya está: recógelo y le vuelve.} other {Le vuelve al recogerlo.}}"

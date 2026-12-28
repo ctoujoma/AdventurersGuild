@@ -6757,6 +6757,21 @@ button.crew-alert {
   align-self: flex-start;
   min-height: 32px;
 }
+.cls-chip.tier-0 {
+  --pf: var(--steel);
+}
+.cls-chip.tier-1 {
+  --pf: var(--leaf);
+}
+.cls-chip.tier-2 {
+  --pf: var(--sky);
+}
+.cls-chip.tier-3 {
+  --pf: var(--grape);
+}
+.cls-chip.tier-4 {
+  --pf: var(--gold);
+}
 .cls-dot {
   width: 8px;
   height: 8px;
@@ -12184,6 +12199,10 @@ div.item-count {
 /* ---------- Confirmar antes de vender (por encima de todo) ---------- */
 .confirm-backdrop {
   z-index: 40;
+}
+/* Preguntar por saltarse el tutorial: por encima de su velo. */
+body:has(.tut-focus) > .confirm-backdrop {
+  z-index: 80;
 }
 .confirm-card {
   width: min(320px, calc(100% - 32px));

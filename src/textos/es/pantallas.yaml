@@ -222,6 +222,8 @@ tutorialnote:
   antes_cierra_lo_que: "Antes, cierra lo que tienes abierto."
   entendido: "Entendido"
   ya_se_jugar: "Ya sé jugar"
+  saltar_pregunta: "¿Seguro que quieres saltarte este tutorial? No se puede retomar."
+  saltar_si: "Saltarlo"
 savemenu:
   guardado_como: "Guardado como {filename}."
   descarga_cancelada: "Descarga cancelada."
