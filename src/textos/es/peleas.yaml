@@ -443,6 +443,13 @@ auto:
   nombre: "Auto"
   texto: "Los héroes usan solos sus especiales y reacciones, sin pausas ni cámara lenta. Sin «Auto», los usas tú. Tocar cualquier botón lo apaga."
   marca: "Auto"
+# Quién manda en la pelea (en la esquina de la escena) y «Repetición» (junto a los mandos).
+manda:
+  auto: "Auto: pelean solos"
+  auto_toca: "Toca para mandar tú"
+  tu: "Mandas tú"
+  repeticion: "Repetición"
+  repeticion_mira: "Ya está resuelta: solo se mira"
 # Los botones de las tarjetas y la chapa de fase (T3.3).
 intencion:
   # La chapa del jefe que ha pasado de fase.

@@ -18,7 +18,7 @@ import type { GameState } from '../core/model';
 import { aspectoDe } from '../world/rooms/raid';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { foeDef, tipoDe } from '../data/enemigos';
-import { FightControls, FoeBar, type FoeChip } from './FightHud';
+import { FightControls, FoeBar, type FoeChip, QuienManda } from './FightHud';
 import { aCola, actsOf, autoNow, type ActView } from './intenciones';
 import type { GameScene } from './SceneView';
 import { heroFrame, lookOf, marksOf } from './view';
@@ -212,6 +212,7 @@ export function RaidHud({ game, scene, wide, auto, onAuto }: Props) {
           <RaidControls game={game} scene={scene} wide view={view} auto={auto} onAuto={onAuto} />
         )}
       </FoeBar>
+      {!view.end && <QuienManda auto={!!auto} onManda={onAuto ? () => onAuto(false) : undefined} />}
       {!view.end && other && (
         // La ventanita de la otra pelea: quién pelea allí, con su vida, y «Ver esa».
         <aside class="raid-other">

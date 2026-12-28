@@ -34,7 +34,7 @@ import type { MarchNow } from '../world/visor/marcha';
 import { Guion, stubScript, type Script } from '../world/visor/replay';
 import type { PixelBuffer } from '../art/pixel';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
-import { FightControls, FoeBar, type FoeChip } from './FightHud';
+import { FightControls, FoeBar, type FoeChip, QuienManda } from './FightHud';
 import { NOTA_CAMARA, NotaFausto, notaVista } from './FightHelp';
 import { verLeccion } from './leyenda';
 import { Icon } from './icons';
@@ -914,6 +914,14 @@ export function BossFight({
     return ok;
   };
 
+  /** Enciende o apaga «Auto» (con su botón o con el cartel de quién manda). */
+  const cambiaAuto = onAuto
+    ? () => {
+        if (playing) combatRef.current?.order({ kind: 'auto', who: '', on: !auto });
+        onAuto(!auto);
+      }
+    : undefined;
+
   /** Uno de los dos botones (T3.3): contra lo que toca (el sugerido) y se suelta al héroe. */
   const act = (id: string, a: ActView) => {
     const to = a.to ? { to: a.to } : {};
@@ -1160,14 +1168,7 @@ export function BossFight({
           paused={paused}
           onPause={!live ? () => setPaused((p) => !p) : undefined}
           auto={auto}
-          onAuto={
-            onAuto
-              ? () => {
-                  if (playing) combatRef.current?.order({ kind: 'auto', who: '', on: !auto });
-                  onAuto(!auto);
-                }
-              : undefined
-          }
+          onAuto={cambiaAuto}
           onSkip={() => skipRef.current()}
         />
       )
@@ -1305,6 +1306,7 @@ export function BossFight({
           />
         )}
         <div class="fight-bandas" ref={franjas} aria-hidden="true" />
+        {live && phase === 'fight' && <QuienManda auto={auto} onManda={cambiaAuto} />}
         {slow && playing && !colocando && phase === 'fight' && (
           <>
             <span class="fight-slow" aria-hidden="true" />
@@ -1374,7 +1376,6 @@ export function BossFight({
               label={t('paneles.bossfight.el_grupo')}
               playing={playing}
               chosen={chosen}
-              tag={!live ? t('paneles.pelea.repeticion') : undefined}
               onSkill={(id) => order({ who: id, kind: 'skill' })}
               onAct={act}
               onPick={(id) => setChosen(chosen === id ? null : id)}

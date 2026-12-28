@@ -286,7 +286,7 @@ export function MandosEscena({
 
   const f = ficha ? heroes.find((h) => h.id === ficha) : undefined;
   return (
-    <div class="me" role="group" aria-label={label}>
+    <div class={`me ${playing ? '' : 'is-mirar'}`} role="group" aria-label={label}>
       <svg class="me-hilos" aria-hidden="true">
         {avisos.flatMap((a) =>
           a.paran.map((id) => (

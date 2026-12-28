@@ -214,7 +214,17 @@ export function FightControls({
     return () => window.removeEventListener('keydown', down);
   }, []);
   return (
-    <div class="fctl" role="toolbar" aria-label={t('paneles.pelea.mandos')}>
+    <div
+      class={`fctl ${replay ? 'is-repe' : ''}`}
+      role="toolbar"
+      aria-label={t('paneles.pelea.mandos')}
+    >
+      {replay && (
+        <span class="fctl-repe" role="status">
+          <b>{t('peleas.manda.repeticion')}</b>
+          <small>{t('peleas.manda.repeticion_mira')}</small>
+        </span>
+      )}
       {replay && onPause && (
         <button
           class="btn btn-wood fctl-ico"
@@ -255,5 +265,29 @@ export function FightControls({
         {t('paneles.pelea.saltar')}
       </button>
     </div>
+  );
+}
+
+/** Quién manda en una pelea en directo, siempre a la vista: «Auto» (tocarlo lo apaga) o tú. */
+export function QuienManda({ auto, onManda }: { auto: boolean; onManda?: () => void }) {
+  if (!auto)
+    return (
+      <div class="fmanda" role="status">
+        <b>{t('peleas.manda.tu')}</b>
+      </div>
+    );
+  return (
+    <button
+      class="fmanda is-auto"
+      title={t('peleas.auto.texto')}
+      disabled={!onManda}
+      onClick={onManda}
+    >
+      <b>
+        <i aria-hidden="true" />
+        {t('peleas.manda.auto')}
+      </b>
+      <small>{t('peleas.manda.auto_toca')}</small>
+    </button>
   );
 }
