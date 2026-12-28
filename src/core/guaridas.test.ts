@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { JEFE_GRUPO, GUARIDA_DIAS, GUARIDA_FAMA } from './balance';
+import { JEFE_GRUPO, GUARIDA_DIAS, GUARIDA_FAMA, RANKS } from './balance';
 import { bossOf } from './chains';
 import { endDay, newGame, reduce } from './game';
 import { appeal } from './salon';
@@ -20,6 +20,9 @@ import { tx } from '../textos';
 import { setBeta } from './motor/beta';
 import { missionCombat } from './combat';
 import { questEstimate } from './resolve';
+
+/** La fama con la que se entra en Platino. */
+const PLATINO = RANKS[4]!.at;
 
 /** Una partida con la historia de la bestia cumplida (y otra sin jefe, y otra a medias). */
 function conBestia(vencido?: number): GameState {
@@ -44,7 +47,9 @@ describe('las versiones de los jefes, por rango', () => {
   };
 
   it('la de su historia hasta Platino; luego (II), (III) en Mitril y (IV) en Leyenda', () => {
-    const nombres = [299, 300, 649, 650, 1500, 9000].map((rep) => tx(visita(rep).q.title));
+    const nombres = [PLATINO - 1, PLATINO, RANKS[5]!.at - 1, RANKS[5]!.at, RANKS[6]!.at, 9000].map(
+      (rep) => tx(visita(rep).q.title),
+    );
     expect(nombres.map((n) => n.replace('La bestia de Hondogrís', '').trim())).toEqual([
       '',
       '(II)',
@@ -56,7 +61,7 @@ describe('las versiones de los jefes, por rango', () => {
   });
 
   it('va más fuerte, con su golpe y su nombre; y el riesgo del tablón lo cuenta', () => {
-    const [a, b] = [visita(100), visita(300)].map(({ s, q }) => {
+    const [a, b] = [visita(100), visita(PLATINO)].map(({ s, q }) => {
       const m = { id: 'x', quest: q, heroIds: s.heroes.map((h) => h.id), daysLeft: 1 };
       const setup = missionCombat(s, m, 'bestia');
       return {
@@ -102,10 +107,10 @@ describe('las revanchas: carta, trofeo y legendaria', () => {
   };
 
   it('desde Platino, una carta cada tres días y una sola por jefe', () => {
-    const s = conDos(299);
+    const s = conDos(PLATINO - 1);
     avisaRevancha(s, []);
     expect(s.reports.some((r) => r.guarida)).toBe(false);
-    s.rep = 300;
+    s.rep = PLATINO;
     const dias: [number, string][] = [];
     for (let d = 40; d < 55; d++) {
       s.day = d;
@@ -123,7 +128,7 @@ describe('las revanchas: carta, trofeo y legendaria', () => {
 
   it('ni si el jefe descansa ni si ya se le ha ganado así', () => {
     const s = conBestia(38);
-    s.rep = 300;
+    s.rep = PLATINO;
     avisaRevancha(s, []);
     expect(s.reports.some((r) => r.guarida)).toBe(false);
     Object.assign(s.chains![0]!, { vencido: 1, vez: 1 });

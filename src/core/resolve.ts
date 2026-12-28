@@ -47,7 +47,7 @@ import {
   WOUND_HP,
   MORALE,
   PAY,
-  REP,
+  famaEncargo,
   SCOUT_AMBUSH,
   TRIP_FATIGUE,
   TROPHY_REP,
@@ -624,10 +624,11 @@ export function resolveMission(
   }
   // Recuperar lo de la caravana asaltada: la comarca lo agradece.
   // (Al repetir un jefe en su guarida, muy poca: ya se sabía que podíais.)
+  const fama = famaEncargo(outcome, q.danger);
   const dRep =
-    q.guarida && REP[outcome] > 0
+    q.guarida && fama > 0
       ? GUARIDA_FAMA
-      : REP[outcome] + (q.caravan && PAY[outcome] >= 1 ? CARAVAN_REP : 0);
+      : fama + (q.caravan && PAY[outcome] >= 1 ? CARAVAN_REP : 0);
   state.rep = Math.max(0, state.rep + dRep);
   chip('chip_reputacion', { mas: dRep >= 0, n: dRep }, dRep >= 0 ? 'good' : 'bad');
   const looted = PAY[outcome] >= 1 || (outcome === 'Éxito parcial' && mods.partialLoot);

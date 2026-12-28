@@ -27,6 +27,9 @@ import gacetaCarbon from '../assets/novedades/gaceta-carbon.jpg';
 import gacetaNoticias from '../assets/novedades/gaceta-noticias.jpg';
 import gacetaBrindis from '../assets/novedades/gaceta-brindis.jpg';
 import gacetaTuyo from '../assets/novedades/gaceta-tuyo.jpg';
+import palomaPinta from '../assets/novedades/paloma-pinta.jpg';
+import palomaNidos from '../assets/novedades/paloma-nidos.jpg';
+import palomaReto from '../assets/novedades/paloma-reto.jpg';
 import menus from '../assets/novedades/fluidez-menus.jpg';
 import carga from '../assets/novedades/fluidez-carga.jpg';
 import lista from '../assets/novedades/fluidez-heroes.jpg';
@@ -313,5 +316,8 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(gacetaBrindis, 'brindis'),
       own(gacetaTuyo, 'tuyo'),
     ],
+  },
+  paloma: {
+    slides: [own(palomaPinta, 'pinta'), own(palomaNidos, 'nidos'), own(palomaReto, 'reto')],
   },
 };

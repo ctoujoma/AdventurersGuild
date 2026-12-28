@@ -101,8 +101,8 @@ despacio, a afinar). Es el modo normal; los «días a la antigua» quedan en Aju
      amanecer al subir de rango;
    - encargos y jefes de más dificultad para cada tramo (hecho): los encargos sueltos suben con
      el rango, y hay historias con jefe para cada tramo alto: Plata (la torre, el Rey Ahogado),
-     Oro (la sierpe, el jabalí de ceniza, 250 de fama) y Leyenda (la Reina de la Cripta, 320, y
-     la dragona de la Corona Blanca, 420), con sitios nuevos en los bordes del mapa. Los tres
+     Oro (la sierpe, el jabalí de ceniza, 480 de fama) y Platino (la Reina de la Cripta, 770, y
+     la dragona de la Corona Blanca, 1.000), con sitios nuevos en los bordes del mapa. Los tres
      jefes nuevos pelean como su `base` (`data/bosses.ts`) y tienen su dibujo propio (hecho,
      `art/bosses.ts`). Al acabar todas, ya no llegan más: valorar historias que se
      repitan o una por temporada;

@@ -151,10 +151,13 @@ export async function miraTablon(s: GameState | null, cual: Cual): Promise<Respu
   const apunta = await tarjeta(s);
   if (apunta) anota(JSON.stringify(apunta));
   else await limpia(s);
-  return pide({
+  const r = await pide({
     ...(apunta ? { apunta } : {}),
     mira: { cual, amigos: amigos.lista.map((a) => a.id) },
   });
+  // De paso, su escudo: aunque no se coincida nunca con él.
+  for (const f of r.amigos) amigos.ponEscudo(f.id, f.escudo);
+  return r;
 }
 
 /** Cómo quedó el mes pasado. */

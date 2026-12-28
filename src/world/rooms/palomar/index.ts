@@ -157,9 +157,9 @@ export class PalomarArt {
       return this.vida.limpia();
     }
     this.build();
-    const { nivel, amigos = [], recados, gaceta } = this.data!;
+    const { nivel, amigos = [], recados, gaceta, paloma } = this.data!;
     const en = (x: number, y: number, d: number) => this.en(x, y, d);
-    this.vida.set(amigos, this.abierta, nivel, this.pared(), en, recados, gaceta);
+    this.vida.set(amigos, this.abierta, nivel, this.pared(), en, recados, gaceta, paloma);
   }
 
   /** Con los postigos abiertos: ni los ha echado ni está sin conexión. */
@@ -186,10 +186,10 @@ export class PalomarArt {
     };
   }
 
-  /** `gente`: los que han subido de visita (`Crowd.arriba`), a la hora `t` de la escena. `carbon`: fuera de su cartel. */
-  update(dt: number, gente: readonly Visita[], t: number, carbon: boolean): void {
+  /** `gente`: los que han subido de visita (`Crowd.arriba`), a la hora `t` de la escena. `carbon`: fuera de su cartel. `quietas`: las velas de los nidos, sin temblar. */
+  update(dt: number, gente: readonly Visita[], t: number, carbon: boolean, quietas = false): void {
     if (!this.sitio) return;
-    this.vida.update(dt, carbon);
+    this.vida.update(dt, carbon, quietas);
     const en = (x: number, y: number, d: number) => this.en(x, y, d);
     this.visitas.update(gente, this.data!.nivel, this.sitio.y, en, t);
   }

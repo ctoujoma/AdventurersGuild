@@ -20,7 +20,21 @@ export interface PalomarState {
   at?: number;
   /** Con los postigos cerrados: desconectado, sin perder nada. */
   cerrado?: true;
+  /** Su paloma, si la ha pintado: una letra por zona (`ZONAS`), de `TINTES`. */
+  paloma?: string;
 }
+
+/** Las zonas de una paloma, en el orden de sus letras, y los colores que hay (los tonos, en `aves.ts`). */
+export const ZONAS = ['cuerpo', 'cuello', 'alas', 'lazo'] as const;
+export type Zona = (typeof ZONAS)[number];
+export const TINTES = ['b', 'g', 'p', 'n', 'c', 'm', 'r', 's', 'o', 'v', 'a', 'u'] as const;
+export type Tinte = (typeof TINTES)[number];
+/** Desde qué nivel se puede pintar. */
+export const PINTA_DESDE = 2;
+export const esPaloma = (x: unknown): x is string =>
+  typeof x === 'string' &&
+  x.length === ZONAS.length &&
+  [...x].every((c) => (TINTES as readonly string[]).includes(c));
 
 export const PALOMAR_MAX = PALOMAR_COSTE.length;
 
@@ -96,6 +110,9 @@ export interface AmigoPalomar {
   id: string;
   nombre: string;
   aqui: boolean;
+  /** Cómo ha pintado su paloma y el escudo de su taberna (color y símbolo), si se saben. */
+  paloma?: string;
+  escudo?: readonly [string, string];
 }
 /** Los recados en el aire: a quién se ha retado y aún no ha contestado, y quién le reta a él. */
 export interface Recados {
@@ -116,8 +133,15 @@ export interface PalomarScene {
   recados?: Recados;
   /** Hay gaceta sin leer: Carbón espera con ella en la posta. */
   gaceta?: boolean;
+  /** La suya, si la ha pintado. */
+  paloma?: string;
 }
 export function palomarScene(s: GameState): PalomarScene {
   const p = palomarDe(s);
-  return { nivel: p.nivel, at: escaleraPalomar(s.building, p.at), cerrado: !!p.cerrado };
+  return {
+    nivel: p.nivel,
+    at: escaleraPalomar(s.building, p.at),
+    cerrado: !!p.cerrado,
+    ...(p.paloma ? { paloma: p.paloma } : {}),
+  };
 }

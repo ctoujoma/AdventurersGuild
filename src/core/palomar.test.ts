@@ -12,7 +12,9 @@ import {
   escaleraPalomar,
   nivelPalomar,
   palomarAbierto,
+  palomarDe,
   palomarOnline,
+  palomarScene,
   palomarVeto,
 } from './palomar';
 import { Rng } from './rng';
@@ -50,6 +52,20 @@ describe('El Palomar: reparar y mejorar', () => {
     expect(s.gold).toBe(9000 - PALOMAR_COSTE.reduce((a, b) => a + b, 0));
     expect(costePalomar(s)).toBeNull();
     expect(mejora(s)).toBe(s);
+  });
+
+  it('la paloma se pinta gratis desde el nivel 2, con los colores que hay, y se guarda', () => {
+    const pinta = (s: GameState, paloma: string) => reduce(s, { type: 'palomarPinta', paloma });
+    const uno = mejora(con(4));
+    expect(pinta(uno, 'brav').palomar?.paloma).toBeUndefined();
+    const s = pinta(mejora(uno), 'brav');
+    expect(s.palomar?.paloma).toBe('brav');
+    expect(s.gold).toBe(mejora(uno).gold);
+    for (const mala of ['', 'bra', 'bravo', 'brax', 'BRAV'])
+      expect(pinta(s, mala).palomar?.paloma).toBe('brav');
+    expect(palomarScene(s).paloma).toBe('brav');
+    expect(palomarDe(mejora(s)).paloma).toBe('brav');
+    expect(palomarDe(parseSave(exportSave(s))!).paloma).toBe('brav');
   });
 
   it('una vez que se tuvieron los cuatro, queda abierto', () => {

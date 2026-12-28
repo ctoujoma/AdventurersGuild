@@ -19,16 +19,24 @@ export const DURA_PETICION = 30 * 24 * 60 * 60_000;
 /** Los rechazados que se recuerdan (para que no vuelvan a pedirlo mientras dure). */
 const MAX_NO = 100;
 
+/** Cómo se le ve: su paloma (cuatro letras: cuerpo, cuello, alas y lazo; '' sin pintar) y su escudo. */
+export interface Cara {
+  paloma: string;
+  escudo: [color: string, simbolo: string];
+}
 export interface Quien {
   id: string;
   /** Su apodo (sin él, el de la taberna). */
   nombre: string;
   /** El de su taberna. */
   casa: string;
+  /** Solo de quien está (y si su juego la manda). */
+  cara?: Cara;
 }
 export interface Ficha {
   nombre: string;
   casa?: string;
+  cara?: Cara;
   /** Tiene el juego delante (no detrás de otra app). */
   aqui: boolean;
   amigos: string[];
@@ -61,6 +69,7 @@ export type ABuzon =
       llave: string;
       nombre: string;
       casa?: string;
+      cara?: Cara;
       aqui: boolean;
       amigos: string[];
       fijo?: boolean;
@@ -81,7 +90,7 @@ export type ABuzon =
 export type DeBuzon =
   /** Los que están, al entrar. */
   | { k: 'amigos'; aqui: Quien[] }
-  | { k: 'amigo'; id: string; nombre: string; casa?: string; aqui: boolean }
+  | { k: 'amigo'; id: string; nombre: string; casa?: string; cara?: Cara; aqui: boolean }
   | { k: 'reto'; de: string; nombre: string; codigo: string }
   | { k: 'retira'; de: string }
   | { k: 'no'; de: string; por: PorNo }
@@ -89,7 +98,7 @@ export type DeBuzon =
   | { k: 'carta'; codigo: string; piden: Quien[]; esperan: string[]; aceptan: Quien[] }
   | { k: 'pedida'; codigo: string; que: Pedida };
 /** De un buzón a otro. */
-export type Recado = { de: string; nombre: string; casa?: string } & (
+export type Recado = { de: string; nombre: string; casa?: string; cara?: Cara } & (
   | { k: 'esta'; aqui: boolean }
   | { k: 'reto'; codigo: string }
   | { k: 'retira' }
@@ -101,6 +110,7 @@ export interface Vuelta {
   aqui: boolean;
   nombre: string;
   casa?: string;
+  cara?: Cara;
   /** No le caben más peticiones. */
   llena?: true;
 }
@@ -195,9 +205,11 @@ export class Buzon {
     const antes = c.ficha;
     const estaba = this.aqui();
     const amigos = [...new Set(m.amigos.filter((x) => esId(x) && x !== c.id))].slice(0, MAX_AMIGOS);
+    const cara = leeCara(m.cara);
     c.ficha = {
       nombre: limpia(m.nombre),
       casa: limpia(m.casa),
+      ...(cara ? { cara } : {}),
       aqui: m.aqui === true,
       amigos,
       ...(m.fijo === true ? { fijo: true } : {}),
@@ -214,6 +226,7 @@ export class Buzon {
       estaba === aqui &&
       antes.nombre === c.ficha.nombre &&
       antes.casa === c.ficha.casa &&
+      JSON.stringify(antes.cara) === JSON.stringify(cara) &&
       igual(antes.amigos, amigos)
     )
       return;
@@ -224,7 +237,7 @@ export class Buzon {
       di({
         k: 'amigos',
         aqui: estan.flatMap((x) =>
-          x.aqui ? { id: x.id, nombre: x.nombre, casa: x.casa ?? '' } : [],
+          x.aqui ? { id: x.id, nombre: x.nombre, casa: x.casa ?? '', cara: x.cara } : [],
         ),
       }),
     );
@@ -244,17 +257,17 @@ export class Buzon {
     }
     const suyos = this.cables().filter((c) => c.ficha?.amigos.includes(m.de));
     const f = suyos.find((c) => c.ficha!.aqui)?.ficha;
-    const { de, nombre, casa = '' } = m;
+    const { de, nombre, casa = '', cara } = m;
     const sale: DeBuzon =
       m.k === 'esta'
-        ? { k: 'amigo', id: de, nombre, casa, aqui: m.aqui }
+        ? { k: 'amigo', id: de, nombre, casa, cara, aqui: m.aqui }
         : m.k === 'reto'
           ? { k: 'reto', de, nombre, codigo: m.codigo }
           : m.k === 'retira'
             ? { k: 'retira', de }
             : { k: 'no', de, por: m.por };
     if (m.k !== 'reto' || f) for (const c of suyos) c.send(di(sale));
-    return f ? { aqui: true, nombre: f.nombre, casa: f.casa ?? '' } : NADIE;
+    return f ? { aqui: true, nombre: f.nombre, casa: f.casa ?? '', cara: f.cara } : NADIE;
   }
 
   /** Se ha ido uno de sus cables: si era el último que miraba, se les dice a sus amigos. */
@@ -402,6 +415,19 @@ const di = (m: DeBuzon): string => JSON.stringify(m);
 /** Un nombre como venga: sin nada invisible y corto. */
 const limpia = (x: unknown): string =>
   (typeof x === 'string' ? x : '').replace(/\p{C}/gu, '').trim().slice(0, 20);
-const quienEs = (f: Ficha, id: string) => ({ de: id, nombre: f.nombre, casa: f.casa ?? '' });
+const quienEs = (f: Ficha, id: string) => ({
+  de: id,
+  nombre: f.nombre,
+  casa: f.casa ?? '',
+  cara: f.cara,
+});
+/** Solo claves cortas: ni un dibujo ni una palabra de nadie. Undefined si no la trae o no vale. */
+export function leeCara(x: unknown): Cara | undefined {
+  const { paloma, escudo } = (x ?? {}) as Partial<Record<keyof Cara, unknown>>;
+  if (typeof paloma !== 'string' || !/^([a-z]{4})?$/.test(paloma)) return;
+  if (!Array.isArray(escudo) || escudo.length !== 2) return;
+  if (!escudo.every((p) => typeof p === 'string' && /^[a-z]{1,12}$/.test(p))) return;
+  return { paloma, escudo: [escudo[0] as string, escudo[1] as string] };
+}
 const igual = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((x) => b.includes(x));

@@ -6476,7 +6476,7 @@ export class RoomScene {
     for (let i = 1; i <= parts; i++) this.crowd.update(w / parts, this.wt - w + (w * i) / parts);
     this.pets.update(w, this.wt);
     this.roble.update(dt);
-    this.palomar.update(dt, this.crowd.arriba(), this.wt, this.pets.carbonFuera);
+    this.palomar.update(dt, this.crowd.arriba(), this.wt, this.pets.carbonFuera, this.calm);
     // La siesta y las cabezadas de noche de los de guardia (la misma cuenta que el núcleo, por
     // puesto): cabecean en su taburete o, en la cámara, quietos de pie.
     // (Los de la cámara no llevan `guard`, que es el de la puerta: se miran por `sentry`.)

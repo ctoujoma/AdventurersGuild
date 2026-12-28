@@ -3,7 +3,7 @@
  * (`npm run sim`) sin tocar la lógica.
  */
 import type { RoomType } from '../data/rooms';
-import type { Facilities, Outcome } from './model';
+import type { Danger, Facilities, Outcome } from './model';
 import type { SkillId } from './party';
 import { type Msg, msg, t } from '../textos';
 
@@ -230,14 +230,15 @@ export const DELIVERIES = 8;
 /** Trofeos: cuántos caben en la pared del salón, el Atractivo de cada uno y la fama al conseguirlos. */
 export const TROPHY_SLOTS = 4;
 export const TROPHY_APPEAL = 2;
-export const TROPHY_REP = 3;
+export const TROPHY_REP = 1;
 /** Días de cama que se recuperan cada noche. */
 export const healRate = (enf: number) => 1 + enf;
 
 /**
  * Rangos del gremio (usuario, 25 dic: siete, con tres escalones cada uno): `id` (y clave de
  * `etiquetas.rangos`), nombre escrito, la fama con la que se entra (`at`, el escalón I) y la de
- * los tres escalones.
+ * los tres escalones. Cada escalón pide entre un 30 y un 50 % más que el anterior (28 dic): lo que
+ * se gana al día se triplica en una partida, y con la curva de antes se acababan el día 75.
  */
 export const RANKS: readonly {
   id: string;
@@ -247,32 +248,39 @@ export const RANKS: readonly {
 }[] = (
   [
     ['cobre', [0, 12, 25]],
-    ['hierro', [40, 60, 80]],
-    ['plata', [100, 125, 150]],
-    ['oro', [180, 220, 260]],
-    ['platino', [300, 400, 500]],
-    ['mitril', [650, 850, 1100]],
-    ['leyenda', [1500, 2200, 3200]],
+    ['hierro', [35, 55, 80]],
+    ['plata', [110, 160, 220]],
+    ['oro', [300, 410, 550]],
+    ['platino', [720, 950, 1250]],
+    ['mitril', [1650, 2200, 2900]],
+    ['leyenda', [3800, 5000, 6600]],
   ] as const
 ).map(([id, pasos]) => ({ id, name: t(`etiquetas.rangos.${id}`), at: pasos[0], pasos }));
 
-/** Pasada Leyenda III, un escalón más (IV, V…) cada tanta fama, sin fin. */
-export const FAMA_SIN_FIN = 1000;
+/** La fama con la que se entraba en cada rango hasta el 28 de diciembre (ver `estrenaCurva`). */
+export const RANGOS_ANTES = [0, 40, 100, 180, 300, 650, 1500] as const;
+
 const ULTIMO = RANKS.length * 3 - 1;
+/** Pasada Leyenda III, escalones sin fin (IV, V…): cada uno pide esto más que el anterior. */
+const SIN_FIN = 1.3;
+/** La fama del escalón `n` pasada Leyenda III (1: el IV). */
+function sinFin(n: number): number {
+  const [, dos, tres] = RANKS.at(-1)!.pasos;
+  let at = tres;
+  for (let i = 1; i <= n; i++) at += Math.round(((tres - dos) * SIN_FIN ** i) / 100) * 100;
+  return at;
+}
 
 /** El escalón del gremio, contado desde Cobre I (0). Los rangos van de tres en tres. */
 export function gradoDe(rep: number): number {
-  const fin = RANKS.at(-1)!.pasos[2];
-  if (rep >= fin) return ULTIMO + Math.floor((rep - fin) / FAMA_SIN_FIN);
   let g = 0;
   RANKS.forEach((r, k) => r.pasos.forEach((at, p) => rep >= at && (g = k * 3 + p)));
+  if (g === ULTIMO) while (rep >= sinFin(g - ULTIMO + 1)) g++;
   return g;
 }
 /** La fama con la que se llega a un escalón. */
 export const gradoAt = (g: number): number =>
-  g > ULTIMO
-    ? RANKS.at(-1)!.pasos[2] + (g - ULTIMO) * FAMA_SIN_FIN
-    : RANKS[Math.floor(g / 3)]!.pasos[g % 3]!;
+  g > ULTIMO ? sinFin(g - ULTIMO) : RANKS[Math.floor(g / 3)]!.pasos[g % 3]!;
 /** El rango de un escalón (índice de `RANKS`). */
 export const gradoRango = (g: number) => Math.min(RANKS.length - 1, Math.floor(g / 3));
 /** El número del escalón dentro de su rango: 1, 2, 3 (y en el último, 4, 5…). */
@@ -309,7 +317,7 @@ export const GUARIDA_MATS = 4;
 export const GUARIDA_LEYENDA = 0.15;
 
 /** Al estrenar los escalones, la fama de las partidas de antes baja hasta aquí (Platino I). */
-export const FAMA_ESTRENO = 350;
+export const FAMA_ESTRENO = RANKS[4]!.at;
 /** La bolsa de oro de los escalones II y III, por rango; pasado Leyenda III, la última. */
 export const BOLSA_GRADO: readonly (readonly [number, number])[] = [
   [40, 60],
@@ -407,13 +415,18 @@ export const PAY: Record<Outcome, number> = {
   Fracaso: 0,
   Desastre: 0,
 };
-export const REP: Record<Outcome, number> = {
-  'Éxito brillante': 8,
-  Éxito: 5,
+/** La fama de un encargo: si sale bien, según su peligro (0 a 3); si no, siempre la misma. */
+const REP: Record<Outcome, number | readonly [number, number, number, number]> = {
+  'Éxito brillante': [4, 4, 6, 8],
+  Éxito: [3, 3, 4, 6],
   'Éxito parcial': 1,
   Fracaso: -3,
   Desastre: -6,
 };
+export function famaEncargo(outcome: Outcome, danger: Danger): number {
+  const r = REP[outcome];
+  return typeof r === 'number' ? r : r[danger];
+}
 /**
  * Probabilidad base de herida por héroe según el resultado (un guerrero en el grupo la reduce a la
  * mitad a sus compañeros, `WARRIOR_GUARD`).

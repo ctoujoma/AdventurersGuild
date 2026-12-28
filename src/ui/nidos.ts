@@ -1,7 +1,7 @@
 /** Los amigos, para los nidos de El Palomar en la escena (que no sabe nada de lo online). */
 import { useEffect, useMemo, useReducer, useState } from 'preact/hooks';
 import type { AmigoPalomar, Recados } from '../core/palomar';
-import { amigos } from '../platform/amigos';
+import { amigos, type Amigo } from '../platform/amigos';
 import type { SceneModel } from '../world/scene';
 
 export interface Nidos {
@@ -11,10 +11,10 @@ export interface Nidos {
 }
 
 /** Los amigos guardados en este aparato, sin conectarse a nada. */
-export function guardados(): { id: string; nombre: string }[] {
+export function guardados(): Amigo[] {
   try {
     const g = JSON.parse(localStorage.getItem('jarro:amigos') ?? 'null') as {
-      lista?: { id: string; nombre: string }[];
+      lista?: Amigo[];
     } | null;
     return Array.isArray(g?.lista) ? g.lista.filter((a) => typeof a?.id === 'string') : [];
   } catch {
@@ -44,7 +44,13 @@ export function useNidos(online: boolean, van: readonly string[]): Nidos {
   const conectado = online && red && (!lista.length || amigos.dentro);
   const clave = JSON.stringify([
     conectado,
-    lista.map((a) => ({ id: a.id, nombre: a.nombre, aqui: conectado && amigos.aqui.has(a.id) })),
+    lista.map(({ id, nombre, paloma, escudo }) => ({
+      id,
+      nombre,
+      aqui: conectado && amigos.aqui.has(id),
+      paloma,
+      escudo,
+    })),
     { van, llega: online ? (amigos.reto?.de ?? null) : null },
   ]);
   return useMemo(() => {

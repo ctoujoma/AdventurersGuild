@@ -380,3 +380,14 @@ gaceta:
   tuyo:
     titulo: "Tú decides si se cuenta"
     texto: "Nadie lee nada de tu taberna hasta que tocas «Contar lo mío», en Noticias. Puedes dejarlo cuando quieras."
+paloma:
+  nombre: "Pinta tu paloma (Beta)"
+  pinta:
+    titulo: "Pinta tu paloma"
+    texto: "Cuerpo, cuello, alas y lazo, con doce colores. En El Palomar: «Amigos» → «Tu paloma». Es gratis y puedes cambiarla cuando quieras."
+  nidos:
+    titulo: "Cada nido, con su escudo"
+    texto: "Tus amigos ven tu paloma como la pintes, y debajo de su nido cuelga el escudo de tu taberna. La reciben la primera vez que coincidáis jugando."
+  reto:
+    titulo: "Y lleva tus retos"
+    texto: "Cuando retas a un amigo, la mensajera que espera en su barandilla lleva tus colores. La tuya también sale a dar vueltas a tu torre."
