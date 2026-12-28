@@ -1,7 +1,7 @@
 # Lo importante, ya; el detalle, después
 
 Idea del usuario (27 dic 2026): enseñar cuanto antes lo que se pueda, aunque sea una tarjeta vacía, e ir
-llenando el detalle. **Estado: fases 1, 2, 3 y 5 hechas; la 4, a prueba.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
+llenando el detalle. **Estado: las cinco fases, hechas.** Lo de antes, en [`rendimiento.md`](rendimiento.md).
 
 ## Las reglas
 
@@ -102,15 +102,15 @@ Con el procesador ×6 y la partida de un tester (50 héroes libres), hasta verse
 El tablón, medido cinco veces; lo demás, tres (orientativo). El tirón más largo al abrirlo baja de 0,42 a
 unos 0,15 s. El gasto con un panel abierto y sin tocar nada no ha cambiado de forma que se note.
 
-### 4. La cámara: suelta al mover, nítida al parar (hecha, a prueba)
+### 4. La cámara: suelta al mover, nítida al parar (hecha)
 - Solo en el **modo rendimiento**. Mientras se arrastra (o se pellizca, o sigue la inercia), lo 3D va a dos
   tercios de su resolución; al parar, a las tres décimas vuelve la de verdad. El cielo y los avisos no cambian.
 - **Solo si hace falta y sirve** (`world/soltura.ts`): se mide cómo va; si va justo se baja, se mide otra vez
   y, si no se gana un 12 %, se deja de hacer. De cerca y de lejos se decide por separado.
 - Con la gráfica por programa (sin la de un móvil): de cerca, de 32 a 18 ms por fotograma; de lejos, de unos
   80 a 60. Cambiar de tamaño cuesta unos 3 ms.
-- **Falta que el usuario lo juzgue en su móvil**: si molesta a la vista, se quita. Con el medidor del modo
-  prueba se ve el tamaño del lienzo: si cambia al mover, está actuando.
+- **Se queda, de momento solo en el modo rendimiento** (usuario, 28 dic). Con el medidor del modo prueba se ve
+  el tamaño del lienzo: si cambia al mover, está actuando.
 
 ### 5. Obras y vista desde fuera (hecha)
 - **Al hacer una obra, su silueta (con el precio) sale en el momento** y la taberna nueva se monta por
@@ -143,5 +143,7 @@ unos 0,15 s. El gasto con un panel abierto y sin tocar nada no ha cambiado de fo
 
 - **CP1. El aspecto de la tarjeta vacía:** hecha en gris y latiendo (lo recomendado); si no convence, con un
   símbolo pequeño del juego (la jarra) en el centro.
-- **CP2. La fase 4:** hecha solo en el modo rendimiento (lo recomendado para empezar). Tras probarla en el
-  móvil: ¿se queda, se quita o pasa a todos los que vayan justos?
+
+## Decidido
+
+- **CP2. La fase 4** (28 dic): se queda, de momento solo en el modo rendimiento.
