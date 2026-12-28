@@ -1,7 +1,7 @@
 /**
  * El equipo en rejilla: cada objeto es una casilla que dice de un vistazo su rareza (el marco),
  * la mejora del taller (+N), si tiene ventaja (estrella), lo que sube (dos fichas, la principal
- * más grande) y quién lo lleva (su inicial). Un toque corto la elige; manteniendo pulsado (o con
+ * más grande) y quién lo lleva (su retrato). Un toque corto la elige; manteniendo pulsado (o con
  * el ratón encima) sale un recuadro con todo lo demás.
  */
 import { tierOf } from '../art/tiers';
@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { tallerDe, temperCost } from '../core/crafting';
 import { subidaDe } from '../core/templado';
 import { SLOT_NAMES, priceOf, slotOf } from '../core/gear';
-import type { Item } from '../core/model';
+import type { Hero, Item } from '../core/model';
 import type { SkillId } from '../core/party';
 import { RARITY_NAMES, itemName, perkLine, perkName, perkText } from '../data/items';
 import { isBeta } from '../core/motor/beta';
@@ -25,6 +25,8 @@ import { ItemImage, itemProps, modeloDe } from './ItemImage';
 import { ARMAS, armaDeObjeto } from '../core/armas';
 import { ArmaLinea, TipoIcon } from './armaVista';
 import { Icon } from './icons';
+import { Portrait } from './Portrait';
+import { heroFrame, lookOf } from './view';
 import { t, tx } from '../textos';
 import { skillName } from '../data/labels';
 
@@ -55,6 +57,8 @@ export interface GridEntry {
   it: Item;
   /** Quién lo lleva puesto (su nombre), si alguien. */
   who?: string;
+  /** Y su retrato, en la esquina de la casilla. */
+  hero?: Hero;
   /** Clave única en la rejilla (un objeto puesto y otro del arcón pueden compartir id). */
   key: string;
   /** Con Beta, al equipar: su efecto ya se lo da otra pieza que lleva (dos no se suman, T2.4). */
@@ -149,7 +153,7 @@ export function ItemTile({
   onPick: () => void;
   onTip: (el: HTMLElement | null) => void;
 }) {
-  const { it, who, aviso, no, prov, mejor } = e;
+  const { it, who, hero, aviso, no, prov, mejor } = e;
   const arma = isBeta() ? armaDeObjeto(it) : null;
   const tipo = arma && ARMAS[arma].tipo;
   const stats = itemStats(it);
@@ -187,6 +191,8 @@ export function ItemTile({
         if (leido()) return;
         // La que no se puede poner solo se lee.
         if (no) return onTip(ref.current);
+        // El recuadro taparía lo que sale al elegirla.
+        onTip(null);
         onPick();
       }}
     >
@@ -223,7 +229,11 @@ export function ItemTile({
           ))}
         </span>
       )}
-      {who && <span class="item-who">{who[0]}</span>}
+      {hero && (
+        <span class="item-who" aria-hidden="true">
+          <Portrait look={lookOf(hero)} scale={1} alive={false} frame={heroFrame(hero)} />
+        </span>
+      )}
     </button>
   );
 }

@@ -7,8 +7,10 @@
 import { LeyendaEquipo } from '../PiezaCifras';
 import { armaDeObjeto } from '../../core/armas';
 import { isBeta } from '../../core/motor/beta';
-import { useState } from 'preact/hooks';
-import { ItemImage, modeloDe } from '../ItemImage';
+import type { ComponentChildren } from 'preact';
+import { createPortal } from 'preact/compat';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { ItemImage, itemProps, modeloDe } from '../ItemImage';
 import { DRESS_GOLD, DRESS_HOURS, POTION_GOLD, POTION_HOURS } from '../../core/balance';
 import { potionIcon } from '../../art/items';
 import { BufferImage } from '../BufferImage';
@@ -58,7 +60,7 @@ import { timeLeft } from '../tiempo';
 import { potionStock, StockShelf } from '../StockShelf';
 import { TallerCrear } from './TallerCrear';
 import { seTempla, subidaDe } from '../../core/templado';
-import { TemplarArma, calidadArma } from './TemplarArma';
+import { DeQuien, TemplarArma, calidadArma } from './TemplarArma';
 
 const pct = (p: number) => `${Math.round(p * 100)} %`;
 
@@ -380,7 +382,56 @@ function CraftList({
   );
 }
 
-/** Templar: una sola rejilla con lo del arcón de este taller; al tocar uno, mejorar y desmontar. */
+/** La ventana con las opciones de una pieza, encima de todo y con lo de detrás desenfocado. */
+function VentanaPieza({
+  it,
+  onClose,
+  children,
+}: {
+  it: Item;
+  onClose: () => void;
+  children: ComponentChildren;
+}) {
+  const cierra = useRef(onClose);
+  cierra.current = onClose;
+  useEffect(() => {
+    // En captura: Escape cierra solo la ventana, no también el panel del taller.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      cierra.current();
+    };
+    document.addEventListener('keydown', esc, true);
+    return () => document.removeEventListener('keydown', esc, true);
+  }, []);
+  const nombre = itemName(it);
+  // Fuera del panel: dentro, su animación descoloca lo que va en posición fija.
+  return createPortal(
+    <div class="equip-scrim pieza-scrim" onClick={onClose}>
+      <div
+        class="equip-pop pieza-pop"
+        role="dialog"
+        aria-label={nombre}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h4>
+          <ItemImage {...itemProps(it)} scale={2} />
+          <span>{nombre}</span>
+          <button class="btn-icon" aria-label={t('barra.panel.cerrar')} onClick={onClose}>
+            <Icon name="close" size={10} />
+          </button>
+        </h4>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * Templar: una sola rejilla con lo del arcón y lo puesto que se trabaja en este taller; al tocar uno,
+ * sus opciones en una ventana encima (al pie de la lista, con mucho equipo no se veían).
+ */
 function TemperGrid({
   game,
   room,
@@ -402,102 +453,104 @@ function TemperGrid({
       </span>
       <ItemGrid
         label={t('paneles.workshopinfo.lo_del_arcon_para')}
-        entries={work.map(({ it, key, h }) => ({ it, key, who: h?.name }))}
+        entries={work.map(({ it, key, h }) => ({ it, key, who: h?.name, hero: h }))}
         selected={pick}
         onPick={setPick}
       />
-      {sel && seTempla(sel.it) ? (
-        <TemplarArma
-          key={sel.key}
-          game={game}
-          room={room}
-          it={sel.it}
-          dueno={sel.h}
-          onAct={onAct}
-          onHecho={() => setPick(null)}
-        />
-      ) : sel ? (
-        <article class="row item-act forge-pick">
-          <span class="row-info">
-            <b>
-              {itemName(sel.it)}
-              {sel.temper ? ` → +${sel.temper.to}` : ''}
-            </b>
-            {sel.temper ? (
-              <>
-                <span class="row-sub">
-                  <b class="forge-plus">
-                    +1
-                    {Object.keys(sel.it.bonus ?? {})[0]
-                      ? ` ${Object.keys(sel.it.bonus ?? {})[0]}`
-                      : ''}
-                  </b>{' '}
-                  · {hours(clockHours(sel.temper.hours))}
+      {sel && (
+        <VentanaPieza it={sel.it} onClose={() => setPick(null)}>
+          {seTempla(sel.it) ? (
+            <TemplarArma
+              key={sel.key}
+              game={game}
+              room={room}
+              it={sel.it}
+              dueno={sel.h}
+              onAct={onAct}
+              onHecho={() => setPick(null)}
+            />
+          ) : (
+            <article class="row item-act forge-pick">
+              <span class="row-info">
+                {sel.h && <DeQuien h={sel.h} />}
+                {sel.temper && <b>{t('talleres.templar.mejorar_a', { n: sel.temper.to })}</b>}
+                {sel.temper ? (
+                  <>
+                    <span class="row-sub">
+                      <b class="forge-plus">
+                        +1
+                        {Object.keys(sel.it.bonus ?? {})[0]
+                          ? ` ${Object.keys(sel.it.bonus ?? {})[0]}`
+                          : ''}
+                      </b>{' '}
+                      · {hours(clockHours(sel.temper.hours))}
+                    </span>
+                    <MatCost game={game} mats={sel.temper.mats} />
+                  </>
+                ) : (
+                  <span class="row-sub">{t('paneles.workshopinfo.ya_esta_mejorado_del')}</span>
+                )}
+                {!sel.h && (
+                  <span class="row-sub">
+                    {sel.unmake
+                      ? t('paneles.workshopinfo.desmontar_se_pierde_de', {
+                          pct: pct(undoChance(game, room.id)),
+                        })
+                      : t('paneles.workshopinfo.desmontar_ya_sabes_hacerlo')}
+                  </span>
+                )}
+                {onAct && sel.temper && (
+                  <Why why={canTemper(game, room.id, sel.it.id, sel.h?.id)} />
+                )}
+                {onAct &&
+                  sel.unmake &&
+                  canUndo(game, room.id, sel.it.id) !==
+                    (sel.temper && canTemper(game, room.id, sel.it.id, sel.h?.id)) && (
+                    <Why why={canUndo(game, room.id, sel.it.id)} />
+                  )}
+              </span>
+              {onAct && (
+                <span class="forge-acts">
+                  {sel.temper && (
+                    <button
+                      class="btn btn-gold"
+                      {...apagado(canTemper(game, room.id, sel.it.id, sel.h?.id))}
+                      aria-label={t('paneles.workshopinfo.mejorar_a_por_monedas', {
+                        item_name: itemName(sel.it),
+                        to: sel.temper.to,
+                        oro: sel.temper.gold,
+                      })}
+                      onClick={() => {
+                        onAct({
+                          type: 'temper',
+                          room: room.id,
+                          itemId: sel.it.id,
+                          ...(sel.h ? { heroId: sel.h.id } : {}),
+                        });
+                        setPick(null);
+                      }}
+                    >
+                      {t('paneles.workshopinfo.mejorar')} <Icon name="coin" size={10} />{' '}
+                      {sel.temper.gold}
+                    </button>
+                  )}
+                  {sel.unmake && (
+                    <button
+                      class="btn btn-wood"
+                      {...apagado(canUndo(game, room.id, sel.it.id))}
+                      onClick={() => {
+                        onAct({ type: 'undoItem', room: room.id, itemId: sel.it.id });
+                        setPick(null);
+                      }}
+                    >
+                      {t('paneles.workshopinfo.desmontar')}
+                    </button>
+                  )}
                 </span>
-                <MatCost game={game} mats={sel.temper.mats} />
-              </>
-            ) : (
-              <span class="row-sub">{t('paneles.workshopinfo.ya_esta_mejorado_del')}</span>
-            )}
-            <span class="row-sub">
-              {sel.h
-                ? t('talleres.templar.puesta', { heroe: sel.h.name })
-                : sel.unmake
-                  ? t('paneles.workshopinfo.desmontar_se_pierde_de', {
-                      pct: pct(undoChance(game, room.id)),
-                    })
-                  : t('paneles.workshopinfo.desmontar_ya_sabes_hacerlo')}
-            </span>
-            {onAct && sel.temper && <Why why={canTemper(game, room.id, sel.it.id, sel.h?.id)} />}
-            {onAct &&
-              sel.unmake &&
-              canUndo(game, room.id, sel.it.id) !==
-                (sel.temper && canTemper(game, room.id, sel.it.id, sel.h?.id)) && (
-                <Why why={canUndo(game, room.id, sel.it.id)} />
               )}
-          </span>
-          {onAct && (
-            <span class="forge-acts">
-              {sel.temper && (
-                <button
-                  class="btn btn-gold"
-                  {...apagado(canTemper(game, room.id, sel.it.id, sel.h?.id))}
-                  aria-label={t('paneles.workshopinfo.mejorar_a_por_monedas', {
-                    item_name: itemName(sel.it),
-                    to: sel.temper.to,
-                    oro: sel.temper.gold,
-                  })}
-                  onClick={() => {
-                    onAct({
-                      type: 'temper',
-                      room: room.id,
-                      itemId: sel.it.id,
-                      ...(sel.h ? { heroId: sel.h.id } : {}),
-                    });
-                    setPick(null);
-                  }}
-                >
-                  {t('paneles.workshopinfo.mejorar')} <Icon name="coin" size={10} />{' '}
-                  {sel.temper.gold}
-                </button>
-              )}
-              {sel.unmake && (
-                <button
-                  class="btn btn-wood"
-                  {...apagado(canUndo(game, room.id, sel.it.id))}
-                  onClick={() => {
-                    onAct({ type: 'undoItem', room: room.id, itemId: sel.it.id });
-                    setPick(null);
-                  }}
-                >
-                  {t('paneles.workshopinfo.desmontar')}
-                </button>
-              )}
-            </span>
+            </article>
           )}
-        </article>
-      ) : (
-        <span class="row-sub">{t('paneles.workshopinfo.toca_uno_para_ver')}</span>
+        </VentanaPieza>
       )}
     </>
   );

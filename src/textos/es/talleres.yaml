@@ -80,7 +80,7 @@ templar:
   puesta: "La lleva {heroe}: se le quita mientras dura y le vuelve al recogerla."
   es_de: "Es de {heroe}: le vuelve al recogerlo."
   en_taller: "En el taller: {objeto}. {listo, select, si {Ya está: recógelo y le vuelve.} other {Le vuelve al recogerlo.}}"
-  intro: "Mejora, sube de calidad o desmonta lo del arcón. Lo que lleva puesto alguien de casa (con su inicial) también se mejora. Toca una pieza."
+  intro: "Mejora, sube de calidad o desmonta lo del arcón. Lo que lleva puesto alguien de casa (con su retrato) también se mejora. Toca una pieza."
   calidad: "{r, select, 0 {Común} 1 {Buena} 2 {Rara} 3 {Épica} other {Legendaria}}"
   lleva: "{calidad} · {n, plural, =0 {admite {tope} mejoras} one {una mejora de las {tope} que admite} other {# mejoras de las {tope} que admite}}"
   lleva_una: "{calidad} · admite una mejora"

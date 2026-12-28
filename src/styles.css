@@ -10811,19 +10811,13 @@ div.item-count {
 }
 .item-who {
   position: absolute;
-  left: -19px;
-  bottom: -19px;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--pixel);
-  font-size: var(--t-s);
-  color: var(--gold);
-  background: var(--bark);
-  border: 2px solid var(--ink);
-  border-radius: 50%;
+  left: -14px;
+  bottom: 16px;
+  display: block;
+  line-height: 0;
+}
+.item-who > .portrait-frame {
+  zoom: 0.5;
 }
 /* El recuadro con todo lo de un objeto: una ficha de madera y papel, como las demás. */
 .item-tip {
@@ -18057,9 +18051,25 @@ div.item-count {
 .templar {
   display: grid;
   gap: 8px;
-  padding: 10px;
-  margin-top: 8px;
-  border: 2px solid var(--gold);
+}
+/* Las opciones de una pieza del taller, en su ventana: centrada, y lo de detrás desenfocado. */
+.pieza-scrim {
+  align-items: center;
+  padding: 8px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.pieza-pop h4 {
+  gap: 10px;
+}
+.pieza-pop h4 > span {
+  flex: 1;
+}
+.templar-dueno {
+  display: flex;
+  padding: 4px;
+  gap: 8px;
+  align-items: center;
 }
 .templar header,
 .templar-fila {

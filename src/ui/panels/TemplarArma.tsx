@@ -26,6 +26,8 @@ import { CifraIcono } from '../PiezaCifras';
 import { Why, apagado } from '../Why';
 import { piezaGana } from '../fichaCombate';
 import { Icon } from '../icons';
+import { Portrait } from '../Portrait';
+import { heroFrame, lookOf } from '../view';
 import { MatCost, MatIcon } from '../mats';
 
 /** «Común», «Buena»… (de un arma). */
@@ -63,6 +65,14 @@ const Gana = ({ de, a }: { de: Item; a: Item }) => (
         <CifraIcono k={x.k} size={16} /> <b>{x.texto}</b>
       </span>
     ))}
+  </span>
+);
+
+/** De quién es la pieza que se va a mejorar: su retrato y que le volverá. */
+export const DeQuien = ({ h }: { h: Hero }) => (
+  <span class="templar-dueno">
+    <Portrait look={lookOf(h)} scale={1} alive={false} frame={heroFrame(h)} />
+    <span class="row-sub">{t('talleres.templar.puesta', { heroe: h.name })}</span>
   </span>
 );
 
@@ -169,7 +179,7 @@ export function TemplarArma({
   return (
     <article class="templar" aria-label={nombre}>
       <header>
-        <b>{nombre}</b>
+        <span class="row-sub">{estado}</span>
         <span
           class="templar-rombos"
           role="img"
@@ -180,10 +190,7 @@ export function TemplarArma({
           ))}
         </span>
       </header>
-      <span class="row-sub">{estado}</span>
-      {dueno && (mejora || sube) && (
-        <span class="row-sub">{t('talleres.templar.puesta', { heroe: dueno.name })}</span>
-      )}
+      {dueno && (mejora || sube) && <DeQuien h={dueno} />}
 
       {mejora && (
         <Parte titulo={t('talleres.templar.mejorar_a', { n: mejora.to })}>
