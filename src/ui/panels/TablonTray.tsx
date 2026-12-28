@@ -1,6 +1,7 @@
-import { useRef } from 'preact/hooks';
+import { useCallback, useRef } from 'preact/hooks';
 import type { GameState, Hero, Quest } from '../../core/model';
 import { Icon, SKILL_ICON } from '../icons';
+import { PorTandas } from '../PorTandas';
 import { Portrait } from '../Portrait';
 import { trayNumbers } from '../tablonDraft';
 import { heroFrame, lookOf, marksOf } from '../view';
@@ -46,6 +47,10 @@ export function TablonTray({
   onOver,
   onInfo,
 }: Props) {
+  // Las fichas no se rehacen con cada paso del reloj: lo que llaman, siempre lo último.
+  const pide = useRef({ sel, onSelect, onDrop, onOver, onInfo });
+  pide.current = { sel, onSelect, onDrop, onOver, onInfo };
+  const elige = (id: string) => pide.current.onSelect(pide.current.sel === id ? null : id);
   const drag = useRef<{
     id: string;
     x: number;
@@ -105,7 +110,7 @@ export function TablonTray({
       document.querySelectorAll('.note.is-over').forEach((n) => n.classList.remove('is-over'));
       if (over) document.querySelector(`[data-note="${over}"]`)?.classList.add('is-over');
       d.over = over;
-      if (over) onOver(over);
+      if (over) pide.current.onOver(over);
     }
     // Cerca del borde de arriba o de abajo del corcho, el corcho se desplaza.
     const body = (e.currentTarget as HTMLElement).closest('.panel-body');
@@ -123,9 +128,64 @@ export function TablonTray({
     if (d.pan !== undefined) return end();
     const over = moved ? noteAt(e.clientX, e.clientY) : null;
     end();
-    if (moved) onDrop(id, over);
-    else onSelect(sel === id ? null : id);
+    if (moved) pide.current.onDrop(id, over);
+    else elige(id);
   };
+  const ficha = useCallback(
+    (i: number) => {
+      const h = heroes[i]!;
+      return (
+        <div
+          key={h.id}
+          class={`tray-hero ${sel === h.id ? 'is-sel' : ''} ${used.has(h.id) ? 'is-used' : ''}`}
+          role="button"
+          tabIndex={0}
+          aria-pressed={sel === h.id}
+          aria-label={t('paneles.tablon.bandeja.heroe', { nombre: h.name })}
+          onPointerDown={(e) => down(e, h.id)}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={end}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              elige(h.id);
+            }
+          }}
+        >
+          <Portrait
+            look={lookOf(h)}
+            marks={marksOf(h)}
+            scale={1}
+            alive={false}
+            frame={heroFrame(h)}
+          />
+          <b>{h.name.split(' ')[0]}</b>
+          {focus && (
+            <span class="tray-nums">
+              {trayNumbers(game, h, focus).map((x, i) => (
+                <span key={i} class={x.hi ? 'is-hi' : ''}>
+                  <Icon name={SKILL_ICON[x.skill]} size={10} />
+                  {x.n}
+                </span>
+              ))}
+            </span>
+          )}
+          <button
+            class="tray-i"
+            aria-label={t('paneles.tablon.bandeja.ficha', { nombre: h.name })}
+            onClick={(e) => {
+              e.stopPropagation();
+              pide.current.onInfo(h.id);
+            }}
+          >
+            i
+          </button>
+        </div>
+      );
+    },
+    [game, focus, sel, [...used].join()],
+  );
   return (
     <div class="tablon-tray" role="group" aria-label={t('paneles.tablon.bandeja.titulo')}>
       <div class="tray-head">
@@ -136,8 +196,12 @@ export function TablonTray({
           </span>
         )}
       </div>
-      <div
+      <PorTandas
         class="tray-chips"
+        n={heroes.length}
+        tanda={8}
+        forma="hueco-tray"
+        ya
         onWheel={(e) => {
           // La rueda (arriba y abajo) también desplaza la tira, si no cabe.
           const el = e.currentTarget as HTMLElement;
@@ -147,56 +211,8 @@ export function TablonTray({
           e.preventDefault();
         }}
       >
-        {heroes.map((h) => (
-          <div
-            key={h.id}
-            class={`tray-hero ${sel === h.id ? 'is-sel' : ''} ${used.has(h.id) ? 'is-used' : ''}`}
-            role="button"
-            tabIndex={0}
-            aria-pressed={sel === h.id}
-            aria-label={t('paneles.tablon.bandeja.heroe', { nombre: h.name })}
-            onPointerDown={(e) => down(e, h.id)}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={end}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelect(sel === h.id ? null : h.id);
-              }
-            }}
-          >
-            <Portrait
-              look={lookOf(h)}
-              marks={marksOf(h)}
-              scale={1}
-              alive={false}
-              frame={heroFrame(h)}
-            />
-            <b>{h.name.split(' ')[0]}</b>
-            {focus && (
-              <span class="tray-nums">
-                {trayNumbers(game, h, focus).map((x, i) => (
-                  <span key={i} class={x.hi ? 'is-hi' : ''}>
-                    <Icon name={SKILL_ICON[x.skill]} size={10} />
-                    {x.n}
-                  </span>
-                ))}
-              </span>
-            )}
-            <button
-              class="tray-i"
-              aria-label={t('paneles.tablon.bandeja.ficha', { nombre: h.name })}
-              onClick={(e) => {
-                e.stopPropagation();
-                onInfo(h.id);
-              }}
-            >
-              i
-            </button>
-          </div>
-        ))}
-      </div>
+        {ficha}
+      </PorTandas>
       <p class="tray-tip" role="status">
         {tip}
       </p>

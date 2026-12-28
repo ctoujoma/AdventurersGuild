@@ -1602,6 +1602,23 @@ button:focus-visible {
 .hueco-casilla {
   height: 112px;
 }
+.hueco-pick {
+  height: 150px;
+}
+/* En la bandeja del tablón (una tira): del alto de los que ya están. */
+.hueco-tray {
+  flex: 1 0 68px;
+  max-width: 96px;
+}
+/* La chapa de cómo saldría un encargo, mientras se cuenta. */
+.hueco-cuenta {
+  margin-left: auto;
+  width: 76px;
+  height: 16px;
+}
+.hueco-cuenta::before {
+  inset: 0;
+}
 .hueco:is(.hueco-fila, .hueco-puesto)::before {
   left: 4px;
   top: calc(50% - 24px);
@@ -1620,7 +1637,7 @@ button:focus-visible {
   height: 10px;
   box-shadow: 0 20px 0 currentColor;
 }
-.hueco-casilla::before {
+.hueco:is(.hueco-casilla, .hueco-pick, .hueco-tray)::before {
   inset: 4px;
 }
 @keyframes hueco-entra {

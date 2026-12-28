@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useCallback, useRef, useState } from 'preact/hooks';
 import { hpOf, isLight } from '../../core/health';
 import { canHire, roster, salaries } from '../../core/game';
 import type { GameState, Hero } from '../../core/model';
@@ -111,6 +111,9 @@ export function HeroesPanel({
   const cap = beds(game.building);
   const full = cands.length > 0 && roster(game).length >= cap;
 
+  const abre = useRef(onOpen);
+  abre.current = onOpen;
+
   const row = (h: Hero, candidate: boolean) => {
     const why = candidate ? canHire(game, h.id) : null;
     const flags = candidate ? [] : heroFlags(h);
@@ -135,7 +138,7 @@ export function HeroesPanel({
             hay_pista: !!gearHint,
             pista: gearHint ?? '',
           })}
-          onClick={() => onOpen(h.id)}
+          onClick={() => abre.current(h.id)}
         >
           <span class="row-face">
             <Portrait
@@ -206,6 +209,10 @@ export function HeroesPanel({
       </article>
     );
   };
+
+  // Las filas no se rehacen mientras no cambie la partida: el reloj repinta el panel cuatro veces por
+  // segundo, y abrir una ficha encima, otra.
+  const fila = useCallback((i: number) => row(mine[i]!, false), [game, byClass]);
 
   return (
     <>
@@ -278,7 +285,7 @@ export function HeroesPanel({
                 </div>
               )}
               <PorTandas class="rows" n={mine.length} tanda={10} forma="hueco-fila">
-                {(i) => row(mine[i]!, false)}
+                {fila}
               </PorTandas>
               {!mine.length && <EmptyNote text={t('paneles.heroes.no_te_queda_nadie')} />}
               {mine.length > 0 && (
