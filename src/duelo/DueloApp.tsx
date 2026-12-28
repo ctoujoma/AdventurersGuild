@@ -20,7 +20,8 @@ import { leeCodigo, leeFijo } from '../../puente/codigo';
 import type { PorNo } from '../../puente/buzon';
 import { amigos, type Amigo, type Reto } from '../platform/amigos';
 import { ListaAmigos, OfreceAmistad, RetoLlega, useAmigos } from './Amigos';
-import { EntraSala, EsperaSala } from './Puente';
+import { leeInvitacion, suelta, type Invitacion } from '../platform/invitacion';
+import { EntraSala, EsperaSala, tardia } from './Puente';
 import { apuntaCara, gestas } from './caraACara';
 import { fichados, guardaGrupo, leeGrupo, type Grupo } from './grupo';
 import { Tablon } from './Tablon';
@@ -33,7 +34,7 @@ import './duelo.css';
 
 /** El código que venga en el enlace (…/duelo/#JARRO1…). */
 const delEnlace = () => {
-  const c = decodeURIComponent(location.hash.slice(1));
+  const c = suelta(location.hash.slice(1));
   return deCodigo(c) || (PUENTE && leeCodigo(c)) ? c : null;
 };
 
@@ -50,6 +51,8 @@ type Donde =
       en: 'sala';
       e: PorPuente;
       yo: 'a' | 'b';
+      /** De quién es el enlace con el que ha entrado. */
+      de?: Invitacion;
       reta?: Amigo[];
       no?: PorNo;
       noes?: string[];
@@ -278,7 +281,7 @@ export function DueloApp({
     void entrega(vuelta).then((hecho) => setDonde({ en: 'entrega', codigo: vuelta, hecho }));
   }, [vuelta]);
 
-  const porPuente = (yo: 'a' | 'b', codigo?: string, reta?: Amigo[]) => {
+  const porPuente = (yo: 'a' | 'b', codigo?: string, reta?: Amigo[], de?: Invitacion | null) => {
     alMenu();
     const e = new PorPuente(PUENTE, yo, codigo);
     let dicho = '';
@@ -291,12 +294,13 @@ export function DueloApp({
       pinta(0);
     };
     conEnlace(e, yo);
-    setDonde({ en: 'sala', e, yo, ...(reta ? { reta } : {}) });
+    setDonde({ en: 'sala', e, yo, ...(reta ? { reta } : {}), ...(de ? { de } : {}) });
   };
   const salaInvitada = invitado ? leeCodigo(invitado) : null;
+  const quienInvita = salaInvitada && !largo ? leeInvitacion(invitado!)?.nombre : null;
   const enSala = (texto: string) => {
     const c = leeCodigo(texto);
-    if (c) return porPuente('b', c);
+    if (c) return porPuente('b', c, undefined, leeInvitacion(texto));
     // También vale pegar aquí uno de los largos.
     if (deCodigo(texto)) return void entra(texto);
     setError(t(leeFijo(texto) ? 'duelo.puente.de_amigo' : 'duelo.puente.malo'));
@@ -326,6 +330,11 @@ export function DueloApp({
     const id = setTimeout(() => setDonde({ en: 'partida' }), VUELVE);
     return () => clearTimeout(id);
   }, [dichoSi]);
+  // Ha llegado tarde: se guarda quién le invitaba, para pedirle amistad.
+  const tarde = donde.en === 'sala' && tardia(donde.e) ? donde.de : undefined;
+  useEffect(() => {
+    if (tarde?.codigo) amigos.ponInvita(tarde);
+  }, [tarde]);
   const retado = donde.en === 'sala' && !donde.si ? donde.reta : undefined;
   /** La torre a la vista, con la espera en una tarjeta. */
   const enTorre = !!onRecado && donde.en === 'sala' && !!donde.reta;
@@ -489,6 +498,9 @@ export function DueloApp({
       {donde.en === 'menu' && vista === 'tablon' && <Tablon juego={juego} nombre={nombre} />}
       {donde.en === 'menu' && vista === 'duelo' && (
         <>
+          {quienInvita && (
+            <h2 class="duelo-invita">{t('duelo.puente.invita', { nombre: quienInvita })}</h2>
+          )}
           <p class="duelo-lema">{t('duelo.lema')}</p>
           {/* (El apodo se cambia en El Palomar.) */}
           {!amigos.apodo && (
@@ -552,6 +564,8 @@ export function DueloApp({
         <EsperaSala
           e={donde.e}
           yo={donde.yo}
+          soy={{ nombre: amigos.apodo || casaDe, codigo: amigos.apodo && amigos.codigo }}
+          de={donde.de}
           reta={donde.reta && { id: '', nombre: nombres(donde.reta) }}
           no={donde.no}
           onOtra={() =>
@@ -559,6 +573,11 @@ export function DueloApp({
           }
           onLargos={conLargos}
         />
+      )}
+      {tarde && !onSalir && (
+        <a class="btn btn-gold duelo-otro" href="../">
+          {t('palomar.invitado.va')}
+        </a>
       )}
       {donde.en === 'invita' &&
         (donde.inv ? (

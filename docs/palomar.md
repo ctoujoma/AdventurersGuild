@@ -146,13 +146,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 **De juego**
 
-- **La invitación a un duelo, sin tener la torre:** se dijo que diría quién invita y que esperaría a repararla. Hoy dice
-  lo que falta y que se pida un código nuevo. La de amistad sí espera.
 - **La hoja del amigo** crece con cada cosa nueva: visitar, regalar, prestar, asaltar y más estadísticas.
-
-**Del puente** (de quien lleva el online; no tocarlo desde aquí)
-
-- Que la invitación a un duelo diga quién invita y espere.
 
 **Más adelante, por este orden**
 
@@ -177,6 +171,12 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
   «menos movimiento», quieta. En el panel, sin temblar.
 - Se ve en su nido (el escudo entero con ocho nidos; en pequeño con más), en su hoja, dando vueltas a la torre y en la
   mensajera que trae sus retos. La propia, ya pintada, también sale por el arco a dar vueltas.
+
+**La invitación a un duelo, hecha** (28 de diciembre): el enlace lleva delante de la sala el nombre de quien invita y su
+código de amistad (`#Ana=BCDFGHJK=MNPQR`, `platform/invitacion.ts`; no pasa por el puente, y un juego de antes lee solo la
+sala). Quien lo abre ve quién le invita. Sin la torre, o si la sala ya no está, se guarda en su navegador
+(`Amigos.invita`): sale en el panel de la ruina y, al tener la torre, un aviso lleva a pedir la amistad con el código ya
+puesto. Se avisa una vez sin torre y otra con ella; después sigue en «Añadir». Sin apodo no hay código: solo el nombre.
 
 **Los recados, hechos** (27 de diciembre): al retar se aparta el panel y se ve la torre, con la espera en una tarjeta
 abajo. La paloma del amigo coge la carta, pasa por delante y se pierde a lo lejos; vuelve con la respuesta y, si es que

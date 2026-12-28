@@ -41,6 +41,10 @@ puente:
   se_fue: "Your friend left the room."
   otra: "Another room"
   otro: "Type another code"
+  comparte: "Up for a duel in El Jarro Partido? It's {nombre}: {enlace}"
+  enlace_dice: "The link says who you are{codigo, select, si { and carries your code, so they can send you a friend request if they're late} other {}}."
+  invita: "{nombre} invites you to a duel"
+  tarde: "{nombre}'s room is gone. {guarda, select, si {We've kept the invitation: in the game you can send a friend request, and play when you're both around} other {Ask for a new link}}."
 # Los amigos: la lista vive en cada juego; se guardan si quieren los dos.
 amigos:
   titulo: "Your friends"

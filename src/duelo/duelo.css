@@ -68,6 +68,10 @@
   color: var(--letra-suave);
   box-shadow: 0 0 0 1px var(--filo);
 }
+.duelo-invita {
+  font: 700 22px/1.2 var(--pixel);
+  color: var(--letra-clara);
+}
 .duelo-lema {
   max-width: 62ch;
   color: var(--letra-suave);

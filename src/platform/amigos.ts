@@ -16,6 +16,7 @@ import {
 } from '../../puente/buzon';
 import { esId, idDe, leeFijo } from '../../puente/codigo';
 import { Cable } from './cable';
+import { repasaInvitacion, type Invitacion } from './invitacion';
 import { PUENTE } from './puente';
 
 const GUARDA = 'jarro:amigos';
@@ -55,8 +56,8 @@ interface Guardado {
   codigo?: string;
   /** Los que ha quitado: si lo piden otra vez, se les dice que no sin molestar. */
   quitados?: string[];
-  /** El código del enlace con el que le invitaron, hasta que lo use. */
-  invita?: string;
+  /** La invitación del enlace con el que le invitaron, hasta que la use. */
+  invita?: Invitacion;
 }
 
 const texto = (x: unknown): string => (typeof x === 'string' ? x.trim().slice(0, LARGO_APODO) : '');
@@ -83,8 +84,8 @@ export class Amigos {
   /** Quién le pide amistad, y los códigos a los que se la ha pedido él. */
   piden: Quien[] = [];
   esperan: string[] = [];
-  /** El código con el que le invitaron, sin usar aún. */
-  invita = '';
+  /** Quién le invitó con un enlace, sin usar aún. */
+  invita: Invitacion | null = null;
   /** Cómo ha ido lo último que ha pedido (null, esperando). */
   pedida: { codigo: string; que: Pedida } | null = null;
   /** Los que han dicho que sí a su petición, hasta que se le cuente. */
@@ -210,19 +211,26 @@ export class Amigos {
   pide(escrito: string): void {
     const codigo = leeFijo(escrito) ?? '';
     this.pedida = null;
-    if (codigo === this.invita) this.ponInvita('');
+    if (codigo && codigo === this.invita?.codigo) this.ponInvita(null);
     if (!codigo) this.pedida = { codigo, que: 'nadie' };
     else if (!this.conCarta) this.pedida = { codigo, que: 'fallo' };
     else this.di({ k: 'pide', codigo });
     this.avisa();
   }
 
-  /** Le ha invitado alguien con un enlace: se apunta hasta que pueda pedirlo. */
-  ponInvita(codigo: string): void {
+  /** Le ha invitado alguien con un enlace: se apunta hasta que pueda pedirlo. (El suyo propio, no.) */
+  ponInvita(i: Invitacion | null): void {
     if (!this.usos) this.lee();
-    this.invita = codigo;
+    if (i?.codigo && i.codigo === this.codigo) return;
+    this.invita = i;
     this.escribe();
     this.avisa();
+  }
+
+  /** Quién le invitó, también sin la torre (cuando aún no se ha leído lo guardado). */
+  quienInvita(): Invitacion | null {
+    if (!this.usos) this.lee();
+    return this.invita;
   }
 
   /** Ya se le ha contado que es amigo suyo. */
@@ -452,7 +460,7 @@ export class Amigos {
       this.apodo = texto(g?.apodo);
       if (!this.apodo) this.piden = [];
       this.codigo = leeFijo(texto(g?.codigo)) ?? '';
-      this.invita = leeFijo(texto(g?.invita)) ?? '';
+      this.invita = repasaInvitacion(g?.invita);
       this.quitados = (Array.isArray(g?.quitados) ? g.quitados : []).filter(esId);
     } catch {
       this.lista = [];

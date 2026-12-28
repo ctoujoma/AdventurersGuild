@@ -123,6 +123,11 @@ function Ruina({ game, onAct }: Props) {
   const llevas = Math.min(PALOMAR_HEROES, heroesPalomar(game));
   const abierto = palomarAbierto(game);
   const esperan = useMemo(() => guardados().length, []);
+  // Quien le invitó a un duelo con un enlace.
+  const reta = useMemo(() => {
+    const i = amigos.quienInvita();
+    return i?.duelo && i.nombre;
+  }, []);
   if (pregunta)
     return (
       <section class="palomar-pregunta">
@@ -180,6 +185,7 @@ function Ruina({ game, onAct }: Props) {
         </div>
       </TarjetaNivel>
       {esperan > 0 && <p class="palomar-aviso">{t('palomar.ruina.esperan', { n: esperan })}</p>}
+      {reta && <p class="palomar-aviso">{t('palomar.ruina.reta', { nombre: reta })}</p>}
     </>
   );
 }

@@ -36,6 +36,7 @@ ruina:
   lista: "You have everyone you need to climb up there."
   esperan: "{n, plural, one {Your friend's pigeon is waiting} other {Your # friends' pigeons are waiting}} among the rubble."
   estado: "In ruins"
+  reta: "{nombre} is waiting for you to duel."
   repara: "Repair"
   repara_por: "Repair the Pigeon Post for {coste} coins"
 privacidad:
@@ -181,6 +182,10 @@ amistad:
   borra_que: "Deletes your nickname, your code and the requests. You keep your friends."
   seguro: "Are you sure?"
   te_invitan: "You've been invited with this code."
+  te_invita: "{nombre} invited you with this code."
+  duelo: "{nombre} invited you to a duel"
+  duelo_ya: "Send a friend request in the Pigeon Post and you can play as soon as you're both around."
+  duelo_sin: "{online, select, si {You can play it now: ask for a new link} other {You can play it once you repair the Pigeon Post}}."
   invitado: "You have a friend invitation"
   invitado_ya: "With the code {codigo}. Send them a request in the Pigeon Post."
   invitado_luego: "We'll keep their code. You can send them a request in the Pigeon Post, the tower behind the tavern, once you repair it{beta, select, si {.} other { (with Beta turned on in Settings).}}"
@@ -193,6 +198,8 @@ hecho:
 invitado:
   titulo: "You're invited to a duel"
   que: "To play with others you need the Pigeon Post, the tower that rises behind your tavern. Once you've repaired it, ask your friend for a new code."
+  guarda: "To play with others you need the Pigeon Post, the tower that rises behind your tavern. We'll keep the invitation: once you repair it we'll let you know, and you can {codigo, select, si {send {nombre} a friend request to play the duel} other {ask {nombre} for a new link}}."
+  codigo: "Their friend code is {codigo}: if you play on another device or with the installed app, type it there."
   cerrado: "Your Pigeon Post has its shutters closed. Open them in the game and come back to this link."
   sin_partida: "You don't have a tavern in this browser yet."
   va: "To the game"

@@ -44,6 +44,11 @@ puente:
   se_fue: "Tu amigo ha salido de la sala."
   otra: "Otra sala"
   otro: "Escribir otro código"
+  # Con el enlace, que dice quién invita.
+  comparte: "¿Un duelo en El Jarro Partido? Soy {nombre}: {enlace}"
+  enlace_dice: "El enlace dice quién eres{codigo, select, si { y lleva tu código, para que puedan pedirte amistad si llegan tarde} other {}}."
+  invita: "{nombre} te invita a un duelo"
+  tarde: "La sala de {nombre} ya no está. {guarda, select, si {Hemos guardado su invitación: en el juego podrás pedirle amistad, y jugaréis cuando coincidáis} other {Pídele un enlace nuevo}}."
 # Los amigos: la lista vive en cada juego; se guardan si quieren los dos.
 amigos:
   titulo: "Tus amigos"
