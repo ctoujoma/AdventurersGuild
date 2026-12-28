@@ -341,7 +341,7 @@ export const MUST = (Object.keys(ROOMS) as RoomType[]).filter(
  * del borrador: se quitan devolviendo todo y se mueven gratis), las que ya se han movido en él
  * (la mudanza se paga una vez) y los tramos de escalera que ya estaban.
  */
-let draft: {
+interface Borrador {
   base: Set<string>;
   moved: Set<string>;
   flights: Set<string>;
@@ -349,7 +349,8 @@ let draft: {
   home: Map<string, string>;
   /** Forma de cada sala al empezar (encoger lo ampliado en el borrador lo devuelve todo). */
   shape: Map<string, Pick<Room, 'col' | 'floor' | 'w' | 'h'>>;
-} | null = null;
+}
+let draft: Borrador | null = null;
 const isFresh = (id: string) => !!draft && !draft.base.has(id);
 
 /**
@@ -358,7 +359,7 @@ const isFresh = (id: string) => !!draft && !draft.base.has(id);
  */
 export function trying<T>(fn: () => T): T {
   const was = draft;
-  if (was) draft = { ...was, moved: new Set(was.moved) };
+  draft = copiaBorrador();
   try {
     return fn();
   } finally {
@@ -366,10 +367,16 @@ export function trying<T>(fn: () => T): T {
   }
 }
 
-/** Hace `fn` como borrador de obras sobre la taberna `base`, dejando la casa a medias. */
-export function drafting<T>(base: Building, fn: () => T): T {
+/** El borrador de ahora, para seguir luego desde aquí (ver `drafting`). */
+export const copiaBorrador = (b = draft): Borrador | null => b && { ...b, moved: new Set(b.moved) };
+
+/**
+ * Hace `fn` como borrador de obras sobre la taberna `base`, dejando la casa a medias. Con `desde`,
+ * sigue desde ese punto del borrador en vez de empezarlo.
+ */
+export function drafting<T>(base: Building, fn: () => T, desde?: Borrador | null): T {
   const was = draft;
-  draft = {
+  draft = copiaBorrador(desde ?? null) ?? {
     base: new Set(base.rooms.map((r) => r.id)),
     moved: new Set(),
     flights: new Set(base.stairs.map((x) => key(x.at, x.floor))),
@@ -1023,8 +1030,9 @@ export function planWing(s: GameState): Plan {
  */
 export function planStair(s: GameState, at: number, floor: number): Plan {
   if (!worksOpen(s)) return { error: LOCKED };
+  // (Antes de copiar nada: se pregunta por todos los tramos posibles.)
+  if (hasStair(s.building, at, floor)) return { error: t('obras.hay_escalera') };
   const b = structuredClone(s.building);
-  if (hasStair(b, at, floor)) return { error: t('obras.hay_escalera') };
   const cost = stairCost(b);
   b.stairs.push({ at, floor });
   b.stairs.sort((x, y) => x.at - y.at || x.floor - y.floor);
@@ -1037,8 +1045,8 @@ export function planStair(s: GameState, at: number, floor: number): Plan {
  */
 export function planUnstair(s: GameState, at: number, floor: number): Plan {
   if (!worksOpen(s)) return { error: LOCKED };
+  if (!hasStair(s.building, at, floor)) return { error: t('obras.sin_escalera') };
   const b = structuredClone(s.building);
-  if (!hasStair(b, at, floor)) return { error: t('obras.sin_escalera') };
   b.stairs = b.stairs.filter((x) => x.at !== at || x.floor !== floor);
   const paid = stairCost(b);
   const fresh = !!draft && !draft.flights.has(key(at, floor));

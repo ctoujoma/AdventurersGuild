@@ -36,15 +36,30 @@ const sizeOf = (v: unknown): number => {
 
 /** El dibujo de `key` si ya se hizo; si no, lo hace con `make` y lo guarda. */
 export function memo<T>(key: string, make: () => T, px?: number): T {
+  const hit = busca(key);
+  return hit ? (hit.v as T) : guarda(key, make(), px);
+}
+
+/** Como `memo`, para un dibujo que se hace a ratos (`Paced`). */
+export function* memoSteps<T>(key: string, steps: () => Generator<void, T>): Generator<void, T> {
+  const hit = busca(key);
+  return hit ? (hit.v as T) : guarda(key, yield* steps());
+}
+
+function busca(key: string) {
   const hit = store.get(key);
-  if (hit) {
-    // Al final de la lista: lo último usado es lo último en olvidarse.
-    store.delete(key);
-    store.set(key, hit);
-    hit.round = round;
-    return hit.v as T;
-  }
-  const v = make();
+  if (!hit) return null;
+  // Al final de la lista: lo último usado es lo último en olvidarse.
+  store.delete(key);
+  store.set(key, hit);
+  hit.round = round;
+  return hit;
+}
+
+function guarda<T>(key: string, v: T, px?: number): T {
+  // (A ratos, otro ha podido hacer el mismo entre medias.)
+  used -= store.get(key)?.px ?? 0;
+  store.delete(key);
   const size = px ?? sizeOf(v);
   store.set(key, { v, px: size, round });
   used += size;
