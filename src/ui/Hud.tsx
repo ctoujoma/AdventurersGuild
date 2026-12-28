@@ -284,14 +284,17 @@ export function Hud({
               {game.rep}/{at}
             </b>
             {capBar(gradoAvance(game.rep))}
-            <small>
-              {t('barra.hud.fama_premio', {
-                premio:
-                  'pieza' in premio
-                    ? t('rangos.premio.da_pieza')
-                    : t('rangos.premio.da_oro', { oro: premio.oro, planos: premio.planos }),
-              })}
-            </small>
+            {/* El de un escalón ya cobrado (se perdió la fama y se recupera) no se repite. */}
+            {grado >= (game.grado ?? 0) && (
+              <small>
+                {t('barra.hud.fama_premio', {
+                  premio:
+                    'pieza' in premio
+                      ? t('rangos.premio.da_pieza')
+                      : t('rangos.premio.da_oro', { oro: premio.oro, planos: premio.planos }),
+                })}
+              </small>
+            )}
           </div>
           {sube && opens.length > 0 && (
             <>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FAMA_ESTRENO,
   RANKS,
+  famaEncargo,
   floorRank,
   floorsFor,
   gradoAt,
@@ -12,7 +13,7 @@ import {
 } from './balance';
 import { canWork, newGame, reduce } from './game';
 import type { DawnEvent, GameState, Room } from './model';
-import { checkRank, estrenaGrados, rankUnlocks } from './ranks';
+import { checkRank, estrenaCurva, estrenaGrados, rankUnlocks } from './ranks';
 import { Rng } from './rng';
 import { raidChance } from './raids';
 import { bedsPerCell, problem } from './rooms';
@@ -89,11 +90,14 @@ describe('rangos que abren cosas', () => {
 
 describe('escalones', () => {
   it('siete rangos de tres, y Leyenda sin fin', () => {
-    expect([0, 11, 12, 25, 39, 40, 299, 300, 3200].map(gradoDe)).toEqual([
+    expect([0, 11, 12, 25, 34, 35, 719, 720, 6600].map(gradoDe)).toEqual([
       0, 0, 1, 2, 2, 3, 11, 12, 20,
     ]);
-    expect(gradoDe(4199)).toBe(20);
-    expect(gradoDe(4200)).toBe(21);
+    expect(gradoDe(8699)).toBe(20);
+    expect(gradoDe(8700)).toBe(21);
+    // Desde Hierro, cada escalón pide más que el anterior, también pasada Leyenda III.
+    for (let g = 4; g < 30; g++)
+      expect(gradoAt(g + 1) - gradoAt(g)).toBeGreaterThan(gradoAt(g) - gradoAt(g - 1));
     for (let g = 0; g < 30; g++) expect(gradoDe(gradoAt(g))).toBe(g);
     expect(tx(gradoMsg(7))).toBe('plata II');
     expect(tx(gradoMsg(21))).toBe('leyenda IV');
@@ -129,7 +133,13 @@ describe('escalones', () => {
   });
 
   it('las partidas de antes: la fama baja una vez, con una carta y una sola pieza', () => {
-    const vieja = (rep: number) => ({ ...newGame('vieja'), rep, rankSeen: 4, grado: undefined });
+    const vieja = (rep: number) => ({
+      ...newGame('vieja'),
+      rep,
+      rankSeen: 4,
+      grado: undefined,
+      famaCurva: undefined,
+    });
     const s: GameState = vieja(4000);
     const oro = s.gold;
     estrenaGrados(s);
@@ -142,9 +152,47 @@ describe('escalones', () => {
     expect(s.rep).toBe(5000);
     const media: GameState = { ...vieja(120), rankSeen: 2 };
     estrenaGrados(media);
-    expect([media.rep, media.famaAntes, media.premios![0]!.rango]).toEqual([120, undefined, 2]);
+    expect([media.rep, media.famaAntes, media.premios![0]!.rango]).toEqual([
+      RANKS[2]!.at,
+      undefined,
+      2,
+    ]);
     const nueva: GameState = { ...vieja(20), rankSeen: 0 };
     estrenaGrados(nueva);
     expect(nueva.premios).toBeUndefined();
+  });
+
+  it('la curva nueva: cada partida, al principio de su rango, una vez y sin repetir premios', () => {
+    const pasa = (rep: number) => {
+      const s: GameState = { ...newGame('curva'), rep, famaCurva: undefined };
+      estrenaCurva(s);
+      return s.rep;
+    };
+    expect([20, 40, 99, 150, 299, 640, 1499, 5000].map(pasa)).toEqual([
+      20,
+      ...[1, 1, 2, 3, 4, 5, 6].map((r) => RANKS[r]!.at),
+    ]);
+    const s: GameState = { ...newGame('curva'), rep: 520, grado: 14, rankSeen: 4 };
+    delete s.famaCurva;
+    s.goals = {
+      active: [{ id: 'leyenda', text: 'x', base: 0, target: 300, reward: {} }],
+      done: {},
+      log: [],
+    };
+    estrenaCurva(s);
+    expect(s.goals.active[0]!.target).toBe(RANKS[4]!.at);
+    s.rep = gradoAt(14);
+    estrenaCurva(s);
+    expect(s.rep).toBe(gradoAt(14));
+    const events: DawnEvent[] = [];
+    checkRank(s, events, new Rng('r'));
+    expect(events).toEqual([]);
+    expect(newGame('nueva').famaCurva).toBe(true);
+  });
+
+  it('un encargo difícil da más fama que uno fácil', () => {
+    expect(([0, 1, 2, 3] as const).map((d) => famaEncargo('Éxito', d))).toEqual([3, 3, 4, 6]);
+    expect(famaEncargo('Éxito brillante', 3)).toBe(8);
+    expect(famaEncargo('Fracaso', 3)).toBe(-3);
   });
 });

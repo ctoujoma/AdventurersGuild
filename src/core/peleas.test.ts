@@ -28,7 +28,7 @@ import {
   type AssaultSetup,
   type RaidOrder,
 } from './assault';
-import { WORKER_HP } from './balance';
+import { RANGOS_ANTES, RANKS, WORKER_HP } from './balance';
 import {
   Combat,
   heroUnit,
@@ -364,9 +364,12 @@ interface DuelCase {
   expect: Duel | null;
 }
 
+/** Las grabadas llevan la fama con la curva de antes: aquí, la de su mismo rango con la de ahora. */
+const famaDe = (rep: number) => RANKS[RANGOS_ANTES.filter((at) => rep >= at).length - 1]!.at;
+
 const duelOf = (d: Omit<DuelCase, 'expect'>) =>
   thiefDuel(
-    { heroes: [d.hero], fac: d.fac, rep: d.rep } as unknown as GameState,
+    { heroes: [d.hero], fac: d.fac, rep: famaDe(d.rep) } as unknown as GameState,
     d.hero.id,
     d.seed,
     d.at,

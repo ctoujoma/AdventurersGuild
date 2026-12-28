@@ -87,7 +87,7 @@ s.building = building();
 const bad = problem(s.building);
 if (bad) throw new Error(bad);
 s.fac = facOf(s.building);
-Object.assign(s, { mode: 'libre', paid: 1000, gold: 6000, rep: 400, food: 200, beer: 200 });
+Object.assign(s, { mode: 'libre', paid: 1000, gold: 6000, rep: 720, food: 200, beer: 200 });
 Object.assign(s, { tips: ['*'], askName: false, rankSeen: 4, expOpened: 1 });
 
 const N = Math.min(Number(heroes), beds(s.building));

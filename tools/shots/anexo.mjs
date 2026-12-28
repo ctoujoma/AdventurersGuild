@@ -61,7 +61,7 @@ async function prepare(garden) {
     delete s.tutorial;
     s.mode = 'libre';
     s.gold = 99999;
-    s.rep = 100;
+    s.rep = 110;
     // Por las acciones de verdad: solares, patio trasero y salas (así se valida todo).
     const go = (a) => {
       const n = g.get();

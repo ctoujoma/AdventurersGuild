@@ -698,6 +698,7 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     // Desde cobre: el primer rango que se gane se anuncia (ver `checkRank`).
     rankSeen: 0,
     grado: 0,
+    famaCurva: true,
     stats: emptyStats(),
     feats: {},
     flavor: msg('partida.inicio.ambiente'),

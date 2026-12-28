@@ -1375,6 +1375,8 @@ export interface GameState {
   premios?: PremioRango[];
   /** La fama que tenía antes de estrenar los escalones, si se le bajó (`FAMA_ESTRENO`). */
   famaAntes?: number;
+  /** Ya lleva la fama con la curva de rangos del 28 de diciembre (`estrenaCurva`). */
+  famaCurva?: true;
   /** Noches seguidas sin nadie fuera de encargo (la comarca se olvida del gremio). */
   quiet?: number;
   /** El rango que se perdió por falta de encargos (para avisar al recuperarlo). */
