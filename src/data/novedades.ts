@@ -23,6 +23,10 @@ import palomarRepara from '../assets/novedades/palomar-repara.jpg';
 import palomarNidos from '../assets/novedades/palomar-nidos.jpg';
 import palomarPlantas from '../assets/novedades/palomar-plantas.jpg';
 import palomarPostigos from '../assets/novedades/palomar-postigos.jpg';
+import gacetaCarbon from '../assets/novedades/gaceta-carbon.jpg';
+import gacetaNoticias from '../assets/novedades/gaceta-noticias.jpg';
+import gacetaBrindis from '../assets/novedades/gaceta-brindis.jpg';
+import gacetaTuyo from '../assets/novedades/gaceta-tuyo.jpg';
 import menus from '../assets/novedades/fluidez-menus.jpg';
 import carga from '../assets/novedades/fluidez-carga.jpg';
 import lista from '../assets/novedades/fluidez-heroes.jpg';
@@ -300,6 +304,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(palomarNidos, 'nidos'),
       own(palomarPlantas, 'plantas'),
       own(palomarPostigos, 'postigos'),
+    ],
+  },
+  gaceta: {
+    slides: [
+      own(gacetaCarbon, 'carbon'),
+      own(gacetaNoticias, 'noticias'),
+      own(gacetaBrindis, 'brindis'),
+      own(gacetaTuyo, 'tuyo'),
     ],
   },
 };

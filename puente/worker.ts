@@ -193,6 +193,7 @@ export class TablonDelPuente {
     const { id, mes, m } = (await r.json()) as { id: string; mes: string; m: Peticion };
     const tablon = new Tablon(this.ctx.storage.sql, mes);
     if (m.borra) tablon.borra(id);
+    if (m.calla) tablon.calla(id);
     else if (m.apunta) {
       tablon.apunta(id, m.apunta);
       // Se guarda el mes siguiente entero (para el podio) y se borra solo.
@@ -227,10 +228,11 @@ async function alTablon(r: Request, env: Entorno): Promise<Response> {
       new Request('https://tablon/', { method: 'POST', body: JSON.stringify({ id, mes, m: x }) }),
     );
   const { mira, apunta } = m;
-  if (m.borra) {
-    await pide(antes, { borra: true });
-    return pide(este, { borra: true });
-  }
+  for (const que of ['borra', 'calla'] as const)
+    if (m[que]) {
+      await pide(antes, { [que]: true });
+      return pide(este, { [que]: true });
+    }
   if (m.pasado) return pide(antes, mira ? { mira } : {});
   return pide(este, { ...(mira ? { mira } : {}), ...(apunta && m.mes === este ? { apunta } : {}) });
 }

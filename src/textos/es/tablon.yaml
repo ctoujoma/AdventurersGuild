@@ -116,7 +116,7 @@ privado:
   # Plegado, una vez que ya se muestra.
   resumen: "Qué se guarda de ti"
   no_te_ven: "Tus amigos aún no ven cómo vas."
-  que: "Si te muestras, en el puente se guardan tu escudo, tu rango, tus cifras de este mes y del pasado y unas marcas para saber con quién te tienes. Tus amigos te ven solo si os tenéis los dos. Lo puedes borrar cuando quieras."
+  que: "Si te muestras, en el puente se guardan tu escudo, tu rango, tus cifras de este mes y del pasado y unas marcas para saber con quién te tienes. Si cuentas lo tuyo en la gaceta, también tus noticias y tus brindis de los últimos siete días. Tus amigos te ven solo si os tenéis los dos. Lo puedes borrar cuando quieras."
   sal: "Que me vean mis amigos"
   borra: "Borrar mis datos"
   seguro: "¿Seguro?"

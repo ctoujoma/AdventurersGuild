@@ -1089,3 +1089,142 @@
   background: #262b44;
   user-select: all;
 }
+/* La gaceta de El Palomar: un papel de verdad (tinta oscura en cualquier estilo). */
+.gaceta {
+  padding: 10px 12px 12px;
+  color: #262b44;
+  background: linear-gradient(#ead4aa, #e4c998);
+  box-shadow:
+    0 0 0 1px #b86f50,
+    3px 3px 0 #0006;
+}
+.gaceta header {
+  text-align: center;
+  border-bottom: 3px double #733e39;
+}
+.palomar .gaceta h3 {
+  justify-content: center;
+  margin: 0;
+  font: 700 22px/1.1 var(--pixel);
+  color: #733e39;
+}
+.gaceta header p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 15px;
+}
+.gaceta header button {
+  min-width: 44px;
+  min-height: 40px;
+  font: 700 24px/1 var(--body);
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.gaceta header button:disabled {
+  visibility: hidden;
+}
+.gaceta ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gaceta li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: start;
+  padding: 10px 0;
+}
+.gaceta li + li {
+  border-top: 1px solid #b86f50;
+}
+.gaceta li p,
+.gaceta footer p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.gaceta li:first-child p {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.gaceta li button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 4px 6px;
+  font: 700 14px/1 var(--body);
+  color: #733e39;
+  background: #fff6;
+  border: 1px solid #b86f50;
+  cursor: pointer;
+}
+.gaceta li button.is-si {
+  color: #262b44;
+  background: #feae34;
+  cursor: default;
+}
+.gaceta footer {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 3px double #733e39;
+}
+.gaceta footer p {
+  font-style: italic;
+}
+.palomar .gaceta-falta {
+  flex-direction: row;
+  gap: 14px;
+  align-items: center;
+}
+.gaceta-falta h3,
+.gaceta-falta p {
+  margin: 0 0 6px;
+}
+.gaceta-carbon {
+  flex: none;
+  padding: 8px;
+  background: #3a4466;
+}
+.gaceta li button b,
+.gaceta-van {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font: 700 16px/1 var(--body);
+}
+.gaceta-van {
+  align-self: start;
+  padding: 5px 8px;
+  color: #262b44;
+  background: #ead4aa;
+  border: 1px solid #b86f50;
+}
+.gaceta-van > :first-child {
+  flex: none;
+}
+.gaceta-mio ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gaceta-mio li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+}
+.gaceta-mio p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}

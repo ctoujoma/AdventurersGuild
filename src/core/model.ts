@@ -10,6 +10,7 @@ import type { ArbolState } from './arboles';
 import type { PalomarState } from './palomar';
 import type { RobleState } from './roble';
 import type { IncidentKind } from '../data/incidents';
+import type { Hecho } from './gaceta';
 import type { Temporada } from './temporada';
 import type { BossKind } from '../data/bosses';
 import type {
@@ -1221,6 +1222,8 @@ export interface GameState {
   rep: number;
   /** Lo ganado este mes de verdad, para el tablón de renombre (`core/temporada.ts`). */
   temporada?: Temporada;
+  /** Lo sonado de los últimos días, para la gaceta de El Palomar (`core/gaceta.ts`). */
+  hechos?: Hecho[];
   /** Deuda ya pagada al prestamista. */
   paid: number;
   /** Segundos que lleva el día de hoy (el reloj se para con el juego cerrado). */

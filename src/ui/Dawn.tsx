@@ -19,6 +19,8 @@ interface Props {
   onAlways?: () => void;
   onClose: () => void;
   onMail: () => void;
+  /** Carbón ha traído la gaceta: leerla. */
+  onGaceta?: () => void;
 }
 
 /** El sonido de cada noticia al abrirse, según lo que sea. */
@@ -60,6 +62,7 @@ export function Dawn({
   onAlways,
   onClose,
   onMail,
+  onGaceta,
 }: Props) {
   const pages = useMemo(() => dawnPages(events), [events]);
   const [page, setPage] = useState(0);
@@ -145,6 +148,14 @@ export function Dawn({
         )}
         <ul class="dawn-events" aria-live="polite">
           {list}
+          {done && onGaceta && (
+            <li class="ev ev-good">
+              {t('gaceta.amanecer')}{' '}
+              <button class="linklike" onClick={onGaceta}>
+                {t('gaceta.lee')}
+              </button>
+            </li>
+          )}
           {!events.length && <li class="ev ev-info">{t('pantallas.dawn.una_noche_tranquila')}</li>}
         </ul>
         {!done && (

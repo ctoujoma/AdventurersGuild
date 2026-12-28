@@ -6,6 +6,7 @@
 import { CLASSES } from '../core/generate';
 import type { ClassId } from '../core/party';
 import type { Bando, Duelo, HeroeDuelo } from '../core/duelo';
+import { sumaRacha } from '../platform/gaceta';
 
 const GUARDA = 'jarro:caraacara';
 /** Los héroes que se recuerdan de cada lado, y los rivales (los de hace más se olvidan). */
@@ -143,6 +144,7 @@ export function apuntaCara(
   hizo: { yo: readonly Gesta[]; el: readonly Gesta[] } = { yo: [], el: [] },
   t = Date.now(),
 ): void {
+  sumaRacha(como === 'pierdo', t);
   const todas = carasACara();
   const c = todas[id] ?? nueva();
   todas[id] = {

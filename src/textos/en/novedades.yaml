@@ -366,3 +366,17 @@ palomar:
   postigos:
     titulo: "You choose when"
     texto: "Close the shutters to go offline without losing your friends. If it is in the way, move it to another staircase for free in building mode."
+gaceta:
+  nombre: "The Region Gazette (Beta)"
+  carbon:
+    titulo: "Coal brings the news"
+    texto: "At dawn, once a day at most, the raven leaves the gazette at the Pigeon Post. He waits on the news floor until you read it. If you don't have Coal yet, you can bring him in right there."
+  noticias:
+    titulo: "The big news from your friends"
+    texto: "Bosses beaten, raids, promotions, stories finished… even if you never play at the same time. Tap “Cheers!” to toast a story: the mug keeps count."
+  brindis:
+    titulo: "And they toast you"
+    texto: "“What they read about you” lists your own news, with the toasts each one has and who raised them. Everyone else only sees the number."
+  tuyo:
+    titulo: "You decide what gets told"
+    texto: "Nobody reads anything about your tavern until you tap “Share my news” on the News tab. You can stop whenever you like."

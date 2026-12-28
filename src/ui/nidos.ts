@@ -53,5 +53,5 @@ export function useNidos(online: boolean, van: readonly string[]): Nidos {
   }, [clave]);
 }
 
-export const conAmigos = (m: SceneModel, n: Nidos): SceneModel =>
+export const conAmigos = (m: SceneModel, n: Nidos & { gaceta: boolean }): SceneModel =>
   m.palomar ? { ...m, palomar: { ...m.palomar, ...n } } : m;

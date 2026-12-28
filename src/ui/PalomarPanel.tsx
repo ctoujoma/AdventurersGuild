@@ -23,9 +23,11 @@ import type { Pide } from '../duelo/DueloApp';
 import { EligeEquipo } from '../duelo/EligeEquipo';
 import { fichados, guardaGrupo, leeGrupo } from '../duelo/grupo';
 import { useAmigos } from '../duelo/Amigos';
+import { Gaceta, useGaceta } from '../duelo/Gaceta';
 import { Tablon } from '../duelo/Tablon';
 import '../duelo/duelo.css';
 import { amigos, type Amigo } from '../platform/amigos';
+import { porLeer } from '../platform/gaceta';
 import { t } from '../textos';
 import type { Estancia } from '../world/rooms/palomar/estancias';
 import { nidoDe, nidoVacio } from '../world/rooms/palomar/nidos';
@@ -183,7 +185,10 @@ function Coste({ game }: { game: GameState }) {
 // ---------- Reparado ----------
 
 function Abierto(props: Props) {
-  const { game, pestana, onPestana } = props;
+  const { game, pestana, onPestana, onAct } = props;
+  useGaceta();
+  /** Cambia al aceptar (o dejar) la gaceta: el tablón se vuelve a mirar. */
+  const [vez, setVez] = useState(0);
   const { nivel } = palomarDe(game);
   const plantas = PLANTAS.slice(0, nivel);
   const vista = pestana === 'sala' || plantas.includes(pestana) ? pestana : 'nidos';
@@ -203,7 +208,10 @@ function Abierto(props: Props) {
               id: p,
               label: t(`palomar.pestana.${p}`),
               icon: ICONO[p],
-              alert: p === 'nidos' && amigos.apodo ? amigos.piden.length : 0,
+              alert:
+                p === 'nidos' && amigos.apodo
+                  ? amigos.piden.length
+                  : Number(p === 'posta' && !!customOf(game).raven && porLeer()),
             })),
           ]}
           value={vista}
@@ -213,7 +221,12 @@ function Abierto(props: Props) {
       </div>
       {vista === 'sala' && <Sala {...props} />}
       {vista === 'nidos' && <Nidos {...props} />}
-      {vista === 'posta' && <Tablon juego={game} nombre={customOf(game).name} />}
+      {vista === 'posta' && (
+        <>
+          <Gaceta game={game} onAct={onAct} onCuenta={() => setVez(vez + 1)} />
+          <Tablon key={vez} juego={game} nombre={customOf(game).name} />
+        </>
+      )}
       {vista === 'mesa' && <Grupo game={game} />}
     </>
   );
