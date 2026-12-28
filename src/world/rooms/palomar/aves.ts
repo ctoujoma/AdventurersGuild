@@ -33,6 +33,8 @@ export interface Pintada {
   g: string;
   n: string;
   a: string;
+  /** La sombra de las alas. */
+  e: string;
   l: string;
 }
 export type Pluma = Raza | Pintada;
@@ -65,7 +67,7 @@ export const LETRAS: Record<Raza, string> = {
 /** La paloma de esas cuatro letras. (Un color que esta versión no conozca, blanco.) */
 export function pintada(letras: string): Pintada {
   const [w, n, a, l] = [...letras].map((x) => TONOS[x as Tinte] ?? TONOS.b);
-  return { id: `=${letras}`, w: w![0], g: w![1], n: n![0], a: a![0], l: l![0] };
+  return { id: `=${letras}`, w: w![0], g: w![1], n: n![0], a: a![0], e: a![1], l: l![0] };
 }
 /** Su nombre en la caché de dibujos. */
 export const claveDe = (r: Pluma): string => (typeof r === 'string' ? r : r.id);
@@ -83,7 +85,13 @@ const colores = (r: Pluma) => ({
 export const VUELO = { posa: 0, mira: 1, pica: 2, hincha: 3, sube: 4, plana: 5, baja: 6 } as const;
 
 const perfil = (r: Pluma): PixelBuffer[] => {
-  const c = colores(r);
+  // El ala que bate (`d` y su sombra, `e`): del color de las alas si la han pintado; si no, del cuerpo.
+  const { w, g } = suyos(r);
+  const c = {
+    ...colores(r),
+    d: typeof r === 'string' ? w : r.a,
+    e: typeof r === 'string' ? g : r.e,
+  };
   const p = (rows: string[]) => sprite(rows, c);
   return [
     p([
@@ -127,11 +135,11 @@ const perfil = (r: Pluma): PixelBuffer[] => {
       '....r.r...',
     ]),
     p([
-      '....ww........',
-      '....www.......',
-      '....gwww......',
-      '.....gwww..ww.',
-      'aa....wwwnwwkw',
+      '....dd........',
+      '....ddd.......',
+      '....eddd......',
+      '.....eddd..ww.',
+      'aa....ddwnwwkw',
       '.aagwwwwwlnw.o',
       '..agggwwwww...',
       '.....ggg......',
@@ -144,8 +152,8 @@ const perfil = (r: Pluma): PixelBuffer[] => {
       '..............',
       '..............',
       '...........ww.',
-      'aa.gggwwwnwwkw',
-      '.aawwwwwwlnw.o',
+      'aa.eeewwwnwwkw',
+      '.aaddddwwlnw.o',
       '..agggwwwww...',
       '.....ggg......',
       '..............',
@@ -160,9 +168,9 @@ const perfil = (r: Pluma): PixelBuffer[] => {
       'aa....wwwnwwkw',
       '.aagwwwwwlnw.o',
       '..aggggwwww...',
-      '.....agwg.....',
-      '......agw.....',
-      '.......ag.....',
+      '.....aede.....',
+      '......aed.....',
+      '.......ae.....',
       '........a.....',
     ]),
   ];
