@@ -718,6 +718,16 @@ arena; motor de asedio con el campamento de bandidos como primera raid; asaltos 
 marca PvP o PvE; duelo en directo a medio plazo. Empezar por F0 y F1. Encargo:
 [`encargos/combate.md`](encargos/combate.md).
 
+### Qué peleas de expedición se juegan (28 de diciembre) — Aprobada
+
+Con Beta. Lo que se elige en el visor nunca acaba en una repetición:
+
+- **Buscada** (plantarle cara al oso): «Jugar», con la pausa para colocarse, o «Auto-resolver».
+- **Por sorpresa con el visor delante** (tirada mala en la cueva, el campamento o al rodear al oso;
+  forzar las ruinas; una emboscada): se juega al momento, sin colocarse. A medias, la acaban solos.
+- **Emboscada sin el visor delante:** avisa en la taberna y espera, como los guardianes y los jefes.
+- **Las normales del camino:** solas, y quedan en el diario.
+
 ## 10 · Pulido (8 de diciembre)
 
 ### AR1 · Armería: que su tamaño cuente — Aprobada con cambios (el arcón); (a) en espera

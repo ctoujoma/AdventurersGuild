@@ -715,9 +715,10 @@ describe('expediciones: qué se juega (T4.3, con Beta)', () => {
 
   it('si lo que eliges en un suceso acaba en pelea, espera para jugarla en directo', () => {
     setBeta(true);
-    for (const [kind, option, tras] of [
-      ['oso', 'plantar', 'oso'],
-      ['ruinas', 'forzar', 'ruinas'],
+    // (El oso se busca: pregunta; lo de las ruinas sorprende: se juega al momento.)
+    for (const [kind, option, tras, sorpresa] of [
+      ['oso', 'plantar', 'oso', undefined],
+      ['ruinas', 'forzar', 'ruinas', true],
     ] as const) {
       let s = fighting('pelea');
       const e = s.expeditions![0]!;
@@ -725,6 +726,7 @@ describe('expediciones: qué se juega (T4.3, con Beta)', () => {
       for (const id of e.heroIds) s.heroes.find((h) => h.id === id)!.cls = 'guerrero';
       s = reduce(s, { type: 'expChoose', id: e.id, option });
       expect(s.expeditions![0]!.pending).toMatchObject({ kind: 'pelea', tras });
+      expect(s.expeditions![0]!.pending!.sorpresa).toBe(sorpresa);
       expect(fightIn(s)).toBeUndefined();
       const live = pendingFight(s, e.id)!;
       expect(live.sim!.auto).toBeUndefined();

@@ -1536,9 +1536,10 @@ function decide(
   };
   /**
    * Lo elegido acaba en pelea. Con Beta y si eligió el jugador, queda esperando para jugarla en
-   * directo (antes se resolvía aquí y solo se veía la repetición); si no, pelean ya.
+   * directo: buscada (el oso), con «Jugar» o «Auto-resolver»; por sorpresa, se juega al momento.
+   * Si no, pelean ya.
    */
-  const pelean = (de: ExpChoice['tras'], contra: number, fuerza: number) => {
+  const pelean = (de: ExpChoice['tras'], contra: number, fuerza: number, sorpresa = true) => {
     if (engineNuevo() >= 2 && !auto)
       e.pending = {
         kind: 'pelea',
@@ -1547,6 +1548,7 @@ function decide(
         foe: contra,
         mult: fuerza,
         ...(de ? { tras: de } : {}),
+        ...(sorpresa ? { sorpresa } : {}),
       };
     else if (battle(s, e, rng, dist, contra, fuerza, false, de === 'cueva')) botinTras(de);
   };
@@ -1622,7 +1624,7 @@ function decide(
     }
     case 'oso.plantar': {
       say('bien');
-      pelean('oso', 2, 1.2);
+      pelean('oso', 2, 1.2, false);
       return;
     }
     case 'oso.rodear': {

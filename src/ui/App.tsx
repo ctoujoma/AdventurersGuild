@@ -366,6 +366,10 @@ export function App() {
     prueba?: boolean;
     /** Se juega la pelea que espera en una expedición («Jugar», T4.3): su id. */
     playExp?: string;
+    /** Les pilla por sorpresa: sin colocarse, y si se cierra a medias se resuelve sola. */
+    sorpresa?: boolean;
+    /** La han buscado ellos: se colocan siempre. */
+    buscada?: boolean;
   } | null>(null);
   const [card, setCard] = useState<string | null>(null);
   /** La ventana de El Roble (con Beta), con la clase y el nodo que enseña. */
@@ -1415,11 +1419,34 @@ export function App() {
     audio.play('horn');
     setWatching({ fight, dawn: false, prueba: true });
   };
+  /** Abre en directo la pelea que espera en esa expedición (con Beta); false si no hay. */
+  const juegaExp = (s: GameState, id: string, sorpresa = false): boolean => {
+    const p = s.expeditions?.find((x) => x.id === id)?.pending;
+    if (!settings.beta || !p || !FIGHT_EVENTS.includes(p.kind)) return false;
+    const fight = pendingFight(s, id);
+    if (!fight) return false;
+    audio.play('horn');
+    setWatching({ fight, dawn: false, playExp: id, sorpresa, buscada: p.tras === 'oso' });
+    return true;
+  };
+  // Una emboscada con su visor delante se juega al momento; si no se miraba, avisa y espera.
+  const mirando = useRef<string | null>(null);
+  useEffect(() => {
+    const e = game.expeditions?.find((x) => x.id === expId);
+    const antes = mirando.current;
+    // (Con algo encima del visor no se está mirando.)
+    mirando.current = e && !e.pending && !watching && !card && !settingsOpen ? e.id : null;
+    if (e?.pending?.kind === 'emboscada' && antes === e.id) juegaExp(game, e.id, true);
+  }, [game, expId, watching, card, settingsOpen]);
   const closeWatch = () => {
     if (watching?.dawn) setDawnChip(gameRef.current.day);
     // Vista (o jugada) entera: la tira de la expedición ya la pinta acabada.
     const seed = watching?.fight.sim?.setup.seed;
     if (seed) dispatch({ type: 'peleaVista', seed });
+    // Una pelea por sorpresa que se deja a medias: la acaban solos.
+    const id = watching?.sorpresa ? watching.playExp : undefined;
+    if (id && gameRef.current.expeditions?.find((x) => x.id === id)?.pending)
+      dispatch({ type: 'expChoose', id, option: 'solos' });
     setWatching(null);
   };
   const closeTop = () => {
@@ -3137,19 +3164,11 @@ export function App() {
               const before = gameRef.current;
               // «Jugar» (con Beta, T4.3): la pelea que espera, en directo; al acabar, sus órdenes
               // van al núcleo y se resuelve con ellas.
-              const juega = (s: GameState) => {
-                const kind = s.expeditions?.find((x) => x.id === openExp.id)?.pending?.kind;
-                if (!settings.beta || !kind || !FIGHT_EVENTS.includes(kind)) return false;
-                const fight = pendingFight(s, openExp.id);
-                if (!fight) return false;
-                audio.play('horn');
-                setWatching({ fight, dawn: false, playExp: openExp.id });
-                return true;
-              };
-              if (option === 'pelear' && juega(before)) return;
+              if (option === 'pelear' && juegaExp(before, openExp.id)) return;
               const next = dispatch({ type: 'expChoose', id: openExp.id, option });
-              // Lo elegido en otro suceso (el oso, la cueva…) acaba en pelea: también se juega.
-              if (next !== before && juega(next)) return;
+              // Lo elegido acaba en una pelea que no se esperaban: se juega al momento.
+              const sale = next.expeditions?.find((x) => x.id === openExp.id)?.pending;
+              if (sale?.sorpresa && juegaExp(next, openExp.id, true)) return;
               // Si eligen pelear, la pelea se ve ya (la última del diario, si es de ahora).
               const e = next.expeditions?.find((x) => x.id === openExp.id);
               const last = e?.log.at(-1)?.fight ?? e?.log.at(-2)?.fight;
@@ -3580,6 +3599,8 @@ export function App() {
             }
             game={game}
             onClose={closeWatch}
+            sorpresa={watching.sorpresa}
+            buscada={watching.buscada}
             auto={settings.auto}
             onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
             onResult={

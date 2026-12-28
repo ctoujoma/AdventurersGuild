@@ -83,6 +83,10 @@ interface Props {
    * acabar, se le pasan para que el núcleo la resuelva igual.
    */
   onResult?: (orders: Order[]) => void;
+  /** Les pillan por sorpresa: sin la pausa del principio para colocarse. */
+  sorpresa?: boolean;
+  /** La han buscado ellos (el oso): se colocan aunque el enemigo sea uno solo. */
+  buscada?: boolean;
   /** El interruptor «Auto» (T3.3, ajuste `auto`): sin pausas ni cámara lenta; se recuerda. */
   auto?: boolean;
   onAuto?: (on: boolean) => void;
@@ -216,6 +220,8 @@ export function BossFight({
   game,
   onClose,
   onResult,
+  sorpresa = false,
+  buscada = false,
   auto = false,
   onGesta,
   onAuto,
@@ -406,11 +412,12 @@ export function BossFight({
     // si hay a quién elegir (más de un enemigo: un jefe con sus esbirros, una manada).
     const pausable =
       isLive &&
+      !sorpresa &&
       !!combat &&
       !!guion &&
       (engine?.version ?? 1) >= 2 &&
       conFilas(guion.script) &&
-      combat.foes().length > 1;
+      (buscada || combat.foes().length > 1);
     pausa.current = { on: false, done: !pausable, left: PAUSA, hold: false };
     let pistaVista = false;
     const empiezaPausa = () => {

@@ -417,6 +417,8 @@ export interface ExpChoice {
   vuelta?: number;
   /** La pelea que sale de lo que eligió el jugador en otro suceso: cuál (dice lo que ganan). */
   tras?: 'campamento' | 'oso' | 'cueva' | 'ruinas';
+  /** No se la esperaban (una tirada mala, lo que despierta en las ruinas): se juega al momento. */
+  sorpresa?: boolean;
 }
 
 /** Un paraje que queda en el mapa para siempre (bloque 3): dónde y si ya se entró. */
