@@ -11,8 +11,7 @@
  *   rinde su clase (`PODER.clase`: el clérigo cura, el mago salpica) y menos un fijo. Medido con
  *   `npm run poder`: un grupo de poder `x` gana la mitad de las peleas que piden
  *   `x` (sin la suerte del enemigo). A nivel 5 vale lo mismo que la habilidad de Combate de antes.
- * - **La probabilidad de ganar** (`fightChance`) sale de esa suerte: gana si lo que pide la pelea,
- *   por su suerte, no pasa de su poder.
+ * - **La probabilidad de ganar** (`fightChance`) es una curva ajustada a peleas jugadas.
  */
 import { EXP_FOE, EXP_FOE_SPREAD } from './balance';
 import { packUnits, type Unit } from './combat';
@@ -61,8 +60,9 @@ export function poderFicha(
 export function poderGrupo(
   party: readonly (Member & { worn?: Gear })[],
   fac?: FichaCtx['fac'],
+  arbol?: FichaCtx['arbol'],
 ): number {
-  return party.reduce((a, h) => a + poderFicha(h, { fac, party }), 0);
+  return party.reduce((a, h) => a + poderFicha(h, { fac, party, arbol }), 0);
 }
 
 /**
@@ -155,13 +155,18 @@ export function pideUnits(
 }
 
 /**
- * La probabilidad de ganar una pelea que pide `pide` con un grupo de poder `poder`: la de que la
- * suerte del enemigo no la deje por encima (entre el 3 y el 95 %, como las pruebas).
+ * La curva de `fightChance`, ajustada a 12.000 encargos jugados (`tools/promesa.ts`): solo con la
+ * suerte del enemigo se prometía un 95 % donde se ganaba el 84 % (un poder de 1,3 a 1,4 veces lo pedido).
+ */
+export const PELEA_RIESGO = { fijo: -0.65, poder: 9 };
+
+/**
+ * La probabilidad de ganar una pelea que pide `pide` con un grupo de poder `poder` (entre el 3 y el
+ * 95 %, como las pruebas).
  */
 export function fightChance(poder: number, pide: number): number {
   if (pide <= 0) return 0.95;
-  const r = poder / pide;
-  const lo = 1 - EXP_FOE_SPREAD;
-  const p = (r - lo) / (2 * EXP_FOE_SPREAD);
+  const r = Math.max(0.05, poder / pide);
+  const p = 1 / (1 + Math.exp(-PELEA_RIESGO.fijo - PELEA_RIESGO.poder * Math.log(r)));
   return Math.max(0.03, Math.min(0.95, p));
 }

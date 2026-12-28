@@ -953,15 +953,32 @@ pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gast
   | Mago, Varita de cristal | 26/19 | 28/20 | 30/24 | 33/27 | 42/31 | 43/32 |
   | Pícaro, Estilete | 46/48 | 49/52 | 53/56 | 58/61 | 69/69 | 70/72 |
 
-**El despertar de las legendarias (+5): propuesta, sin contestar (28 dic; https://claude.ai/artifact/SDdu57pEgaaUyPVMYwjJGV, fuente
-`tools/despertar.html`; sus imágenes, de `tools/leyendas.ts`).** Hoy el +5 es una mejora más. Idea: en las armas, el
+**El despertar de las legendarias (+5): aprobadas las 20 (usuario, 28 dic: «me valen todas»); sin meter en el juego; https://claude.ai/artifact/SDdu57pEgaaUyPVMYwjJGV, fuente
+`tools/despertar.html`; sus imágenes, de `tools/leyendas.ts`.** Hoy el +5 es una mejora más. Idea: en las armas, el
 crítico por azar hace de verdad lo que ya enseña; las otras seis, un poder propio. Preguntas: nombre, aspecto y cuánto pesa.
 
 - Medido con un prototipo (no está en el código): trío de nivel 8 en Auto, 1.000 peleas por casilla, contra uno y contra tres.
   De +4 a +5 despierta, entre +4 y +10 puntos de victorias (el +5 de hoy, de 0 a +4). Las cifras de cada una, en la página.
 - Lo que la página no detalla: Ascuas quema 4 golpes normales en 4 s; Marea cura un 5 % (por la Mente, `curaParte`).
 - Con 1,2 golpes de cura, Amén subía 30 puntos: la cura pesa mucho (se queda en 0,35).
-- Falta medir varias despiertas en un grupo, los asaltos y otros niveles.
+- **Varias a la vez** (prototipo; nivel 12, todos con legendarias +5; 700–1.000 peleas; puntos sobre el +5 de hoy, contra uno / tres /
+  expedición): una arma +6/+8/+3, tres +20/+16/+9, todo el grupo con sus tres piezas +35/+35/+26. Demasiado.
+- **Propuesta para frenarlo, sin contestar:** cada héroe despierta una sola pieza y las cifras bajan cerca de un 25 %: tres armas,
+  +15/+14/+7. Cifras: siguiente golpe ×0,6 de espera; Tajo 7 s; Punto final ×0,7; veneno 4 golpes; piedras 30 %; Amén 0,25; cadena
+  0,45 s; marca 1,5 s; hielo 0,6 s; quemadura 3,5; rayo 60/30 %; Reverencia 1,5 s; coraza y escudo 12 %; botas 35 %; corona 2,5 %. Lo demás, igual.
+- **Duelo** (4 contra 4, mismo equipo, ya con el recorte): igualados, 50 %; una despierta de más, 56 %; dos, 64 %; cuatro, 79 %.
+- **Asaltos:** las piezas cuentan, las armas no: `fxOf` (`core/assault.ts`) no pasa el crítico por azar, ni la maestría
+  (`efecto`), las mejoras del árbol ni el segundo especial. Es de hoy, sin tocar: arreglarlo hace los asaltos más fáciles.
+
+**Lo que promete la hoja del encargo (usuario, 28 dic: «pone pan comido pero pierden el combate»).** Medido con `tools/promesa.ts`
+(12.000 encargos por vuelta). `fightChance` era optimista con poco margen (poder de 1,2 a 1,4 veces lo pedido: prometía
+86–95 % y se ganaba el 75–84 %): ahora es una curva ajustada (`PELEA_RIESGO`). Y la hoja cuenta el árbol. Con «Pan comido», el
+combate se pierde un 1,4 % (antes, 2,6 %). La pista de riesgo de las expediciones usa la misma curva (sin medir aparte).
+
+- Contra jefes acierta (promete 88 %, gana 88 %), pero «Pan comido» empieza en el 75 % (`FACIL`): se pierde el 12 %. Con 80, 85 o
+  90 %, el 10, 7 o 4 %. **Sin contestar.**
+- **Poder a la vista** (idea del usuario, para elegir equipo en los duelos): ya se calcula (`poderFicha`). En 1.500 duelos al azar, el
+  equipo con más poder gana el 70 % (con más nivel, el 56 %); con un 10–20 % más, el 79 %. **Sin hacer.**
 
 **El resto del equipo: decidido (usuario, 25 dic; página «El resto del equipo»).** Medido antes (nivel 8, 700
 peleas): una coraza común +4 iguala a la legendaria (59 %) y las ganzúas no cambian nada, ni las épicas.

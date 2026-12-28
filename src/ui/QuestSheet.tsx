@@ -86,7 +86,7 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
   const nobody = heroes.length > 0 && heroes.every((h) => h.status !== 'ok');
   const firstBack = back.filter((b) => b.d === soon).map((b) => b.h.name.split(' ')[0]!);
   const members = party.map((h) => memberOf(h, game.fac));
-  const est = questEstimate(q, members, game.fac);
+  const est = questEstimate(q, members, game.fac, game.arbol);
   // Con jefe (y Beta), el encargo se decide solo en su pelea: una barra, y no las pruebas.
   const jefeSolo = isBeta() && !!bossOf(q);
   const barras = !jefeSolo

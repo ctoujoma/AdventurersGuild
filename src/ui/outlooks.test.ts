@@ -57,6 +57,9 @@ describe('cómo saldrían los encargos, contado a ratos', () => {
       heroes: s.heroes.map((h) => (h.id === o.ids[0] ? { ...h, lvl: h.lvl + 1 } : h)),
     };
     expect(outlookSabido(mejor, q)).toBeUndefined();
+    // Y si se investiga algo del árbol, también.
+    const sabe: GameState = { ...s, arbol: { pergaminos: [], investigado: { mago: ['x'] } } };
+    expect(outlookSabido(sabe, q)).toBeUndefined();
     // Sin nadie en casa, se sabe al momento.
     const nadie = { ...s, heroes: s.heroes.map((h) => ({ ...h, status: 'mision' as const })) };
     expect(outlookSabido(nadie, q)).toEqual({ why: 'No hay nadie en casa para ir.' });

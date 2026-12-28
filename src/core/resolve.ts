@@ -99,6 +99,7 @@ import { applyFight, duelo, type Fallen } from './applyFight';
 import { bossOf } from './chains';
 import { questPlan } from './pruebas';
 import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo, poderPara } from './poder';
+import type { ArbolState } from './arboles';
 import { ARMAS, armaDe, ventaja } from './armas';
 import { fuerzaRevancha, jefeFuerza, jefePara, nivelGrupo } from './combat';
 import { tipoDe } from '../data/enemigos';
@@ -152,6 +153,7 @@ export function questEstimate(
   q: Quest,
   members: readonly (Member & { worn?: Gear })[],
   fac?: Facilities,
+  arbol?: ArbolState,
 ): Estimate & { reveal: boolean; jefe?: { poder: number; pide: number } } {
   const party = equip(members, fac);
   const reveal = !!q.twist && partyMods(party).seer;
@@ -175,7 +177,7 @@ export function questEstimate(
     );
     return { rows, total: r.p, level: nivelRiesgo(r.p), reveal, jefe: r.barra };
   }
-  const poder = poderGrupo(party, fac);
+  const poder = poderGrupo(party, fac, arbol);
   const rows = est.rows.map((r) =>
     r.skill === 'Combate' ? { ...r, power: poder, p: fightChance(poder, r.diff) } : r,
   );
@@ -246,7 +248,7 @@ export interface PartyScorer {
 }
 
 /**
- * Lo mismo que `questEstimate(q, grupo, fac).total`, para probar miles de grupos seguidos (el
+ * Lo mismo que `questEstimate(q, grupo, fac, arbol).total`, para probar miles de grupos seguidos (el
  * sugerido, `core/suggest.ts`): lo que aporta cada héroe se calcula una sola vez y cada grupo solo
  * suma números. Con 34 héroes y cuatro plazas son más de 50.000 grupos por encargo: rehaciendo
  * cada uno entero (equipo, habilidades, ficha) el móvil se quedaba congelado más de diez segundos.
@@ -256,6 +258,7 @@ export function partyScorer(
   q: Quest,
   members: readonly (Member & { worn?: Gear })[],
   fac?: Facilities,
+  arbol?: ArbolState,
 ): PartyScorer {
   const all = equip(members, fac);
   const n = q.challenges.length;
@@ -278,7 +281,7 @@ export function partyScorer(
   // el Amparo del grupo no lo cambian: `poderFicha` no mira los fallos).
   const fight = q.challenges.map((c) => beta && c.skill === 'Combate');
   const adds = all.map((m) =>
-    q.challenges.map((c, k) => (fight[k] ? poderFicha(m, { fac }) : skill(m, c.skill))),
+    q.challenges.map((c, k) => (fight[k] ? poderFicha(m, { fac, arbol }) : skill(m, c.skill))),
   );
   // Lo de cada uno que cuenta para todo el grupo, en bits: gafe, Amparo y quien ve el giro.
   const GAFE = 1;
