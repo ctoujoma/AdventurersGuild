@@ -31,6 +31,7 @@ import { Tablon } from '../duelo/Tablon';
 import '../duelo/duelo.css';
 import { amigos, type Amigo } from '../platform/amigos';
 import { porLeer } from '../platform/gaceta';
+import { practicas } from '../platform/practicas';
 import { visitas } from '../platform/visitas';
 import { t } from '../textos';
 import type { Estancia } from '../world/rooms/palomar/estancias';
@@ -44,6 +45,7 @@ import { guardados } from './nidos';
 import { MiPaloma, PintaPaloma } from './PintaPaloma';
 import { Panel } from './Panel';
 import { Tabs } from './Tabs';
+import { usePracticas } from './Practicar';
 import { PRIMER_RETO, faltaPrimerReto } from './tips';
 import { PideMejora, TarjetaNivel } from './TarjetaNivel';
 import { useVisitas } from './Visita';
@@ -107,7 +109,7 @@ export function PalomarPanel(props: Props) {
             key={amigo.id}
             game={props.game}
             amigo={amigo}
-            onReta={() => props.onDuelo({ que: 'reta', amigo })}
+            onDuelo={props.onDuelo}
             onVisita={(h) => props.onVisita(amigo, h)}
           />
         ) : anade ? (
@@ -142,7 +144,7 @@ function Ruina({ game, onAct }: Props) {
         <ul>
           {(
             [
-              ...(['conecta', 'ven', 'visitan', 'guarda', 'codigo'] as const),
+              ...(['conecta', 'ven', 'visitan', 'grupo', 'guarda', 'codigo'] as const),
               ...(['retos', 'mundo', 'cierra'] as const),
             ] as const
           ).map((k) => (
@@ -386,7 +388,10 @@ function Sala({ game, onPestana, onAct }: Props) {
 
 /** Un nido por amigo, encendido si está jugando; al tocarlo, su hoja. En el primero vacío, añadir. */
 function Nidos({ game, onHoja, onDuelo, onAct }: Props) {
+  usePracticas();
   const esta = (a: Amigo) => amigos.aqui.has(a.id);
+  /** Ha practicado contra el suyo y aún no lo ha visto. */
+  const practica = (a: Amigo) => practicas.porVer.some((x) => x.id === a.id);
   const lista = [...amigos.lista].sort(
     (a, b) => Number(esta(b)) - Number(esta(a)) || a.nombre.localeCompare(b.nombre),
   );
@@ -424,12 +429,19 @@ function Nidos({ game, onHoja, onDuelo, onAct }: Props) {
             <button
               class={esta(a) ? 'is-aqui' : ''}
               aria-label={t(
-                amigos.pendiente(a.id) ? 'palomar.nidos.mira_reto' : 'palomar.nidos.mira',
+                amigos.pendiente(a.id)
+                  ? 'palomar.nidos.mira_reto'
+                  : practica(a)
+                    ? 'palomar.nidos.mira_practica'
+                    : 'palomar.nidos.mira',
                 { nombre: a.nombre },
               )}
               onClick={() => onHoja(a.id)}
             >
-              <BufferImage buf={nidoDe(a, esta(a), !!amigos.pendiente(a.id))} scale={3} />
+              <BufferImage
+                buf={nidoDe(a, esta(a), !!amigos.pendiente(a.id) || practica(a))}
+                scale={3}
+              />
               <span>{a.nombre}</span>
             </button>
           </li>
@@ -504,7 +516,7 @@ function Anade({ game, onDuelo }: Props) {
   );
 }
 
-/** La mesa: el grupo de duelo, preparado. */
+/** El grupo de duelo, preparado: con él se entra en los duelos y contra él practican los amigos si no está. */
 function Grupo({ game }: { game: GameState }) {
   const [g, setG] = useState(() =>
     leeGrupo(customOf(game).name.slice(0, 20), game.heroes, game.arbol),

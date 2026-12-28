@@ -1,7 +1,8 @@
 /**
  * Una partida de duelos con otro jugador, de principio a fin: se saludan, eligen equipo, pelean y
  * se apunta quién va ganando (al mejor de tres). Solo sabe de mensajes (`Enlace`): le da igual que
- * al otro lado haya un amigo o el rival de prácticas (`practica`).
+ * al otro lado haya un amigo o el rival de prácticas (`practica`), que puede ser el grupo de un amigo que no
+ * está (`practicaContra`). Una pelea ya jugada se vuelve a ver con `Repeticion`.
  */
 import {
   Duelo,
@@ -17,12 +18,17 @@ import {
 import { Sincro, type MsgPaso } from '../core/duelo-sincro';
 import { conFichas, nivelMedio } from '../core/duelo-ficha';
 import { esId } from '../../puente/codigo';
+import type { Pelea } from './pelea-guardada';
+import { Conductor } from './tacticas';
+import type { GrupoDuelo } from './grupo';
 import type { Enlace, EstadoEnlace } from '../platform/online';
 
 /** Rondas que hay que ganar. */
 export const GANA_CON = 2;
 /** Segundos de pausa al empezar, para elegir blancos (sin «Auto», decidido en el rework). */
 export const PREVIA = 6;
+/** Lo que se ve quieto antes de empezar una repetición (s). */
+const MIRA = 1;
 const PASO = 100;
 /** Lo que se puede llevar de retraso para luego correr (ms): lo demás se pierde. */
 const ATRASO = 400;
@@ -37,6 +43,9 @@ type Msg =
   | { k: 'modo'; real: boolean }
   | { k: 'ping' | 'pong'; t: number }
   | MsgPaso;
+
+/** Lo que mueve una pelea paso a paso: los dos ordenadores a la vez, o una guardada. */
+type Motor = Pick<Sincro, 'duelo' | 'esperando' | 'distinto' | 'pide' | 'recibe' | 'avanza'>;
 
 interface Listo {
   equipo: Equipo;
@@ -59,12 +68,22 @@ export class Partida {
   ronda = 0;
   /** Con las fichas de verdad (nivel, rasgos y equipo) o todos igualados: lo elige quien invita. */
   real = true;
-  sincro: Sincro | null = null;
+  sincro: Motor | null = null;
   /** Lo que queda de la pausa del principio (s). */
   previa = 0;
   /** Lo que tarda un mensaje en ir y volver (ms). */
   ms: number | null = null;
   onCambio: () => void = () => {};
+  /** Contra el juego, no contra otra persona. */
+  practica = false;
+  /** Solo se mira: ya se jugó. */
+  readonly mira: boolean = false;
+  /** Rondas que hay que ganar. */
+  ganaCon = GANA_CON;
+  /** Lo que se ha ordenado en esta ronda (practicando), para poder repetirla. */
+  ordenes: Pelea['o'] = [];
+  /** De donde ha salido esta ronda. */
+  montada: Omit<Pelea, 'o' | 'fin'> | null = null;
   private listos: Record<Bando, Listo | null> = { a: null, b: null };
   private ultimo = 0;
   private debe = 0;
@@ -225,21 +244,31 @@ export class Partida {
       this.marcador = { a: 0, b: 0 };
     }
     this.ronda++;
-    this.sincro = new Sincro(
-      new Duelo(`${a.n}:${b.n}`, a.equipo, b.equipo, a.real),
-      this.yo,
-      this.ronda,
-      (m) => this.enlace.envia(m),
+    this.montada = { semilla: `${a.n}:${b.n}`, a: a.equipo, b: b.equipo, real: a.real };
+    this.sincro = new Sincro(this.monta(this.montada), this.yo, this.ronda, (m) =>
+      this.enlace.envia(m),
     );
     this.previa = PREVIA;
     this.debe = 0;
     this.fase = 'pelea';
   }
 
+  private monta({ semilla, a, b, real }: Omit<Pelea, 'o' | 'fin'>): Duelo {
+    const d = new Duelo(semilla, a, b, real);
+    this.ordenes = [];
+    if (!this.practica) return d;
+    const ordena = d.ordena.bind(d);
+    d.ordena = (k, o) => {
+      this.ordenes.push([d.step, k, o]);
+      return ordena(k, o);
+    };
+    return d;
+  }
+
   private acaba(d: Duelo): void {
     this.fase = 'fin';
     const g = d.fin!.gana;
-    if (g && ++this.marcador[g] >= GANA_CON) this.campeon = g;
+    if (g && ++this.marcador[g] >= this.ganaCon) this.campeon = g;
     this.onCambio();
   }
 }
@@ -263,36 +292,107 @@ export function cable(): [Enlace, Enlace] {
   return [x, y];
 }
 
-/**
- * Practicar: otra partida igual al otro lado, que juega sola. Espera a ver tu equipo para traer otros
- * tantos, de tu nivel.
- */
-export function practica(nombre: string, rival: string, version: string): Partida {
+/** El que juega solo al otro lado. */
+interface Lleva {
+  piensa(d: Duelo): OrdenDuelo[];
+}
+
+/** Otra partida igual al otro lado, que juega sola: `equipo`, en cuanto ve el tuyo; `lleva`, uno por ronda. */
+function sola(
+  nombre: string,
+  rival: string,
+  version: string,
+  equipo: (tuyo: Equipo, ronda: number) => Equipo,
+  lleva: () => Lleva,
+): Partida {
   const [mio, suyo] = cable();
   const el = new Partida(suyo, 'b', rival, version);
-  let maquina: Maquina | null = null;
+  let quien: Lleva | null = null;
   let paso = -1;
-  const prepara = () => {
+  el.onCambio = () => {
     const tuyo = el.equipoRival;
-    if (tuyo && !el.estaListo('b') && (el.fase === 'sala' || el.fase === 'fin')) {
-      const niveles = tuyo.heroes.flatMap((h) => (h.ficha ? [h.ficha.lvl] : []));
-      const suyos = EQUIPO_SERIE.slice(0, tuyo.heroes.length);
-      el.listo({
-        semilla: `maquina-${el.ronda}`,
-        heroes: conFichas(suyos, null, nivelMedio(niveles, NIVEL_DUELO)),
-      });
-    }
-    if (el.fase === 'pelea') maquina = new Maquina('b', String(Math.random()));
+    if (tuyo && !el.estaListo('b') && (el.fase === 'sala' || el.fase === 'fin'))
+      el.listo(equipo(tuyo, el.ronda));
+    if (el.fase === 'pelea') quien = lleva();
   };
-  el.onCambio = prepara;
   const yo = new Partida(mio, 'a', nombre, version);
+  yo.practica = true;
   const reloj = setInterval(() => {
     if (el.fase === 'roto') return clearInterval(reloj);
     el.mueve(performance.now());
     const d = el.duelo;
-    if (!d || !maquina || d.fin || d.step === paso) return;
+    if (!d || !quien || d.fin || d.step === paso) return;
     paso = d.step;
-    for (const o of maquina.piensa(d)) el.pide(o);
+    for (const o of quien.piensa(d)) el.pide(o);
   }, 50);
   return yo;
+}
+
+/** Practicar con el muñeco de paja: otros tantos como los tuyos, y de su nivel. */
+export const practica = (nombre: string, rival: string, version: string): Partida =>
+  sola(
+    nombre,
+    rival,
+    version,
+    (tuyo, ronda) => {
+      const niveles = tuyo.heroes.flatMap((h) => (h.ficha ? [h.ficha.lvl] : []));
+      const suyos = EQUIPO_SERIE.slice(0, tuyo.heroes.length);
+      return {
+        semilla: `maquina-${ronda}`,
+        heroes: conFichas(suyos, null, nivelMedio(niveles, NIVEL_DUELO)),
+      };
+    },
+    () => new Maquina('b', String(Math.random())),
+  );
+
+/** Practicar contra el grupo de un amigo que no está: una pelea, y lo llevan las tácticas de sus héroes. */
+export function practicaContra(
+  nombre: string,
+  rival: string,
+  version: string,
+  { equipo, tacticas }: GrupoDuelo,
+): Partida {
+  const p = sola(
+    nombre,
+    rival,
+    version,
+    () => equipo,
+    () => new Conductor('b', String(Math.random()), tacticas),
+  );
+  p.ganaCon = 1;
+  return p;
+}
+
+/** Una pelea ya jugada, para verla: nadie manda nada. `yo`: de qué lado se mira. */
+export class Repeticion extends Partida {
+  override readonly mira = true;
+
+  constructor({ semilla, a, b, real, o }: Pelea, yo: Bando, nombre: string, otro: string) {
+    super({ ...cable()[0], envia: () => {}, cierra: () => {} }, yo, nombre, '');
+    this.otro = otro;
+    this.practica = true;
+    this.ganaCon = 1;
+    this.ronda = 1;
+    this.real = real;
+    const duelo = new Duelo(semilla, a, b, real);
+    let i = 0;
+    this.sincro = {
+      duelo,
+      esperando: false,
+      distinto: null,
+      pide: () => {},
+      recibe: () => {},
+      avanza: () => {
+        if (duelo.fin) return false;
+        for (; i < o.length && o[i]![0] <= duelo.step; i++) duelo.ordena(o[i]![1], o[i]![2]);
+        if (!duelo.fin) duelo.tick();
+        return true;
+      },
+    };
+    this.previa = MIRA;
+    this.fase = 'pelea';
+  }
+
+  /** (Lo que mueve una pelea es lo mismo; aquí no hay a quién preguntar.) */
+  override pide(): void {}
 }

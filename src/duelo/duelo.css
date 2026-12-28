@@ -581,6 +581,9 @@
   flex: 1 1 100%;
   font: 700 18px/1.2 var(--pixel);
 }
+.duelo-reto.is-flota > span {
+  flex: 1 1 100%;
+}
 .duelo-reto.is-flota {
   position: fixed;
   z-index: 60;
@@ -975,7 +978,63 @@
 .palomar-plantas .is-luego {
   opacity: 0.55;
 }
-/* La hoja de un amigo (ui/HojaAmigo.tsx). */
+/* La hoja de un amigo (ui/HojaAmigo.tsx): un bloque por cosa; lo suyo, a la izquierda, y su botón, a la derecha
+   (todos en la misma columna). */
+.palomar .palomar-bloque {
+  gap: 10px;
+  padding: 12px;
+  background: rgba(58, 68, 102, 0.32);
+  box-shadow: 0 0 0 1px var(--filo);
+}
+.palomar-bloque hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--filo);
+}
+.palomar-lado {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.palomar-lado > small,
+.palomar-lado > .palomar-que {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.palomar-lado > .btn {
+  flex: none;
+  width: 112px;
+  padding-inline: 4px;
+}
+.palomar-caras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* (Los cuatro caben en una fila al lado del botón.) */
+.palomar-caras > * {
+  zoom: 0.8;
+}
+/* (Se sale lo que tiene de borde: su botón sigue en la columna de los demás.) */
+.palomar-nov {
+  margin: 0 -8px;
+  padding: 8px;
+  background: rgba(255, 177, 61, 0.12);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.palomar-nov:not(.palomar-lado) {
+  display: grid;
+  gap: 8px;
+}
+.palomar-nov b,
+.palomar-que > small {
+  display: block;
+}
+.palomar-nov b {
+  color: var(--letra-clara);
+}
 .palomar-quien {
   display: flex;
   align-items: center;
@@ -1041,31 +1100,18 @@
 .palomar-quien .is-aqui {
   color: #63c74d;
 }
-.palomar-marcador {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 .palomar-cara {
   flex: none;
   font: 700 26px/1.1 var(--pixel);
   color: var(--gold);
-}
-.palomar-marcador small {
-  display: block;
 }
 .palomar h3 small::first-letter {
   text-transform: uppercase;
 }
 .palomar-ult {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-}
-.palomar-ult ol {
-  display: flex;
+  flex: 1;
+  justify-content: flex-end;
   gap: 3px;
   margin: 0;
   padding: 0;
@@ -1086,7 +1132,7 @@
 .palomar-ult .is-pierdo {
   background: #a22633;
 }
-.palomar small.palomar-de {
+.palomar .palomar-de {
   color: var(--gold);
 }
 .palomar-quita {
@@ -1286,20 +1332,6 @@
 }
 
 /* De visita en la taberna de un amigo (`ui/Visita.tsx`). */
-.visitar {
-  gap: 8px;
-}
-.visitar-quien {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.visitar-quien > span:last-child {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
 /* (Allí, de lo suyo no queda nada a la vista: solo la escena y lo de la visita.) */
 .en-visita .stage > :not(.scene, .visita, .notice, .hovertip) {
   display: none;

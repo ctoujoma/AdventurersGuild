@@ -70,11 +70,11 @@ sitio es también una pestaña de la ventana:
 
 | Sitio                 | Pestaña  | Qué                                                               |
 | --------------------- | -------- | ----------------------------------------------------------------- |
-| (La torre entera)     | Sala     | Nivel, mejorar, qué hay en cada planta y los postigos             |
+| (La torre entera)     | Sala     | Nivel, mejorar, qué hay dentro y desconectarse                    |
 | Los nidos (arriba)    | Amigos   | Un nido por amigo (40), encendido si juega; añadir, retar, quitar |
 | La posta              | Noticias | Tablón de amigos y de la Comarca, gaceta                          |
 | La mesa de la comarca | Grupo    | El grupo de duelo; más adelante, expedición conjunta y torneo     |
-| La polea (por fuera)  | Envíos   | Propinas, firmas y libro; más adelante, regalos y caravanas       |
+| La polea (por fuera)  | Visitas  | Propinas, firmas y libro; más adelante, regalos y caravanas       |
 
 **Decidido por el usuario en el chat** (26 y 27 de diciembre):
 
@@ -110,9 +110,13 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
   está solo en Obras.
 - **Amigos:** los nidos; al tocar uno, su hoja (con «←»). «Añadir» es el primer nido vacío y abre otra hoja: el código de
   alguien, el tuyo y los duelos sueltos. «Duelo rápido» y «Practicar», al pie, siempre a la vista.
-- **La hoja del amigo** crecerá con lo que haya: hoy, el marcador, los diez últimos, la racha, su MVP, su mejor sanador, tu
-  MVP y sus cifras del mes. El MVP de un duelo es quien más vida ha quitado y curado de su grupo. Se apunta en cada duelo
-  acabado, desde cualquier nivel; de los duelos de antes solo hay ganados y perdidos.
+- **La hoja del amigo** (`ui/HojaAmigo.tsx`), en bloques, uno por cosa que se puede hacer: ver «Practicar contra su grupo»,
+  abajo. Debajo, su MVP, su mejor sanador, tu MVP y sus cifras del mes. El MVP de un duelo es quien más vida ha quitado y
+  curado de su grupo. Se apunta en cada duelo acabado, desde cualquier nivel; de los de antes solo hay ganados y perdidos.
+- **Los nombres** (28 de diciembre): dos palabras para todo. **Duelo en directo**, jugáis los dos; **Practicar**, juegas
+  contra el juego (el muñeco de paja o el grupo de un amigo). Las plantas se llaman como sus pestañas (Amigos, Noticias,
+  Grupo y Visitas) y «echar los postigos» es «Desconectarme». En el código y en los apuntes de aquí siguen `nidos`,
+  `posta`, `mesa`, `envios` y `postigos`.
 
 Lo que hay que saber para tocar la torre:
 
@@ -153,15 +157,12 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 **Más adelante, por este orden**
 
-1. **Practicar contra el grupo de un amigo que no está**, llevado por el juego (antes, «Retar a quien no está»; página de
-   propuestas: https://claude.ai/artifact/Xn8EKmKYRibdTVEmVsjkFD, código en `tools/palomar/ausente/`). Respondido el 28 de
-   diciembre, abajo. **Falta que el usuario dé el sí a los nombres; no programar antes.** (El duelo en directo que se deja
-   pedido ya está: «Los retos pendientes».)
-2. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
-3. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
+1. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
+2. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
    desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
 
-**Practicar contra su grupo: lo que eligió el usuario**
+**Practicar contra su grupo, hecho** (28 de diciembre; página de propuestas:
+https://claude.ai/artifact/Xn8EKmKYRibdTVEmVsjkFD, código en `tools/palomar/ausente/`). Lo que eligió el usuario:
 
 | Decisión              | Respuesta                                                                                              |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -176,15 +177,23 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 - **Su nota general:** hay demasiados nombres que no entiende quien no ha estado en el desarrollo. Hay que distinguir de un
   vistazo lo que se juega en directo de lo que se juega contra el grupo de alguien que no está.
-- **Propuesto, sin responder:** dos palabras para todo. **Duelo en directo**: jugáis los dos. **Practicar**: juegas contra el
-  juego (el muñeco de paja o el grupo de un amigo). Y nombres llanos en la torre: «Envíos» → «Visitas», las plantas como sus
-  pestañas (Amigos, Noticias, Grupo) y «Echar los postigos» → «Desconectarme».
+- **La hoja, en bloques** (nota suya: todo apilado a lo ancho no deja ver qué va con qué): título; a la izquierda lo suyo y a
+  la derecha su botón, todos en la misma columna (`.palomar-bloque`, `.palomar-lado`). Visitar, Duelo en directo («Retar» si
+  está; si no, «Pedir») y Practicar contra su grupo. El orden no cambia nunca, y en dorado solo lo que se juega ya.
 
-- **La hoja del amigo, en bloques** (nota suya: todo apilado a lo ancho no deja ver qué va con qué; pidió el héroe y su botón
-  en la misma fila). Uno por cosa: título, a la izquierda lo suyo y a la derecha su botón, los tres en la misma columna; los
-  datos, dentro. Visitar (héroe y «Visitar»), Duelo en directo (texto y «Retar» o «Pedir»; marcador y últimos) y Practicar
-  contra su grupo (las cuatro caras y «Practicar»; las veces vencido y, si la hay, «Bea practicó contra el tuyo»). El orden no
-  cambia nunca. En dorado, solo lo que se puede jugar ahora. Boceto enseñado el 28 de diciembre, sin responder.
+Cómo está hecho:
+
+- **El puente** (`puente/practicas.ts`) guarda su grupo, un texto comprimido que no abre, y lo da a los que se tienen los dos en
+  la lista. También cómo les ha ido a los demás contra él, con la pelea, hasta que lo recoge: la primera del día de cada
+  amigo. Noventa días como mucho; el grupo se borra al desconectarse. Basta con tener la torre reparada para que practiquen
+  contra el suyo.
+- **Quien lo lleva** (`duelo/tacticas.ts`, `Conductor`): da órdenes como un jugador, siguiendo las tácticas de cada héroe y con
+  sus reflejos; no toca `core/duelo*`. Con equipos iguales gana al muñeco el 80 %, y unas manos casi perfectas (`tino` 0,95)
+  le ganan el 56 % (80 peleas por caso).
+- **La repetición** (`duelo/pelea-guardada.ts`): semilla, equipos y órdenes. El juego del amigo la recalcula entera antes de
+  ofrecerla; si no acaba igual (otra versión), solo sale el resultado. `Repeticion` en `duelo/partida.ts` la enseña.
+- **En este navegador** (`platform/practicas.ts`, `jarro:practicas`): las veces vencido y la última de cada amigo. El aviso sale al
+  entrar; vista, se queda una semana en su hoja. Mientras no se ve, su nido lleva carta. Pantallas, en `ui/Practicar.tsx`.
 
 **Retar a quien no está: lo comprobado** con el motor real, 80 peleas por caso, sin tocar `core/duelo*`:
 
@@ -192,8 +201,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
   manos (0,95), el 83 %. Con todo, dos niveles de ventaja (12 contra 10) dan el 85 % y cinco, el 100 %.
 - Un grupo ocupa 1,8 KB (0,6 comprimido) y las órdenes de una pelea, 1,4 KB (0,25): cabe guardar la repetición, y el juego
   del otro puede volver a calcularla para comprobar el resultado (con la misma versión).
-- En los duelos no valen las tácticas de cada héroe, y su ficha no las lleva: hace falta un conductor nuevo en
-  `src/duelo/` que las lea. (El muñeco no es el «Auto» de los encargos: tiene reglas fijas, iguales para todos.)
+- En los duelos no valen las tácticas de cada héroe, y su ficha no las lleva: van aparte, con el grupo. (El muñeco no es el «Auto» de los encargos: tiene reglas fijas, iguales para todos.)
 
 **Las visitas, hechas** (28 de diciembre). Lo que eligió el usuario:
 
@@ -206,7 +214,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 | `puerta` · `tocar`    | Desde la hoja del amigo. Al tocar una sala, su nivel y el de la tuya; un héroe, nombre y nivel     |
 | `propina` · `libro`   | 10, 25 o 50 de tu bolsillo, llega entera; firma con una frase hecha. Una de cada al día por amigo  |
 | `aviso` · `invitar`   | Si está, lo ve en el momento y puede invitar a una jarra de su bodega; si no, al volver, en la cesta |
-| `polea` · `nivel`     | La cesta sube llena y abre «Envíos». Visitar, con el nivel 1; propina, libro y polea, con el 2      |
+| `polea` · `nivel`     | La cesta sube llena y abre «Visitas». Visitar, con el nivel 1; propina, libro y polea, con el 2      |
 
 - **La copia** (`ui/retrato.ts`): lo que pide la escena, sin oro, materiales ni nada más; 4–7 KB comprimida. El juego la
   sube al puente al tener la torre abierta, y otra vez cuando cambia; con quien está, se pide la de ese momento. El puente
@@ -241,7 +249,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 **Los retos pendientes, hechos** (28 de diciembre): solo para quien no está; si está, el reto le llega al momento, como
 siempre.
 
-- En la hoja de quien no está, «Retar» pasa a ser «Dejarle un reto». Al entrar, un aviso: «Me apunto» o «No, gracias» (si
+- En la hoja de quien no está, «Retar» pasa a ser «Pedir». Al entrar, un aviso: «Me apunto» o «No, gracias» (si
   ya coinciden, «Jugar»). Desde que se apunta, en cuanto coincidan les sale a los dos.
 - **Sin bucle:** es uno por pareja, no uno en cada sentido. Si lo dejan los dos, ya lo quieren los dos. Caduca a los siete
   días, contados otra vez al aceptarlo, y se borra al empezar el duelo.

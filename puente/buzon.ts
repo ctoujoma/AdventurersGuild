@@ -6,12 +6,22 @@
  * estás ni te llega nada suyo, salvo una petición si sabe tu código. Quién eres lo prueba tu llave
  * (`idDe`). Cada juego lleva su propia lista y la enseña al entrar: aquí solo vive mientras está
  * conectado (en su propio cable). Lo único que se guarda es la `Carta`, y solo de quien quiere código, los retos
- * pendientes y lo de las visitas (`visitas.ts`).
+ * pendientes, lo de las visitas (`visitas.ts`) y lo de practicar contra el grupo de otro (`practicas.ts`).
  *
  * Un reto pendiente es para quien no está: uno por pareja, apuntado en los dos buzones. Al volver, el otro se
  * apunta (o no); desde entonces, sus juegos les avisan en cuanto coincidan. Se borra al jugarlo o a los siete días.
  */
 import { LARGO_FIJO, esId, idDe, leeCodigo, leeFijo, limpia, nuevoCodigo } from './codigo';
+import {
+  MAX_GRUPO,
+  MAX_PELEA,
+  Practicas,
+  esDePracticas,
+  type APracticas,
+  type DePracticas,
+  type RecadoPractica,
+  type VueltaPractica,
+} from './practicas';
 import type { Almacen, Cable } from './sala';
 import {
   MAX_FOTO,
@@ -56,9 +66,10 @@ export interface Ficha {
   amigos: string[];
   /** Quiere código, y entiende lo que se le mande de las peticiones. */
   fijo?: boolean;
-  /** Entiende los retos pendientes, y las visitas. */
+  /** Entiende los retos pendientes, las visitas y las prácticas contra su grupo. */
   retos?: boolean;
   visitas?: boolean;
+  practicas?: boolean;
   /** En qué taberna está de visita. */
   visita?: string;
 }
@@ -112,8 +123,10 @@ export type ABuzon =
       fijo?: boolean;
       retos?: boolean;
       visitas?: boolean;
+      practicas?: boolean;
     }
   | AVisitas
+  | APracticas
   | { k: 'reta'; a: string; codigo: string }
   | { k: 'retira'; a: string }
   | { k: 'no'; a: string; por: PorNo }
@@ -134,6 +147,7 @@ export type ABuzon =
   | { k: 'borra' };
 export type DeBuzon =
   | DeVisitas
+  | DePracticas
   /** Los que están, al entrar. */
   | { k: 'amigos'; aqui: Quien[] }
   | { k: 'amigo'; id: string; nombre: string; casa?: string; cara?: Cara; aqui: boolean }
@@ -158,8 +172,9 @@ export type Recado = { de: string; nombre: string; casa?: string; cara?: Cara } 
   | { k: 'apunta' }
   | { k: 'recoge' }
   | RecadoVisita
+  | RecadoPractica
 );
-export interface Vuelta extends Partial<Omit<VueltaVisita, 'vale'>> {
+export interface Vuelta extends Partial<Omit<VueltaVisita, 'vale'>>, VueltaPractica {
   aqui: boolean;
   nombre: string;
   casa?: string;
@@ -194,6 +209,7 @@ const MOTIVOS: readonly unknown[] = ['ausente', 'ocupado', 'no'];
 export class Buzon {
   private ritmo = { t: 0, n: 0 };
   private readonly visitas: Visitas;
+  private readonly practicas: Practicas;
 
   constructor(
     private readonly cables: () => CableBuzon[],
@@ -203,13 +219,13 @@ export class Buzon {
     private readonly ahora: () => number = Date.now,
   ) {
     this.visitas = new Visitas(cables, otro, almacen, ahora, () => this.alarma());
+    this.practicas = new Practicas(cables, otro, almacen, ahora, () => this.alarma());
   }
 
   async mensaje(c: CableBuzon, texto: string): Promise<void> {
     const t = Math.floor(Date.now() / 1000);
     this.ritmo = this.ritmo.t === t ? { t, n: this.ritmo.n + 1 } : { t, n: 1 };
-    // (La copia de su taberna es lo único largo, y solo de quien se ha presentado.)
-    const tope = c.ficha?.visitas && texto.startsWith('{"k":"casa"') ? MAX_FOTO + 100 : 4000;
+    const tope = topeDe(c.ficha, texto);
     if (texto.length > tope || this.ritmo.n > POR_SEGUNDO) return c.close(4001, 'abuso');
     let m: ABuzon;
     try {
@@ -237,6 +253,8 @@ export class Buzon {
       if (c.ficha.amigos.includes(m.a)) await this.pendiente(c, yo, m.k, m.a);
       return;
     }
+    if (esDePracticas(m)) return this.practicas.mensaje(c, yo, m);
+    if (m?.k === 'cierra') await this.practicas.cierra();
     if (DE_VISITAS.includes(m?.k)) return this.visitas.mensaje(c, yo, m as AVisitas);
     if (!c.ficha.fijo) return;
     if (m?.k === 'pide') {
@@ -293,6 +311,7 @@ export class Buzon {
       ...(m.fijo === true ? { fijo: true } : {}),
       ...(m.retos === true ? { retos: true } : {}),
       ...(m.visitas === true ? { visitas: true } : {}),
+      ...(m.practicas === true ? { practicas: true } : {}),
       ...(antes?.visita && amigos.includes(antes.visita) ? { visita: antes.visita } : {}),
     };
     c.pon(c.ficha);
@@ -302,6 +321,8 @@ export class Buzon {
     if (c.ficha.retos && !(antes && igual(antes.amigos, amigos))) await this.repasaRetos(c);
     if (c.ficha.visitas && !(antes?.visitas && igual(antes.amigos, amigos)))
       await this.visitas.entra(c);
+    if (c.ficha.practicas && !(antes?.practicas && igual(antes.amigos, amigos)))
+      await this.practicas.entra(c);
     // A los que ha quitado, que ya no está; a los demás, si ha cambiado algo.
     const fuera = antes?.amigos.filter((x) => !amigos.includes(x)).slice(0, 5) ?? [];
     for (const id of fuera) void this.llama(id, { ...yo, aqui: false });
@@ -340,6 +361,8 @@ export class Buzon {
       return NADIE;
     }
     if (m.k === 'deja' || m.k === 'apunta' || m.k === 'recoge') return this.llegaPendiente(m);
+    if (m.k === 'verGrupo' || m.k === 'practica')
+      return { ...NADIE, ...(await this.practicas.deOtro(m)) };
     if (m.k !== 'esta' && m.k !== 'reto' && m.k !== 'retira' && m.k !== 'no')
       return { ...NADIE, ...(await this.visitas.deOtro(m)) };
     const suyos = this.cables().filter((c) => c.ficha?.amigos.includes(m.de));
@@ -370,6 +393,7 @@ export class Buzon {
     await this.cambia(() => {});
     if (await this.almacen.get('retos')) await this.cambiaRetos((rs) => rs);
     await this.visitas.repasa();
+    await this.practicas.repasa();
   }
 
   // ---------- Los retos pendientes ----------
@@ -472,6 +496,7 @@ export class Buzon {
       ...(s ? [...s.piden, ...s.pedidas, ...s.aceptan] : []).map((x) => x.t + DURA_PETICION),
       ...rs.map((x) => x.t + DURA_PENDIENTE),
       ...(await this.visitas.plazos()),
+      ...(await this.practicas.plazos()),
     ];
     if (ts.length) await this.almacen.setAlarm(Math.min(...ts));
   }
@@ -605,6 +630,14 @@ export class Buzon {
 }
 
 const di = (m: DeBuzon): string => JSON.stringify(m);
+/** Lo largo que puede ser un mensaje: solo pasan de lo normal las copias, y de quien se ha presentado. */
+function topeDe(f: Ficha | null, texto: string): number {
+  const es = (k: string) => texto.startsWith(`{"k":"${k}"`);
+  if (f?.visitas && es('casa')) return MAX_FOTO + 100;
+  if (f?.practicas && es('grupo')) return MAX_GRUPO + 100;
+  if (f?.practicas && es('practica')) return MAX_PELEA + 200;
+  return 4000;
+}
 const quienEs = (f: Ficha, id: string) => ({
   de: id,
   nombre: f.nombre,

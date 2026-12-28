@@ -7,7 +7,6 @@ import {
   carasACara,
   gestas,
   mvpDe,
-  rachaDe,
   sanadorDe,
   type Gesta,
 } from './caraACara';
@@ -97,12 +96,5 @@ describe('el cara a cara', () => {
     );
     expect(mvpDe([uno('a')])).toBeNull();
     expect(sanadorDe([])).toBeNull();
-  });
-
-  it('cuenta la racha', () => {
-    expect(rachaDe({ ult: ['pierdo', 'gano', 'gano'] })).toBe(2);
-    expect(rachaDe({ ult: ['pierdo', 'pierdo'] })).toBe(-2);
-    expect(rachaDe({ ult: ['gano', 'empate'] })).toBe(0);
-    expect(rachaDe({ ult: [] })).toBe(0);
   });
 });
