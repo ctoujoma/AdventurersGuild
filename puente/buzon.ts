@@ -5,7 +5,11 @@
  * Dos son amigos si cada uno tiene al otro en su lista: a quien no está en la tuya, ni se le dice si
  * estás ni te llega nada suyo, salvo una petición si sabe tu código. Quién eres lo prueba tu llave
  * (`idDe`). Cada juego lleva su propia lista y la enseña al entrar: aquí solo vive mientras está
- * conectado (en su propio cable). Lo único que se guarda es la `Carta`, y solo de quien quiere código.
+ * conectado (en su propio cable). Lo único que se guarda es la `Carta`, y solo de quien quiere código, y los
+ * retos pendientes.
+ *
+ * Un reto pendiente es para quien no está: uno por pareja, apuntado en los dos buzones. Al volver, el otro se
+ * apunta (o no); desde entonces, sus juegos les avisan en cuanto coincidan. Se borra al jugarlo o a los siete días.
  */
 import { LARGO_FIJO, esId, idDe, leeCodigo, leeFijo, nuevoCodigo } from './codigo';
 import type { Almacen, Cable } from './sala';
@@ -16,6 +20,8 @@ export const POR_SEGUNDO = 10;
 /** Las peticiones sin contestar que caben, de otros y a otros, y lo que esperan (ms). */
 export const MAX_PIDEN = 20;
 export const DURA_PETICION = 30 * 24 * 60 * 60_000;
+/** Lo que dura un reto pendiente, desde que se deja o se acepta (ms). */
+export const DURA_PENDIENTE = 7 * 24 * 60 * 60_000;
 /** Los rechazados que se recuerdan (para que no vuelvan a pedirlo mientras dure). */
 const MAX_NO = 100;
 
@@ -42,6 +48,8 @@ export interface Ficha {
   amigos: string[];
   /** Quiere código, y entiende lo que se le mande de las peticiones. */
   fijo?: boolean;
+  /** Entiende los retos pendientes. */
+  retos?: boolean;
 }
 export interface CableBuzon extends Cable {
   /** Cuál es (el mismo cable puede venir envuelto en objetos distintos). */
@@ -60,6 +68,24 @@ interface Carta {
   /** Le han dicho que sí y su juego aún no lo sabe. */
   aceptan: (Quien & { t: number })[];
 }
+/** Un reto pendiente con un amigo, como lo ve su juego. */
+export interface Pendiente {
+  id: string;
+  /** Lo dejó él (si no, el amigo). */
+  mio: boolean;
+  /** Lo quieren los dos. */
+  si: boolean;
+  /** Cuándo caduca. */
+  hasta: number;
+}
+/** Como se guarda. `no`: dijo que no; al otro no se le dice, y mientras dure no se le vuelve a preguntar. */
+interface Reto {
+  id: string;
+  t: number;
+  mio: boolean;
+  si?: true;
+  no?: true;
+}
 export type PorNo = 'ausente' | 'ocupado' | 'no';
 /** Cómo ha ido una petición. `juntos`: el otro también la había pedido. */
 export type Pedida = 'bien' | 'juntos' | 'nadie' | 'tuyo' | 'ya' | 'llena' | 'muchas' | 'fallo';
@@ -73,10 +99,16 @@ export type ABuzon =
       aqui: boolean;
       amigos: string[];
       fijo?: boolean;
+      retos?: boolean;
     }
   | { k: 'reta'; a: string; codigo: string }
   | { k: 'retira'; a: string }
   | { k: 'no'; a: string; por: PorNo }
+  /** Retos pendientes: dejarle uno a quien no está, apuntarse al suyo, decirle que no, y borrarlo (o ya jugado). */
+  | { k: 'deja'; a: string }
+  | { k: 'apunta'; a: string }
+  | { k: 'pasa'; a: string }
+  | { k: 'recoge'; a: string }
   /** Pedir amistad al del código, y contestar a quien la pide. */
   | { k: 'pide'; codigo: string }
   | { k: 'acepta'; a: string }
@@ -96,7 +128,10 @@ export type DeBuzon =
   | { k: 'no'; de: string; por: PorNo }
   /** Su código y sus peticiones, enteras cada vez que cambian. */
   | { k: 'carta'; codigo: string; piden: Quien[]; esperan: string[]; aceptan: Quien[] }
-  | { k: 'pedida'; codigo: string; que: Pedida };
+  | { k: 'pedida'; codigo: string; que: Pedida }
+  /** Sus retos pendientes, enteros cada vez que cambian; y uno que no se ha podido dejar. */
+  | { k: 'retos'; hay: Pendiente[] }
+  | { k: 'sinDejar'; a: string };
 /** De un buzón a otro. */
 export type Recado = { de: string; nombre: string; casa?: string; cara?: Cara } & (
   | { k: 'esta'; aqui: boolean }
@@ -105,6 +140,9 @@ export type Recado = { de: string; nombre: string; casa?: string; cara?: Cara } 
   | { k: 'no'; por: PorNo }
   | { k: 'pide' }
   | { k: 'acepta' }
+  | { k: 'deja' }
+  | { k: 'apunta' }
+  | { k: 'recoge' }
 );
 export interface Vuelta {
   aqui: boolean;
@@ -113,6 +151,9 @@ export interface Vuelta {
   cara?: Cara;
   /** No le caben más peticiones. */
   llena?: true;
+  /** El reto pendiente queda apuntado también allí; y lo quieren los dos. */
+  vale?: true;
+  si?: true;
 }
 /** De quién es cada código. */
 export interface Codigos {
@@ -162,6 +203,10 @@ export class Buzon {
       else if (MOTIVOS.includes(m.por)) await this.llama(m.a, { ...yo, k: 'no', por: m.por });
       return;
     }
+    if (m?.k === 'deja' || m?.k === 'apunta' || m?.k === 'pasa' || m?.k === 'recoge') {
+      if (c.ficha.amigos.includes(m.a)) await this.pendiente(c, yo, m.k, m.a);
+      return;
+    }
     if (!c.ficha.fijo) return;
     if (m?.k === 'pide') {
       const codigo = leeFijo(String(m.codigo));
@@ -191,7 +236,9 @@ export class Buzon {
       if (antes) await this.codigos.suelta(antes);
     } else if (m?.k === 'borra') {
       const s = await this.carta();
+      for (const x of await this.retos()) void this.llama(x.id, { ...yo, k: 'recoge' });
       await this.almacen.deleteAll();
+      for (const x of this.cables()) if (x.ficha?.retos) this.cuentaRetos(x, []);
       if (s) await this.codigos.suelta(s.codigo);
       // Que ninguna de sus ventanas lo vuelva a sacar sin querer.
       for (const x of this.cables())
@@ -213,11 +260,13 @@ export class Buzon {
       aqui: m.aqui === true,
       amigos,
       ...(m.fijo === true ? { fijo: true } : {}),
+      ...(m.retos === true ? { retos: true } : {}),
     };
     c.pon(c.ficha);
     if (c.ficha.fijo) await this.estrena(c);
     const aqui = this.aqui();
     const yo = { ...quienEs(c.ficha, c.id), k: 'esta' } as const;
+    if (c.ficha.retos && !(antes && igual(antes.amigos, amigos))) await this.repasaRetos(c);
     // A los que ha quitado, que ya no está; a los demás, si ha cambiado algo.
     const fuera = antes?.amigos.filter((x) => !amigos.includes(x)).slice(0, 5) ?? [];
     for (const id of fuera) void this.llama(id, { ...yo, aqui: false });
@@ -255,6 +304,7 @@ export class Buzon {
       });
       return NADIE;
     }
+    if (m.k === 'deja' || m.k === 'apunta' || m.k === 'recoge') return this.llegaPendiente(m);
     const suyos = this.cables().filter((c) => c.ficha?.amigos.includes(m.de));
     const f = suyos.find((c) => c.ficha!.aqui)?.ficha;
     const { de, nombre, casa = '', cara } = m;
@@ -277,9 +327,113 @@ export class Buzon {
     await Promise.all(c.ficha.amigos.map((id) => this.llama(id, m)));
   }
 
-  /** Ha pasado el tiempo: fuera las peticiones viejas. */
+  /** Ha pasado el tiempo: fuera las peticiones y los retos viejos. */
   async repasa(): Promise<void> {
     await this.cambia(() => {});
+    if (await this.almacen.get('retos')) await this.cambiaRetos((rs) => rs);
+  }
+
+  // ---------- Los retos pendientes ----------
+
+  private async retos(): Promise<Reto[]> {
+    const rs = (await this.almacen.get<Reto[]>('retos')) ?? [];
+    return rs.filter((r) => r.t + DURA_PENDIENTE > this.ahora());
+  }
+
+  /** Los cambia y se lo cuenta a sus ventanas. (Dentro no se espera a nadie de fuera.) */
+  private async cambiaRetos(f: (rs: Reto[]) => Reto[]): Promise<void> {
+    const rs = f(await this.retos());
+    await this.almacen.put('retos', rs);
+    await this.alarma();
+    for (const c of this.cables()) if (c.ficha?.retos) this.cuentaRetos(c, rs);
+  }
+
+  /** (Los de quien no está en su lista no se enseñan.) */
+  private cuentaRetos(c: CableBuzon, rs: Reto[]): void {
+    const hay = rs.flatMap(({ id, t, mio, si, no }) =>
+      no || !c.ficha!.amigos.includes(id) ? [] : { id, mio, si: !!si, hasta: t + DURA_PENDIENTE },
+    );
+    c.send(di({ k: 'retos', hay }));
+  }
+
+  /** Al entrar o cambiar su lista: los de quien ya no está en ella, fuera. */
+  private async repasaRetos(c: CableBuzon): Promise<void> {
+    const rs = await this.retos();
+    const { amigos } = c.ficha!;
+    const sobran = rs.filter((r) => !amigos.includes(r.id));
+    if (!sobran.length) return this.cuentaRetos(c, rs);
+    await this.cambiaRetos((xs) => xs.filter((r) => amigos.includes(r.id)));
+    const yo = quienEs(c.ficha!, c.id);
+    for (const r of sobran) void this.llama(r.id, { ...yo, k: 'recoge' });
+  }
+
+  /** Lo que hace él con un reto pendiente. */
+  private async pendiente(
+    c: CableBuzon,
+    yo: ReturnType<typeof quienEs>,
+    k: 'deja' | 'apunta' | 'pasa' | 'recoge',
+    a: string,
+  ): Promise<void> {
+    const sin = (rs: Reto[]) => rs.filter((r) => r.id !== a);
+    if (k === 'pasa')
+      return this.cambiaRetos((rs) =>
+        rs.map((r) => (r.id === a && !r.mio && !r.si ? { ...r, no: true } : r)),
+      );
+    if (k === 'recoge') {
+      await this.cambiaRetos(sin);
+      return void (await this.llama(a, { ...yo, k }));
+    }
+    const suyo = (r: Reto) => r.id === a && !r.mio;
+    if (k === 'apunta' && !(await this.retos()).some(suyo)) return;
+    let v: Vuelta;
+    try {
+      v = await this.otro(a, { ...yo, k });
+    } catch {
+      return c.send(di({ k: 'sinDejar', a }));
+    }
+    const t = this.ahora();
+    await this.cambiaRetos((rs) => {
+      if (!v.vale) return sin(rs);
+      // (Mientras se le decía, él ha podido dejar otro: entonces lo quieren los dos.)
+      const ya = rs.find((r) => r.id === a);
+      if (k === 'deja' && ya?.mio && !v.si) return rs;
+      const si = k === 'apunta' || v.si || (ya && !ya.no) ? { si: true as const } : {};
+      return [...sin(rs), { id: a, t, mio: k === 'deja', ...si }];
+    });
+    if (!v.vale && k === 'deja') c.send(di({ k: 'sinDejar', a }));
+  }
+
+  /** Lo que ha hecho el otro. */
+  private async llegaPendiente({ de, k }: Recado): Promise<Vuelta> {
+    let v: Vuelta = NADIE;
+    await this.cambiaRetos((rs) => {
+      const r = rs.find((x) => x.id === de);
+      // (Si le dijo que no, se recuerda: no vale recogerlo y dejar otro.)
+      if (k === 'recoge') return rs.filter((x) => x !== r || x.no);
+      if (r?.mio) {
+        v = { ...NADIE, vale: true, si: true };
+        return rs.map((x) => (x === r ? { ...x, t: this.ahora(), si: true } : x));
+      }
+      if (k !== 'deja') return rs;
+      if (r) v = { ...NADIE, vale: true, ...(r.si ? { si: true } : {}) };
+      else if (rs.length < MAX_AMIGOS) {
+        v = { ...NADIE, vale: true };
+        return [...rs, { id: de, t: this.ahora(), mio: false }];
+      }
+      return rs;
+    });
+    return v;
+  }
+
+  /** La próxima vez que algo caduque. */
+  private async alarma(): Promise<void> {
+    const s = await this.almacen.get<Carta>('carta');
+    const rs = (await this.almacen.get<Reto[]>('retos')) ?? [];
+    const ts = [
+      ...(s ? [...s.piden, ...s.pedidas, ...s.aceptan] : []).map((x) => x.t + DURA_PETICION),
+      ...rs.map((x) => x.t + DURA_PENDIENTE),
+    ];
+    if (ts.length) await this.almacen.setAlarm(Math.min(...ts));
   }
 
   // ---------- El código y las peticiones ----------
@@ -308,8 +462,7 @@ export class Buzon {
 
   private async guarda(s: Carta): Promise<void> {
     await this.almacen.put('carta', s);
-    const ts = [...s.piden, ...s.pedidas, ...s.aceptan].map((x) => x.t);
-    if (ts.length) await this.almacen.setAlarm(Math.min(...ts) + DURA_PETICION);
+    await this.alarma();
   }
 
   private cuenta(c: CableBuzon, s: Carta): void {

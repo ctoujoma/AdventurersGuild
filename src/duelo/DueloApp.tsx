@@ -404,6 +404,11 @@ export function DueloApp({
     else if (pide.que === 'primero') primero();
     else acciones[pide.que]();
   }, [pide]);
+  // Se juega: si tenían un reto pendiente, era este.
+  const conQuien = partida?.fase === 'pelea' ? partida.otroId : null;
+  useEffect(() => {
+    if (conQuien && amigos.pendiente(conQuien)) amigos.queda('recoge', conQuien);
+  }, [conQuien]);
   const acabado = partida?.fase === 'fin' ? partida.duelo : null;
   useEffect(() => {
     const id = partida?.otroId;

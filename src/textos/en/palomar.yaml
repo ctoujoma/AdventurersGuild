@@ -45,6 +45,7 @@ privacidad:
   ven: "They see your nickname, your tavern's name and crest, your pigeon and whether you're playing. Your duel rivals see your nickname."
   guarda: "Your friends list stays on this device."
   codigo: "With a nickname you get a code so others can send you friend requests. The bridge that links the games stores your code and the requests, with the sender's nickname and tavern, until they're answered or {dias} days go by. You can delete it whenever you like."
+  retos: "If you leave a challenge for someone who's away, the bridge notes who challenged whom, for {reto} days at most."
   mundo: "Showing yourself to the world is separate: we'll ask once you have the post room."
   cierra: "You can close the shutters and go offline whenever you like."
   acepta: "Accept and repair"
@@ -75,6 +76,7 @@ nidos:
   practica_corto: "Practise"
   anade: "Add"
   mira: "See {nombre}"
+  mira_reto: "See {nombre}: you have a pending challenge"
 # Painting your own, from level 2 (ui/PintaPaloma.tsx).
 paloma:
   tuya: "Your pigeon"
@@ -117,6 +119,21 @@ mesa:
   va: "{va, select, gana {You're ahead} pierde {They're ahead} other {You're even}}"
   grupo: "Your duel party"
   grupo_que: "Leave it ready: it's the one you take into your next duel."
+pendiente:
+  deja: "Leave a challenge"
+  deja_que: "They'll see it when they open the game. The bridge keeps it for {dias} days at most."
+  dejado: "Your challenge is waiting: they'll see it when they open the game. Expires {cuando}."
+  listo: "You have a pending duel. We'll let you know as soon as you're both around. Expires {cuando}."
+  cancela: "Cancel the duel"
+  te_deja: "{nombre} left you a challenge"
+  te_deja_que: "They're not around now. If you're in, we'll let you know as soon as you both are."
+  te_deja_aqui: "They're in the game: you can play it now."
+  apunta: "I'm in"
+  pasa: "No, thanks"
+  aqui: "{nombre} is in the game"
+  aqui_que: "You have a pending duel. Play it now?"
+  juega: "Play"
+  falla: "It couldn't be left. Try again in a moment."
 hoja:
   reta: "Challenge to a duel"
   con_mesa: "With the table (level 3) you'll see your head to head here, their MVP and who heals the most in their party."

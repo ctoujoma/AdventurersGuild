@@ -266,6 +266,8 @@ export const cosas = () => {
       ['wwwwwwwww', 'wtssssstw', 'wstssstsw', 'wsstRtssw', 'wsssRsssw', 'wwwwwwwww'],
       c,
     ),
+    /** En los nidos pequeños. */
+    cartita: sprite(['wwwww', 'wsRsw', 'wwwww'], c),
     gaceta: sprite(
       ['wwwwwwww', 'wkkkkkkw', 'wwwwwwww', 'wkkwkkkw', 'wkkwkkmw', 'wkkwkkkw', 'mmmmmmmm'],
       c,

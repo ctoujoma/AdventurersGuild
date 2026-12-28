@@ -52,6 +52,8 @@ privacidad:
   guarda: "La lista de amigos se queda en este aparato."
   # Al ponerse apodo también sale, sola. {dias}: lo que esperan las peticiones.
   codigo: "Con apodo tendrás un código para que te pidan amistad. El puente que une los juegos guarda tu código y las peticiones, con el apodo y la taberna de quien las manda, hasta que se contestan o pasan {dias} días. Puedes borrarlo cuando quieras."
+  # {reto}: lo que dura un reto pendiente.
+  retos: "Si dejas un reto a quien no está, el puente apunta quién reta a quién, {reto} días como mucho."
   mundo: "Mostrarte al mundo es aparte: te lo preguntaremos cuando tengas la posta."
   cierra: "Puedes echar los postigos cuando quieras y quedarte sin conexión."
   acepta: "Aceptar y reparar"
@@ -86,6 +88,7 @@ nidos:
   anade: "Añadir"
   # Al tocar a un amigo.
   mira: "Ver a {nombre}"
+  mira_reto: "Ver a {nombre}: tenéis un reto pendiente"
 # Pintar la suya, desde el nivel 2 (ui/PintaPaloma.tsx).
 paloma:
   tuya: "Tu paloma"
@@ -129,6 +132,22 @@ mesa:
   va: "{va, select, gana {Le vas ganando} pierde {Te va ganando} other {Vais empatados}}"
   grupo: "Tu grupo de duelo"
   grupo_que: "Déjalo preparado: con él entras en el próximo duelo."
+# Un reto para quien no está (ui/RetoPendiente.tsx). {cuando}: «mañana», «dentro de 5 días».
+pendiente:
+  deja: "Dejarle un reto"
+  deja_que: "Lo verá al entrar en el juego. El puente lo guarda {dias} días como mucho."
+  dejado: "Le espera tu reto: lo verá al entrar en el juego. Caduca {cuando}."
+  listo: "Tenéis un duelo pendiente. Os avisaremos en cuanto coincidáis. Caduca {cuando}."
+  cancela: "Cancelar el duelo"
+  te_deja: "{nombre} te dejó un reto"
+  te_deja_que: "Ahora no está. Si te apuntas, os avisaremos en cuanto coincidáis."
+  te_deja_aqui: "Está en el juego: podéis jugarlo ahora."
+  apunta: "Me apunto"
+  pasa: "No, gracias"
+  aqui: "{nombre} está en el juego"
+  aqui_que: "Tenéis un duelo pendiente. ¿Lo jugáis ahora?"
+  juega: "Jugar"
+  falla: "No se ha podido dejar. Prueba otra vez en un momento."
 # La hoja de un amigo (ui/HojaAmigo.tsx).
 hoja:
   reta: "Retar a un duelo"

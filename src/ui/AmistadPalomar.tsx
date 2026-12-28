@@ -8,8 +8,9 @@ import { DURA_PETICION, MAX_AMIGOS, type Quien } from '../../puente/buzon';
 import { escribeFijo, leeCodigo, leeFijo } from '../../puente/codigo';
 import { useAmigos } from '../duelo/Amigos';
 import { copia } from '../duelo/Codigo';
-import { LARGO_APODO, amigos } from '../platform/amigos';
+import { LARGO_APODO, amigos, type Amigo } from '../platform/amigos';
 import { t } from '../textos';
+import { useAvisoPendiente } from './RetoPendiente';
 
 const AMIGO = '#amigo=';
 const DIAS = DURA_PETICION / 86_400_000;
@@ -268,7 +269,7 @@ export function TuCodigo({ casa }: { casa: string }) {
 }
 
 /**
- * Encima de la taberna: alguien pide amistad o la ha aceptado, o se ha abierto el juego con la invitación de alguien.
+ * Encima de la taberna: un reto pendiente, alguien pide amistad o la ha aceptado, o se ha abierto el juego con la invitación de alguien.
  * «Ahora no» solo lo quita de delante: sigue en El Palomar. La invitación se dice una vez sin tener la torre y otra al
  * tenerla.
  */
@@ -276,15 +277,19 @@ export function AvisoAmistad({
   online,
   beta,
   onVer,
+  onReta,
 }: {
   online: boolean;
   beta: boolean;
   onVer: () => void;
+  onReta: (a: Amigo) => void;
 }) {
   useAmigos();
   const [luego, setLuego] = useState<readonly string[]>([]);
   const quita = (id: string) => setLuego((x) => [...x, id]);
+  const pendiente = useAvisoPendiente(onReta);
   if (amigos.reto) return null;
+  if (online && pendiente) return pendiente;
   const { invita } = amigos;
   const vista = online ? 2 : 1;
   if (invita && (invita.vista ?? 0) < vista) {

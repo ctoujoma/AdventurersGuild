@@ -151,8 +151,8 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 **Más adelante, por este orden**
 
 1. **Visitar la taberna de un amigo**: elegido como lo primero después de El Palomar. Estrena la polea y su pestaña «Envíos».
-2. **Retar a quien no está**, tras el combate nuevo: contra su grupo, llevado por el juego, o un reto en directo que ve
-   al conectarse.
+2. **Retar a quien no está**, contra su grupo llevado por el juego: tras el combate nuevo. (El reto en directo que ve al
+   conectarse ya está: «Los retos pendientes».)
 3. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
 4. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
    desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
@@ -171,6 +171,19 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
   «menos movimiento», quieta. En el panel, sin temblar.
 - Se ve en su nido (el escudo entero con ocho nidos; en pequeño con más), en su hoja, dando vueltas a la torre y en la
   mensajera que trae sus retos. La propia, ya pintada, también sale por el arco a dar vueltas.
+
+**Los retos pendientes, hechos** (28 de diciembre): solo para quien no está; si está, el reto le llega al momento, como
+siempre.
+
+- En la hoja de quien no está, «Retar» pasa a ser «Dejarle un reto». Al entrar, un aviso: «Me apunto» o «No, gracias» (si
+  ya coinciden, «Jugar»). Desde que se apunta, en cuanto coincidan les sale a los dos.
+- **Sin bucle:** es uno por pareja, no uno en cada sentido. Si lo dejan los dos, ya lo quieren los dos. Caduca a los siete
+  días, contados otra vez al aceptarlo, y se borra al empezar el duelo.
+- A quien dice que no, no se le insiste mientras dure; el otro solo ve que sigue esperando.
+- Lo guardan los buzones de los dos (`retos` en `puente/buzon.ts`): quién, desde cuándo y si lo quieren los dos; ni
+  nombres ni nada escrito. De quien no está en la lista de amigos, ni se enseña ni se queda.
+- Con un juego de antes no se ve, y todo lo demás va igual. `ui/RetoPendiente.tsx`; en la torre, una carta en su nido y,
+  si se lo han dejado a él, la mensajera en la barandilla hasta que contesta.
 
 **La invitación a un duelo, hecha** (28 de diciembre): el enlace lleva delante de la sala el nombre de quien invita y su
 código de amistad (`#Ana=BCDFGHJK=MNPQR`, `platform/invitacion.ts`; no pasa por el puente, y un juego de antes lee solo la

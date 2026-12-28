@@ -3722,6 +3722,7 @@ export function App() {
             online={online}
             beta={settings.beta}
             onVer={() => openPalomar('nidos', ANADE)}
+            onReta={(amigo) => duelo({ que: 'reta', amigo })}
           />
         )}
       {dueloOpen && settings.beta && (

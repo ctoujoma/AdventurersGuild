@@ -4,7 +4,7 @@
  */
 import { PixelBuffer } from '../../../art/pixel';
 import { memo } from '../memo';
-import { NIDO, RAZA_IDS, claveDe, nidoGrande, pintada, type Pluma, type Raza } from './aves';
+import { NIDO, RAZA_IDS, cosas, claveDe, nidoGrande, pintada, type Pluma, type Raza } from './aves';
 import { vela } from './vela';
 import { P } from '../../../art/palette';
 
@@ -36,17 +36,19 @@ function hueco(luz: boolean): PixelBuffer {
   return b;
 }
 
-const con = (raza: Pluma, luz: boolean, pose: number) =>
-  memo(`palomar:nido:${claveDe(raza)}:${luz}:${pose}`, () => {
+const con = (raza: Pluma, luz: boolean, pose: number, carta = false) =>
+  memo(`palomar:nido:${claveDe(raza)}:${luz}:${pose}:${carta}`, () => {
     const b = hueco(luz);
     b.blit(nidoGrande(raza)[pose]!, 5, 5);
+    if (carta) b.blit(cosas().cartita, 11, 13);
     return b;
   });
 
 export const nidoDe = (
   { id, paloma }: { id: string; paloma?: string },
   esta: boolean,
-): PixelBuffer => con(plumaDe(id, paloma), esta, esta ? NIDO.frente : NIDO.duerme);
+  carta = false,
+): PixelBuffer => con(plumaDe(id, paloma), esta, esta ? NIDO.frente : NIDO.duerme, carta);
 
 /** Un nido sin nadie; con `migas`, el de la paloma del tío. */
 export const nidoVacio = (migas = false): PixelBuffer =>

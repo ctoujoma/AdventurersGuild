@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Buzon,
+  DURA_PENDIENTE,
   DURA_PETICION,
   MAX_AMIGOS,
   MAX_PIDEN,
@@ -414,5 +415,123 @@ describe('cómo se le ve a cada uno (su paloma y su escudo)', () => {
       { ...CARA, escudo: ['mar', 7] },
     ])
       expect(leeCara(mala)).toBeUndefined();
+  });
+});
+
+describe('los retos pendientes, para quien no está', () => {
+  const pueblo2 = () => {
+    const entra = pueblo();
+    const con = async (nombre: string, id: string, amigos: string[]) => {
+      const c = entra(id);
+      await c.di({ k: 'soy', llave: `llave-${nombre}`, nombre, aqui: true, amigos, retos: true });
+      return Object.assign(c, {
+        hay: () => {
+          const m = c.oye.filter((x) => x.k === 'retos').at(-1);
+          return m?.hay.map(({ mio, si }) => ({ mio, si }));
+        },
+      });
+    };
+    return { entra, con };
+  };
+  /** Espera a lo que se manda sin esperarlo. */
+  const luego = () => new Promise((r) => setTimeout(r, 5));
+
+  it('se deja, lo ve al volver, se apunta aunque el otro ya no esté, y se borra al jugarlo', async () => {
+    const { con } = pueblo2();
+    let ana = await con('Ana', ANA!, [LEO!]);
+    expect(ana.hay()).toEqual([]);
+    await ana.di({ k: 'deja', a: LEO! });
+    expect(ana.hay()).toEqual([{ mio: true, si: false }]);
+    await ana.sale();
+    const leo = await con('Leo', LEO!, [ANA!]);
+    expect(leo.hay()).toEqual([{ mio: false, si: false }]);
+    await leo.di({ k: 'apunta', a: ANA! });
+    expect(leo.hay()).toEqual([{ mio: false, si: true }]);
+    ana = await con('Ana', ANA!, [LEO!]);
+    expect(ana.hay()).toEqual([{ mio: true, si: true }]);
+    // Al empezar el duelo lo borran los dos juegos.
+    await Promise.all([ana.di({ k: 'recoge', a: LEO! }), leo.di({ k: 'recoge', a: ANA! })]);
+    expect([ana.hay(), leo.hay()]).toEqual([[], []]);
+  });
+
+  it('uno por pareja: dejar otro no hace otro, y si lo dejan los dos, los dos quieren', async () => {
+    const { con } = pueblo2();
+    const ana = await con('Ana', ANA!, [LEO!]);
+    await ana.di({ k: 'deja', a: LEO! });
+    await ana.di({ k: 'deja', a: LEO! });
+    expect(ana.hay()).toEqual([{ mio: true, si: false }]);
+    const leo = await con('Leo', LEO!, [ANA!]);
+    await leo.di({ k: 'deja', a: ANA! });
+    expect([ana.hay(), leo.hay()]).toEqual([[{ mio: true, si: true }], [{ mio: true, si: true }]]);
+    // También a la vez.
+    const otro = pueblo2();
+    const [a, b] = [await otro.con('Ana', ANA!, [LEO!]), await otro.con('Leo', LEO!, [ANA!])];
+    await Promise.all([a.di({ k: 'deja', a: LEO! }), b.di({ k: 'deja', a: ANA! })]);
+    expect([a.hay()![0]!.si, b.hay()![0]!.si]).toEqual([true, true]);
+  });
+
+  it('al que dice que no, no se le insiste; el otro no lo sabe', async () => {
+    const { con } = pueblo2();
+    const [ana, leo] = [await con('Ana', ANA!, [LEO!]), await con('Leo', LEO!, [ANA!])];
+    await ana.di({ k: 'deja', a: LEO! });
+    await leo.di({ k: 'pasa', a: ANA! });
+    expect(leo.hay()).toEqual([]);
+    expect(ana.hay()).toEqual([{ mio: true, si: false }]);
+    await ana.di({ k: 'recoge', a: LEO! });
+    await ana.di({ k: 'deja', a: LEO! });
+    expect(leo.hay()).toEqual([]);
+    // Pero si cambia de idea, vale.
+    await leo.di({ k: 'deja', a: ANA! });
+    expect([ana.hay()![0]!.si, leo.hay()![0]!.si]).toEqual([true, true]);
+  });
+
+  it('caduca a los siete días, contados desde que se acepta', async () => {
+    const { entra, con } = pueblo2();
+    const [ana, leo] = [await con('Ana', ANA!, [LEO!]), await con('Leo', LEO!, [ANA!])];
+    await ana.di({ k: 'deja', a: LEO! });
+    await entra.pasa(DURA_PENDIENTE - 1);
+    await leo.di({ k: 'apunta', a: ANA! });
+    await entra.pasa(DURA_PENDIENTE - 1);
+    expect([ana.hay()![0]!.si, leo.hay()![0]!.si]).toEqual([true, true]);
+    await entra.pasa(2);
+    expect([ana.hay(), leo.hay()]).toEqual([[], []]);
+    expect(entra.datos(ANA!).get('retos')).toEqual([]);
+  });
+
+  it('solo entre amigos: el de un extraño ni se enseña ni se queda, y quitarle lo borra', async () => {
+    const { entra, con } = pueblo2();
+    const eva = await con('Eva', EVA!, [LEO!]);
+    await eva.di({ k: 'deja', a: LEO! });
+    let leo = await con('Leo', LEO!, [ANA!]);
+    await luego();
+    expect(leo.hay()).toEqual([]);
+    expect(entra.datos(LEO!).get('retos')).toEqual([]);
+    expect(eva.hay()).toEqual([]);
+    const ana = await con('Ana', ANA!, [LEO!]);
+    await ana.di({ k: 'deja', a: EVA! });
+    expect(ana.hay()).toEqual([]);
+    await ana.di({ k: 'deja', a: LEO! });
+    await leo.sale();
+    leo = await con('Leo', LEO!, []);
+    await luego();
+    expect([ana.hay(), leo.hay()]).toEqual([[], []]);
+  });
+
+  it('si no se llega al otro, se dice; y un juego de antes ni se entera', async () => {
+    const { entra, con } = pueblo2();
+    const ana = await con('Ana', ANA!, [LEO!]);
+    entra.caidos.add(LEO!);
+    await ana.di({ k: 'deja', a: LEO! });
+    expect(ana.ultimo).toEqual({ k: 'sinDejar', a: LEO });
+    expect(ana.hay()).toEqual([]);
+    entra.caidos.clear();
+    await ana.di({ k: 'deja', a: LEO! });
+    const leo = entra(LEO!);
+    await leo.con('Leo', [ANA!]);
+    expect(leo.oye.some((x) => x.k === 'retos')).toBe(false);
+    // Al borrar el código y lo guardado, también se recoge del otro.
+    await leo.di({ k: 'borra' });
+    await luego();
+    expect(ana.hay()).toEqual([]);
   });
 });

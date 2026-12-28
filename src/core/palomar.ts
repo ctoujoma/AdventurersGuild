@@ -113,6 +113,8 @@ export interface AmigoPalomar {
   /** Cómo ha pintado su paloma y el escudo de su taberna (color y símbolo), si se saben. */
   paloma?: string;
   escudo?: readonly [string, string];
+  /** Tienen un reto pendiente: hay una carta en su nido. */
+  carta?: boolean;
 }
 /** Los recados en el aire: a quién se ha retado y aún no ha contestado, y quién le reta a él. */
 export interface Recados {

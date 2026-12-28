@@ -21,6 +21,7 @@ import {
 } from '../core/palomar';
 import { customOf } from '../core/custom';
 import type { Pide } from '../duelo/DueloApp';
+import { DIAS_RETO } from './RetoPendiente';
 import { EligeEquipo } from '../duelo/EligeEquipo';
 import { fichados, guardaGrupo, leeGrupo } from '../duelo/grupo';
 import { useAmigos } from '../duelo/Amigos';
@@ -133,9 +134,16 @@ function Ruina({ game, onAct }: Props) {
       <section class="palomar-pregunta">
         <h3>{t('palomar.privacidad.titulo')}</h3>
         <ul>
-          {(['conecta', 'ven', 'guarda', 'codigo', 'mundo', 'cierra'] as const).map((k) => (
-            <li key={k}>{t(`palomar.privacidad.${k}`, { dias: DURA_PETICION / 86_400_000 })}</li>
-          ))}
+          {(['conecta', 'ven', 'guarda', 'codigo', 'retos', 'mundo', 'cierra'] as const).map(
+            (k) => (
+              <li key={k}>
+                {t(`palomar.privacidad.${k}`, {
+                  dias: DURA_PETICION / 86_400_000,
+                  reto: DIAS_RETO,
+                })}
+              </li>
+            ),
+          )}
         </ul>
         <CampoApodo valor={apodo} onCambia={setApodo} />
         <small>{t('palomar.amistad.apodo_luego')}</small>
@@ -383,10 +391,13 @@ function Nidos({ game, onHoja, onDuelo, onAct }: Props) {
           <li key={a.id}>
             <button
               class={esta(a) ? 'is-aqui' : ''}
-              aria-label={t('palomar.nidos.mira', { nombre: a.nombre })}
+              aria-label={t(
+                amigos.pendiente(a.id) ? 'palomar.nidos.mira_reto' : 'palomar.nidos.mira',
+                { nombre: a.nombre },
+              )}
               onClick={() => onHoja(a.id)}
             >
-              <BufferImage buf={nidoDe(a, esta(a))} scale={3} />
+              <BufferImage buf={nidoDe(a, esta(a), !!amigos.pendiente(a.id))} scale={3} />
               <span>{a.nombre}</span>
             </button>
           </li>

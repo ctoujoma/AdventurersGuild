@@ -9,7 +9,7 @@
  *
  * Los recados: al retar a un amigo, su paloma sale con la carta, pasa por delante y se pierde a lo lejos;
  * con la respuesta (o si se retira), vuelve. Si le retan a él, llega una mensajera con el plumaje de quien
- * reta y espera en la barandilla, con su sobre, hasta que contesta.
+ * reta y espera en la barandilla, con su sobre, hasta que contesta. Un reto pendiente deja una carta en el nido.
  *
  * La gaceta: con un número sin leer, Carbón llega con él y espera posado en la posta.
  *
@@ -250,6 +250,8 @@ export class PalomarVida {
     const b = new PixelBuffer(p.w, p.h);
     /** Los huecos con luz, y de quién son. */
     const encendidos: { x: number; y: number; w: number; h: number; de: number }[] = [];
+    /** Las cartas de los retos pendientes, al pie de su nido. */
+    const cartas: [number, number][] = [];
     const grande = n <= 16;
     if (grande)
       b.blit(
@@ -275,6 +277,8 @@ export class PalomarVida {
         w: grande ? 27 : 13,
         h: grande ? 320 / n : 16,
       });
+      if (a.carta && conectado && nivel)
+        cartas.push(n > 16 ? [x + 5, y + 4] : [x + (n > 8 ? 11 : 13), y + (n > 8 ? 10 : 12)]);
       const tira = tiraNido(raza, grande);
       if (!aqui) {
         b.blit(tira.img.crop(NIDO.duerme * tira.w, 0, tira.w, tira.h), x + ave[0]!, y + ave[1]!);
@@ -295,6 +299,13 @@ export class PalomarVida {
         this.look.surface(b, todo, { ambient: nivel ? SALA : ROTA, sun: nivel ? 0.55 : 0.25 }),
       ),
     );
+    // (Delante de la paloma y de la luz, y con luz propia: que se lea también a oscuras.)
+    if (cartas.length) {
+      const c = new PixelBuffer(p.w, p.h);
+      for (const [x, y] of cartas) c.blit(n > 8 ? cosas().cartita : cosas().carta, x, y);
+      const corners = this.trozo(0, 0, p.w, p.h, DEPTH - 3.4);
+      this.group.add(mesh(quad(corners, this.look), this.look.glow(c, 1)));
+    }
     this.vela = null;
     if (!encendidos.length) return;
     // Todas en un dibujo por paso, puestos en fila; cada una va por el suyo, para que no tiemblen a la vez.
