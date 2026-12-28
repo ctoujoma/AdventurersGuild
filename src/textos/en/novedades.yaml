@@ -380,3 +380,14 @@ gaceta:
   tuyo:
     titulo: "You decide what gets told"
     texto: "Nobody reads anything about your tavern until you tap “Share my news” on the News tab. You can stop whenever you like."
+paloma:
+  nombre: "Paint your pigeon (Beta)"
+  pinta:
+    titulo: "Paint your pigeon"
+    texto: "Body, neck, wings and ribbon, in twelve colours. At the Pigeon Post: “Friends” → “Your pigeon”. It's free, and you can change it whenever you like."
+  nidos:
+    titulo: "Every nest with its crest"
+    texto: "Your friends see your pigeon just as you paint it, and your tavern's crest hangs below its nest. It reaches them the first time you're both playing."
+  reto:
+    titulo: "And it carries your challenges"
+    texto: "When you challenge a friend, the messenger waiting on their railing wears your colours. Yours also goes out for a turn around your own tower."
