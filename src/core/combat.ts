@@ -437,6 +437,8 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     string,
     { cae: number; to: string; raw: number; i: Intent; cepo: boolean }
   >();
+  /** Los que van a pie hacia los de detrás con una Trampa en medio: cuándo la pisan. */
+  private cruzan = new Map<string, number>();
   /** Los que se han colado: desde cuándo y quién se ha girado a por él. */
   private colados = new Map<string, { t: number; quien?: string }>();
   /** Lo que pasa un poco después de soltar un golpe de revancha (`t`: segundos de verdad). */
@@ -619,6 +621,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   protected override act(u: Unit): void {
     if (!this.filas) return super.act(u);
     if (this.enElAire(u)) return;
+    this.cruza(u);
     if (u.side === 'e') this.acecha(u);
     if (u.away) u.away = Math.max(0, u.away - STEP);
     this.sale(u);
@@ -654,6 +657,10 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     // (El que se ha colado puede cambiar de sitio: el puesto, con el suyo.)
     const dest = delante ? FRENTE : dentro ? `${to.id}@${a}` : to.id;
     if (this.puesto.get(u.id) === dest) return;
+    // Sin nadie delante, va a por los de detrás: con una Trampa puesta en medio, solo hasta ella.
+    const cepo = HUECO + ENTRE / 2;
+    if (!carga && !dentro && this.donde(u) < cepo && cepo < a && this.tramperos(u).length)
+      return this.haciaElCepo(u, to, cepo);
     // (El cojo tarda más en llegar.)
     const go =
       (Math.abs(a - this.donde(u)) / (CORRE * (carga ? CARGA : 1))) * rasgoMult(u.rasgos, 'camino');
@@ -678,6 +685,35 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
       ...(carga ? { charge: true } : {}),
       ...(dentro ? { dentro: true } : {}),
     });
+  }
+
+  /** Anda hasta la Trampa, entre las dos líneas; al llegar la pisa (`cruza`). */
+  private haciaElCepo(u: Unit, to: Unit, cepo: number): void {
+    const go = (Math.abs(cepo - this.donde(u)) / CORRE) * rasgoMult(u.rasgos, 'camino');
+    this.cruzan.set(u.id, this.t + go);
+    this.puesto.set(u.id, '');
+    this.pasos.set(u.id, cepo);
+    this.llega.set(u.id, this.t + go);
+    u.away = Infinity;
+    u.trip = 0;
+    if (real(u.cool) < go) u.cool = go / RITMO;
+    this.emit({
+      kind: 'trip',
+      from: u.id,
+      to: to.id,
+      go,
+      back: 0,
+      stay: true,
+      cepo: true,
+    });
+  }
+
+  /** Llega a la Trampa: la pisa, si sigue puesta. Luego (`sale`) continúa desde allí. */
+  private cruza(u: Unit): void {
+    const cae = this.cruzan.get(u.id);
+    if (cae === undefined || this.t < cae - 1e-6) return;
+    this.cruzan.delete(u.id);
+    this.pisa(u);
   }
 
   /** Dónde está (pasos desde la primera línea de su bando, hacia el otro): su línea o su puesto. */
@@ -956,15 +992,18 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     return otros.length ? otros : foes;
   }
 
-  /** «Auto» no gasta la Trampa si ninguno de los que quedan salta ni carga. */
+  /** «Auto» no gasta la Trampa si ninguno de los que quedan salta, carga ni llega andando. */
   protected override cazaria(id: AbilityId): boolean {
     if (!this.filas || !ATAQUES[id].espera) return true;
     return this.foes().some(
-      (f) => alive(f) && f.slots?.some((s) => s.use.id === 'salto' || s.use.id === 'carga'),
+      (f) =>
+        alive(f) &&
+        ((cuerpoACuerpo(f) && !f.bloque && !f.colado) ||
+          f.slots?.some((s) => s.use.id === 'salto' || s.use.id === 'carga')),
     );
   }
 
-  /** La Trampa se queda puesta hasta que uno salte o cargue. */
+  /** La Trampa se queda puesta hasta que uno salte, cargue o pase andando por encima. */
   protected override ponTrampa(u: Unit, id: AbilityId): boolean {
     if (!this.filas) return false;
     u.trampa = u.ability2 === id ? 2 : 1;

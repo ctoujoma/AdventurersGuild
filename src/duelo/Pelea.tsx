@@ -87,10 +87,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
   const [rendirse, setRendirse] = useState(false);
   const [espera, setEspera] = useState(false);
   // Lo elegido en la pausa del principio: aún no ha llegado a la pelea, pero ya se enseña.
-  const [antes, setAntes] = useState<{ to: Record<string, string>; cola: string[] }>({
-    to: {},
-    cola: [],
-  });
+  const [antes, setAntes] = useState<Record<string, string>>({});
   const enPausa = d.step <= RETARDO;
   // Los mandos en la escena: cómo se colocan, lo que prepara cada uno, el que se pulsa y su ficha.
   const pon = useRef<PonMandos | null>(null);
@@ -203,11 +200,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
   const contra = (id: string) => {
     const quien = elegido ? [elegido] : mios.filter(alive).map((u) => u.id);
     for (const who of quien) p.pide({ kind: 'target', who, to: id });
-    if (enPausa)
-      setAntes((x) => ({
-        ...x,
-        to: { ...x.to, ...Object.fromEntries(quien.map((w) => [w, id])) },
-      }));
+    if (enPausa) setAntes((x) => ({ ...x, ...Object.fromEntries(quien.map((w) => [w, id])) }));
     setElegido(null);
   };
   const toca = (id: string) => {
@@ -217,16 +210,12 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
     else setElegido((x) => (x === id ? null : id));
   };
   const usa = (id: string, a: Pick<ActView, 'kind' | 'ready' | 'why' | 'queued'>) => {
-    // En la pausa del principio y mientras recarga, se queda en cola.
-    if (aCola(a as ActView, p.previa > 0)) {
-      if (p.previa <= 0 && yaEnCola(d.unit(id), a)) return;
+    // En la pausa del principio solo se eligen blancos.
+    if (p.previa > 0) return;
+    // Mientras recarga, se queda en cola.
+    if (aCola(a as ActView)) {
+      if (yaEnCola(d.unit(id), a)) return;
       p.pide({ kind: 'cola', who: id, act: a.kind });
-      const k = `${id}:${a.kind}`;
-      if (enPausa)
-        setAntes((x) => ({
-          ...x,
-          cola: x.cola.includes(k) ? x.cola.filter((y) => y !== k) : [...x.cola, k],
-        }));
     } else if (a.ready)
       p.pide(
         a.kind === 'respuesta'
@@ -337,16 +326,14 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
     [d],
   );
   const crew = mios.map((u) => {
-    const va = (enPausa && antes.to[u.id]) || u.target;
+    const va = (enPausa && antes[u.id]) || u.target;
     const to = va ? d.unit(va) : undefined;
     const acts = actsOf(u, d.choices(u.id), suyos);
     return crewCard(u, {
       name: corto(u),
       look: escena.lookDe(u.id),
       marks: marcas.get(u.id),
-      acts: enPausa
-        ? acts.map((a) => (antes.cola.includes(`${u.id}:${a.kind}`) ? { ...a, queued: true } : a))
-        : acts,
+      acts,
       note: to && alive(to) ? `→ ${corto(to)}` : '',
     });
   });
@@ -481,7 +468,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
             onSkill={() => {}}
             onAct={usa}
             onPick={toca}
-            colocando={p.previa > 0}
+            colocando={enPausa || p.previa > 0}
           />
         </div>
       )}
@@ -520,7 +507,7 @@ function Rival({
           <span class="duelo-ficha-nombre">{corto(u)}</span>
           <Life hp={u.hp / u.max} foe />
           <span class="duelo-ficha-que">
-            <PixIcon id={ATK_ICON[a]} color={color ?? '#8b9bb4'} size={12} />
+            <PixIcon id={ATK_ICON[a]} color={colorEspecial(a)} size={12} />
             {ABILITIES[a].name}
             {av && (
               <em>

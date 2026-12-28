@@ -150,7 +150,7 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
     de verdad. Los de prueba, al nivel de los suyos.
   - **Igualados:** todos a nivel 10 con la ficha de su clase; se eligen especial, reacción y arma (el
     árbol entero).
-  La partida solo se lee; todos salen con la vida entera, sin heridas ni pérdidas. Pausa de 6 s para
+  La partida solo se lee; todos salen con la vida entera, sin heridas ni pérdidas. Pausa de 15 s para
   elegir blancos, sin «Auto», al mejor de tres.
 - **Cómo va** (de dentro afuera):
   - `core/duelo.ts`: héroes contra héroes con el motor de siempre, sin tocarlo (el «espejo» y los
@@ -194,7 +194,7 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
     cifras), en cada sentido. Para uno corto hace falta un sitio donde encontrarse (el puente).
 - **Sin probar:** dos casas de verdad, Firefox y Safari. Sin TURN, en algunas redes no conectará
   (lo avisa a los 30 s).
-- **Lo que no hace:** apuestas ni heridas. La Trampa no espera (nadie salta ni carga): actúa al momento. Desviar no para el segundo
+- **Lo que no hace:** apuestas ni heridas. La Trampa no espera: actúa al momento. Desviar no para el segundo
   tiro y las inmunidades (Antídoto, Liberar) aún no valen contra especiales de héroe.
 
 ## Una sola escena de pelea (aprobado por el usuario, 25 dic)

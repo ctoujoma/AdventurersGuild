@@ -84,6 +84,9 @@ import { shafts, stairLinks } from './rooms';
 import { doorTime, lockTime } from './vault';
 import { staffBeds } from './workers';
 
+/** Lo que tarda a pie en llegar a la Trampa el que va a por los de detrás (s). */
+const CRUZA = 0.5;
+
 /** El patio delante de la puerta y el camino por el que llegan (y se van) los bandidos. */
 export const YARD = 'patio';
 export const OUT = 'fuera';
@@ -655,6 +658,8 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     string,
     { cae: number; to: string; raw: number; i: Intent; cepo: boolean }
   >();
+  /** Los que van a pie hacia los de detrás con una Trampa en medio: cuándo la pisan. */
+  private cruzan = new Map<string, number>();
   /** Los que han caído en la Trampa: se quedan en el frente. */
   private cazados = new Set<string>();
   /** Los colados: desde cuándo y quién de los nuestros se ha girado a por él. */
@@ -886,6 +891,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
         if (u.side === 'e' && this.enElAire(u)) continue;
         // Mientras acecha, ni se acerca ni pega.
         if (this.acechando(u)) u.cool = Math.max(u.cool, 0.5);
+        else if (u.side === 'e') this.cruza(u);
         this.act(u);
       }
     }
@@ -941,6 +947,32 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     return true;
   }
 
+  /** Sin nadie delante, el de cuerpo a cuerpo va a por los de detrás: antes pisa la Trampa. */
+  private cruza(u: Fighter): void {
+    const cae = this.cruzan.get(u.id);
+    if (cae !== undefined) {
+      if (this.t < cae - 1e-6) return;
+      this.cruzan.delete(u.id);
+      this.pisa(u);
+      return;
+    }
+    if (!cuerpoACuerpo(u) || u.colado || (u.stun ?? 0) > 0 || (u.held ?? 0) > 0) return;
+    if (!this.tramperos(u).length) return;
+    const to = this.targetOf(u);
+    if (!to || to.colado || (cuerpoACuerpo(to) && !this.huyendo(to))) return;
+    this.cruzan.set(u.id, this.t + CRUZA);
+    u.cool = Math.max(u.cool, CRUZA / RITMO);
+    this.emit({
+      kind: 'trip',
+      from: u.id,
+      to: to.id,
+      go: CRUZA,
+      back: 0,
+      stay: true,
+      cepo: true,
+    });
+  }
+
   /** Al rato (`GIRA`), con «Auto», uno de los nuestros se gira a por cada colado. */
   private seGiran(): void {
     for (const [id, c] of this.colados) {
@@ -966,16 +998,18 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     }
   }
 
-  /** «Auto» no gasta la Trampa si no queda ninguno que salte. */
+  /** «Auto» no gasta la Trampa si no queda ninguno que salte, cargue o llegue andando. */
   protected override cazaria(id: AbilityId): boolean {
     if (!ATAQUES[id].espera) return true;
     return this.bands().some(
       (b) =>
-        alive(b) && !b.colado && b.slots?.some((s) => s.use.id === 'salto' || s.use.id === 'carga'),
+        alive(b) &&
+        !b.colado &&
+        (cuerpoACuerpo(b) || b.slots?.some((s) => s.use.id === 'salto' || s.use.id === 'carga')),
     );
   }
 
-  /** La Trampa se queda puesta en su sala hasta que uno salte. */
+  /** La Trampa se queda puesta en su sala hasta que uno salte o pase por encima. */
   protected override ponTrampa(u: Fighter, id: AbilityId): boolean {
     u.trampa = u.ability2 === id ? 2 : 1;
     this.emit({ kind: 'trampa', from: u.id });
@@ -989,6 +1023,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   /** Cambia de sala: ni colado ni en el aire; si tenía la Trampa puesta, se la lleva lista. */
   private recoge(u: Fighter): void {
     this.saltos.delete(u.id);
+    this.cruzan.delete(u.id);
     this.cazados.delete(u.id);
     u.colado = undefined;
     if (u.trampa === 2) u.charge2 = 0;

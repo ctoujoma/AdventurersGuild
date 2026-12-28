@@ -14283,6 +14283,31 @@ body:has(.tut-focus) > .confirm-backdrop {
   color: var(--ink);
   background: var(--letra-clara);
 }
+/* La pausa del principio: qué lleva cada uno (icono de su color y nombre), sin botones. */
+.tc-lleva {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tc-lleva li {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--t-s);
+  line-height: 1.15;
+  color: var(--letra-suave);
+}
+.tc-lleva .pix-ic {
+  flex: none;
+}
+.tc-lleva span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 /* En cola (T4.5): sale sola en cuanto se pueda; tocarlo otra vez la quita. */
 .tc-act-cola {
   position: absolute;

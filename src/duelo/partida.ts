@@ -26,7 +26,7 @@ import type { Enlace, EstadoEnlace } from '../platform/online';
 /** Rondas que hay que ganar. */
 export const GANA_CON = 2;
 /** Segundos de pausa al empezar, para elegir blancos (sin «Auto», decidido en el rework). */
-export const PREVIA = 6;
+export const PREVIA = 15;
 /** Lo que se ve quieto antes de empezar una repetición (s). */
 const MIRA = 1;
 const PASO = 100;

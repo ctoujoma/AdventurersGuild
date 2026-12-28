@@ -43,7 +43,7 @@ habilidades:
     texto: "Arrows over every enemy."
   trampa:
     nombre: "Trap"
-    texto: "Sets a trap between the two lines: the first to leap or charge falls into it and is pinned. It doesn't recharge until then."
+    texto: "Sets a trap between the two lines: the first to leap, charge or cross towards the back line falls into it and is pinned. It doesn't recharge until then."
   golpe_brutal:
     nombre: "Brutal blow"
     texto: "Slowly charges a huge blow against its target."
@@ -324,7 +324,7 @@ ataques:
   bendicion: "Heals all allies a little at once and gives them some defence for {s} s."
   castigo: "Double damage and stuns it for {s} s; hits the undead harder."
   lluvia: "A bit less than a blow to every enemy in front."
-  trampa: "Little damage, but it catches whoever leaps or charges before reaching those at the back and pins it for {s} s."
+  trampa: "Little damage, but it catches whoever leaps, charges or goes for those at the back before they get there and pins them for {s} s."
   golpe_brutal: "More than triple damage to one, with a slow warning."
   desgarro: "Normal damage and it bleeds twice its blow over {s} s; out of its line, faster."
   cuchillo: "Over one and a half times the damage to the one furthest back."
