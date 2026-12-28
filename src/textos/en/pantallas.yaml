@@ -283,7 +283,7 @@ settingsmenu:
   siempre_despejado: "Always clear"
   rendimiento: "Performance"
   modo_rendimiento: "Performance mode, for slow phones"
-  modo_rendimiento_ayuda: "Fewer lights, simpler shadows and less detail from afar. The game runs smoother and uses less battery."
+  modo_rendimiento_ayuda: "Fewer lights, simpler shadows and less detail from afar and while moving the view. The game runs smoother and uses less battery."
   fotogramas: "Frames per second"
   fotogramas_ayuda: "At 30 the game uses less battery and runs easier on slow phones."
   modo_prueba: "Test mode"
@@ -306,7 +306,7 @@ settingsmenu:
 # Si la taberna va lenta un buen rato, se propone una vez el modo rendimiento.
 ligero:
   titulo: "Running rough?"
-  texto: "This device seems to be struggling with the tavern. Performance mode will make it run smoother: fewer lights, simpler shadows and less detail from afar."
+  texto: "This device seems to be struggling with the tavern. Performance mode will make it run smoother: fewer lights, simpler shadows and less detail from afar and while moving the view."
   donde: "You can change it any time in Settings › Performance."
   activar: "Turn it on"
   ahora_no: "Not now"
