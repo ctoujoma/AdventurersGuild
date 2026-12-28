@@ -415,6 +415,8 @@ export interface ExpChoice {
   mult?: number;
   /** El guardián que vuelve: qué vuelta es (1, 2…; más grande y con más esbirros). */
   vuelta?: number;
+  /** La pelea que sale de lo que eligió el jugador en otro suceso: cuál (dice lo que ganan). */
+  tras?: 'campamento' | 'oso' | 'cueva' | 'ruinas';
 }
 
 /** Un paraje que queda en el mapa para siempre (bloque 3): dónde y si ya se entró. */

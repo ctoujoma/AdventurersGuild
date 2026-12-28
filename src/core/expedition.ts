@@ -99,6 +99,7 @@ import { expeditionsOpen, gainMats, matsMsg, type Material, type Mats } from './
 import type {
   ChipKind,
   DawnEvent,
+  ExpChoice,
   Expedition,
   ExpKind,
   ExpTurn,
@@ -1107,6 +1108,7 @@ export function pendingFight(s: GameState, id: string): BossFight | null {
   );
   return fightRecord(s, e, setup, dist, how.foe, {
     guardian: how.guardian,
+    gruta: e.pending?.tras === 'cueva',
     orders: [],
     vuelta: how.vuelta,
   });
@@ -1487,6 +1489,7 @@ function decide(
   const siteId = e.pending.site;
   const foe = e.pending.foe ?? 0;
   const vuelta = e.pending.vuelta;
+  const tras = e.pending.tras;
   delete e.pending;
   const rng = new Rng(`${e.seed}-elige-${h0}-${option}`);
   const def = EXP_EVENTS_DEF[k];
@@ -1519,6 +1522,34 @@ function decide(
       res !== 'mal',
     );
   const hurt = (h: Hero) => wound(e, h, EXP_EVENT_HP);
+  /** Lo que ganan en una pelea que salió de otro suceso. */
+  const botinTras = (de: ExpChoice['tras']) => {
+    if (de === 'oso') {
+      e.bag.mats.cuero = (e.bag.mats.cuero ?? 0) + 2;
+      line(e, 'hallazgo', 'expediciones.diario.piel', { heroe: who.name });
+    } else if (de === 'cueva' || de === 'ruinas') {
+      if (de === 'ruinas') e.bag.mats.cristal = (e.bag.mats.cristal ?? 0) + 2;
+      line(e, 'hallazgo', 'expediciones.diario.tras_pelea', {
+        que: loot(e, rng, dist, de === 'ruinas' ? 2 : 1),
+      });
+    }
+  };
+  /**
+   * Lo elegido acaba en pelea. Con Beta y si eligió el jugador, queda esperando para jugarla en
+   * directo (antes se resolvía aquí y solo se veía la repetición); si no, pelean ya.
+   */
+  const pelean = (de: ExpChoice['tras'], contra: number, fuerza: number) => {
+    if (engineNuevo() >= 2 && !auto)
+      e.pending = {
+        kind: 'pelea',
+        h: e.hours,
+        until: e.hours + EXP_FIGHT_WAIT,
+        foe: contra,
+        mult: fuerza,
+        ...(de ? { tras: de } : {}),
+      };
+    else if (battle(s, e, rng, dist, contra, fuerza, false, de === 'cueva')) botinTras(de);
+  };
   const key = `${k}.${o.id}`;
   switch (key) {
     case 'cofre.forzar':
@@ -1577,7 +1608,7 @@ function decide(
     case 'campamento.registrar': {
       if (!ok) {
         say('mal');
-        battle(s, e, rng, dist, 0, 0.9);
+        pelean('campamento', 0, 0.9);
         return;
       }
       const n = rng.int(1, e.heroIds.length);
@@ -1591,16 +1622,14 @@ function decide(
     }
     case 'oso.plantar': {
       say('bien');
-      if (battle(s, e, rng, dist, 2, 1.2)) {
-        e.bag.mats.cuero = (e.bag.mats.cuero ?? 0) + 2;
-        line(e, 'hallazgo', 'expediciones.diario.piel', { heroe: who.name });
-      }
+      pelean('oso', 2, 1.2);
       return;
     }
     case 'oso.rodear': {
       if (ok) return say('bien');
       say('mal');
-      battle(s, e, rng, dist, 2, 1.2);
+      // (Sin la piel: no iban a por él.)
+      pelean(undefined, 2, 1.2);
       return;
     }
     case 'oso.retroceder':
@@ -1613,8 +1642,7 @@ function decide(
       }
       say('mal');
       // Pelean dentro de la cueva (la escena, en la gruta: T3.4).
-      if (battle(s, e, rng, dist, 0, 1.1, false, true))
-        line(e, 'hallazgo', 'expediciones.diario.tras_pelea', { que: loot(e, rng, dist, 1) });
+      pelean('cueva', 0, 1.1);
       return;
     }
     case 'cueva.cuidado':
@@ -1636,10 +1664,7 @@ function decide(
     }
     case 'ruinas.forzar': {
       say('bien');
-      if (battle(s, e, rng, dist, 0, 1.3)) {
-        e.bag.mats.cristal = (e.bag.mats.cristal ?? 0) + 2;
-        line(e, 'hallazgo', 'expediciones.diario.tras_pelea', { que: loot(e, rng, dist, 2) });
-      }
+      pelean('ruinas', 0, 1.3);
       return;
     }
     case 'jefe.pelear':
@@ -1655,11 +1680,12 @@ function decide(
     case 'pelea.pelear':
     case 'pelea.solos': {
       const enemigos = msg(`expediciones.enemigos.${e.heading}.${foe}`);
-      say('bien', { enemigos });
-      const won = battle(s, e, rng, dist, foe, how?.mult ?? 1, false, false, {
+      if (!tras) say('bien', { enemigos });
+      const won = battle(s, e, rng, dist, foe, how?.mult ?? 1, false, tras === 'cueva', {
         ...how,
         orders,
       });
+      if (won) botinTras(tras);
       if (won && k === 'emboscada')
         line(e, 'hallazgo', 'expediciones.diario.tras_pelea', {
           que: loot(e, rng, dist, EXP_EMBOSCADA_LOOT),

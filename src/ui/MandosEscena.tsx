@@ -72,7 +72,13 @@ export const mandoDe = (h: Pick<MandoHeroe, 'acts' | 'lanza'>): ActView | undefi
   h.acts.find((a) => a.kind !== 'respuesta' && a.ready) ??
   h.acts
     .filter((a) => a.kind !== 'respuesta')
-    .sort((a, b) => Number(!!b.queued) - Number(!!a.queued) || b.charge - a.charge)[0];
+    .sort(
+      (a, b) =>
+        Number(!!b.queued) - Number(!!a.queued) ||
+        // El que solo recarga, antes que el que ahora no sirve (Levantar sin nadie caído).
+        Number(b.why === 'recarga') - Number(a.why === 'recarga') ||
+        b.charge - a.charge,
+    )[0];
 
 /** Los nuestros para los mandos. `prepara` recuerda cuánto dura lo que prepara cada uno. */
 export function mandosHeroe(

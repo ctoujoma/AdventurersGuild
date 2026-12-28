@@ -40,7 +40,7 @@ import { verLeccion } from './leyenda';
 import { Icon } from './icons';
 import { FightResult, reportOf, resultOf } from './FightResult';
 import { actsOf, autoNow, byStep, phaseView } from './intenciones';
-import { aCola, type ActView } from './intenciones';
+import { aCola, yaEnCola, type ActView } from './intenciones';
 import { Impact, bandas } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
@@ -925,8 +925,9 @@ export function BossFight({
   /** Uno de los dos botones (T3.3): contra lo que toca (el sugerido) y se suelta al héroe. */
   const act = (id: string, a: ActView) => {
     const to = a.to ? { to: a.to } : {};
-    // T4.5: si recarga, ya está en cola o es la pausa del principio, en cola (o fuera de ella).
+    // T4.5: si recarga o es la pausa del principio, en cola (en la pausa, otro toque la quita).
     if (aCola(a, colocar !== null)) {
+      if (colocar === null && yaEnCola(combatRef.current?.unit(id), a)) return;
       order({ who: id, kind: 'cola', act: a.kind, ...to });
       return;
     }

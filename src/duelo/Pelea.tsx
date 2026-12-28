@@ -28,7 +28,7 @@ import {
 } from '../ui/MandosEscena';
 import { PixIcon } from '../ui/PixIcon';
 import { Portrait } from '../ui/Portrait';
-import { aCola, actsOf, type ActView } from '../ui/intenciones';
+import { aCola, actsOf, yaEnCola, type ActView } from '../ui/intenciones';
 import { bandas } from '../ui/impact';
 import { aumentoQueCabe, sigueHueco } from '../ui/lienzo';
 import { pintaCapa } from '../world/intenciones';
@@ -215,6 +215,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
   const usa = (id: string, a: Pick<ActView, 'kind' | 'ready' | 'why' | 'queued'>) => {
     // En la pausa del principio y mientras recarga, se queda en cola.
     if (aCola(a as ActView, p.previa > 0)) {
+      if (p.previa <= 0 && yaEnCola(d.unit(id), a)) return;
       p.pide({ kind: 'cola', who: id, act: a.kind });
       const k = `${id}:${a.kind}`;
       if (enPausa)

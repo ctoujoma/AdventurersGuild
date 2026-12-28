@@ -835,6 +835,9 @@ const MUSTER_STAGGER = 0.45;
  */
 const MUSTER_WAIT = 12;
 const MUSTER_MAX = 90;
+/** Lo que se espera a que alguien llegue a su sala (s): el que está en la escena y el que no cabe. */
+const TARDA_MAX = 75;
+const TARDA_FUERA = 20;
 const NOD_CYCLE = 4.6;
 /** Lo que dura el gesto de encajar un golpe. */
 const HURT_TIME = 0.25;
@@ -1452,10 +1455,20 @@ export class Crowd {
       const h = heroes.find((x) => x.id === a.hero.id);
       return !h || !this.libre(h) || h.goTo !== a.hero.goTo;
     });
+    // (Quien trabaja, antes que quien pasea: si no cabe en la escena, no llega nunca a su sala.)
     const order = (h: SceneHero) =>
-      h.guard || h.vault || h.balcon ? 0 : h.status === 'herido' ? 1 : h.status === 'ok' ? 2 : 3;
+      h.guard || h.vault || h.balcon
+        ? 0
+        : h.status === 'herido'
+          ? 1
+          : h.status !== 'ok'
+            ? 4
+            : h.work
+              ? 2
+              : 3;
     const home = heroes.filter((h) => h.status !== 'mision').sort((a, b) => order(a) - order(b));
     const shown = new Set(home.slice(0, MAX_ACTORS).map((h) => h.id));
+    this.esperan = home.filter((h) => h.due && h.work && h.status === 'ok');
     // Vuelven de misión (aunque no se les viera salir: otra sesión, o un grupo grande).
     for (const h of home)
       if (this.lastStatus.get(h.id) === 'mision' && !this.actors.has(h.id)) this.away.add(h.id);
@@ -2054,8 +2067,32 @@ export class Crowd {
       .forEach((x, i) => (x.muster = { ...m, go: this.now + i * MUSTER_STAGGER }));
   }
 
+  /** Los que aún no han llegado a su sala, y cuánto llevan (s de la escena, de día). */
+  private esperan: SceneHero[] = [];
+  private tarda = new Map<string, number>();
+
+  /**
+   * A quien no ha podido llegar a su sala (no cabe en la escena, o se ha quedado por el camino) se
+   * le da por llegado pasado un rato: si no, su sala no hacía nada en todo el día.
+   */
+  private rezagados(dt: number): void {
+    if (!this.esperan.length || this.time !== 'day' || this.scripted) {
+      this.tarda.clear();
+      return;
+    }
+    const ids = new Set(this.esperan.map((h) => h.id));
+    for (const id of this.tarda.keys()) if (!ids.has(id)) this.tarda.delete(id);
+    for (const h of this.esperan) {
+      const lleva = (this.tarda.get(h.id) ?? 0) + dt;
+      const llega = lleva > (this.actors.has(h.id) ? TARDA_MAX : TARDA_FUERA);
+      this.tarda.set(h.id, llega ? 0 : lleva);
+      if (llega) this.onArrive?.(h.id, h.work!);
+    }
+  }
+
   update(dt: number, t: number): void {
     this.now = t;
+    this.rezagados(dt);
     for (const a of this.actors.values()) {
       if (a.arriba && t >= a.arriba.hasta) this.bajaTorre(a);
       if (a.gone) continue;

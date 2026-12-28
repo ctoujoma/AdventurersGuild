@@ -713,6 +713,28 @@ describe('expediciones: qué se juega (T4.3, con Beta)', () => {
     setBeta(false);
   });
 
+  it('si lo que eliges en un suceso acaba en pelea, espera para jugarla en directo', () => {
+    setBeta(true);
+    for (const [kind, option, tras] of [
+      ['oso', 'plantar', 'oso'],
+      ['ruinas', 'forzar', 'ruinas'],
+    ] as const) {
+      let s = fighting('pelea');
+      const e = s.expeditions![0]!;
+      e.pending = { kind, h: e.hours, until: e.hours + 5 };
+      for (const id of e.heroIds) s.heroes.find((h) => h.id === id)!.cls = 'guerrero';
+      s = reduce(s, { type: 'expChoose', id: e.id, option });
+      expect(s.expeditions![0]!.pending).toMatchObject({ kind: 'pelea', tras });
+      expect(fightIn(s)).toBeUndefined();
+      const live = pendingFight(s, e.id)!;
+      expect(live.sim!.auto).toBeUndefined();
+      s = reduce(s, { type: 'expChoose', id: e.id, option: 'pelear', orders: [] });
+      expect(JSON.stringify(fightIn(s)!.sim!.setup)).toBe(JSON.stringify(live.sim!.setup));
+      expect(s.expeditions?.[0]?.pending).toBeUndefined();
+    }
+    setBeta(false);
+  });
+
   it('si nadie contesta, esperan sus horas y pelean solos', () => {
     setBeta(true);
     let s = fighting('pelea');

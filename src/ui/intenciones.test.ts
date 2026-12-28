@@ -6,7 +6,8 @@ import { newGame } from '../core/game';
 import { setBeta } from '../core/motor/beta';
 import { MOVES, type MoveId } from '../core/movimientos';
 import { choiceRings, planIntents, progOf, type Body } from '../world/intenciones';
-import { actsOf, autoNow, phaseView } from './intenciones';
+import { actsOf, autoNow, phaseView, yaEnCola } from './intenciones';
+import { mandoDe } from './MandosEscena';
 import { ringLit } from './PixIcon';
 
 /** Una pelea de los dos héroes de una partida nueva contra un enemigo de esa ficha. */
@@ -149,5 +150,24 @@ describe('los botones y la escena (T3.3)', () => {
     );
     expect(r.ids).toEqual(['h2']);
     expect(r.color).toBe(FAMILY_HEX.rojo);
+  });
+});
+
+describe('el botón del héroe', () => {
+  it('lo que está en cola se sabe por la pelea de ahora: insistir no lo quita', () => {
+    const c = contra('jabali');
+    const h = c.heroes()[0]!;
+    expect(yaEnCola(c.unit(h.id), { kind: 'ataque' })).toBe(false);
+    expect(c.order({ kind: 'cola', who: h.id, act: 'ataque' })).toBe(true);
+    expect(yaEnCola(c.unit(h.id), { kind: 'ataque' })).toBe(true);
+    expect(yaEnCola(c.unit(h.id), { kind: 'respuesta' })).toBe(false);
+  });
+
+  it('entre uno que recarga y otro que ahora no sirve, el que recarga', () => {
+    const acts = [
+      { kind: 'ataque', id: 'levantar', ready: false, why: 'nadie', charge: 1 },
+      { kind: 'ataque2', id: 'bola', ready: false, why: 'recarga', charge: 0.2 },
+    ] as never;
+    expect(mandoDe({ acts, lanza: undefined })?.id).toBe('bola');
   });
 });

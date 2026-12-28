@@ -3137,16 +3137,19 @@ export function App() {
               const before = gameRef.current;
               // «Jugar» (con Beta, T4.3): la pelea que espera, en directo; al acabar, sus órdenes
               // van al núcleo y se resuelve con ellas.
-              const kind = before.expeditions?.find((x) => x.id === openExp.id)?.pending?.kind;
-              if (settings.beta && option === 'pelear' && kind && FIGHT_EVENTS.includes(kind)) {
-                const fight = pendingFight(before, openExp.id);
-                if (fight) {
-                  audio.play('horn');
-                  setWatching({ fight, dawn: false, playExp: openExp.id });
-                  return;
-                }
-              }
+              const juega = (s: GameState) => {
+                const kind = s.expeditions?.find((x) => x.id === openExp.id)?.pending?.kind;
+                if (!settings.beta || !kind || !FIGHT_EVENTS.includes(kind)) return false;
+                const fight = pendingFight(s, openExp.id);
+                if (!fight) return false;
+                audio.play('horn');
+                setWatching({ fight, dawn: false, playExp: openExp.id });
+                return true;
+              };
+              if (option === 'pelear' && juega(before)) return;
               const next = dispatch({ type: 'expChoose', id: openExp.id, option });
+              // Lo elegido en otro suceso (el oso, la cueva…) acaba en pelea: también se juega.
+              if (next !== before && juega(next)) return;
               // Si eligen pelear, la pelea se ve ya (la última del diario, si es de ahora).
               const e = next.expeditions?.find((x) => x.id === openExp.id);
               const last = e?.log.at(-1)?.fight ?? e?.log.at(-2)?.fight;
