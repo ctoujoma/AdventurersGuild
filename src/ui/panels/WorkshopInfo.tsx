@@ -21,6 +21,8 @@ import {
   POTION_MATS,
   canTemper,
   canUndo,
+  puestos,
+  tallerDe,
   clockHours,
   craftPlaces,
   craftSlots,
@@ -35,7 +37,7 @@ import {
   type Quality,
 } from '../../core/crafting';
 import type { Action } from '../../core/game';
-import type { GameState, Room } from '../../core/model';
+import type { GameState, Item, Room } from '../../core/model';
 import { itemEffect, itemName } from '../../data/items';
 import { absentText } from '../absent';
 import { tierOf } from '../../art/tiers';
@@ -55,7 +57,7 @@ import { t, tx } from '../../textos';
 import { timeLeft } from '../tiempo';
 import { potionStock, StockShelf } from '../StockShelf';
 import { TallerCrear } from './TallerCrear';
-import { seTempla } from '../../core/templado';
+import { seTempla, subidaDe } from '../../core/templado';
 import { TemplarArma, calidadArma } from './TemplarArma';
 
 const pct = (p: number) => `${Math.round(p * 100)} %`;
@@ -138,6 +140,7 @@ export function WorkshopInfo({
       )}
       {jobs.map(({ craft: c, frac, hoursLeft, walking, queued }) => {
         const rc = c.recipe ? RECIPES[c.recipe] : null;
+        const dueno = c.de && game.heroes.find((h) => h.id === c.de!.hero);
         const who = c.dress && game.heroes.find((h) => h.id === c.dress!.hero);
         const what = who
           ? t('paneles.workshopinfo.vistiendo_a', { nombre: who.name })
@@ -200,6 +203,9 @@ export function WorkshopInfo({
                         ? t('paneles.workshopinfo.viene_de_camino', { nombre: who.name })
                         : t('paneles.workshopinfo.le_quedan', { horas: timeLeft(hoursLeft) })}
               </span>
+              {dueno && (
+                <span class="row-sub">{t('talleres.templar.es_de', { heroe: dueno.name })}</span>
+              )}
             </span>
             {onAct && c.ready && (
               <button
@@ -237,12 +243,22 @@ export function WorkshopInfo({
 /** Lo del arcón que se trabaja en un taller: se mejora (y aún no está a tope) o se desmonta. */
 function forWork(game: GameState, room: Room) {
   const undo = undoable(game, room.id);
-  return game.inventory.flatMap((it) => {
+  const suya = (it: Item) => {
     const cost = temperCost(it);
-    const temper = cost && cost.room === room.type ? cost : null;
+    return cost && cost.room === room.type ? cost : null;
+  };
+  const arcon = game.inventory.flatMap((it) => {
+    const temper = suya(it);
     const unmake = undo.includes(it);
-    return temper || unmake ? [{ it, temper, unmake }] : [];
+    return temper || unmake ? [{ key: it.id, it, temper, unmake, h: undefined }] : [];
   });
+  // Y lo que llevan puesto los de casa, si aún se puede mejorar (desmontarlo, no).
+  const lleva = puestos(game).flatMap(({ it, h }) => {
+    const temper = suya(it);
+    const sube = seTempla(it) && tallerDe(it) === room.type && subidaDe(it);
+    return temper || sube ? [{ key: `${h.id}:${it.id}`, it, temper, unmake: false, h }] : [];
+  });
+  return [...arcon, ...lleva];
 }
 
 /** Crear: una fila por receta sabida; las que faltan por aprender, en una línea al final. */
@@ -377,7 +393,7 @@ function TemperGrid({
   const [pick, setPick] = useState<string | null>(null);
   const work = forWork(game, room);
   if (!work.length) return <span class="row-sub">{t('paneles.workshopinfo.no_hay_nada_en')}</span>;
-  const sel = work.find((w) => w.it.id === pick);
+  const sel = work.find((w) => w.key === pick);
   return (
     <>
       <span class="row-sub">
@@ -386,16 +402,17 @@ function TemperGrid({
       </span>
       <ItemGrid
         label={t('paneles.workshopinfo.lo_del_arcon_para')}
-        entries={work.map(({ it }) => ({ it, key: it.id }))}
+        entries={work.map(({ it, key, h }) => ({ it, key, who: h?.name }))}
         selected={pick}
         onPick={setPick}
       />
       {sel && seTempla(sel.it) ? (
         <TemplarArma
-          key={sel.it.id}
+          key={sel.key}
           game={game}
           room={room}
           it={sel.it}
+          dueno={sel.h}
           onAct={onAct}
           onHecho={() => setPick(null)}
         />
@@ -423,17 +440,19 @@ function TemperGrid({
               <span class="row-sub">{t('paneles.workshopinfo.ya_esta_mejorado_del')}</span>
             )}
             <span class="row-sub">
-              {sel.unmake
-                ? t('paneles.workshopinfo.desmontar_se_pierde_de', {
-                    pct: pct(undoChance(game, room.id)),
-                  })
-                : t('paneles.workshopinfo.desmontar_ya_sabes_hacerlo')}
+              {sel.h
+                ? t('talleres.templar.puesta', { heroe: sel.h.name })
+                : sel.unmake
+                  ? t('paneles.workshopinfo.desmontar_se_pierde_de', {
+                      pct: pct(undoChance(game, room.id)),
+                    })
+                  : t('paneles.workshopinfo.desmontar_ya_sabes_hacerlo')}
             </span>
-            {onAct && sel.temper && <Why why={canTemper(game, room.id, sel.it.id)} />}
+            {onAct && sel.temper && <Why why={canTemper(game, room.id, sel.it.id, sel.h?.id)} />}
             {onAct &&
               sel.unmake &&
               canUndo(game, room.id, sel.it.id) !==
-                (sel.temper && canTemper(game, room.id, sel.it.id)) && (
+                (sel.temper && canTemper(game, room.id, sel.it.id, sel.h?.id)) && (
                 <Why why={canUndo(game, room.id, sel.it.id)} />
               )}
           </span>
@@ -442,14 +461,19 @@ function TemperGrid({
               {sel.temper && (
                 <button
                   class="btn btn-gold"
-                  {...apagado(canTemper(game, room.id, sel.it.id))}
+                  {...apagado(canTemper(game, room.id, sel.it.id, sel.h?.id))}
                   aria-label={t('paneles.workshopinfo.mejorar_a_por_monedas', {
                     item_name: itemName(sel.it),
                     to: sel.temper.to,
                     oro: sel.temper.gold,
                   })}
                   onClick={() => {
-                    onAct({ type: 'temper', room: room.id, itemId: sel.it.id });
+                    onAct({
+                      type: 'temper',
+                      room: room.id,
+                      itemId: sel.it.id,
+                      ...(sel.h ? { heroId: sel.h.id } : {}),
+                    });
                     setPick(null);
                   }}
                 >

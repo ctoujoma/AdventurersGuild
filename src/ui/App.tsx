@@ -126,6 +126,7 @@ import { RetoLlega } from '../duelo/Amigos';
 import { amigos, type Reto } from '../platform/amigos';
 import { entregaGaceta, pideGaceta, porLeer } from '../platform/gaceta';
 import { mandaTablon, miraGaceta, miraPremio } from '../platform/tablon';
+import { vuelveA } from '../core/crafting';
 import { apuntaOro } from '../core/cuenta';
 import { apuntaHechos } from '../core/gaceta';
 import { apuntaTemporada, conTrucos, mesDe } from '../core/temporada';
@@ -1192,6 +1193,16 @@ export function App() {
     setCard(v.heroId);
   };
 
+  /** Dónde está un héroe en la pantalla (el pecho), si se le ve en la escena. */
+  const dondeSeVe = (id: string): { x: number; y: number } | undefined => {
+    const s = scene.current;
+    const p = s?.heroPosition(id);
+    const marco = stageRef.current?.getBoundingClientRect();
+    if (!s || !p || !marco) return undefined;
+    const q = s.screenOf(p.x, p.y + 14);
+    const dentro = q.x > 8 && q.y > 8 && q.x < marco.width - 8 && q.y < marco.height - 8;
+    return dentro ? { x: marco.left + q.x, y: marco.top + q.y } : undefined;
+  };
   /** Tocar la taberna con un panel abierto lo cierra (en el tutorial no: sus pasos los piden). */
   const cierraPanel = (): boolean => {
     if (!panel || works.planning || tutorialOn(gameRef.current)) return false;
@@ -2706,7 +2717,11 @@ export function App() {
                 })}
                 onTake={(el) => {
                   haptic('select');
-                  collectFx(el, '[data-tut="tab-heroes"]', 'objeto');
+                  // Si era de alguien, vuela hasta él (si se le ve); si no, a la pestaña de Héroes.
+                  const trabajo = game.crafts?.find((x) => x.id === c.id);
+                  const dueno = trabajo && vuelveA(game, trabajo);
+                  const en = dueno && dondeSeVe(dueno.id);
+                  collectFx(el, en ?? '[data-tut="tab-heroes"]', 'objeto');
                   dispatch({ type: 'collect', what: 'taller', id: c.id });
                 }}
               >

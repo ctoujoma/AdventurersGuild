@@ -740,6 +740,11 @@ export interface Craft {
   gold: number;
   /** El objeto que se desmonta o, con `temper`, el que se mejora. */
   item?: Item;
+  /**
+   * De quién es `item`, si lo llevaba puesto: al recogerlo (o cancelar) vuelve a él. `escudo`: el
+   * que tuvo que soltar al quedarse con su arma de dos manos (su id, en el arcón).
+   */
+  de?: { hero: string; escudo?: string };
   /** Mejorar `item` (+1 a su habilidad principal) en lugar de desmontarlo. */
   temper?: true;
   /** Subir `item` de calidad (o fundir una legendaria: +5); `con`, la repetida que se gasta. */
