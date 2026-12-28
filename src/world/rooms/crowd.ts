@@ -2993,6 +2993,11 @@ export class Crowd {
     return !!a && !a.gone;
   }
 
+  /** Si aún tiene que salir por la puerta (también el que está de visita en El Palomar). */
+  porSalir(id: string): boolean {
+    return this.present(id) || !!this.actors.get(id)?.arriba;
+  }
+
   private remove(id: string): void {
     const a = this.actors.get(id);
     if (!a) return;

@@ -3107,7 +3107,8 @@ export class RoomScene {
     const lead = party[0];
     this.bye = done ? { ids: [...party], done, at: this.wt } : null;
     // Más cerca, para que se les vea salir (al acabar, `farewellEnd` vuelve al zoom de antes).
-    const cur = this.zoomAnim?.to ?? this.camera.zoom;
+    // (Si ya salía otro grupo, el de antes de aquel.)
+    const cur = this.byeZoom ?? this.zoomAnim?.to ?? this.camera.zoom;
     this.byeZoom = cur;
     const near = Math.min(MAX_ZOOM, crispNear(cur * 2));
     if (near > cur + 0.001) this.zoomTo(near);
@@ -3128,7 +3129,7 @@ export class RoomScene {
    */
   private stepBye(): void {
     if (!this.bye) return;
-    const left = this.bye.ids.filter((id) => this.crowd.present(id));
+    const left = this.bye.ids.filter((id) => this.crowd.porSalir(id));
     if (!left.length || this.wt - this.bye.at > BYE_MAX) {
       const { done } = this.bye;
       this.bye = null;

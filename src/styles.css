@@ -11833,23 +11833,20 @@ div.item-count {
 }
 /* La despedida de una expedición (EX13): toda la pantalla, para tocar y saltarla. */
 .exp-bye {
+  /* Solo la etiqueta: el resto de la pantalla sigue vivo (la cámara, la velocidad, los paneles). */
   position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: transparent;
-  border: 0;
-  padding: 0 0 calc(18px + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  cursor: pointer;
-}
-.exp-bye span {
+  top: calc(76px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  min-height: 44px;
   background: rgba(29, 26, 43, 0.85);
   color: var(--papel-2);
   border: 2px solid var(--ink);
-  padding: 2px 10px;
+  padding: 2px 14px;
   font-size: var(--t-s);
+  white-space: nowrap;
+  cursor: pointer;
   animation: fadein 0.4s 0.6s both;
 }
 /* El tutorial corto de las expediciones (bloque 5). */
