@@ -15,7 +15,7 @@ import { PERKS, partyClasses, tripDays } from '../core/classes';
 import { RISK_LABELS, skill } from '../core/party';
 import { questEstimate } from '../core/resolve';
 import { dressingOf } from '../core/crafting';
-import { questFit, repeatParty, suggestParty } from '../core/suggest';
+import { nadieLibre, questFit, repeatParty } from '../core/suggest';
 import { dangerClass, dangerLabel, questTypeName, skillName } from '../data/labels';
 import { clientLabel } from '../data/quests';
 import { MATERIALS, QUEST_MATERIAL } from '../core/materials';
@@ -24,6 +24,8 @@ import { MatIcon } from './mats';
 import { apagado, Why } from './Why';
 import { Icon } from './icons';
 import { gearHintText, upgradesFor } from './gearHint';
+import { outlookYa } from './outlooks';
+import { PorTandas } from './PorTandas';
 import { listNames } from './text';
 import { memberOf } from './view';
 import { dawnIn, span } from './when';
@@ -120,9 +122,10 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
   const days = tripDays(q, members, game.fac.establo);
   const hideDanger = q.dangerHidden && !mage && game.fac.mapas < 2;
 
-  // El mejor grupo que se puede mandar ahora (se cuenta una vez, no al tocar cada héroe).
-  const suggestion = useMemo(() => suggestParty(game, q.id), [game, q.id]);
+  // El mejor grupo que se puede mandar ahora: se cuenta al pedirlo (si no lo sabía ya el tablón).
+  const sinSugerir = nadieLibre(game);
   const suggest = () => {
+    const suggestion = outlookYa(game, q);
     if ('why' in suggestion) return setWarn(suggestion.why);
     setWarn(null);
     audio.play('select');
@@ -333,11 +336,9 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
             {!nobody && (
               <button
                 data-tut="sugerir"
-                class={`btn btn-wood qs-suggest ${'why' in suggestion ? 'is-off' : ''}`}
-                aria-disabled={'why' in suggestion}
-                {...help(
-                  'why' in suggestion ? suggestion.why : t('paneles.questsheet.elige_el_grupo_que'),
-                )}
+                class={`btn btn-wood qs-suggest ${sinSugerir ? 'is-off' : ''}`}
+                aria-disabled={!!sinSugerir}
+                {...help(sinSugerir ?? t('paneles.questsheet.elige_el_grupo_que'))}
                 onClick={suggest}
               >
                 <Icon name="star" size={12} /> {t('paneles.questsheet.sugerir')}
@@ -380,8 +381,10 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
               <Icon name="cofre" size={12} /> {t}
             </p>
           ))}
-          <div class="picks">
-            {ranked.map((h) => {
+          {/* La hoja sale con su alto de verdad; los que no caben de entrada, enseguida. */}
+          <PorTandas class="picks" n={ranked.length} tanda={12} forma="hueco-pick" ya>
+            {(i) => {
+              const h = ranked[i]!;
               const skills = q.challenges.map((c) =>
                 t('paneles.questsheet.habilidad', {
                   habilidad: skillName(c.skill),
@@ -401,8 +404,8 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
                   said={skills.join(', ')}
                 />
               );
-            })}
-          </div>
+            }}
+          </PorTandas>
         </div>
         {(warn || guardNote_ || sewNote) && (
           <p class="qs-warn" role="status">

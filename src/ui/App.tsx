@@ -51,7 +51,13 @@ import { canHireWorker } from '../core/workers';
 import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, WORK_END } from '../core/balance';
 import { DECOR, FACADE, isDefaultName, PET_LINES } from '../data/custom';
 import { RUMORS, VISITORS, type VisitorKind } from '../data/visitors';
-import type { BossFight as BossFightRecord, Facilities, GameState, Heading } from '../core/model';
+import type {
+  BossFight as BossFightRecord,
+  Facilities,
+  GameState,
+  Heading,
+  Quest,
+} from '../core/model';
 import { FACILITY_INFO } from '../data/labels';
 import { loadRecords, mergeRecords, saveRecords } from '../platform/records';
 import { loadGame, saveGame, webStorage } from '../platform/storage';
@@ -128,7 +134,8 @@ import { ExpeditionSheet } from './ExpeditionSheet';
 import { ExpeditionView } from './ExpeditionView';
 import { NextStep } from './NextStep';
 import { RoomCard } from './RoomCard';
-import { nextSteps } from './nextStep';
+import { miraEncargos, nextSteps } from './nextStep';
+import { outlookSabido, useOutlooks } from './outlooks';
 import { ExpIntro } from './ExpIntro';
 import { expOf } from './expedition';
 import { GLOW_SFX, type GlowLevel } from './glow';
@@ -261,6 +268,7 @@ const NADIE: readonly string[] = [];
 /** La partida de después, con lo ganado en la temporada y lo sonado (para la gaceta) apuntados. */
 const apunta = (antes: GameState, despues: GameState): GameState =>
   apuntaHechos(antes, apuntaTemporada(antes, despues, mesDe(Date.now())), Date.now());
+const NINGUNO: readonly Quest[] = [];
 
 export function App() {
   const [saved] = useState(loadGame);
@@ -2107,7 +2115,12 @@ export function App() {
     [allAlerts, hushed, shown.day],
   );
   // «¿Qué hago ahora?» (I5): el consejo del momento; silenciado, solo si se pide con el «?».
-  const steps = useMemo(() => nextSteps(shown), [shown]);
+  // Cómo saldrían los encargos se cuenta de fondo, a ratos cortos, para que nada se pare.
+  const contados = useOutlooks(shown, !passing && miraEncargos(shown) ? shown.quests : NINGUNO, {
+    rato: 8,
+    alFinal: true,
+  });
+  const steps = useMemo(() => nextSteps(shown, outlookSabido), [shown, contados]);
   const [peekTips, setPeekTips] = useState(false);
   const hush = (ids: string[]) =>
     setHushed((h) => ({ ...h, ...Object.fromEntries(ids.map((id) => [id, shown.day])) }));
