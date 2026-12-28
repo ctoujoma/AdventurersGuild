@@ -31,8 +31,6 @@ export interface Hueco {
   x: number;
   y: number;
 }
-/** El fondo de un nido con su paloma despierta: el candil encendido, de arriba abajo. */
-export const CANDIL = [P.orange, P.gold, P.gold, P.lemon, P.gold, P.gold, P.orange, P.rust];
 
 /** Las tres estancias, de arriba abajo. */
 export type Estancia = 'nidos' | 'posta' | 'mesa';

@@ -17,6 +17,7 @@
  * dice dónde cae cada punto con `en`; se rehace aparte de ella, solo si cambian los amigos o los recados.
  */
 import { Group, Mesh, Vector3, type ShaderMaterial } from 'three';
+import { P } from '../../../art/palette';
 import { PixelBuffer } from '../../../art/pixel';
 import { RAVEN_F, ravenStrip, strip, type Strip } from '../../../art/pets';
 import type { AmigoPalomar, Recados } from '../../../core/palomar';
@@ -38,7 +39,6 @@ import {
 } from './aves';
 import {
   ARCO,
-  CANDIL,
   DENTRO,
   escudito,
   escudoGrande,
@@ -48,7 +48,8 @@ import {
   type Hueco,
 } from './estancias';
 import { APLASTA } from './forma';
-import { plumaDe } from './nidos';
+import { PASOS, vela } from './vela';
+import { huella, plumaDe } from './nidos';
 
 /** Dónde va la pared de los nidos: su dibujo, dónde empieza en él la de la sala, y su escala. */
 export interface Pared {
@@ -153,6 +154,10 @@ export class PalomarVida {
   private look: Look;
   private aves: Ave[] = [];
   private hecha = '';
+  /** La luz de los nidos encendidos, por qué paso va y lo que le queda (s). */
+  private vela: ShaderMaterial | null = null;
+  private paso = 0;
+  private aguanta = 0;
   private pared: Pared | null = null;
   private conectado = false;
   private en: En = () => new Vector3();
@@ -243,7 +248,8 @@ export class PalomarVida {
     const n = nivel ? tramo(amigos.length) : 40;
     const huecos: Hueco[] = nivel ? nidosDe(n) : enteros();
     const b = new PixelBuffer(p.w, p.h);
-    const luz = new PixelBuffer(p.w, p.h);
+    /** Los huecos con luz, y de quién son. */
+    const encendidos: { x: number; y: number; w: number; h: number; de: number }[] = [];
     const grande = n <= 16;
     if (grande)
       b.blit(
@@ -274,11 +280,7 @@ export class PalomarVida {
         b.blit(tira.img.crop(NIDO.duerme * tira.w, 0, tira.w, tira.h), x + ave[0]!, y + ave[1]!);
         return;
       }
-      for (let j = 0; j < ch - 1; j++) {
-        const borde = j ? 0 : grande ? 2 : 1;
-        const c = CANDIL[Math.floor((j / ch) * CANDIL.length)]!;
-        luz.hline(x + cx + borde, y + (grande ? 1 : 0) + j, cw - 2 * borde, c);
-      }
+      encendidos.push({ x: x + cx, y: y + (grande ? 1 : 0), w: cw, h: ch - 1, de: huella(a.id) });
       const corners = this.trozo(x + ave[0]!, y + ave[1]!, tira.w, tira.h, DEPTH - 3);
       const mat = this.look.glow(tira.img, tira.n * 2);
       const m = mesh(quad(corners, this.look), mat);
@@ -293,8 +295,18 @@ export class PalomarVida {
         this.look.surface(b, todo, { ambient: nivel ? SALA : ROTA, sun: nivel ? 0.55 : 0.25 }),
       ),
     );
-    const claro = this.trozo(0, 0, p.w, p.h, DEPTH - 2);
-    this.group.add(mesh(quad(claro, this.look), this.look.glow(luz, 1)));
+    this.vela = null;
+    if (!encendidos.length) return;
+    // Todas en un dibujo por paso, puestos en fila; cada una va por el suyo, para que no tiemblen a la vez.
+    const luz = new PixelBuffer(p.w * PASOS, p.h);
+    for (let k = 0; k < PASOS; k++)
+      for (const { x, y, w, h, de } of encendidos) {
+        luz.blit(vela(w, h, (k + de) % PASOS), k * p.w + x, y);
+        // La paja del borde, con la luz detrás.
+        for (let i = 1; i < w - 1; i += 2) luz.set(k * p.w + x + i, y + h - 1, P.amber);
+      }
+    this.vela = this.look.glow(luz, PASOS);
+    this.group.add(mesh(quad(this.trozo(0, 0, p.w, p.h, DEPTH - 2), this.look), this.vela));
   }
 
   /** Una posada en la barandilla del arco, a `dx` de su eje. */
@@ -516,10 +528,15 @@ export class PalomarVida {
 
   // ---------- Movimiento ----------
 
-  /** `carbon`: el cuervo se ha ido de su cartel. */
-  update(dt: number, carbon = false): void {
+  /** `carbon`: el cuervo se ha ido de su cartel. `quietas`: las velas, sin temblar. */
+  update(dt: number, carbon = false, quietas = false): void {
     const p = this.pared;
     if (!p) return;
+    if (!quietas && (this.aguanta -= dt) <= 0) {
+      this.aguanta = entre(0.1, 0.32);
+      this.paso = (this.paso + 1) % PASOS;
+    }
+    if (this.vela) this.vela.uniforms.uUvOffset!.value.x = this.paso / PASOS;
     const c = this.aves.find((a) => a.id === 'carbon');
     if (c?.modo === 'posada' && carbon) {
       this.echa(c);

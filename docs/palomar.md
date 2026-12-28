@@ -172,6 +172,9 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
   estén y no la guarda; cada juego recuerda la última que vio. Al ir probando colores se manda una vez, segundo y medio
   después del último. Con quien nunca se coincide, el escudo llega por el tablón (si se muestra); la paloma, al coincidir.
 - Sin pintar, el plumaje sale de su id, como antes. Sin saber su escudo, la tabla del nido queda vacía.
+- **La luz de los nidos** (`palomar/vela.ts`): un farolillo en la esquina que ilumina la madera; en los de 40, donde no
+  cabe, solo la llama. Tiembla un poco: ocho dibujos en fila y cada nido por el suyo, en una sola malla para todos. Con
+  «menos movimiento», quieta. En el panel, sin temblar.
 - Se ve en su nido (el escudo entero con ocho nidos; en pequeño con más), en su hoja, dando vueltas a la torre y en la
   mensajera que trae sus retos. La propia, ya pintada, también sale por el arco a dar vueltas.
 

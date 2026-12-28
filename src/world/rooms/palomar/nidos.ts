@@ -5,7 +5,7 @@
 import { PixelBuffer } from '../../../art/pixel';
 import { memo } from '../memo';
 import { NIDO, RAZA_IDS, claveDe, nidoGrande, pintada, type Pluma, type Raza } from './aves';
-import { CANDIL } from './estancias';
+import { vela } from './vela';
 import { P } from '../../../art/palette';
 
 /** Un número fijo por amigo. */
@@ -19,7 +19,7 @@ export const razaDe = (id: string): Raza => RAZA_IDS[huella(id) % RAZA_IDS.lengt
 export const plumaDe = (id: string, paloma?: string): Pluma =>
   paloma ? pintada(paloma) : razaDe(id);
 
-/** El hueco de madera, con su candil si está despierta. */
+/** El hueco de madera, con su farolillo si está despierta. */
 function hueco(luz: boolean): PixelBuffer {
   const b = new PixelBuffer(21, 21);
   b.rect(0, 0, 21, 21, P.oak);
@@ -27,11 +27,7 @@ function hueco(luz: boolean): PixelBuffer {
   b.vline(0, 0, 21, P.clay);
   b.vline(20, 1, 20, P.rust);
   b.rect(2, 2, 17, 16, P.ebony);
-  if (luz)
-    for (let y = 0; y < 16; y++) {
-      const borde = y === 0 ? 1 : 0;
-      b.hline(2 + borde, 2 + y, 17 - 2 * borde, CANDIL[Math.floor(y / 2)]!);
-    }
+  if (luz) b.blit(vela(17, 16), 2, 2);
   // La cama de paja y la repisa.
   for (let x = 3; x < 18; x++) b.vline(x, 16 + (x % 3 ? 1 : 0), 2, x % 2 ? P.amber : P.clay);
   b.hline(0, 18, 21, P.sand);
