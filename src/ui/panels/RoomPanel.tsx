@@ -793,7 +793,8 @@ export function RoomPanel({
   const bar = tabs.length > 1 && (
     <div class="room-tabs">
       <Tabs
-        tabs={tabs}
+        // Con cinco, el icono va encima de la palabra: la cifra sería una tercera línea.
+        tabs={tabs.length > 4 ? tabs.map((x) => ({ ...x, count: undefined })) : tabs}
         value={tab}
         onChange={(t) => setPick({ room: roomId, tab: t })}
         label={`Ficha: ${def.name}`}
