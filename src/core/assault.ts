@@ -45,6 +45,7 @@ import {
   RAID_YARD,
   WORKER_HP,
   banditHit,
+  banditFichaK,
   banditHpK,
   rangoTope,
 } from './balance';
@@ -59,6 +60,7 @@ import {
   type FightUnit,
   type HeroChoices,
   type OrderInput,
+  type Unit,
 } from './fight';
 import { heroUnit } from './ficha';
 import { PAUSA_GOLPE, RITMO, VIDA } from './combat';
@@ -207,6 +209,16 @@ export function routeTime(b: Building, g = raidGraph(b)): number {
   return Math.round(t);
 }
 
+/**
+ * Lo que pone el asalto y no la ficha: quién es, su vida y su golpe (los de guardia, más), y las
+ * líneas, que aquí van por salas.
+ */
+const DEL_ASALTO = [
+  ...(['id', 'side', 'name', 'kind', 'hp', 'max', 'atk', 'def', 'every'] as const),
+  ...(['charge', 'ranged', 'row', 'forward', 'vuelve'] as const),
+] as const;
+type DelAsalto = (typeof DEL_ASALTO)[number];
+
 /** Quien defiende la casa esta noche: dónde está, su vida y cómo pega. */
 export interface Defender {
   id: string;
@@ -235,33 +247,8 @@ export interface Defender {
   every?: number;
   ability?: AbilityV1;
   ranged?: boolean;
-  /**
-   * Desde la v2, lo de su ficha de combate (`core/ficha.ts`): esquiva, crítico, efectos, Mente,
-   * suerte, el gafe del grupo y la iniciativa (`cool`: su primer golpe).
-   */
-  fx?: Pick<
-    FightUnit,
-    | 'dodge'
-    | 'crit'
-    | 'shield'
-    | 'brace'
-    | 'mind'
-    | 'luck'
-    | 'miss'
-    | 'cool'
-    | 'response'
-    | 'splash'
-    | 'care'
-    | 'sure'
-    | 'ability'
-    | 'tactics'
-    | 'golpe'
-    | 'tipo'
-    | 'conArma'
-    | 'despierta'
-    | 'rasgos'
-    | 'hermano'
-  >;
+  /** Desde la v2, su ficha de combate entera (`core/ficha.ts`), salvo lo que pone el asalto. */
+  fx?: Omit<Unit, DelAsalto>;
 }
 
 /** Los ataques de salida (los que conoce la v1). */
@@ -358,33 +345,15 @@ export function likelyStrength(s: GameState, notoriety: number): number {
 /** La semilla del asalto de esta noche: la escena en directo y el núcleo arman el mismo. */
 export const raidSeed = (s: GameState) => `asalto-${s.seed}-${s.day}`;
 
-/** Lo de la ficha (v2) que pasa del héroe a su defensor. */
-const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
-  dodge: u.dodge,
-  crit: u.crit,
-  mind: u.mind,
-  cool: u.cool,
-  ...(u.shield ? { shield: u.shield } : {}),
-  ...(u.brace ? { brace: u.brace } : {}),
-  ...(u.luck ? { luck: u.luck } : {}),
-  ...(u.miss ? { miss: u.miss } : {}),
-  // Desde T3.2: su respuesta y sus pasivas; desde T4.5, su ataque y sus tácticas.
-  ...(u.response ? { response: u.response } : {}),
-  ...(u.ability ? { ability: u.ability } : {}),
-  ...(u.tactics ? { tactics: u.tactics } : {}),
-  ...(u.splash ? { splash: u.splash } : {}),
-  ...(u.care ? { care: u.care } : {}),
-  ...(u.sure ? { sure: u.sure } : {}),
-  // Su arma: el golpe normal, el triángulo y lo que va con ella.
-  ...(u.golpe !== undefined ? { golpe: u.golpe } : {}),
-  ...(u.tipo ? { tipo: u.tipo } : {}),
-  ...(u.lento ? { lento: u.lento } : {}),
-  ...(u.conArma ? { conArma: u.conArma } : {}),
-  ...(u.despierta ? { despierta: u.despierta } : {}),
-  // Sus rasgos (el paciente llega con el especial cargado).
-  ...(u.rasgos ? { rasgos: u.rasgos } : {}),
-  ...(u.hermano ? { hermano: u.hermano } : {}),
-});
+/**
+ * Lo de la ficha (v2) que pasa del héroe a su defensor: todo, menos lo que pone el asalto. (Era una
+ * lista a mano, y lo nuevo se quedaba fuera: el crítico, las maestrías, las mejoras…)
+ */
+function fxOf(u: Unit): NonNullable<Defender['fx']> {
+  const fx: Partial<Unit> = { ...u };
+  for (const k of DEL_ASALTO) delete fx[k];
+  return fx as NonNullable<Defender['fx']>;
+}
 
 /** Prepara el asalto con lo que hay en casa esta noche. */
 export function assaultSetup(
@@ -478,7 +447,7 @@ export function assaultSetup(
   const reparto = vendrian / n;
   const temple = v2 ? 1 + BANDIT_SPREAD * (2 * rng.next() - 1) : 1;
   const k = v2 ? BANDIT_V2 : { hp: 1, hit: 1 };
-  const dureza = v2 ? (BANDAS[banda]?.dureza ?? 1) : 1;
+  const dureza = v2 ? (BANDAS[banda]?.dureza ?? 1) * banditFichaK(strength) : 1;
   const oro = rangoTope(s.rep) >= RANGO_DEGOLLADOR;
   const bandits = Array.from({ length: n }, (_, i): Bandit => {
     // Desde la v2, cada uno con su tipo, según la banda: el primero, el cabecilla.

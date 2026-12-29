@@ -972,8 +972,18 @@ crítico por azar hace de verdad lo que ya enseña; las otras seis, un poder pro
   la mitad, aprobada). Contra uno / tres / expedición, a la **mitad** de la página (la elegida): una arma +4/+5/+2, tres
   +10/+10/+5, todo el grupo con sus tres piezas +20/+25/+18. A un tercio: +2/+4/+0, +9/+6/+5 y +15/+17/+11. (400–600 peleas: ±5.)
 - **Duelo** (4 contra 4, mismo equipo; con un recorte del 25 %, no con la mitad): igualados, 50 %; una despierta de más, 56 %; dos, 64 %; cuatro, 79 %.
-- **Asaltos:** las piezas cuentan, las armas no: `fxOf` (`core/assault.ts`) no pasa el crítico por azar, ni la maestría
-  (`efecto`), las mejoras del árbol ni el segundo especial. Es de hoy, sin tocar: arreglarlo hace los asaltos más fáciles.
+- **Todo vale en todos los sitios** (usuario, 29 dic: «¿para qué pasar horas eligiendo rama para que haya cosas que no aplican?»).
+  Repasado modo por modo: jefes, encargos y expediciones ya llevaban la ficha entera. **Asaltos:** la ficha pasaba por una lista a mano
+  y se perdían el crítico del arma, las maestrías, las mejoras, el segundo especial, el escudo y el reflejo; ahora pasa entera menos lo
+  que pone el asalto (`DEL_ASALTO`), y una prueba lo vigila. **Duelos «con todo»:** con maestrías. **Campo:** el grupo de la partida, con
+  lo suyo aprendido. **Ladrón:** sigue sin especiales ni reacciones (usuario: un combate más sencillo). **Igualados:** sin maestrías ni
+  equipo, a propósito.
+- **Bandidos más duros para compensar** (usuario): `banditFichaK`, vida y golpe de ×1,02 (fuerza 27 o menos) a ×1,3. Con
+  `tools/asalto-ficha.ts` repelen lo mismo que antes a nivel 5, 11 y 15. Con cuatro héroes de su nivel en casa se repele siempre,
+  antes y ahora (harían falta bandidos unas 3 veces más fuertes): sin tocar.
+- **La ficha explica bien cada valor:** `desglose` no contaba la rama (el manejo del arma) y juntaba los rasgos; ahora cada rasgo, la moral
+  y el manejo van por su nombre. Los especiales dan sus cifras de verdad (`especialDe`, la misma cuenta que la pelea: mejora, arma,
+  rasgos): salvo los cinco de salida, todos decían «atrae los golpes». Salen también la pasiva y el efecto de la maestría.
 
 **Lo que promete la hoja del encargo (usuario, 28 dic: «pone pan comido pero pierden el combate»).** Medido con `tools/promesa.ts`
 (12.000 encargos por vuelta). `fightChance` era optimista con poco margen (poder de 1,2 a 1,4 veces lo pedido: prometía
@@ -986,7 +996,9 @@ combate se pierde un 1,4 % (antes, 2,6 %). La pista de riesgo de las expedicione
   equipo con más poder gana el 70 % (con más nivel, el 56 %); con un 10–20 % más, el 79 %. **Hecho** (con Beta):
   `poderDe` (`core/fichaVista.ts`), siempre sano y ×10. Sale en la ficha, al cambiar una pieza, al elegir equipo «con todo» (de más a
   menos, con el total) y, con los dos ya listos, los dos totales antes de empezar. La lista de héroes se ordena por él, sin cifra en cada
-  tarjeta. En los encargos, no. En los duelos el número cuenta las maestrías de arma aunque allí no valgan.
+  tarjeta. En los encargos, no. El número cuenta también los
+  críticos, la maestría, las mejoras y el segundo especial (`PODER_MAS`); el tablón no los suma, porque su probabilidad ya está
+  ajustada con peleas que los llevan.
 
 **El resto del equipo: decidido (usuario, 25 dic; página «El resto del equipo»).** Medido antes (nivel 8, 700
 peleas): una coraza común +4 iguala a la legendaria (59 %) y las ganzúas no cambian nada, ni las épicas.

@@ -37,6 +37,14 @@ export const PODER = {
   fijo: -1.63,
 };
 
+/**
+ * Lo que suman al Poder que se enseña (`poderDe`), en partes: por cada punto de crítico (0,3: un
+ * 10 %), el efecto de su maestría, cada mejora y el segundo especial. Medido a nivel 15: cuánto
+ * más fuerte puede ser el enemigo para ganar lo mismo. En `poderFicha` (el tablón y el riesgo) no
+ * van: su probabilidad está ajustada con peleas que ya los llevan.
+ */
+export const PODER_MAS = { critico: 1 / 3, efecto: 0.075, mejora: 0.025, segundo: 0.075 };
+
 /** La vida que le queda (0–1), si se sabe (un héroe de la partida); si no, entero. */
 export const lifeOf = (m: Member) =>
   'status' in m ? hpOf(m as unknown as Pick<Hero, 'hp' | 'status' | 'days'>) : 1;

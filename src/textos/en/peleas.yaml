@@ -320,7 +320,7 @@ ataques:
   hoja_veneno: "A blow plus poison: one and a half blows over {s} s, ignoring defence."
   golpe_bajo: "Double damage and marks it: the marked one takes more for {s} s."
   rayo: "Almost triple damage against one; if it drops it, it jumps to another at half."
-  barrera: "A barrier on the most hurt ally that soaks a quarter of their life in damage ({s} s)."
+  barrera: "A barrier on the most hurt ally that soaks part of the blows for {s} s."
   bendicion: "Heals all allies a little at once and gives them some defence for {s} s."
   castigo: "Double damage and stuns it for {s} s; hits the undead harder."
   lluvia: "A bit less than a blow to every enemy in front."

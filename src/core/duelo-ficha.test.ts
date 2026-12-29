@@ -74,7 +74,7 @@ describe('el duelo con todo', () => {
   beforeAll(() => setBeta(true));
   afterAll(() => setBeta(false));
 
-  it('en los duelos no hay maestrías de arma, y lo demás del árbol sigue', () => {
+  it('en los duelos cuentan las maestrías de arma, como lo demás del árbol', () => {
     const h = {
       ...alguien(new Rng('mae'), 'mae', 15),
       cls: 'picaro',
@@ -94,9 +94,12 @@ describe('el duelo con todo', () => {
     const especiales = ARBOLES.picaro.flatMap((n) => (n.k === 'maestria' ? [] : [n.id]));
     const maestrias = ARBOLES.picaro.flatMap((n) => (n.k === 'maestria' ? [n.id] : []));
     const [sin, todo] = [con(especiales), con([...especiales, ...maestrias])];
-    // (En su taberna sí le vale.)
     expect(todo.suya.atk / todo.suya.every).toBeGreaterThan(sin.suya.atk / sin.suya.every);
-    expect(todo.u).toEqual(sin.u);
+    // En el duelo, igual que en su taberna: el manejo y el efecto.
+    expect(todo.u.atk / todo.u.every).toBeGreaterThan(sin.u.atk / sin.u.every);
+    expect(todo.u.efecto).toBeDefined();
+    expect(todo.u.efecto).toBe(todo.suya.efecto);
+    expect(sin.u.efecto).toBeUndefined();
     expect(todo.u.ability).toBe('hoja_veneno');
   });
 

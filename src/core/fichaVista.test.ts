@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ARBOLES } from './arboles';
 import { combatStats } from './ficha';
 import {
   CIFRAS,
@@ -8,6 +9,7 @@ import {
   fichaVisible,
   num,
   piezaDa,
+  poderDe,
   repetidos,
   atributoSirve,
   subeEnPelea,
@@ -87,6 +89,34 @@ describe('la ficha que ve el jugador (T2.3)', () => {
       const d = desglose(h, worn, { fac });
       for (const c of CIFRAS) expect(sum(d[c])).toBeCloseTo(num(f, c), 6);
     }
+  });
+
+  it('también con su rama, sus rasgos y el manejo de su arma', () => {
+    const h: Hero = {
+      ...telmo(),
+      lvl: 15,
+      kit: { rama: 'rompedor' },
+      traits: [{ id: 'corpulento' }, { id: 'zurdo' }, { id: 'bebedor' }],
+    };
+    const arbol = {
+      investigado: { guerrero: ARBOLES.guerrero.map((n) => n.id) },
+      pergaminos: [],
+      alcanzado: { guerrero: 15 },
+    };
+    const f = fichaVisible(h, h.worn, { arbol });
+    const d = desglose(h, h.worn, { arbol });
+    for (const c of CIFRAS) expect(sum(d[c]), c).toBeCloseTo(num(f, c), 6);
+    // Cada parte con su nombre: el manejo no se cuela en la armería.
+    expect(f.efecto).toBeDefined();
+    expect(d.atk.some((p) => p.fuente.k === 'maestria' && p.v > 0)).toBe(true);
+    expect(d.atk.some((p) => p.fuente.k === 'armeria')).toBe(false);
+    expect(d.max.find((p) => p.fuente.k === 'rasgo')).toMatchObject({
+      fuente: { id: 'corpulento' },
+      v: 10,
+    });
+    // El Poder cuenta el efecto de la maestría y los críticos.
+    const sin = { ...arbol, investigado: {} };
+    expect(poderDe(h, { arbol })).toBeGreaterThan(poderDe(h, { arbol: sin }) * 1.1);
   });
 
   it('«de dónde sale» de un golpe: la clase, los atributos, el nivel y el arma', () => {

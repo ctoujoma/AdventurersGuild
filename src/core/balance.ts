@@ -824,6 +824,18 @@ export const BANDIT_SPREAD = 0.25;
  */
 export const BANDIT_V2 = { hp: 0.93, hit: 0.9, def: 1 };
 /**
+ * Lo que suben la vida y el golpe de los bandidos (v2) desde que en el asalto cuentan también el
+ * crítico del arma, las maestrías, las mejoras y el segundo especial (usuario, 29 dic): casi nada
+ * al principio y más con las bandas fuertes, cuando los héroes ya tienen todo eso. Así se repele lo
+ * mismo que antes (`tools/asalto-ficha.ts`).
+ */
+export const BANDIT_FICHA = { base: 1.02, desde: 27, por: 0.015, tope: 1.3 };
+export const banditFichaK = (strength: number) =>
+  Math.min(
+    BANDIT_FICHA.tope,
+    BANDIT_FICHA.base + BANDIT_FICHA.por * Math.max(0, strength - BANDIT_FICHA.desde),
+  );
+/**
  * El cabecilla (el primero de la banda): más vida y un golpe fuerte a todos los de su sala, con
  * aviso (como el jefe); el primero, a estos segundos de pelea.
  */

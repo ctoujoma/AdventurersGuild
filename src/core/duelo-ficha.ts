@@ -12,6 +12,7 @@ import type { Elegido } from './duelo';
 import { heroUnit } from './ficha';
 import { poderDe } from './fichaVista';
 import type { Unit } from './fight';
+import { EFECTOS } from './maestrias';
 import type { GameState, Hero } from './model';
 import type { ClassId } from './party';
 import { equip } from './resolve';
@@ -46,16 +47,14 @@ export function conFichas(equipo: readonly Elegido[], casa: Casa | null, nivel: 
   );
   return equipo.map((e, i) => {
     const h = grupo[i]!;
-    // (En los duelos no hay maestrías de arma; lo demás de su árbol, sí.)
-    const suArbol = casa?.arbol && { ...casa.arbol, sinMaestrias: true as const };
-    const arbol = suyo(e) ? suArbol : LIBRE;
+    const arbol = suyo(e) ? casa?.arbol : LIBRE;
     const u = heroUnit(h, { ...(casa ? { fac: casa.fac } : {}), party: grupo, arbol }, 2);
     // Su hermano de armas, por su sitio en el equipo (si va).
     const su = u.hermano ? equipo.findIndex((x) => x.quien?.id === u.hermano) : -1;
     const arma = armaDe(h, h.worn?.arma).arma;
     const poder = poderDe(h, {
       ...(casa ? { fac: casa.fac } : {}),
-      arbol: suyo(e) ? casa?.arbol : LIBRE,
+      arbol,
     });
     const lista = { lvl: h.lvl, arma, poder, u: { ...u, hermano: String(su) } };
     // Pasa por el mismo filtro que la del otro: así es idéntica en los dos ordenadores.
@@ -107,6 +106,10 @@ export function fichaValida(x: unknown, cls: ClassId): FichaDuelo | null {
   if (u.ability2 !== undefined) {
     if (typeof u.ability2 !== 'string' || !Object.hasOwn(ATAQUES, u.ability2)) return null;
     out.ability2 = u.ability2;
+  }
+  if (u.efecto !== undefined) {
+    if (typeof u.efecto !== 'string' || !Object.hasOwn(EFECTOS, u.efecto)) return null;
+    out.efecto = u.efecto;
   }
   const tipo = ARMAS[arma].tipo;
   if (u.tipo !== undefined && tipo) out.tipo = tipo;

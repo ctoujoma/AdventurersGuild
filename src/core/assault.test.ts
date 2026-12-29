@@ -1,5 +1,9 @@
 import { VIDA } from './combat';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ARBOLES } from './arboles';
+import { heroUnit } from './ficha';
+import { generateHero } from './generate';
+import { deHilo } from './hilos';
 import { LOCK_TIME, VAULT_STORE } from './balance';
 import {
   Assault,
@@ -508,5 +512,41 @@ describe('las dos líneas, los turnos y el balcón (25 dic)', () => {
       });
     }
     expect(esperaron).toBeGreaterThan(0);
+  });
+});
+
+describe('la ficha entera, también en el asalto (usuario, 29 dic)', () => {
+  beforeAll(() => setBeta(true));
+  afterAll(() => setBeta(false));
+
+  it('lo que lleva un héroe en las demás peleas le llega al asalto', () => {
+    const s = newGame('ficha-entera');
+    const arma: Item = { ...deHilo('espada_ropera', 3), id: 'e', plus: 3 };
+    const h = {
+      ...generateHero(new Rng('fe'), 'fe', { rank: 1, tab: 1, cls: 'guerrero' }),
+      lvl: 15,
+      kit: { rama: 'rompedor' as const, ataque2: 'desgarro' as const },
+      worn: { arma },
+    };
+    s.heroes = [h];
+    s.arbol = {
+      investigado: { guerrero: ARBOLES.guerrero.map((n) => n.id) },
+      pergaminos: [{ id: 'todos', de: '' }],
+      alcanzado: { guerrero: 15 },
+    };
+    const u = heroUnit(h, { fac: s.fac, party: [h], arbol: s.arbol });
+    const d = assaultSetup(s, 20, new Rng('x')).defenders.find((x) => x.id === 'fe')!;
+    const en = new Assault(assaultSetup(s, 20, new Rng('x')), 'x').unit('fe')!;
+    // (Lo demás lo pone el asalto: su vida y su golpe, y las líneas, por salas.)
+    const suyo = ['id', 'side', 'name', 'kind', 'max', 'hp', 'atk', 'def', 'every', 'charge'];
+    const lineas = ['ranged', 'row', 'forward', 'vuelve'];
+    for (const [k, v] of Object.entries(u))
+      if (v !== undefined && ![...suyo, ...lineas].includes(k)) {
+        expect(d.fx, k).toHaveProperty(k, v);
+        expect(en, k).toHaveProperty(k, v);
+      }
+    // Y lo que antes se perdía, está.
+    for (const k of ['azar', 'efecto', 'ability2', 'mejoras', 'reflejo'])
+      expect(en, k).toHaveProperty(k);
   });
 });

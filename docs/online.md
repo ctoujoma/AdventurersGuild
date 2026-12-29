@@ -214,7 +214,7 @@ oye: ni reglas ni motor. Los asaltos a la taberna (otra escena, en 3D) quedan fu
 momento; en «Igualados» se ve la armadura de cada uno y el arma elegida (con su aspecto, si es la que lleva
 puesta); y el final va con cámara lenta y cartel, como en los jefes. El instante quieto y la cámara lenta son
 solo del dibujo: `Partida.mueve` y `core/duelo-sincro.ts` no se tocan. Sin cámara lenta al
-avisar de algo que puedes parar ni maestrías de arma: cambiarían el ritmo de los dos.
+avisar de algo que puedes parar: cambiaría el ritmo de los dos. (Las maestrías de arma cuentan desde el 29 dic.)
 
 **Quién:** el paso 0 lo puede hacer un agente sin chocar con el rework de la interfaz (núcleo y
 plataforma). El paso 1 es de arte o interfaz. El paso 2, el agente principal, tras el combate.

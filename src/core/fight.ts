@@ -681,6 +681,28 @@ export function strikes(by: 'punalada' | 'bola', move: MoveId): boolean {
 /** Lo verde que lleva encima (veneno, sangre, fuego). */
 const verdes = ['poison', 'bleed', 'burn'] as const;
 
+/** Lo que mira una habilidad de quien la lleva (la pelea y la ficha hacen la misma cuenta). */
+type ConHabilidad = Pick<FightUnit, 'mejoras' | 'conArma' | 'rasgos'>;
+
+/** Si esa habilidad va con su arma y le da eso (`VA_CON`). */
+const vaConArma = (u: ConHabilidad, id: AbilityId | RespuestaId, da: 'cifra' | 'recarga') =>
+  VA_CON[id]?.da === da && !!u.conArma?.includes(id);
+
+/** Lo que tarda en recargar, con su mejora del árbol, sus rasgos y su arma. */
+export function recargaDe(u: ConHabilidad, id: AbilityId | RespuestaId, every: number): number {
+  let s = every - (u.mejoras?.includes(id) ? MEJORA.recarga : 0);
+  if (u.rasgos && id in ATAQUES) {
+    s *= rasgoMult(u.rasgos, 'recarga');
+    // El hijo de herrero, con la maza (`heroUnit` solo le pone el rasgo si la lleva).
+    if (u.rasgos.includes('herrero') && u.conArma?.includes(id)) s *= MOMENTO.herrero.recarga;
+  }
+  return vaConArma(u, id, 'recarga') ? s * CON_ARMA.recarga : s;
+}
+
+/** Lo que multiplican la mejora y su arma (1 sin ellas). */
+export const mejoraDe = (u: ConHabilidad, id: AbilityId | RespuestaId): number =>
+  (u.mejoras?.includes(id) ? MEJORA.cifra : 1) * (vaConArma(u, id, 'cifra') ? CON_ARMA.cifra : 1);
+
 /** Si lleva esa legendaria despierta. */
 const con = (u: FightUnit, id: DespiertaId): boolean => !!u.despierta?.includes(id);
 /** Lo que corre la recarga de sus especiales: la Mente y las botas de siete leguas despiertas. */
@@ -2561,32 +2583,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     this.emit({ kind: 'replica', from: e.id, to: h.id, color: a.color });
   }
 
-  /** Si lleva esa habilidad mejorada (el árbol, 4d). */
-  private mejor(u: U, id: AbilityId | RespuestaId): boolean {
-    return !!u.mejoras?.includes(id);
-  }
-
-  /** Si esa habilidad va con su arma y le da eso (`VA_CON`). */
-  private conArma(u: U, id: AbilityId | RespuestaId, da: 'cifra' | 'recarga'): boolean {
-    return VA_CON[id]?.da === da && !!u.conArma?.includes(id);
-  }
-
-  /** Lo que tarda en recargar, con su mejora del árbol y con su arma. */
   private recarga(u: U, id: AbilityId | RespuestaId, every: number): number {
-    let s = every - (this.mejor(u, id) ? MEJORA.recarga : 0);
-    if (u.rasgos && id in ATAQUES) {
-      s *= rasgoMult(u.rasgos, 'recarga');
-      // El hijo de herrero, con la maza (`heroUnit` solo le pone el rasgo si la lleva).
-      if (this.tiene(u, 'herrero') && u.conArma?.includes(id)) s *= MOMENTO.herrero.recarga;
-    }
-    return this.conArma(u, id, 'recarga') ? s * CON_ARMA.recarga : s;
+    return recargaDe(u, id, every);
   }
 
-  /** Lo que multiplican la mejora y su arma (1 sin ellas). */
   private mej(u: U, id: AbilityId | RespuestaId): number {
-    return (
-      (this.mejor(u, id) ? MEJORA.cifra : 1) * (this.conArma(u, id, 'cifra') ? CON_ARMA.cifra : 1)
-    );
+    return mejoraDe(u, id);
   }
 
   /** El triángulo de las armas entre los dos (solo el golpe normal). */

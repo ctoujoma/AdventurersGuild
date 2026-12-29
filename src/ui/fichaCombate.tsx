@@ -15,6 +15,8 @@ import {
   num,
   piezaDa,
   poderDe,
+  azarDe,
+  especialDe,
   quitaDe,
   repetidos,
   subeEnPelea,
@@ -23,7 +25,7 @@ import {
   type Parte,
   type Repetido,
 } from '../core/fichaVista';
-import { RESPUESTA } from '../core/clases';
+import { ATAQUES, RESPUESTA, type AtaqueDef } from '../core/clases';
 import {
   DESPIERTA,
   TOPE_LEYENDA,
@@ -34,8 +36,7 @@ import {
 } from '../core/despertar';
 import { AREA } from '../core/movimientos';
 import { isBeta } from '../core/motor/beta';
-import { RITMO } from '../core/combat';
-import { ABILITIES, HEAL, MISS } from '../core/fight';
+import { ABILITIES, MISS, type AbilityId } from '../core/fight';
 import { SLOTS, type Gear, type Slot } from '../core/gear';
 import type { GameState, Hero, Item, ItemPerk } from '../core/model';
 import type { AttrId } from '../core/party';
@@ -44,7 +45,8 @@ import { itemName, perkName, perkText } from '../data/items';
 import { list, numero, t } from '../textos';
 import { Icon } from './icons';
 import { CifraIcono } from './PiezaCifras';
-import { segundos } from './textosHab';
+import { segundos, textoAtaque, textoEfecto } from './textosHab';
+import { TRAIT_INFO } from '../data/traits';
 
 /** Decimales con que se enseña cada cifra (la duda 2: con un decimal). */
 const DEC: Record<Cifra, number> = {
@@ -68,37 +70,49 @@ export const ctxOf = (game: Pick<GameState, 'fac' | 'arbol'>): FichaCtx => ({
 
 type F = ReturnType<typeof fichaVisible>;
 
-/** La recarga de su habilidad (segundos de verdad), con la Mente. */
-const recarga = (f: F) => (ABILITIES[f.ability].every / f.mind) * RITMO;
-
 /** Una cifra tal como se enseña (sin unidad). */
-export function cifraNum(c: Cifra, f: F): string {
-  if (c === 'mind') return numero(recarga(f), DEC.mind);
+export function cifraNum(c: Cifra, f: F, h: Hero): string {
+  if (c === 'mind') return numero(especialDe(h, f, f.ability).recarga, DEC.mind);
   const v = num(f, c);
   return numero(PCT[c] ? v * 100 : v, DEC[c]);
 }
 
 /** La cifra grande de una casilla, con su unidad. */
-export const cifraValor = (c: Cifra, f: F) => t(`ficha.combate.valor.${c}`, { n: cifraNum(c, f) });
+export const cifraValor = (c: Cifra, f: F, h: Hero) =>
+  t(`ficha.combate.valor.${c}`, { n: cifraNum(c, f, h) });
 
 /** El nombre de una cifra (la de la habilidad, el de su habilidad). */
 export const cifraNombre = (c: Cifra, f: F) =>
   c === 'mind' ? ABILITIES[f.ability].name : t(`ficha.combate.cifra.${c}`);
 
+/** Lo que hace ahora un especial suyo, en corto («pega 40», «cura el 17 %»). */
+export function especialNota(h: Hero, f: F, id: AbilityId): string {
+  const k: AtaqueDef = ATAQUES[id];
+  const x = especialDe(h, f, id);
+  const pct = (v: number) => Math.round(v * 100);
+  const nota = (que: string, n: number | string = 0) =>
+    t(`ficha.combate.habilidad_nota.${que}`, { n });
+  if (x.golpe !== undefined) {
+    const n = numero(x.golpe, 0);
+    if (k.veces) return nota('dos', n);
+    return ['todos', 'alcance', 'segunda'].includes(k.a) ? nota('todos', n) : nota('pega', n);
+  }
+  if (x.cura) return nota('cura', pct(x.cura));
+  if (x.barrera) return nota('barrera', pct(x.barrera));
+  if (x.levanta) return nota('levanta', pct(x.levanta));
+  if (x.dot) return nota('dot', numero(x.dot, 0));
+  if (k.stun) return nota('para', segundos(k.stun));
+  return nota(k.marca ? 'marca' : 'atrae');
+}
+
 /** Lo pequeño de debajo de una casilla. */
-export function cifraNota(c: Cifra, f: F): string {
+export function cifraNota(c: Cifra, f: F, h: Hero): string {
   if (c === 'def') return t('ficha.combate.nota.def', { n: Math.round(quitaDe(f.def) * 100) });
   if (c === 'every') return t('ficha.combate.nota.every');
   if (c === 'cool' && f.first) return t('ficha.combate.nota.cool_alerta');
-  if (c !== 'mind') return '';
-  const ab = f.ability;
-  const fuerza = (k: number) => numero(f.atk * k * f.mind, 0);
-  if (ab === 'curar')
-    return t('ficha.combate.habilidad_nota.curar', { n: Math.round(HEAL * f.mind * 100) });
-  if (ab === 'punalada') return t('ficha.combate.habilidad_nota.punalada', { n: fuerza(3) });
-  if (ab === 'bola') return t('ficha.combate.habilidad_nota.bola', { n: fuerza(1.4) });
-  if (ab === 'andanada') return t('ficha.combate.habilidad_nota.andanada', { n: fuerza(1.1) });
-  return t('ficha.combate.habilidad_nota.provocar');
+  const azar = Math.round(azarDe(h, f) * 100);
+  if (c === 'crit' && azar) return t('ficha.combate.nota.crit', { n: azar });
+  return c === 'mind' ? especialNota(h, f, f.ability) : '';
 }
 
 /** Lo que suma una parte, con signo y unidad (la Mente, en %). */
@@ -130,7 +144,10 @@ export function parteTexto(c: Cifra, p: Parte, h: Pick<Hero, 'cls' | 'sex'>, pri
       n: fu.n,
     });
   if (fu.k === 'nivel') return t('ficha.combate.fuente.nivel', { v, n: fu.n });
-  if (fu.k === 'rasgos') return t('ficha.combate.fuente.rasgos', { v });
+  if (fu.k === 'rasgo')
+    return t('ficha.combate.fuente.rasgo', { v, rasgo: TRAIT_INFO[fu.id][h.sex] });
+  if (fu.k === 'moral') return t('ficha.combate.fuente.moral', { v });
+  if (fu.k === 'maestria') return t('ficha.combate.fuente.maestria', { v });
   if (fu.k === 'armeria') return t('ficha.combate.fuente.armeria', { v });
   return t('ficha.combate.fuente.pieza', { v, objeto: itemName(fu.item) });
 }
@@ -151,33 +168,50 @@ export function explicaCifra(
   f: F,
   partes: Parte[],
 ): { titulo: string; texto: string } {
-  const titulo = `${cifraNombre(c, f)} ${cifraValor(c, f)}.`;
+  const titulo = `${cifraNombre(c, f)} ${cifraValor(c, f, h)}.`;
   if (c === 'mind') {
-    const ab = ABILITIES[f.ability];
     const mente = partesTexto(
       'mind',
       partes.filter((p) => p.fuente.k !== 'clase'),
       h,
     );
-    const hace = t('ficha.combate.habilidad', {
-      texto: ab.text,
-      nota: cifraNota('mind', f),
-      s: numero(recarga(f), 1),
-    });
-    const mas = mente
-      ? t('ficha.combate.habilidad_mente', { partes: mente, mas: f.mind >= 1 })
-      : '';
-    return { titulo: `${ab.name}.`, texto: mas ? `${hace} ${mas}` : hace };
+    const hace = (id: AbilityId) =>
+      t('ficha.combate.habilidad', {
+        texto: textoAtaque(id),
+        nota: especialNota(h, f, id),
+        s: numero(especialDe(h, f, id).recarga, 1),
+      });
+    const otro =
+      f.ability2 &&
+      t('ficha.combate.habilidad_otra', {
+        nombre: ABILITIES[f.ability2].name,
+        texto: hace(f.ability2),
+      });
+    const mas = mente && t('ficha.combate.habilidad_mente', { partes: mente, mas: f.mind >= 1 });
+    return {
+      titulo: `${ABILITIES[f.ability].name}.`,
+      texto: [hace(f.ability), otro, mas].filter(Boolean).join(' '),
+    };
   }
+  // Lo que se quita además de la defensa: el Bloqueo de una pieza y el Aguanta del guerrero.
+  const quitan = [
+    ...(f.guard ? [{ q: perkName('guard'), v: f.guard }] : []),
+    ...(f.aguanta ? [{ q: t('peleas.pasivas.aguanta.nombre'), v: f.aguanta }] : []),
+  ];
   const porque =
     c === 'def'
-      ? t('ficha.combate.porque.def', { n: Math.round(quitaDe(f.def) * 100) })
+      ? [
+          t('ficha.combate.porque.def', { n: Math.round(quitaDe(f.def) * 100) }),
+          ...quitan.map((x) =>
+            t('ficha.combate.porque.def_mas', { n: Math.round(x.v * 100), nombre: x.q }),
+          ),
+        ].join(' ')
       : c === 'dodge'
         ? t('ficha.combate.porque.dodge', { fallo: Math.round(MISS * 100) })
         : c === 'crit'
           ? t('ficha.combate.porque.crit', {
               mult: numero(RESPUESTA.critico, 1),
-              azar: Math.round(f.azar * 100),
+              azar: Math.round(azarDe(h, f) * 100),
             })
           : c === 'cool' && f.first
             ? t('ficha.combate.porque.cool_alerta')
@@ -223,7 +257,7 @@ export function CombateFicha({ game, hero: h }: { game: GameState; hero: Hero })
       </h4>
       <div class="combate-grid" role="group" aria-label={t('ficha.combate.titulo')}>
         {CIFRAS.map((c) => {
-          const nota = cifraNota(c, f);
+          const nota = cifraNota(c, f, h);
           return (
             <button
               key={c}
@@ -231,7 +265,7 @@ export function CombateFicha({ game, hero: h }: { game: GameState; hero: Hero })
               aria-pressed={sel === c}
               onClick={() => setSel(sel === c ? null : c)}
             >
-              <b>{cifraValor(c, f)}</b>
+              <b>{cifraValor(c, f, h)}</b>
               <small>{cifraNombre(c, f)}</small>
               {nota && <i>{nota}</i>}
             </button>
@@ -241,6 +275,16 @@ export function CombateFicha({ game, hero: h }: { game: GameState; hero: Hero })
       {shown && (
         <p class="chip-desc" role="status">
           <b>{shown.titulo}</b> {shown.texto}
+        </p>
+      )}
+      <p class="ficha-ventaja">
+        <Icon name="star" size={10} /> <b>{t(`peleas.pasivas.${f.pasiva}.nombre`)}:</b>{' '}
+        {t(`peleas.pasivas.${f.pasiva}.texto`)}
+      </p>
+      {f.efecto && (
+        <p class="ficha-ventaja">
+          <Icon name="star" size={10} /> <b>{t(`peleas.maestrias.${f.efecto}.nombre`)}:</b>{' '}
+          {textoEfecto(f.efecto, t(`peleas.armas.nombre.${f.arma}`))}
         </p>
       )}
       {ventajas(h.worn).map((v) => (
@@ -345,14 +389,14 @@ export function CombateCompara({
       {cmp.cambios
         .filter((x) => !sin.includes(x.c))
         .map((x) => {
-          const up = mejor(x.c, valorDe(x.c, a), valorDe(x.c, b));
+          const up = mejor(x.c, valorDe(x.c, a, h), valorDe(x.c, b, h));
           return (
             <span key={x.c} class={`combate-row ${up ? 'up' : 'down'}`}>
               <span>{cifraNombre(x.c, a)}</span>
               <b>
                 {t('ficha.combate.cambio', {
-                  antes: cifraValor(x.c, a),
-                  despues: cifraValor(x.c, b),
+                  antes: cifraValor(x.c, a, h),
+                  despues: cifraValor(x.c, b, h),
                 })}
               </b>
             </span>
@@ -382,7 +426,8 @@ export function CombateCompara({
     </div>
   );
 }
-const valorDe = (k: Cifra, f: F) => (k === 'mind' ? -recarga(f) : num(f, k));
+const valorDe = (k: Cifra, f: F, h: Hero) =>
+  k === 'mind' ? -especialDe(h, f, f.ability).recarga : num(f, k);
 
 /** Las cifras de una casilla de equipo (c): dos como mucho; sin cifras, su ventaja. */
 export function chapasPelea(it: Item): ({ k: Cifra; n: string } | { k: 'perk'; n: string })[] {
