@@ -66,19 +66,40 @@ firma:
   hoy: "Ya has firmado hoy en su libro. Mañana, otra."
   hecho: "Has firmado en el libro de {amigo}."
   "no": "La firma no ha llegado. Prueba otra vez."
-# Mandarle una ronda sin ir, en su hoja: {n} jarras de la bodega y lo que sube la moral.
-ronda:
-  titulo: "Invitar a una ronda"
-  que: "Le mandas un barril: {n} jarras de tu bodega. Toda su gente sube {moral} de moral."
+# El regalo del día, en su hoja y en la cesta. {que}: lo que es («10 de hierro»).
+regalo:
+  titulo: "Regalo del día"
+  elige: "Qué le mandas"
   boton: "Mandar"
-  sin_jarras: "El barril lleva {n} jarras y en tu bodega hay {hay}."
-  hoy: "Ya le has mandado una hoy. Mañana, otra."
-  hecho: "Tu barril va de camino a la taberna de {amigo}."
-  polea: "La torre de {amigo} aún no tiene polea: no hay por dónde subir el barril."
+  seguro: "¿Seguro?"
+  ronda: "Una ronda"
+  jarras_que: "{n} jarras de tu bodega. Toda su gente brinda: +{moral} de moral."
+  ronda_que: "Toda tu gente brinda: +{moral} de moral."
+  materiales: "Materiales"
+  material_que: "De tu almacén. Tienes {hay}."
+  equipo: "Del arcón"
+  pieza: "{pieza} · {calidad}"
+  sin_jarras: "En tu bodega hay {hay}: no llega para el barril."
+  sin_material: "Solo tienes {hay}."
+  hoy: "Hoy ya le has mandado uno. Mañana, otro."
+  hecho: "Tu regalo va de camino a la taberna de {amigo}."
+  polea: "La torre de {amigo} aún no tiene polea: no hay por dónde subirlo."
   nada: "{amigo} no puede recibirlo: hace falta que tenga El Palomar abierto, con la última versión del juego."
-  fallo: "El barril no ha salido. Puede ser la conexión: prueba dentro de un rato."
-  # Al servir la que han mandado.
+  fallo: "El regalo no ha salido. Puede ser la conexión: prueba dentro de un rato."
+  # El que llega.
+  de: "Regalo de {amigo}"
+  sirve: "Servir"
+  guarda: "Guardar"
   brindis: "¡A la salud de {amigo}! +{moral} de moral para {n, plural, one {# héroe} other {# héroes}}."
+  a_mat: "Al almacén: {que}."
+  a_pieza: "Al arcón: {que}."
+  # Por qué se queda en la cesta.
+  "no":
+    otra_manana: "Hoy ya habéis brindado. Os espera hasta mañana."
+    sin_nadie: "No hay nadie en casa para brindar. Aquí os espera."
+    sin_almacen: "No cabe en tu almacén. Aquí te espera."
+    sin_arcon: "Tu arcón está lleno. Aquí te espera."
+    raro: "Un paquete que no se puede abrir"
 # Aún no se puede dejar nada: falta la segunda altura de una de las dos torres.
 sin_polea:
   tuya: "Para dejar cosas hace falta la polea: llega con tu Palomar a nivel {n}."
@@ -105,15 +126,13 @@ llega:
 # La pestaña «Cesta» de El Palomar.
 envios:
   cesta: "En la cesta"
-  nada: "La cesta sube vacía. Aquí verás quién viene, qué deja y las rondas que te mandan."
+  nada: "La cesta sube vacía. Aquí verás quién viene, qué deja y los regalos que te mandan."
   # Lo que hizo cada uno. {heroe}, quien vino en su nombre.
   vino: "Vino {heroe}."
   propina: "Dejó {n} monedas."
-  ronda: "Te invita a una ronda: ha mandado un barril."
-  gracias: "Han brindado a tu salud con tu ronda."
-  sirve: "Servir la ronda de {amigo}"
-  otra_manana: "Hoy ya habéis brindado. El barril os espera hasta mañana."
-  sin_nadie: "No hay nadie en casa para brindar. El barril os espera."
+  regalo: "Te mandó un regalo: {que}."
+  # {que}: ronda, mat (materiales) o pieza.
+  gracias: "{que, select, ronda {Han brindado a tu salud con tu ronda.} mat {Ya tiene los materiales que le mandaste.} other {Ya tiene la pieza que le mandaste.}}"
   recoge: "Recoger {n} monedas"
   recogidas: "{n} monedas de propina, a la caja."
   no_cabe: "No caben en tu cámara del tesoro. Aquí te esperan."

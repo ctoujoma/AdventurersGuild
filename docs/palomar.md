@@ -157,14 +157,14 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 **La lista** (usuario, 29 de diciembre: recordarla en cada entrega e ir tachando):
 
-- [x] **Regalos:** la ronda (abajo).
+- [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
 - [ ] **Expedición conjunta:** lo siguiente (usuario). De dos amigos, hasta 6 héroes, por turnos; se reparte a partes iguales.
 - [ ] **Héroe prestado:** para un encargo; no puede morir.
-- [ ] **Caravanas:** mandarle materiales. Ojo con la economía.
+- [x] **Caravanas** (mandarle materiales): dentro de los regalos.
 - [ ] **Asaltar su taberna:** hoy el motor solo da órdenes a quien defiende (F5 del combate).
 - [ ] **Duelo rápido con desconocidos:** cuando haya más gente.
 - [ ] **La paloma, píxel a píxel.**
-- [ ] **Probar con dos móviles** (el usuario): visita con gestos, duelo, practicar y la ronda.
+- [ ] **Probar con dos móviles** (el usuario): visita con gestos, duelo, practicar y los regalos.
 - [ ] **Cifras de los BOT,** con un mes entero de gente de verdad.
 - [ ] **Meta del mes entre todos los amigos**, con el jefe de la comarca. **Aparcada** (usuario, 29 de diciembre): con 5 o
   6 testers no luce; se retoma cuando haya más gente. Página:
@@ -178,16 +178,22 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
   - Se probó en la escena con una lámina entre la del cielo (`skyCanvas`) y la 3D, y se puede hacer.
 - Torneos y apuestas, en la Arena (otra sala).
 
-**La ronda, hecha** (29 de diciembre): el regalo de cada día.
+**Los regalos, hechos** (29 de diciembre): **uno al día por amigo**, esté o no, desde el nivel 2.
 
-- En la hoja del amigo, desde el nivel 2: un barril de 10 jarras de la bodega, uno al día por amigo, esté o no. Sale de la
-  bodega cuando el puente dice que lo tiene. Se ve a la paloma de uno (o a Migas) irse con él colgando.
-- Al otro le sube en la cesta (se ve el barril) y lo sirve cuando quiera: +3 de moral a los que estén en casa y todos a la
-  barra. **Una por día de juego** (`PalomarState.ronda`): con cuarenta amigos, las demás esperan. A quien la mandó le llega
-  que han brindado a su salud. Cifras: `RONDA_JARRAS` y `RONDA_MORAL`.
+- En la hoja del amigo, un bloque: se elige qué y se manda. Sale de casa cuando el puente dice que lo tiene. Se ve a la
+  paloma de uno (o a Migas) irse con él colgando: un barril o un paquete.
+  - **Una ronda:** 10 jarras de la bodega. Al servirla, +3 de moral a los que estén en casa y todos a la barra. Una por
+    día de juego (`PalomarState.ronda`): con cuarenta amigos, las demás esperan.
+  - **Materiales** (usuario: «con algún límite»): un lote de uno solo, de lo que se tenga. 10 de hierro, cuero o tela, 5
+    de hierbas o madera, 3 de cristal (`REGALO_LOTE`: unas 100–125 monedas).
+  - **Una pieza del arcón** (usuario: «incluso algún equipamiento/arma»): la que no lleve nadie, con su calidad y sus
+    mejoras, **hasta épica** (`REGALO_CALIDAD`). Las legendarias no. Como se pierde, se pregunta antes.
+- Al otro le sube en la cesta y lo abre cuando quiera. Si no le cabe (almacén o arcón), **espera ahí: ni se vende ni se
+  pierde**. A quien lo mandó le llega que ya lo tiene.
 - La pestaña «Visitas» es ahora **«Cesta»**: también llegan cosas de quien no ha venido.
-- En el puente, dos sucesos más (`ronda` y `gracias`); a un juego de antes no se le mandan y se le guardan (`rondas` en
-  `soy`). Reglas en `core/visita.ts`; pantallas, `ui/Ronda.tsx` y `ui/Envios.tsx`.
+- Por el puente, solo claves y cifras (`Regalo` en `puente/visitas.ts`): la pieza se vuelve a montar allí, y lo que no
+  exista o pase del límite no entra. A un juego de antes no se le manda y se le guarda (`regalos` en `soy`). Reglas en
+  `core/regalo.ts`; pantallas, `ui/Regalo.tsx` y `ui/Envios.tsx`.
 - La moral que dan la ronda y las visitas no baja a quien ya pasa de 100 (un veterano bien alojado). Otros sitios del
   juego (sucesos, vestidos…) sí le recortan a 100: por mirar, fuera del Palomar.
 

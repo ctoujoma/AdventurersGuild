@@ -8,8 +8,8 @@
  * Lo que dejan las visitas (que han venido, una propina de tres posibles, una firma con una frase hecha) espera
  * hasta que su juego lo recoge. Propina y firma, una al día de cada amigo.
  *
- * También sin ir: una ronda para su gente (un barril que sube en la cesta), una al día de cada amigo; y al
- * servirla, el brindis vuelve a quien la mandó.
+ * También sin ir: un regalo al día de cada amigo (una ronda para su gente, materiales o una pieza de equipo,
+ * todo en claves), que sube en la cesta; al abrirlo, lo sabe quien lo mandó.
  *
  * Con el dueño en el juego, ve a qué sala va el que ha venido y sus gestos: claves que pasan y no se guardan.
  */
@@ -46,6 +46,11 @@ export interface Visitante {
   dye?: string;
   garment?: string;
 }
+/** Lo que se puede regalar. De una pieza, su modelo, su calidad y sus mejoras: allí se vuelve a montar. */
+export type Regalo =
+  | { k: 'ronda' }
+  | { k: 'mat'; m: string; n: number }
+  | { k: 'pieza'; id: string; r: number; mas: number };
 export type Suceso = Quien & {
   t: number;
   /** El héroe que vino. */
@@ -54,12 +59,12 @@ export type Suceso = Quien & {
     | { k: 'vino' }
     | { k: 'propina'; n: number }
     | { k: 'firma'; frase: string }
-    /** Sin venir: manda una ronda, o ha servido la que se le mandó. */
-    | { k: 'ronda' }
-    | { k: 'gracias' }
+    /** Sin venir: manda un regalo, o ha abierto el que se le mandó. */
+    | { k: 'regalo'; r: Regalo }
+    | { k: 'gracias'; que: Regalo['k'] }
   );
-/** Los que un juego de antes no entiende: se le guardan hasta que se ponga al día (`Ficha.rondas`). */
-const NUEVOS: readonly Suceso['k'][] = ['ronda', 'gracias'];
+/** Los que un juego de antes no entiende: se le guardan hasta que se ponga al día (`Ficha.regalos`). */
+const NUEVOS: readonly Suceso['k'][] = ['regalo', 'gracias'];
 /** Quién está ahora en la taberna, y con quién. */
 export interface Dentro extends Quien {
   heroe: Visitante;
@@ -79,9 +84,9 @@ export type AVisitas =
   | { k: 'sale' }
   | { k: 'propina'; a: string; n: number }
   | { k: 'firma'; a: string; frase: string }
-  /** Sin ir: una ronda para los suyos, y que se ha servido la que mandó. */
-  | { k: 'ronda'; a: string }
-  | { k: 'gracias'; a: string }
+  /** Sin ir: un regalo, y que se ha abierto el suyo. */
+  | { k: 'regalo'; a: string; r: Regalo }
+  | { k: 'gracias'; a: string; que: Regalo['k'] }
   /** Lo que hace el suyo allí: acercarse a una sala (su id) y un gesto. */
   | { k: 'va'; sala: string }
   | { k: 'gesto'; que: GestoVisita }
@@ -99,7 +104,7 @@ export type DeVisitas =
   | {
       k: 'dejado';
       de: string;
-      que: 'propina' | 'firma' | 'ronda';
+      que: 'propina' | 'firma' | 'regalo';
       bien: boolean;
       por?: PorSinDejar;
     }
@@ -119,8 +124,8 @@ export type RecadoVisita =
   | { k: 'sale' }
   | { k: 'propina'; n: number }
   | { k: 'firma'; frase: string }
-  | { k: 'ronda' }
-  | { k: 'gracias' }
+  | { k: 'regalo'; r: Regalo }
+  | { k: 'gracias'; que: Regalo['k'] }
   | { k: 'invita' }
   | { k: 'va'; sala: string }
   | { k: 'gesto'; que: GestoVisita }
@@ -167,6 +172,19 @@ export function leeVisitante(x: unknown): Visitante | null {
   };
 }
 
+const REGALOS: readonly unknown[] = ['ronda', 'mat', 'pieza'];
+const entero = (x: unknown, max: number): x is number =>
+  Number.isInteger(x) && (x as number) >= 0 && (x as number) <= max;
+/** Un regalo como venga, si tiene su forma; si existe y cuánto vale, lo mira el juego que lo recibe. */
+export function leeRegalo(x: unknown): Regalo | null {
+  const r = (x ?? {}) as Partial<Record<string, unknown>>;
+  const [m, id] = [clave(r.m), clave(r.id)];
+  if (r.k === 'ronda') return { k: 'ronda' };
+  if (r.k === 'mat') return m && entero(r.n, 99) && r.n ? { k: 'mat', m, n: r.n } : null;
+  if (r.k !== 'pieza' || !id || !entero(r.r, 9) || !entero(r.mas, 9)) return null;
+  return { k: 'pieza', id, r: r.r, mas: r.mas };
+}
+
 export class Visitas {
   private ultima = -Infinity;
   private gesto = -Infinity;
@@ -195,7 +213,7 @@ export class Visitas {
     }
     if (m.k === 'recogidas') {
       const t = Number(m.t);
-      const quedan = (x: Suceso) => x.t > t || (!f.rondas && NUEVOS.includes(x.k));
+      const quedan = (x: Suceso) => x.t > t || (!f.regalos && NUEVOS.includes(x.k));
       await this.cambia((v) => void (v.hay = v.hay.filter(quedan)));
       return;
     }
@@ -227,13 +245,17 @@ export class Visitas {
       c.pon((c.ficha = { ...c.ficha!, visita: undefined }));
       return c.send(di({ k: 'sinCasa', de: m.a, por: v ? 'nada' : 'fallo' }));
     }
-    if (m.k === 'gracias') return void (await this.llama(m.a, { ...yo, k: 'gracias' }));
+    if (m.k === 'gracias') {
+      if (REGALOS.includes(m.que)) await this.llama(m.a, { ...yo, k: 'gracias', que: m.que });
+      return;
+    }
+    const r = m.k === 'regalo' ? leeRegalo(m.r) : null;
     const que =
-      m.k === 'ronda'
-        ? ({ k: 'ronda' } as const)
+      m.k === 'regalo'
+        ? r && ({ k: 'regalo', r } as const)
         : m.k === 'propina'
           ? PROPINAS.includes(m.n) && ({ k: 'propina', n: m.n } as const)
-          : m.k === 'firma' && clave(m.frase) && ({ k: 'firma', frase: m.frase } as const);
+          : clave(m.frase) && ({ k: 'firma', frase: m.frase } as const);
     if (!que) return;
     const v = await this.llama(m.a, { ...yo, ...que });
     c.send(di({ k: 'dejado', de: m.a, que: que.k, bien: !!v.vale, por: v.por }));
@@ -348,7 +370,9 @@ export class Visitas {
             ? ({ k: 'propina', n: m.n } as const)
             : m.k === 'firma'
               ? ({ k: 'firma', frase: m.frase } as const)
-              : ({ k: m.k } as const);
+              : m.k === 'regalo'
+                ? ({ k: 'regalo', r: m.r } as const)
+                : ({ k: 'gracias', que: m.que } as const);
       suyas[que.k] = t;
       // (Cada uno, con su momento: por él se recogen.)
       const ultimo = g.hay.at(-1)?.t ?? 0;
@@ -421,7 +445,7 @@ export class Visitas {
       cara,
       heroe,
     }));
-    const suyo = c.ficha?.rondas ? hay : hay.filter((x) => !NUEVOS.includes(x.k));
+    const suyo = c.ficha?.regalos ? hay : hay.filter((x) => !NUEVOS.includes(x.k));
     c.send(di({ k: 'visitas', hay: suyo, dentro: estan }));
   }
 

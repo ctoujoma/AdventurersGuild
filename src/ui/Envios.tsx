@@ -1,23 +1,31 @@
 /**
  * Lo que dejan las visitas (`docs/palomar.md`): el aviso de que alguien ha entrado en su taberna, con
- * invitarle a una jarra, y la pestaña «Cesta» de El Palomar: lo que sube la polea (también las rondas que
- * mandan sin venir) y el libro.
+ * invitarle a una jarra, y la pestaña «Cesta» de El Palomar: lo que sube la polea (también los regalos
+ * que mandan sin venir) y el libro.
  */
 import { useEffect, useState } from 'preact/hooks';
 import type { Dentro } from '../../puente/visitas';
 import { audio } from '../audio/audio';
 import type { Action } from '../core/game';
 import type { GameState } from '../core/model';
-import { brindan, cabePropina, puedeServir } from '../core/visita';
+import { cabePropina } from '../core/visita';
 import { esFrase } from '../data/frases';
 import { Escudo } from '../duelo/Tablon';
 import { amigos } from '../platform/amigos';
-import { espera, visitas, type Apunte, type EnCasa } from '../platform/visitas';
+import {
+  espera,
+  sinAbrir,
+  visitas,
+  type Apunte,
+  type EnCasa,
+  type Paquete,
+} from '../platform/visitas';
 import { t } from '../textos';
 import type { SceneModel } from '../world/scene';
 import { halosDe } from './halo';
 import { Icon } from './icons';
 import { Portrait } from './Portrait';
+import { Llegado, nombreRegalo } from './Regalo';
 import { VISITANTE, visitanteEnEscena } from './retrato';
 import { Etiqueta, Tarjeta, cuandoFue, useVisitas } from './Visita';
 import type { GameScene } from './SceneView';
@@ -159,11 +167,13 @@ const dice = (x: Apunte): string =>
     ? t('visitas.envios.vino', { heroe: x.heroe })
     : x.k === 'propina'
       ? t('visitas.envios.propina', { n: x.n })
-      : x.k !== 'firma'
-        ? t(`visitas.envios.${x.k}`)
-        : esFrase(x.frase)
-          ? `«${t(`visitas.frase.${x.frase}`)}»`
-          : '';
+      : x.k === 'regalo'
+        ? t('visitas.envios.regalo', { que: nombreRegalo(x.r) })
+        : x.k === 'gracias'
+          ? t('visitas.envios.gracias', { que: x.que })
+          : esFrase(x.frase)
+            ? `«${t(`visitas.frase.${x.frase}`)}»`
+            : '';
 
 function Fila({ g, solo }: { g: Grupo; solo?: 'firma' }) {
   const escudo = amigos.lista.find((a) => a.id === g.de.id)?.escudo;
@@ -186,11 +196,11 @@ const POCAS = 5;
 export function Envios({
   game,
   onAct,
-  onSirve,
+  onAbre,
 }: {
   game: GameState;
   onAct: (a: Action) => void;
-  onSirve: (ronda: Apunte) => void;
+  onAbre: (x: Paquete) => void;
 }) {
   useVisitas();
   // Lo que había sin leer al abrir se queda a la vista en la cesta.
@@ -202,9 +212,11 @@ export function Envios({
     visitas.visto();
   }, [porVer]);
   const propinas = libro.flatMap((x) => (x.k === 'propina' && !x.cobrada ? [x] : []));
-  // (Las rondas, por orden de llegada.)
-  const ronda = libro.filter((x) => x.k === 'ronda' && !x.cobrada).at(-1);
-  const cesta = agrupa(libro.filter((x) => !x.visto || nuevas.has(x.t) || espera(x)));
+  // Los regalos, arriba y por orden de llegada; ya abiertos, con lo demás.
+  const regalos = libro.filter(sinAbrir).reverse();
+  const cesta = agrupa(
+    libro.filter((x) => !sinAbrir(x) && (!x.visto || nuevas.has(x.t) || espera(x))),
+  );
   const firmas = libro.filter((x) => x.k === 'firma');
   // Las que caben, de una en una (si no caben todas, las demás se quedan).
   let oro = 0;
@@ -217,6 +229,9 @@ export function Envios({
     <>
       <section>
         <h3>{t('visitas.envios.cesta')}</h3>
+        {regalos.map((x) => (
+          <Llegado key={`${x.id}${x.t}`} game={game} x={x} onAbre={onAbre} />
+        ))}
         {cesta.length ? (
           <ul class="envios">
             {cesta.map((g) => (
@@ -224,19 +239,8 @@ export function Envios({
             ))}
           </ul>
         ) : (
-          <p>{t('visitas.envios.nada')}</p>
+          !regalos.length && <p>{t('visitas.envios.nada')}</p>
         )}
-        {ronda &&
-          (puedeServir(game) ? (
-            <button class="btn btn-gold" onClick={() => onSirve(ronda)}>
-              <Icon name="jarra" size={14} />{' '}
-              {t('visitas.envios.sirve', { amigo: nombreDe(ronda) })}
-            </button>
-          ) : (
-            <p class="palomar-aviso">
-              {t(brindan(game).length ? 'visitas.envios.otra_manana' : 'visitas.envios.sin_nadie')}
-            </p>
-          ))}
         {propinas.length > 0 &&
           (caben.length ? (
             <button

@@ -11,6 +11,7 @@ import type {
   GestoVisita,
   PorSinCasa,
   PorSinDejar,
+  Regalo,
   Suceso,
   Visitante,
 } from '../../puente/visitas';
@@ -29,7 +30,7 @@ export const MAX_LIBRO = 200;
 /** Lo más que ocupa una copia abierta, en letras: nada de una que se infle sin fin. */
 const MAX_ABIERTA = 1_500_000;
 
-/** Lo que ha dejado alguien. `cobrada`: su propina ya está en la bolsa, o su ronda, servida. `visto`: ya se ha leído. */
+/** Lo que ha dejado alguien. `cobrada`: su propina ya está en la bolsa, o su regalo, abierto. `visto`: ya se ha leído. */
 export type Apunte = Suceso & { cobrada?: true; visto?: true };
 interface Guardado {
   libro: Apunte[];
@@ -37,8 +38,8 @@ interface Guardado {
   moral?: number;
   /** Hay copia suya en el puente. */
   fuera?: true;
-  /** Cuándo mandó la última ronda a cada amigo (ms). */
-  rondas?: Record<string, number>;
+  /** Cuándo mandó el último regalo a cada amigo (ms). */
+  regalos?: Record<string, number>;
 }
 /** A qué sala va; `n` cambia cada vez que se le manda, aunque sea la misma. */
 export interface Va {
@@ -94,12 +95,22 @@ export async function descomprime(foto: string): Promise<string> {
   }
 }
 
-/** Una propina sin recoger o una ronda sin servir: se queda en la cesta, vista o no. */
-export const espera = (x: Apunte): boolean => (x.k === 'propina' || x.k === 'ronda') && !x.cobrada;
+/** Un regalo sin abrir. */
+export type Paquete = Extract<Apunte, { k: 'regalo' }>;
+export const sinAbrir = (x: Apunte): x is Paquete => x.k === 'regalo' && !x.cobrada;
+/** Eso, o una propina sin recoger: se queda en la cesta, visto o no. */
+export const espera = (x: Apunte): boolean => sinAbrir(x) || (x.k === 'propina' && !x.cobrada);
 
 const claveDe = (x: Suceso) => `${x.id}|${x.k}|${x.t}`;
 const esApunte = (x: Partial<Apunte> | null): x is Apunte =>
   !!x && !!x.id && !!x.nombre && Number.isFinite(x.t) && !!x.k;
+
+/** Lo que se manda, y de qué objeto del arcón sale, si es una pieza. */
+export interface Envio {
+  a: string;
+  r: Regalo;
+  item?: string;
+}
 
 export class Visitas {
   /** Quién está ahora en la tuya. */
@@ -110,10 +121,11 @@ export class Visitas {
   onBrindis: (de: string, mio: boolean) => void = () => {};
   /** Cómo ha ido lo que se ha querido dejar. */
   onDejado: (que: 'propina' | 'firma', bien: boolean) => void = () => {};
-  /** Cómo ha ido la ronda que se ha mandado (sin `por`, no ha llegado). */
-  onRonda: (de: string, bien: boolean, por?: PorSinDejar) => void = () => {};
-  /** A quién se le está mandando una. */
-  mandando = '';
+  /** Cómo ha ido el regalo que se ha mandado (sin `por`, no ha llegado), y cuál era. */
+  onRegalo: (x: Envio, bien: boolean, por?: PorSinDejar) => void = () => {};
+  /** El que se está mandando. (El último sigue en `enviado`: la respuesta puede tardar más de la cuenta.) */
+  mandando = false;
+  private enviado: Envio | null = null;
   /** Alguien acaba de entrar en la tuya. */
   onLlega: (x: Dentro) => void = () => {};
   /** El que está en la tuya hace un gesto. */
@@ -232,7 +244,7 @@ export class Visitas {
     if (this.libro.some((x) => !x.visto))
       this.apunta({ libro: this.libro.map((x) => ({ ...x, visto: true as const })) });
   }
-  /** Se guarda en la bolsa una propina, o se sirve una ronda. */
+  /** Se guarda en la bolsa una propina, o se abre un regalo. */
   cobra(x: Apunte): void {
     this.apunta({
       libro: this.libro.map((y) => (claveDe(y) === claveDe(x) ? { ...y, cobrada: true } : y)),
@@ -253,33 +265,39 @@ export class Visitas {
     amigos.visitas({ k: 'recogidas', t: Math.max(...hay.map((x) => x.t)) });
   }
 
-  // ---------- Las rondas ----------
+  // ---------- Los regalos ----------
 
-  /** ¿Se le puede mandar otra? (Una al día por amigo.) */
-  tocaRonda(a: string): boolean {
-    return Date.now() - (this.lee().rondas?.[a] ?? 0) >= UNA_AL_DIA;
+  /** ¿Se le puede mandar otro? (Uno al día por amigo.) */
+  tocaRegalo(a: string): boolean {
+    return Date.now() - (this.lee().regalos?.[a] ?? 0) >= UNA_AL_DIA;
   }
-  /** Le manda un barril. Hasta que el puente dice que lo tiene, no sale nada de la bodega. */
-  ronda(a: string): void {
-    if (this.mandando || !this.tocaRonda(a)) return;
-    if (!amigos.visitas({ k: 'ronda', a })) return this.onRonda(a, false);
-    this.mandando = a;
-    this.tarda = setTimeout(() => this.rondaVa(a, false), ESPERA);
+  /** Le manda un regalo. Hasta que el puente dice que lo tiene, no sale nada de casa. */
+  regala(x: Envio): void {
+    if (this.mandando || !this.tocaRegalo(x.a)) return;
+    if (!amigos.visitas({ k: 'regalo', a: x.a, r: x.r })) return this.onRegalo(x, false);
+    this.mandando = true;
+    this.enviado = x;
+    this.tarda = setTimeout(() => {
+      this.mandando = false;
+      this.avisa();
+      this.onRegalo(x, false);
+    }, ESPERA);
     this.avisa();
   }
-  private rondaVa(a: string, bien: boolean, por?: PorSinDejar): void {
-    if (this.mandando === a) {
-      clearTimeout(this.tarda);
-      this.mandando = '';
-    }
-    if (bien) this.apunta({ rondas: { ...this.lee().rondas, [a]: Date.now() } });
+  private regaloVa(a: string, bien: boolean, por?: PorSinDejar): void {
+    const x = this.enviado;
+    if (x?.a !== a) return;
+    clearTimeout(this.tarda);
+    this.mandando = false;
+    this.enviado = null;
+    if (bien) this.apunta({ regalos: { ...this.lee().regalos, [a]: Date.now() } });
     else this.avisa();
-    this.onRonda(a, bien, por);
+    this.onRegalo(x, bien, por);
   }
-  /** Sirve la que le han mandado: que lo sepa quien la mandó. */
-  sirve(x: Apunte): void {
+  /** Abre el que le han mandado: que lo sepa quien lo mandó. */
+  abreRegalo(x: Paquete): void {
     this.cobra(x);
-    amigos.visitas({ k: 'gracias', a: x.id });
+    amigos.visitas({ k: 'gracias', a: x.id, que: x.r.k });
   }
 
   // ---------- La visita ----------
@@ -372,8 +390,8 @@ export class Visitas {
       const x = this.dentro.find((y) => y.id === m.de);
       if (x && GESTOS.includes(m.que)) this.onGesto(x, m.que);
       return;
-    } else if (m.k === 'dejado' && m.que === 'ronda') {
-      return this.rondaVa(m.de, m.bien, m.por);
+    } else if (m.k === 'dejado' && m.que === 'regalo') {
+      return this.regaloVa(m.de, m.bien, m.por);
     } else if (m.k !== 'cerrada') {
       if (this.visita?.amigo.id !== m.de) return;
       if (m.k === 'casa') return this.abre(m);
@@ -422,7 +440,7 @@ export class Visitas {
         libro: (Array.isArray(g?.libro) ? g.libro : []).filter(esApunte),
         ...(Number.isFinite(g?.moral) ? { moral: g!.moral } : {}),
         ...(g?.fuera ? { fuera: true } : {}),
-        ...(g?.rondas && typeof g.rondas === 'object' ? { rondas: g.rondas } : {}),
+        ...(g?.regalos && typeof g.regalos === 'object' ? { regalos: g.regalos } : {}),
       };
     } catch {
       this.g = { libro: [] };

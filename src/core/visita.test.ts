@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { RONDA_JARRAS, RONDA_MORAL, VISITA_MORAL } from './balance';
+import { VISITA_MORAL } from './balance';
 import { newGame, reduce } from './game';
 import type { GameState } from './model';
-import { cabePropina, hayRonda, paraVisitar, puedeServir } from './visita';
+import { cabePropina, paraVisitar } from './visita';
 import { goldCap } from './vault';
 
 const casa = (x: Partial<GameState> = {}): GameState => ({ ...newGame('visita'), gold: 100, ...x });
@@ -48,30 +48,5 @@ describe('visitar a un amigo, por el lado de la partida', () => {
   it('invitar gasta una jarra, si queda', () => {
     expect(reduce(casa({ beer: 3 }), { type: 'visitaInvita' }).beer).toBe(2);
     expect(reduce(casa({ beer: 0 }), { type: 'visitaInvita' }).beer).toBe(0);
-  });
-
-  it('el barril de una ronda sale de la bodega cuando ya va de camino', () => {
-    expect([hayRonda(casa({ beer: 9 })), hayRonda(casa({ beer: RONDA_JARRAS }))]).toEqual([
-      false,
-      true,
-    ]);
-    expect(reduce(casa({ beer: 12 }), { type: 'rondaManda' }).beer).toBe(12 - RONDA_JARRAS);
-    expect(reduce(casa({ beer: 4 }), { type: 'rondaManda' }).beer).toBe(0);
-  });
-
-  it('la que mandan anima a los que están en casa, una por día de juego', () => {
-    const s = casa();
-    const [a, b, ...mas] = s.heroes.map((h) => ({ ...h, morale: 50 }));
-    const con = {
-      ...s,
-      heroes: [{ ...a!, status: 'mision' as const }, { ...b!, morale: 99 }, ...mas],
-    };
-    const una = reduce(con, { type: 'rondaSirve' });
-    expect(una.heroes.map((h) => h.morale)).toEqual([50, 100, ...mas.map(() => 50 + RONDA_MORAL)]);
-    expect(una.beer).toBe(con.beer);
-    expect(puedeServir(una)).toBe(false);
-    expect(reduce(una, { type: 'rondaSirve' })).toBe(una);
-    expect(puedeServir({ ...una, day: una.day + 1 })).toBe(true);
-    expect(puedeServir({ ...con, heroes: [con.heroes[0]!] })).toBe(false);
   });
 });

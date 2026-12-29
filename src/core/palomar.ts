@@ -22,7 +22,7 @@ export interface PalomarState {
   cerrado?: true;
   /** Su paloma, si la ha pintado: una letra por zona (`ZONAS`), de `TINTES`. */
   paloma?: string;
-  /** El día en que se sirvió la última ronda de un amigo (`core/visita.ts`). */
+  /** El día en que se sirvió la última ronda de un amigo (`core/regalo.ts`). */
   ronda?: number;
 }
 
@@ -122,8 +122,8 @@ export interface AmigoPalomar {
 export interface Recados {
   van: readonly string[];
   llega: string | null;
-  /** Lo que lleva Migas es un barril. */
-  barril?: boolean;
+  /** Lo que lleva la suya (o Migas) no es una carta: es un regalo. */
+  carga?: 'barril' | 'paquete';
 }
 /** Lo que la escena sabe de la torre. */
 export interface PalomarScene {

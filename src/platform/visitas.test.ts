@@ -7,11 +7,14 @@ import {
   DURA_CASA,
   MAX_FOTO,
   UNA_AL_DIA,
+  leeRegalo,
   leeVisitante,
   type DeVisitas,
+  type Regalo,
   type Suceso,
   type Visitante,
 } from '../../puente/visitas';
+import type { Envio, Paquete } from './visitas';
 import { pueblo } from './pueblo';
 
 const [ANA, LEO, EVA] = (await Promise.all(
@@ -135,37 +138,56 @@ describe('las visitas, en el puente', () => {
     expect(leo.oye).toHaveLength(n);
   });
 
-  it('se le manda una ronda sin ir a verle, una al día; y al servirla vuelve el brindis', async () => {
+  it('se le manda un regalo sin ir a verle, uno al día; y al abrirlo, lo sabe quien lo mandó', async () => {
     const { entra, con, ana, leo } = await dos();
-    const manda = async () => {
-      await leo.di({ k: 'ronda', a: ANA });
+    const espada: Regalo = { k: 'pieza', id: 'espada_guardia', r: 2, mas: 1 };
+    const manda = async (r: Regalo = espada) => {
+      await leo.di({ k: 'regalo', a: ANA, r });
       return leo.de('dejado');
     };
-    expect(await manda()).toMatchObject({ que: 'ronda', bien: false, por: 'nada' });
+    expect(await manda()).toMatchObject({ que: 'regalo', bien: false, por: 'nada' });
     await ana.casa('una', 1);
     expect(await manda()).toMatchObject({ bien: false, por: 'polea' });
     await entra.pasa(CADA_FOTO);
     await ana.casa('una');
-    expect(await manda()).toEqual({ k: 'dejado', de: ANA, que: 'ronda', bien: true });
-    expect(await manda()).toMatchObject({ bien: false, por: 'hoy' });
+    expect(await manda()).toEqual({ k: 'dejado', de: ANA, que: 'regalo', bien: true });
+    // Uno al día, sea lo que sea.
+    expect(await manda({ k: 'ronda' })).toMatchObject({ bien: false, por: 'hoy' });
     // Su juego es de antes: no la ve, y recoger lo demás no la pierde.
     expect(ana.de('visitas')!.hay).toEqual([]);
     await ana.di({ k: 'recogidas', t: 9e15 });
     const soy = { k: 'soy', llave: 'llave-Ana', nombre: 'Ana', aqui: true, visitas: true } as const;
     await ana.sale();
     const vuelve = await con('Ana', ANA, []);
-    await vuelve.di({ ...soy, amigos: [LEO], rondas: true });
-    expect(vuelve.de('visitas')!.hay).toMatchObject([{ k: 'ronda', id: LEO, nombre: 'Leo' }]);
+    await vuelve.di({ ...soy, amigos: [LEO], regalos: true });
+    expect(vuelve.de('visitas')!.hay).toMatchObject([{ k: 'regalo', id: LEO, r: espada }]);
     await vuelve.di({ k: 'recogidas', t: 9e15 });
     expect(vuelve.de('visitas')!.hay).toEqual([]);
-    // El brindis: Leo tiene su torre abierta.
+    // Las gracias: Leo tiene su torre abierta.
     await leo.casa('la suya');
-    await leo.di({ ...soy, llave: 'llave-Leo', nombre: 'Leo', amigos: [ANA], rondas: true });
-    await vuelve.di({ k: 'gracias', a: LEO });
-    await vuelve.di({ k: 'gracias', a: LEO });
-    expect(leo.de('visitas')!.hay).toMatchObject([{ k: 'gracias', id: ANA }]);
+    await leo.di({ ...soy, llave: 'llave-Leo', nombre: 'Leo', amigos: [ANA], regalos: true });
+    await vuelve.di({ k: 'gracias', a: LEO, que: 'pieza' });
+    await vuelve.di({ k: 'gracias', a: LEO, que: 'pieza' });
+    expect(leo.de('visitas')!.hay).toMatchObject([{ k: 'gracias', id: ANA, que: 'pieza' }]);
     await entra.pasa(UNA_AL_DIA);
     expect(await manda()).toMatchObject({ bien: true });
+  });
+
+  it('de un regalo solo pasan claves y cifras, sin nada de más', () => {
+    expect(leeRegalo({ k: 'mat', m: 'hierro', n: 10, name: 'Hola' })).toEqual({
+      k: 'mat',
+      m: 'hierro',
+      n: 10,
+    });
+    for (const x of [
+      null,
+      { k: 'oro', n: 5 },
+      { k: 'mat', m: 'hierro', n: 0 },
+      { k: 'mat', m: 'Escríbeme a casa', n: 1 },
+      { k: 'pieza', id: 'capa', r: 1.5, mas: 0 },
+      { k: 'pieza', id: 'capa', r: 1 },
+    ])
+      expect(leeRegalo(x)).toBeNull();
   });
 
   it('se invita a una jarra solo a quien está dentro', async () => {
@@ -346,28 +368,29 @@ describe('las visitas, en el juego', () => {
     expect(visitas.visita).toBeNull();
   });
 
-  it('la ronda: una al día por amigo, y la suya espera en la cesta hasta servirla', async () => {
+  it('el regalo: uno al día por amigo, y el suyo espera en la cesta hasta abrirlo', async () => {
     const { visitas, llega, manda } = await carga();
     const oye = vi.fn();
-    visitas.onRonda = oye;
-    visitas.ronda(LEO);
-    expect(manda).toHaveBeenLastCalledWith({ k: 'ronda', a: LEO });
-    expect(visitas.mandando).toBe(LEO);
-    llega({ k: 'dejado', de: LEO, que: 'ronda', bien: false, por: 'polea' });
-    expect(oye).toHaveBeenLastCalledWith(LEO, false, 'polea');
-    expect(visitas.tocaRonda(LEO)).toBe(true);
-    visitas.ronda(LEO);
-    llega({ k: 'dejado', de: LEO, que: 'ronda', bien: true });
-    expect(oye).toHaveBeenLastCalledWith(LEO, true, undefined);
-    expect([visitas.tocaRonda(LEO), visitas.tocaRonda(ANA)]).toEqual([false, true]);
-    expect(datos.get('jarro:visitas')).toContain('"rondas"');
-    // La que le mandan a él.
-    llega({ k: 'visitas', hay: [de({ k: 'ronda' }, 3) as Suceso], dentro: [] });
+    visitas.onRegalo = oye;
+    const x: Envio = { a: LEO, r: { k: 'pieza', id: 'capa', r: 1, mas: 0 }, item: 'i7' };
+    visitas.regala(x);
+    expect(manda).toHaveBeenLastCalledWith({ k: 'regalo', a: LEO, r: x.r });
+    expect(visitas.mandando).toBe(true);
+    llega({ k: 'dejado', de: LEO, que: 'regalo', bien: false, por: 'polea' });
+    expect(oye).toHaveBeenLastCalledWith(x, false, 'polea');
+    expect(visitas.tocaRegalo(LEO)).toBe(true);
+    visitas.regala(x);
+    llega({ k: 'dejado', de: LEO, que: 'regalo', bien: true });
+    expect(oye).toHaveBeenLastCalledWith(x, true, undefined);
+    expect([visitas.tocaRegalo(LEO), visitas.tocaRegalo(ANA)]).toEqual([false, true]);
+    expect(datos.get('jarro:visitas')).toContain('"regalos"');
+    // El que le mandan a él.
+    llega({ k: 'visitas', hay: [de({ k: 'regalo', r: { k: 'ronda' } }, 3) as Suceso], dentro: [] });
     visitas.visto();
     expect(visitas.porVer).toBe(1);
-    visitas.sirve(visitas.libro[0]!);
+    visitas.abreRegalo(visitas.libro[0] as Paquete);
     expect(visitas.porVer).toBe(0);
-    expect(manda).toHaveBeenLastCalledWith({ k: 'gracias', a: LEO });
+    expect(manda).toHaveBeenLastCalledWith({ k: 'gracias', a: LEO, que: 'ronda' });
   });
 
   it('una copia que no se puede abrir no entra, y el ánimo es una vez al día', async () => {

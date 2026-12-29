@@ -272,7 +272,7 @@ export const cosas = () => {
       ['wwwwwwww', 'wkkkkkkw', 'wwwwwwww', 'wkkwkkkw', 'wkkwkkmw', 'wkkwkkkw', 'mmmmmmmm'],
       c,
     ),
-    /** El de las rondas, colgando de la paloma; y en la cesta de la polea, tumbado, con su grifo. */
+    /** Los regalos, colgando de la paloma: el barril de una ronda y lo demás, con su lazo. */
     barril: sprite(
       [
         '....t....',
@@ -287,6 +287,21 @@ export const cosas = () => {
         '.bbbbbbb.',
       ],
       { ...c, b: P.bark, o: P.clay },
+    ),
+    paquete: sprite(
+      [
+        '....t....',
+        '...t.t...',
+        '..R...R..',
+        '...RRR...',
+        'kwwwRwwwk',
+        'kssRRRssk',
+        'ksssRsssk',
+        'kRRRRRRRk',
+        'ksssRsssk',
+        'kkkkkkkkk',
+      ],
+      c,
     ),
     tumbado: sprite(
       [

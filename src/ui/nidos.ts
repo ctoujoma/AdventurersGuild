@@ -25,9 +25,9 @@ export function guardados(): Amigo[] {
 
 /**
  * Quién hay, quién está jugando y los recados. `online`: con la torre reparada y los postigos abiertos.
- * `van`: a quién se ha retado y no ha contestado (`barril`: lo que llevan es una ronda).
+ * `van`: a quién se ha retado y no ha contestado (`carga`: lo que llevan, si es un regalo).
  */
-export function useNidos(online: boolean, van: readonly string[], barril = false): Nidos {
+export function useNidos(online: boolean, van: readonly string[], carga?: Recados['carga']): Nidos {
   const [, pinta] = useReducer((n: number) => n + 1, 0);
   const [red, setRed] = useState(() => navigator.onLine);
   useEffect(() => amigos.oye(() => pinta(0)), []);
@@ -54,7 +54,7 @@ export function useNidos(online: boolean, van: readonly string[], barril = false
       escudo,
       carta: online && (!!amigos.pendiente(id) || practicas.porVer.some((x) => x.id === id)),
     })),
-    { van, llega: online ? quienReta() : null, barril },
+    { van, llega: online ? quienReta() : null, carga },
   ]);
   return useMemo(() => {
     const [con, quienes, recados] = JSON.parse(clave) as [boolean, AmigoPalomar[], Recados];

@@ -32,7 +32,7 @@ import '../duelo/duelo.css';
 import { amigos, type Amigo } from '../platform/amigos';
 import { porLeer } from '../platform/gaceta';
 import { practicas } from '../platform/practicas';
-import { visitas, type Apunte } from '../platform/visitas';
+import { visitas, type Paquete } from '../platform/visitas';
 import { t } from '../textos';
 import type { Estancia } from '../world/rooms/palomar/estancias';
 import { nidoDe, nidoVacio } from '../world/rooms/palomar/nidos';
@@ -70,8 +70,8 @@ interface Props {
   onAct: (a: Action) => void;
   onDuelo: (p: Pide) => void;
   onVisita: (a: Amigo, h: Hero) => void;
-  /** Servir la ronda que manda un amigo. */
-  onSirve: (ronda: Apunte) => void;
+  /** Abrir el regalo que manda un amigo. */
+  onAbre: (x: Paquete) => void;
   onClose: () => void;
 }
 
@@ -284,7 +284,7 @@ function Abierto(props: Props) {
         </>
       )}
       {vista === 'mesa' && <Grupo game={game} />}
-      {vista === 'envios' && <Envios game={game} onAct={onAct} onSirve={props.onSirve} />}
+      {vista === 'envios' && <Envios game={game} onAct={onAct} onAbre={props.onAbre} />}
     </>
   );
 }
