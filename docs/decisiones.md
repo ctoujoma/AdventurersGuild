@@ -634,7 +634,7 @@ Del agente de expediciones, en su propia página: **«Expediciones del Jarro»**
 - **Caché sin pagar:** un −X de moral **permanente** mientras no se pague lo que pide, y poder
   pagarlo después (hoy: −25 de golpe y rencor durante 14 días).
 - **Un día cada 24 h** con el juego cerrado (EX7).
-- **Repetir tutoriales** desde Ajustes (obras, expediciones…).
+- **Repetir tutoriales** desde Ajustes (obras, expediciones…). Ahora, la «Guía del gremio»: [`encargos/tutoriales.md`](encargos/tutoriales.md).
 
 ## Estilo de la interfaz (4 de diciembre)
 

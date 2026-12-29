@@ -429,6 +429,10 @@ export type Action =
   | { type: 'sellTrophy'; id: string }
   | { type: 'copa'; premio: Premio }
   | { type: 'tip'; id: string }
+  /** Nota leída en la guía del gremio: solo la marca (no entrega nada). */
+  | { type: 'tipRead'; id: string }
+  /** Volver a recibir las notas; `calladas`, las atrasadas, que ya no saltan. */
+  | { type: 'tipsOn'; calladas: string[] }
   /** No recordar más una historia a medias. */
   | { type: 'callaHistoria'; id: string }
   | { type: 'newsSeen'; id: string }
@@ -1347,6 +1351,16 @@ function reduceAction(state: GameState, action: Action): GameState {
     }
     case 'nameAsked':
       return state.askName ? { ...state, askName: false } : state;
+    case 'tipRead':
+      if (state.tips?.includes(action.id)) return state;
+      return { ...state, tips: [...(state.tips ?? []), action.id] };
+    case 'tipsOn':
+      if (!state.tips?.includes('*')) return state;
+      return {
+        ...state,
+        tips: state.tips.filter((id) => id !== '*'),
+        tipsCalladas: [...new Set([...(state.tipsCalladas ?? []), ...action.calladas])],
+      };
     case 'tip': {
       if (state.tips?.includes(action.id)) return state;
       const next = { ...state, tips: [...(state.tips ?? []), action.id] };

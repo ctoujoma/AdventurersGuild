@@ -29,6 +29,8 @@ interface Props {
   focus: keyof Facilities | null;
   onUpgrade: (k: keyof Facilities) => void;
   onLibro: () => void;
+  /** La guía del gremio (tutoriales, notas, novedades y glosario). */
+  onGuia: () => void;
   /** Abre el bestiario (por la ficha `key`, si se da). */
   onBestiario: (key?: string) => void;
   onTaberna: () => void;
@@ -57,6 +59,7 @@ export function GremioPanel({
   focus,
   onUpgrade,
   onLibro,
+  onGuia,
   onBestiario,
   onTaberna,
   onPayDebt,
@@ -311,6 +314,7 @@ export function GremioPanel({
         )}
         {tile('libro', t('paneles.gremio.libro'), onLibro)}
         {tile('espadas', t('bestiario.titulo'), onBestiario)}
+        {tile('info', t('guias.ui.corto'), onGuia)}
       </div>
     </>
   );

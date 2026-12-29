@@ -21,6 +21,7 @@
 - Rendimiento con la taberna grande (qué pesaba, cómo medirlo, lo que queda): [`docs/rendimiento.md`](docs/rendimiento.md).
 - Enseñar ya lo importante y cargar luego el detalle (paneles, listas, cámara, obras; plan por fases):
   [`docs/carga-progresiva.md`](docs/carga-progresiva.md).
+- Guía del gremio (tutoriales, notas, novedades y glosario para repasar; cómo añadir una guía): [`docs/encargos/tutoriales.md`](docs/encargos/tutoriales.md).
 - Plan del juego completo (lo decidido, por fases y quién hace qué): [`docs/plan.md`](docs/plan.md).
   Ideas y detalle: [`docs/futuro.md`](docs/futuro.md).
 - **Textos:** todo texto del juego va en `src/textos/<idioma>/*.yaml` y se usa con `t('zona.clave', { huecos })`;
