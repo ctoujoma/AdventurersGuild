@@ -299,6 +299,7 @@ strangercard:
   vuelve_en_cama_dias: "Comes back bedridden for {veil_bed} days, dispirited ({veil_days} days with morale cap −{veil_cap}) and with a permanent trait:"
   que_se_vaya: "Send him away"
 mats:
+  linea: "Materials. {lista}"
   vender: "Sell"
   vender_n: "Sell {n}: {oro} coins"
   vender_todo: "Sell all ({n}): {oro} coins"

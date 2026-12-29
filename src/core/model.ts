@@ -222,6 +222,8 @@ export interface Item {
   pieza?: PiezaId | ReliquiaId;
   /** Mejoras de taller (+1 a +3) a su habilidad principal. */
   plus?: number;
+  /** Con candado: ni se vende a mano ni se gasta en un taller, y de noche se vende la última. */
+  candado?: boolean;
 }
 
 /** Una pieza puesta, para dibujarla: con Beta, también su modelo (`art/heroes/gear.ts`). */

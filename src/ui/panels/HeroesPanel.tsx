@@ -265,7 +265,8 @@ export function HeroesPanel({
             id: 'equipo',
             label: t('paneles.heroes.equipo'),
             icon: 'cofre',
-            count: game.inventory.length,
+            // Con tres cifras no cabría la palabra; las del arcón ya van dentro.
+            ...(game.inventory.length < 100 ? { count: game.inventory.length } : {}),
             help: t('paneles.heroes.el_arcon_el_equipo'),
           },
         ]}

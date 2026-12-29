@@ -3,13 +3,16 @@
  * la ventana, el estante con el equipo sin dueño colgado (tres huecos por fila: una fila por
  * nivel) y debajo los arcones con lo que no cabe; bajo la ventana, el barril de armas y, desde
  * el nivel 2, la armadura en su soporte; a la derecha, un escudo colgado y la muela de afilar.
+ * En las largas (5 y 6 huecos), una vitrina con la mejor pieza y más armaduras en fila.
  * Por reparar, todo el equipo va en arcones y una vela deja verlos.
  */
+import { rackIcon } from '../../../art/items';
 import { P } from '../../../art/palette';
 import { PixelBuffer } from '../../../art/pixel';
 import type { Room } from '../../../core/model';
 import { isBeta } from '../../../core/motor/beta';
 import * as Prop from '../../props';
+import type { GearView } from '../../scene';
 import type { SalonLook } from '../salon';
 import { RACK_SLOTS, RACK_Y, gearChests, gearRack } from './equipo';
 import {
@@ -20,7 +23,7 @@ import {
   bx,
   candle,
   cellsOf,
-  lampOver,
+  lampsOver,
   stretchesOf,
   worldW,
   type RoomArt,
@@ -164,6 +167,39 @@ function wall(b: PixelBuffer, room: Room, look: SalonLook, { cells, ruin }: Wall
   });
 }
 
+/** La pieza que luce en la vitrina: la de más calidad (a igualdad, la más mejorada). */
+const lucida = (gear: readonly GearView[]): GearView | null =>
+  gear.reduce<GearView | null>(
+    (a, g) =>
+      !a ||
+      (g.rarity ?? 0) > (a.rarity ?? 0) ||
+      ((g.rarity ?? 0) === (a.rarity ?? 0) && (g.plus ?? 0) > (a.plus ?? 0))
+        ? g
+        : a,
+    null,
+  );
+
+/** Vitrina de las armerías largas: la mejor pieza sobre un paño, tras el cristal. */
+function vitrina(it: GearView): PixelBuffer {
+  return Prop.piece(26, 30, (p) => {
+    // El mueble, con su cajón.
+    p.rect(1, 21, 24, 9, W[3]!);
+    p.hline(0, 20, 26, W[5]!);
+    p.hline(1, 21, 24, W[2]!);
+    p.rect(5, 23, 16, 4, W[2]!);
+    p.rect(12, 24, 2, 1, P.gold);
+    // La caja: fondo de paño, marco dorado y el brillo del cristal.
+    p.rect(2, 1, 22, 19, P.wine);
+    p.rect(2, 1, 22, 2, P.plum);
+    p.blit(rackIcon(it.icon, it.rarity, it.plus, it.hilo, it.unique), 7, 4);
+    p.line(4, 9, 9, 4, P.mist);
+    p.line(4, 12, 6, 10, P.mist);
+    p.hline(1, 0, 24, P.gold);
+    p.vline(1, 0, 20, P.gold);
+    p.vline(24, 0, 20, P.gold);
+  });
+}
+
 /** Cuántas piezas caben en cada estante y lo que ocupa (en el mundo). */
 const perRack = (lvl: number) => RACK_SLOTS[Math.min(lvl, 3)]!;
 const rackW = (lvl: number) => worldW(gearRack([], perRack(lvl)), WALL);
@@ -175,9 +211,9 @@ function racksX(room: Room, w: number): number[] {
     .filter((s) => s.kind !== 'right')
     .map((s) => {
       if (s.kind === 'left') return s.x0 + 33;
-      const sw = worldW(s.i === 1 ? Prop.armorStand() : weaponBarrel(), WALL);
+      const sw = worldW(s.i % 2 ? Prop.armorStand() : weaponBarrel(), WALL);
       const gap = (s.x1 - s.x0 - rw - sw) / 3;
-      return s.i === 1 ? s.x0 + gap + rw / 2 : s.x1 - gap - rw / 2;
+      return s.i % 2 ? s.x0 + gap + rw / 2 : s.x1 - gap - rw / 2;
     });
 }
 
@@ -195,13 +231,16 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
   const cells = cellsOf(room, w);
   const gear = look.gearRoom === room.id ? look.gear : [];
   const per = perRack(lvl);
-  const t: Thing[] = [lampOver(cells, w, lvl)];
-  const lampX = cells[Math.floor((cells.length - 1) / 2)]!.win;
+  const lamps = lampsOver(cells, w, lvl);
+  const t: Thing[] = [...lamps];
+  // De qué lado le da la luz a cada estante: del de la lámpara más cercana.
+  const lampX = (x: number) =>
+    lamps.reduce((a, l) => (Math.abs(l.x - x) < Math.abs(a - x) ? l.x : a), lamps[0]!.x);
   let extra = Math.max(0, gear.length - per * cells.length);
   const chestW = worldW(Prop.chest(), WALL) + 1;
   let k = 0;
   const rackAt = (x: number) => {
-    const rack = gearRack(gear.slice(k * per, (k + 1) * per), per, x > lampX ? -1 : 1);
+    const rack = gearRack(gear.slice(k * per, (k + 1) * per), per, x > lampX(x) ? -1 : 1);
     k++;
     // Con Beta, algo más de luz de fondo: queda lejos de la lámpara y no se leían las armas.
     t.push({
@@ -220,10 +259,10 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left') rackAt(xs[0]!);
     else if (s.kind === 'mid') {
-      const side = s.i === 1 ? Prop.armorStand() : weaponBarrel();
+      const side = s.i % 2 ? Prop.armorStand() : weaponBarrel();
       const sw = worldW(side, WALL);
       const gap = (s.x1 - s.x0 - rackW(lvl) - sw) / 3;
-      if (s.i === 1) {
+      if (s.i % 2) {
         rackAt(xs[s.i]!);
         t.push(at(side, s.x1 - gap - sw / 2, WALL));
       } else {
@@ -232,8 +271,11 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
       }
     } else if (lvl >= 2) t.push(at(grindstone(), Math.min(s.x0 + 7, w - 9), WALL - 2));
   }
+  const best = cells.length >= 5 ? lucida(gear) : null;
   cells.forEach((c, j) => {
-    if (extra > 0) {
+    if (best && j === 2) t.push({ ...at(vitrina(best), c.win, WALL), act: 'equipo' });
+    else if (cells.length >= 5 && j === 4) t.push(at(Prop.armorStand(), c.win, WALL));
+    else if (extra > 0) {
       t.push(at(Prop.chest(), c.win, WALL), at(Prop.chest(), c.win, WALL, 11));
       extra -= 6;
     } else if (j === 1) t.push(at(shieldStand(look.crest.field, look.crest.dark), c.win, WALL));

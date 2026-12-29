@@ -1506,6 +1506,41 @@ button:focus-visible {
   }
 }
 
+/* Con tope (el arcón): la palabra y, debajo, cuántos de cuántos caben con su raya. */
+.seg.is-tope {
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 1px 5px;
+  min-height: 54px;
+}
+.seg.is-tope .seg-n,
+.seg-bar {
+  flex: 0 0 100%;
+  text-align: center;
+}
+.seg.is-tope .seg-n {
+  font-size: var(--t-s);
+  line-height: 1.1;
+}
+.seg-bar {
+  height: 4px;
+  margin: 1px 8px 0;
+  flex-basis: calc(100% - 16px);
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+.seg-bar i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+
+/* En los móviles más estrechos, con cuatro pestañas la palabra manda sobre la cifra. */
+@media (max-width: 379px) {
+  .segs:has(> .seg:nth-child(4)):not(:has(> .seg:nth-child(5))) .seg:not(.is-tope) .seg-n {
+    display: none;
+  }
+}
+
 .seg-n {
   font-weight: 400;
   color: var(--text-soft);
@@ -10333,8 +10368,8 @@ p.notebook-close {
 }
 .mat-jars {
   display: flex;
-  gap: 10px;
-  padding: 4px 8px 10px;
+  gap: 2px;
+  padding: 4px 4px 10px;
   /* La balda: una tabla de madera bajo los tarros. */
   background: linear-gradient(
     transparent calc(100% - 8px),
@@ -10348,9 +10383,12 @@ p.notebook-close {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  min-width: 56px;
+  /* A partes iguales: con seis en un móvil se salían por la derecha. */
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 84px;
   min-height: 56px;
-  padding: 6px 6px 2px;
+  padding: 6px 2px 2px;
   font-family: var(--pixel);
   color: var(--plum);
   background: transparent;
@@ -10379,6 +10417,34 @@ p.notebook-close {
 }
 .mat-jar.is-bump {
   animation: gold-bump 0.22s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+/* En una línea (el arcón): lo que hay de cada uno; al tocarla salen los tarros. */
+.mat-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  min-height: 36px;
+  padding: 2px 6px;
+  font-family: var(--pixel);
+  font-size: var(--t-m);
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 20%, transparent);
+  cursor: pointer;
+}
+.mat-line span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.mat-line .is-full {
+  color: var(--text-aviso);
+}
+.mat-line em {
+  font-style: normal;
 }
 .mat-why {
   margin: 6px 0 0;
@@ -11049,6 +11115,199 @@ div.item-count {
   margin-bottom: 8px;
   padding: 8px;
   background: var(--sand);
+}
+
+/* Lo del arcón: el botón de vender junto a los filtros, el aviso de la noche y vender varias. */
+div.item-count {
+  gap: 4px;
+}
+.item-count .slot-pip {
+  min-width: 28px;
+  padding: 2px 4px;
+}
+.item-count .tier-pips {
+  gap: 0;
+}
+.item-count .tier-pip {
+  padding: 2px 4px;
+}
+.item-count .item-sell {
+  min-height: 32px;
+  padding: 0 4px;
+}
+.arcon-noche {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-left: 4px solid var(--text-aviso);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.arcon-noche > span {
+  flex: 1;
+  min-width: 0;
+}
+.arcon-noche small {
+  display: block;
+  font-size: var(--t-s);
+}
+.arcon-noche .btn,
+.sell-head .btn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 6px;
+}
+.sell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sell-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sell-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 2px 8px;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  color: inherit;
+  background: none;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  cursor: pointer;
+}
+.sell-kind[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: rgba(254, 174, 52, 0.18);
+}
+.sell-kind i {
+  width: 12px;
+  height: 12px;
+  background: var(--steel);
+  border: 2px solid var(--ink);
+}
+.sell-kind.tier-1 i {
+  background: var(--leaf);
+}
+.sell-kind.tier-2 i {
+  background: var(--sky);
+}
+.sell-kind.tier-3 i {
+  background: var(--grape);
+}
+.sell-kind.tier-4 i {
+  background: var(--gold);
+}
+.sell-bar {
+  display: grid;
+  gap: 6px;
+  color: var(--text-light);
+}
+.sell-bar > .btn {
+  width: 100%;
+}
+.sell-total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-family: var(--pixel);
+}
+.sell-name {
+  font-family: var(--pixel);
+}
+.sell-desc {
+  margin: 0;
+  font-size: var(--t-s);
+  line-height: 1.3;
+}
+.sell-two {
+  display: flex;
+  gap: 6px;
+}
+.sell-two .btn {
+  flex: 1;
+  padding: 0 4px;
+}
+.item-lock {
+  flex: none;
+  min-width: 40px;
+  padding: 0;
+}
+/* Lo que dan por ella, abajo de la casilla (vendiendo varias y en los tesoros). */
+.item-precio {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.item-tag,
+.item-marca {
+  position: absolute;
+  z-index: 1;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  background: var(--ink);
+}
+.item-tag.is-noche {
+  background: var(--grape);
+}
+/* Con mejora (+2) arriba a la derecha, el candado y la luna van a la izquierda. */
+.item-tag {
+  right: auto;
+  left: -8px;
+}
+.item-marca {
+  border: 2px solid var(--steel);
+}
+.item-marca.is-on {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+.item-pila {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  padding: 1px 4px;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  color: var(--white);
+  background: var(--ink);
+}
+.tesoro-grid .item-tile canvas {
+  width: 48px;
+  height: 48px;
+}
+/* Lo larga que es la armería: un cuadro por hueco. */
+.size-pips {
+  display: inline-flex;
+  gap: 2px;
+}
+.room-size .room-head {
+  font-size: var(--t-s);
+}
+.size-pips i {
+  width: 10px;
+  height: 10px;
+  border: 2px solid currentColor;
+  opacity: 0.4;
+}
+.size-pips i.is-on {
+  background: var(--gold);
+  opacity: 1;
 }
 
 .name-tavern {
