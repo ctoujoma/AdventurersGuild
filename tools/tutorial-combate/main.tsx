@@ -27,7 +27,7 @@ addEventListener('pointerdown', () => audio.unlock());
 
 type Pestana = 'ensayo' | 'guia' | 'decidir';
 const PESTANAS: [Pestana, string][] = [
-  ['ensayo', 'El ensayo'],
+  ['ensayo', 'Entrenar'],
   ['guia', 'La guía'],
   ['decidir', 'Decidir'],
 ];
@@ -63,10 +63,10 @@ function App() {
             <Pelea onSal={() => setJugando(false)} />
           ) : (
             <div class="mq-antes">
-              <h1>El ensayo de Fausto</h1>
+              <h1>El entrenamiento de Fausto</h1>
               <p>
-                Una pelea contra tres lobos, con la interfaz del juego. Se para en cada paso hasta
-                que haces lo que pide Fausto.
+                Justo antes de tu primera pelea, Fausto saca los muñecos al prado de detrás de la
+                taberna. Se para en cada paso hasta que haces lo que pide.
               </p>
               <button class="mq-ya" id="empezar" onClick={() => setJugando(true)}>
                 Empezar

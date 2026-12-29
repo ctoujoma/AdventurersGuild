@@ -18,8 +18,22 @@ const abierta: Plugin = {
       : undefined,
 };
 
+/** Los rivales, los muñecos de paja (en el juego, un enemigo más con su arte). */
+const conMunecos: Plugin = {
+  name: 'maqueta-munecos',
+  enforce: 'pre',
+  transform: (code, id) =>
+    id.endsWith('ui/jefeVisor.ts')
+      ? `import { estafermo } from '${resolve(import.meta.dirname, 'estafermo.ts')}';\n` +
+        code.replace(
+          "return art ?? bossFoeArt('bestia');",
+          'return art ? estafermo : bossFoeArt("bestia");',
+        )
+      : undefined,
+};
+
 export default mergeConfig(duelo, {
   root: import.meta.dirname,
-  plugins: [abierta],
+  plugins: [abierta, conMunecos],
   build: { outDir: resolve(import.meta.dirname, '../../dist/tutorial-combate') },
 });

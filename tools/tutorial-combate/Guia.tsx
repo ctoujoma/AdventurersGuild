@@ -51,7 +51,7 @@ export function Guia({ onEnsaya }: { onEnsaya: () => void }) {
             ))}
           </span>
           <button class="btn btn-gold" onClick={() => (ultima ? onEnsaya() : setI(i + 1))}>
-            {ultima ? 'Ensayar' : 'Sigue'}
+            {ultima ? 'Entrenar' : 'Sigue'}
           </button>
         </footer>
       </article>

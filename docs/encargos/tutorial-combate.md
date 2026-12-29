@@ -64,9 +64,11 @@ de arriba con notas. Nada de esto está en el juego. Al pasarlo:
 
 - **Decidido:** sale justo antes de la primera pelea que toque jugar; grupo prestado; tres lobos; los seis pasos; la
   pelea se para del todo; la guía de ocho tarjetas; a quien ya juega, un aviso de novedades que le invita.
-- **Por cerrar, el sitio:** «debe ser en otro entorno que no sea en un combate que le toque jugar al jugador por sus
-  cosas en marcha», porque otros héroes en medio de su encargo confunden. Propuesto: un recuerdo de Fausto, con él y
-  los suyos de jóvenes, y se vuelve a la pelea propia.
+- **El sitio** (usuario): «debe ser en otro entorno que no sea en un combate que le toque jugar al jugador por sus
+  cosas en marcha». Elegido: **un entrenamiento junto a la taberna** (el recuerdo de Fausto, descartado). Los lobos ya
+  no pegan ahí: en la maqueta (segunda versión, misma dirección) son **muñecos de paja con ruedas** que giran y pegan
+  con un saco (`tools/tutorial-combate/estafermo.ts`, boceto). Por contestar: el rival, el sitio, quién entrena, los
+  textos y si los avisos del combate se juntan en uno para quien ya juega.
 - **Por cerrar, los textos:** marcó «cambiaría algo», pero sin decir qué.
 - Vale desde el primer día: cada héroe lleva un especial y una reacción desde el nivel 1, sin el árbol.
 - **La flecha del blanco** (su «algo más»): arreglada. Se queda tras elegir a toques; en la pausa del principio, las de

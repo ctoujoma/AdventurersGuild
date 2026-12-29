@@ -1,91 +1,55 @@
 /** La hoja para decidir: una respuesta por pregunta, su nota y copiar. */
 import { useState } from 'preact/hooks';
 
-const CLAVE = 'tutorial-combate-v1';
+const CLAVE = 'tutorial-combate-v2';
 const PREGUNTAS: { id: string; p: string; mia: string; ops: [string, string][] }[] = [
   {
-    id: 'cuando',
-    p: 'La primera vez, ¿cuándo sale?',
-    mia: 'antes',
+    id: 'muneco',
+    p: 'El rival: muñecos de paja con ruedas, que giran y pegan con un saco',
+    mia: 'si',
     ops: [
-      ['antes', 'Justo antes de la primera pelea que te toque jugar'],
-      ['jefe', 'Antes del primer jefe'],
-      ['nunca', 'No sale sola: solo en «Repetir tutoriales»'],
+      ['si', 'Me gustan: que se dibujen bien para el juego'],
+      ['asi', 'Valen tal como están aquí'],
+      ['otro', 'Otro rival (dilo en la nota)'],
     ],
   },
   {
-    id: 'cuenta',
-    p: '¿Cuenta de verdad?',
-    mia: 'ensayo',
+    id: 'sitio',
+    p: 'El sitio',
+    mia: 'prado',
     ops: [
-      ['ensayo', 'Es un ensayo aparte: nadie se hiere ni se gana nada, y luego juegas la tuya'],
-      ['verdad', 'Es tu pelea de verdad, con las notas de Fausto encima'],
+      ['prado', 'El prado de detrás de la taberna, como aquí'],
+      ['taberna', 'Con la taberna a la vista al fondo (hay que dibujarla)'],
     ],
   },
   {
-    id: 'quien',
-    p: '¿Con quién se ensaya?',
-    mia: 'prestado',
+    id: 'grupo',
+    p: 'Quién entrena',
+    mia: 'amigos',
     ops: [
-      ['prestado', 'Con un grupo prestado: siempre hay alguien que puede parar el golpe'],
-      ['tuyo', 'Con tus héroes, aunque a veces nadie pueda pararlo'],
+      ['amigos', 'Tres amigos de Fausto, y él lo dice al empezar'],
+      ['tuyos', 'Los tuyos si pueden parar el golpe; si no, los amigos de Fausto'],
     ],
   },
   {
-    id: 'rival',
-    p: '¿Contra quién?',
-    mia: 'lobos',
-    ops: [
-      ['lobos', 'Tres lobos en el bosque, como aquí'],
-      ['bandidos', 'Unos bandidos'],
-      ['paja', 'Muñecos de paja en el patio (habría que dibujarlos)'],
-    ],
-  },
-  {
-    id: 'pasos',
-    p: 'Los seis pasos: blanco, especial, parar, ficha, arrastrar y acabarla tú',
-    mia: 'bien',
-    ops: [
-      ['bien', 'Están bien'],
-      ['menos', 'Son muchos: quita la ficha y arrastrar, que ya van en la guía'],
-      ['mas', 'Falta algo (dilo en la nota)'],
-    ],
-  },
-  {
-    id: 'para',
-    p: 'Mientras Fausto habla',
-    mia: 'parada',
-    ops: [
-      ['parada', 'La pelea se para del todo hasta que lo haces'],
-      ['lenta', 'Va muy lenta, pero sigue: si no paras el golpe, te lo comes'],
-    ],
-  },
-  {
-    id: 'textos',
+    id: 'fausto',
     p: 'Lo que dice Fausto',
     mia: 'valen',
     ops: [
       ['valen', 'Vale'],
-      ['cambia', 'Cambiaría algo (dilo en la nota)'],
+      ['cambia', 'Cambiaría algo (di qué en la nota)'],
     ],
   },
   {
-    id: 'guia',
-    p: 'La guía para releer, con ocho tarjetas',
-    mia: 'bien',
+    id: 'avisos',
+    p: 'A quien ya juega, cuando salga la Beta para todos',
+    mia: 'uno',
     ops: [
-      ['bien', 'Está bien'],
-      ['corta', 'Más corta'],
-      ['mas', 'Falta algo (dilo en la nota)'],
-    ],
-  },
-  {
-    id: 'veteranos',
-    p: 'Quien ya está jugando',
-    mia: 'invita',
-    ops: [
-      ['invita', 'Un aviso de novedades que le invita a probarlo'],
-      ['nada', 'Nada: lo encuentra en «Repetir tutoriales»'],
+      [
+        'uno',
+        'Un solo aviso del combate nuevo que invita a entrenar; el resto, en la Guía del gremio',
+      ],
+      ['todos', 'Todos los avisos del combate, uno a uno, como hasta ahora'],
     ],
   },
 ];
@@ -113,7 +77,7 @@ export function Decidir() {
     return n ? ` · nota: ${n}` : '';
   };
   const texto = [
-    'El tutorial del combate',
+    'El entrenamiento',
     ...PREGUNTAS.map(
       (q) => `${q.p}: ${q.ops.find((o) => o[0] === (st[q.id] ?? q.mia))![1]}${nota(q.id)}`,
     ),
@@ -121,8 +85,8 @@ export function Decidir() {
   ].join('\n');
   return (
     <main class="mq-hoja">
-      <h1>Decidir el tutorial</h1>
-      <p>Juega antes el ensayo y pasa la guía. Viene marcada mi propuesta.</p>
+      <h1>Decidir el entrenamiento</h1>
+      <p>Juega antes el entrenamiento. Viene marcada mi propuesta.</p>
       {PREGUNTAS.map((q) => (
         <fieldset key={q.id}>
           <legend>{q.p}</legend>

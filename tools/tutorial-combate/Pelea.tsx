@@ -31,8 +31,8 @@ const centro = (e: Element | null, r = 34): Foco | null => {
   return b.width || b.x ? { x: b.x + b.width / 2, y: b.y + b.height / 2, r } : null;
 };
 
-/** Un lobo de la escena, para señalarlo al elegir blanco. */
-const lobo = (): Foco | null => {
+/** Un muñeco de la escena, para señalarlo al elegir blanco. */
+const rival = (): Foco | null => {
   const cv = document.querySelector<HTMLCanvasElement>('.fight-canvas');
   const b = mundo.__escena?.visor?.cajas.foes[0];
   if (!cv || !b) return null;
@@ -50,17 +50,21 @@ function monta(vez: number) {
   const game = newGame('campo');
   game.heroes = heroes;
   const fight = peleaPrueba(
-    { kind: 'expedicion', heading: 'bosque', foe: 0, dist: 4, many: 4 },
+    { kind: 'expedicion', heading: 'bosque', foe: 0, dist: 0, many: 4 },
     heroes,
     null,
     `tutorial-${vez}`,
   );
-  // Sin acechador (aún no toca) y con vida para que dé tiempo a todos los pasos.
-  const u = fight.sim!.setup.units;
-  fight.sim!.setup.units = u.filter((x) => x.foe !== 'lobo_acechador');
-  for (const x of fight.sim!.setup.units)
+  // De día, junto a casa, contra tres muñecos de paja (embisten con aviso) y con vida para todos los pasos.
+  fight.foe = 'Muñeco';
+  fight.where = 'En el prado de detrás de la taberna';
+  fight.hora = 10;
+  const setup = fight.sim!.setup;
+  setup.units = setup.units.filter((x) => x.foe !== 'lobo_acechador');
+  for (const x of setup.units)
     if (x.side === 'e') {
-      x.max = Math.round(x.max * 1.3);
+      x.foe = 'jabali_monte';
+      x.max = 210;
       x.hp = x.max;
     }
   return { fight, game };
@@ -166,7 +170,7 @@ function Ensayo({ vez, onSal, onOtra }: { vez: number; onSal: () => void; onOtra
             elegido.current
               ? centro(q('.fpausa-listo'), 44)
               : q('.tc-card.is-chosen')
-                ? lobo()
+                ? rival()
                 : centro(q('.tc-card .tc-face'), 38),
           );
         }
@@ -262,7 +266,11 @@ function Ensayo({ vez, onSal, onOtra }: { vez: number; onSal: () => void; onOtra
       )}
       {fin && (
         <div class="tu-fin">
-          <aside class="notebook has-speaker tu-nota" role="dialog" aria-label="Fin del ensayo">
+          <aside
+            class="notebook has-speaker tu-nota"
+            role="dialog"
+            aria-label="Fin del entrenamiento"
+          >
             <Speaker
               look={faustoLook(fin === 'gana' ? 'orgulloso' : 'guino')}
               name="Fausto"

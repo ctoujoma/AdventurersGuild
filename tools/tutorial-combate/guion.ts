@@ -5,7 +5,7 @@ export const GUION: Record<PasoId, { titulo: string; texto: string; toque?: stri
   blanco: {
     titulo: 'Antes de empezar',
     texto:
-      'Tres lobos. Toca a uno de los tuyos y luego a un lobo, y *irá a por ese*. Cuando estéis, pulsa *¡Listo!*',
+      'Estos tres, amigos míos, te echan una mano. Toca a uno y luego a un muñeco, y *irá a por ese*. Cuando estéis, *¡Listo!*',
     toque: 'Toca a un héroe',
   },
   especial: {
@@ -15,7 +15,7 @@ export const GUION: Record<PasoId, { titulo: string; texto: string; toque?: stri
     toque: 'Toca el botón que brilla',
   },
   parar: {
-    titulo: '¡Va a morder!',
+    titulo: '¡Que gira el saco!',
     texto:
       '¿Ves el anillo que se cierra? Es el golpe que prepara. Quien puede pararlo tiene un *escudo de ese mismo color*. *¡Tócalo antes de que se cierre!*',
     toque: 'Toca el escudo',
@@ -29,27 +29,27 @@ export const GUION: Record<PasoId, { titulo: string; texto: string; toque?: stri
   arrastra: {
     titulo: 'Cambiar de rival',
     texto:
-      'A media pelea también mandas tú: *arrastra* a un héroe hasta el lobo que quieras y se irá a por él.',
-    toque: 'Arrástralo a un lobo',
+      'A media pelea también mandas tú: *arrastra* a un héroe hasta el muñeco que quieras y se irá a por él.',
+    toque: 'Arrástralo a un muñeco',
   },
   libre: {
     titulo: 'Acábala tú',
     texto:
-      'Ya sabes lo que hay que saber. Y si un día no te apetece mandar, con *Auto* se apañan solos. Hala, a por ellos.',
+      'Ya sabes lo que hay que saber. Y si un día no te apetece mandar, con *Auto* se apañan solos. Hala, a sacarles la paja.',
   },
 };
 
 /** Lo que suelta al acertar cada paso, sin parar la pelea. */
 export const BRAVO: Partial<Record<PasoId, string>> = {
-  especial: '¡Ahí le duele!',
+  especial: '¡Eso es! Menuda maña.',
   parar: '¡Parado! Así se hace.',
   arrastra: 'Eso es. Todos a una.',
 };
 
 export const FINAL = {
-  gana: 'Ni en mis buenos tiempos. Si algún día se te olvida algo, lo tienes todo en *Ajustes › Repetir tutoriales*.',
+  gana: 'Ni en mis buenos tiempos. Si algún día se te olvida algo, lo tienes todo en la *Guía del gremio*.',
   pierde:
-    'Bah, era un ensayo: aquí nadie se ha hecho daño. Repítelo cuando quieras en *Ajustes › Repetir tutoriales*.',
+    'Tumbado por un muñeco de paja… No se lo cuento a nadie. Repítelo cuando quieras desde la *Guía del gremio*.',
 };
 
 /** Las tarjetas de la guía, para releer. */
