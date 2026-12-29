@@ -24,6 +24,7 @@ import {
   drawTele,
   planIntents,
   type Body,
+  RECIEN,
   type FoeIntent,
 } from '../world/intenciones';
 import { drawWord } from '../world/fightLook';
@@ -256,6 +257,8 @@ export function BossFight({
   /** Los que llevan Alerta, mientras sale su cartel al empezar (T2.3). */
   const [alerta, setAlerta] = useState<string[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  /** A quién se acaba de mandar a por alguien, y cuándo (ms): su flecha se queda a la vista. */
+  const mandados = useRef(new Map<string, number>());
   /**
    * La flecha (4d): mientras se arrastra desde un héroe (su carta o él en la escena), dónde va el
    * dedo (píxeles de la escena) y el enemigo al que se engancha.
@@ -285,7 +288,16 @@ export function BossFight({
   const pon = useRef<PonMandos | null>(null);
   const [eco, setEco] = useState<{ n: number; id: string; color: string } | null>(null);
   const sueltaFreno = useRef(() => {});
-  const ctl = useRef({ speed, paused, auto, chosen, slow, wide, ficha });
+  const ctl = useRef({
+    speed,
+    paused,
+    auto,
+    chosen,
+    slow,
+    wide,
+    ficha,
+    colocando: colocar !== null,
+  });
   const boss = BOSSES[fight.boss];
   // Pelea de expedición: su enemigo y dónde, en vez del jefe y su lugar.
   const foeName = fight.foe ? tx(fight.foe) : boss.name;
@@ -301,7 +313,7 @@ export function BossFight({
       });
   // Con «Auto» se sigue pudiendo tocar a un héroe (usuario, 12 de diciembre).
   const playing = live;
-  ctl.current = { speed, paused, auto, chosen, slow, wide, ficha };
+  ctl.current = { speed, paused, auto, chosen, slow, wide, ficha, colocando: colocar !== null };
   /** Los muñecos de la escena (uno por enemigo de la pelea) y quién va detrás. */
   const dolls = useRef<{ arts: FoeArt[]; atras: boolean[] }>({ arts: [], atras: [] });
 
@@ -558,6 +570,23 @@ export function BossFight({
         }
       }
       const who = ap ? null : ctl.current.chosen;
+      // A quién va cada uno al que se acaba de mandar (en la pausa del principio, todos los elegidos).
+      const ahora = performance.now();
+      for (const [id, desde] of mandados.current) {
+        if (id === who || id === ap?.who) continue;
+        if (!ctl.current.colocando && ahora - desde > RECIEN) {
+          mandados.current.delete(id);
+          continue;
+        }
+        const va = combat.choices(id)?.blanco;
+        const me = va && bodyOf(id);
+        const bl = va && bodyOf(va.id);
+        if (!me || !bl) continue;
+        const col = colorHeroe(heroIds.indexOf(id));
+        aros.push([me.x, me.feet, 7, col, false]);
+        aros.push([bl.x, bl.feet, Math.max(8, bl.half + 3), col, va.tapado]);
+        flechas.push([me.x, me.feet, bl.x, bl.feet, col, va.tapado]);
+      }
       const ch = who ? combat.choices(who) : null;
       if (who && ch) {
         const me = bodyOf(who);
@@ -917,6 +946,7 @@ export function BossFight({
     // Tocar cualquier botón apaga «Auto» entero (4d).
     if (ok && auto && combatRef.current?.autoOn === false) onAuto?.(false);
     if (ok) {
+      if (o.kind === 'target') mandados.current.set(o.who, performance.now());
       haptic('select');
       setParty(crewOf(game, combatRef.current!, fight));
     }

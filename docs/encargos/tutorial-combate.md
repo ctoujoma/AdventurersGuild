@@ -59,3 +59,15 @@ de arriba con notas. Nada de esto está en el juego. Al pasarlo:
 - El sitio único se llama «Guía del gremio» (rama `claude/cuaderno-tutoriales`, aún sin PR) y sustituye a «Repetir
   tutoriales»: cambiar ese nombre en lo que dice Fausto al final (`guion.ts`) y en `tools/shots/combate-ayuda.mjs`. La
   guía entra en `GUIDES`, `GUIDE_GROUPS` y `GUIDES_BETA`, con `nombre` y `lema` en `guias.yaml`.
+
+## Contestado (usuario, 29 dic)
+
+- **Decidido:** sale justo antes de la primera pelea que toque jugar; grupo prestado; tres lobos; los seis pasos; la
+  pelea se para del todo; la guía de ocho tarjetas; a quien ya juega, un aviso de novedades que le invita.
+- **Por cerrar, el sitio:** «debe ser en otro entorno que no sea en un combate que le toque jugar al jugador por sus
+  cosas en marcha», porque otros héroes en medio de su encargo confunden. Propuesto: un recuerdo de Fausto, con él y
+  los suyos de jóvenes, y se vuelve a la pelea propia.
+- **Por cerrar, los textos:** marcó «cambiaría algo», pero sin decir qué.
+- Vale desde el primer día: cada héroe lleva un especial y una reacción desde el nivel 1, sin el árbol.
+- **La flecha del blanco** (su «algo más»): arreglada. Se queda tras elegir a toques; en la pausa del principio, las de
+  todos hasta empezar. En peleas y en duelos (`mandados` en `BossFight.tsx` y `duelo/enVisor.ts`).

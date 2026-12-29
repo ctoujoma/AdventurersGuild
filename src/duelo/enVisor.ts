@@ -147,20 +147,27 @@ export class DueloEnVisor {
     return mejor;
   }
 
-  /** De quién es el elegido y a quién va: los aros y la flecha de las demás peleas (`pintaCapa`). */
+  /** A quién va cada uno de los que se acaban de mandar (la orden tarda en llegar a la pelea). */
+  readonly mandados = new Map<string, string>();
+
+  /** A quién va el elegido y los recién mandados: los aros y las flechas de las demás peleas (`pintaCapa`). */
   marcas(): { flechas: FlechaCapa[]; aros: AroCapa[] } {
-    const u = this.elegido ? this.duelo.unit(this.elegido) : undefined;
-    const me = u && alive(u) ? this.caja(u.id) : null;
-    if (!u || !me) return { flechas: [], aros: [] };
-    const color = colorHeroe(this.duelo.heroesDe[this.yo].findIndex((h) => h.id === u.id));
-    const to = u.target ? this.caja(u.target) : null;
-    return {
-      aros: [
-        [me.x, me.feet, 7, color, false],
-        ...(to ? [[to.x, to.feet, Math.max(8, to.half + 3), color, false] as AroCapa] : []),
-      ],
-      flechas: to ? [[me.x, me.feet, to.x, to.feet, color, false]] : [],
-    };
+    const out: { flechas: FlechaCapa[]; aros: AroCapa[] } = { flechas: [], aros: [] };
+    const quienes = new Set(this.mandados.keys());
+    if (this.elegido) quienes.add(this.elegido);
+    for (const id of quienes) {
+      const u = this.duelo.unit(id);
+      const me = u && alive(u) ? this.caja(u.id) : null;
+      if (!u || !me) continue;
+      const color = colorHeroe(this.duelo.heroesDe[this.yo].findIndex((h) => h.id === u.id));
+      out.aros.push([me.x, me.feet, 7, color, false]);
+      const va = this.duelo.unit(this.mandados.get(id) ?? u.target ?? '');
+      const to = va && alive(va) ? this.caja(va.id) : null;
+      if (!to) continue;
+      out.aros.push([to.x, to.feet, Math.max(8, to.half + 3), color, false]);
+      out.flechas.push([me.x, me.feet, to.x, to.feet, color, false]);
+    }
+    return out;
   }
 
   // ---------- El final ----------
