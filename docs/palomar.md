@@ -157,11 +157,16 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 **Más adelante, por este orden**
 
-1. **Meta del mes entre todos los amigos**, con el jefe de la comarca. **Esperando sus respuestas** en la página
+1. **Meta del mes entre todos los amigos**, con el jefe de la comarca. **Aparcada** (usuario, 29 de diciembre): con 5 o
+   6 testers no luce; se retoma cuando haya más gente. Página:
    [«El jefe del mes: decisiones»](https://claude.ai/artifact/NVvuXnCmVZty7Mvepg3tLj) (privada; código en
-   `tools/palomar/mes/`, con el `pagina.js` de `tools/palomar/visitas/`). No programar nada hasta entonces. Idea de
-   los bocetos: el jefe asoma en el valle, detrás de la taberna. Se probó con una lámina entre la del cielo
-   (`skyCanvas`) y la 3D, y queda bien delante de los montes y detrás de los árboles y de la casa.
+   `tools/palomar/mes/`, con el `pagina.js` de `tools/palomar/visitas/`). Al retomarla:
+   - Contestado: una cuadrilla de 2 a 12, y un jefe distinto cada mes, el mismo para todos, quizá con otro color para que
+     no parezca el de siempre.
+   - **Si se ve gigante desde casa, tiene que ser gigante en la pelea**, o no se entiende. Pide otro encuadre y otro
+     dibujo.
+   - De fondo todo el mes **puede cansar**: mejor solo a ratos.
+   - Se probó en la escena con una lámina entre la del cielo (`skyCanvas`) y la 3D, y se puede hacer.
 2. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
    desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
 
