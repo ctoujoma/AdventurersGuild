@@ -28,6 +28,7 @@ import {
 import { HEADINGS, HOUR } from '../core/expedition';
 import type { Compartida, ExpLine, GameState, Heading } from '../core/model';
 import { hashString } from '../core/rng';
+import { t } from '../textos';
 import { amigos } from './amigos';
 import { comprime, descomprime } from './visitas';
 
@@ -35,6 +36,8 @@ const GUARDA = 'jarro:compartidas';
 /** Lo que se espera a que ponga el viaje al día quien va antes, y a que conteste el puente (ms). */
 const TURNO = 6000;
 const ESPERA = 10_000;
+
+const enLista = (xs: string[]): string => t('general.lista', { xs });
 
 /** Una de las suyas (o una invitación). */
 export interface Mia {
@@ -56,7 +59,7 @@ interface Dentro extends Mia {
 
 /** Lo que hay que hacer en la partida. */
 export type Toca =
-  | { que: 'va'; id: string }
+  | { que: 'va'; id: string; con: string }
   | { que: 'suelta'; id: string; con: string; va: boolean; por?: PorJuntos }
   | { que: 'recoge'; id: string; viaje: Viaje; puesto: number; de: number };
 
@@ -71,11 +74,15 @@ export class Compartidas {
   /** A las que se está apuntando, o de las que sale. */
   private readonly entra = new Set<string>();
   private readonly saliendo = new Set<string>();
+  /** Los que se espera que estén en cada una, antes de salir. */
+  private readonly pedidos = new Map<string, string[]>();
   private readonly oyentes = new Set<() => void>();
   private cola: Promise<void> = Promise.resolve();
   private reloj: ReturnType<typeof setInterval> | undefined;
   /** Cuántas líneas del diario se han contado ya, de cada una. */
   private contado: Record<string, number> | null = null;
+  /** Esos ya no van (han dicho que no, o no se les ha podido invitar). */
+  onSin: (m: Mia, nombres: string[]) => void = () => {};
   /** Ha pasado algo (líneas nuevas del diario) en una de las suyas. `luego`: mientras no miraba. */
   onPasa: (m: Mia, lineas: ExpLine[], luego: boolean) => void = () => {};
 
@@ -125,10 +132,9 @@ export class Compartidas {
   nombre(x: Va): string {
     return amigos.lista.find((a) => a.id === x.id)?.nombre ?? (x.nombre || '?');
   }
-  con(m: Mia): string {
-    return this.otros(m)
-      .map((x) => this.nombre(x))
-      .join(', ');
+  /** Los nombres de los demás, o de esos. (De quien no ha contestado y no es amigo suyo no se sabe.) */
+  con(m: Mia, xs: readonly Va[] = this.otros(m)): string {
+    return enLista(xs.map((x) => this.nombre(x)).filter((x) => x !== '?')) || '?';
   }
   /** Los segundos de viaje, ahora. (Sin conexión, los que llevaba.) */
   seg(m: Mia): number {
@@ -154,10 +160,10 @@ export class Compartidas {
     return { n: ids.length, parte, partida: partidaDe(s) };
   }
 
-  /** Invita a un amigo. `salen`: los suyos se apartan (antes de mandarlo). Dice si ha salido la invitación. */
+  /** Invita a unos amigos. `salen`: los suyos se apartan (antes de mandarlo). Dice si ha salido la invitación. */
   async invita(
     s: GameState,
-    a: string,
+    a: readonly string[],
     heading: Heading,
     racion: number,
     ids: string[],
@@ -166,11 +172,12 @@ export class Compartidas {
     const p = await this.parte(s, ids);
     if (!p) return false;
     const id = `j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    const con = amigos.lista.find((x) => x.id === a)?.nombre ?? '?';
+    const con = enLista(a.map((x) => amigos.lista.find((y) => y.id === x)?.nombre ?? '?'));
+    this.pedidos.set(id, [...a]);
     this.hay?.add(id);
     this.entra.add(id);
     salen({ id, heading, heroIds: ids, raciones: racion * ids.length, con });
-    return amigos.compartidas({ k: 'juntosInvita', id, a, rumbo: heading, racion, ...p });
+    return amigos.compartidas({ k: 'juntosInvita', id, a: [...a], rumbo: heading, racion, ...p });
   }
 
   async acepta(
@@ -192,6 +199,12 @@ export class Compartidas {
       con: this.con(m),
     });
     return amigos.compartidas({ k: 'juntosSi', id, en, ...p });
+  }
+
+  /** Que salgan ya con los que se hayan apuntado. */
+  ya(m: Mia): void {
+    this.pedidos.delete(m.id);
+    amigos.compartidas({ k: 'juntosYa', id: m.id, en: m.vista.de });
   }
 
   /** Decir que no, retirar la invitación, o que ya se ha recogido lo suyo. */
@@ -238,7 +251,7 @@ export class Compartidas {
       if (!m || !yo || this.entra.has(c.id)) continue;
       if (!yo.n) return suelta;
       if (m.viaje?.e.llego) return recoge();
-      if (m.vista.va && !c.va) return { que: 'va', id: c.id };
+      if (m.vista.va && !c.va) return { que: 'va', id: c.id, con: this.con(m) };
     }
     // Lo que ya no está en la partida (recogido, o una copia de antes): fuera.
     const p = partidaDe(s);
@@ -308,9 +321,20 @@ export class Compartidas {
     this.hay?.add(d.id);
     this.entra.delete(d.id);
     this.mias.set(d.id, d);
+    this.echaEnFalta(d);
     this.reloj ??= setInterval(() => this.tic(), 1000);
     this.cuenta(d);
     this.tic();
+  }
+
+  /** Antes de salir, ¿se ha caído alguien? */
+  private echaEnFalta(d: Dentro): void {
+    const van = this.otros(d).map((x) => x.id);
+    const sin = (this.pedidos.get(d.id) ?? []).filter((x) => !van.includes(x));
+    if (d.vista.va || !this.yo(d)?.n) this.pedidos.delete(d.id);
+    else this.pedidos.set(d.id, van);
+    const nombres = amigos.lista.filter((x) => sin.includes(x.id)).map((x) => x.nombre);
+    if (nombres.length) this.onSin(d, nombres);
   }
 
   private async empieza(vista: Omit<Vista, 'viaje'>, partes: string[]): Promise<Viaje | null> {

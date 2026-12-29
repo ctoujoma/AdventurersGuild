@@ -1,9 +1,9 @@
-# La expedición con un amigo (ui/Juntos.tsx, core/compartida.ts). {con}: el apodo del amigo.
+# La expedición con amigos (ui/Juntos.tsx, core/compartida.ts). {con}: los apodos de los demás.
 
-titulo: "Expedición con un amigo"
+titulo: "Expedición con amigos"
 # En su hoja y en la pestaña Grupo.
 boton: "Preparar"
-que: "Vuestros héroes, en la misma expedición. Pelean solos y lo que se encuentran lo decidís entre los dos."
+que: "Vuestros héroes, en la misma expedición. Pelean solos y lo que se encuentran lo decidís entre todos."
 otra: "Ya estás en {n} expediciones con amigos: espera a que vuelva alguna."
 sin_red: "Hace falta conexión."
 sin_amigos: "Añade antes a un amigo, en la pestaña Amigos."
@@ -13,11 +13,16 @@ con_amigos: "Con amigos"
 # Una en marcha, o una invitación: su fila.
 fila:
   te_invita: "{con} te invita a una expedición"
-  te_invita_que: "{rumbo, select, bosque {Al bosque} sierra {A la sierra} marismas {A las marismas} other {A las ruinas}}, con {n, plural, one {# héroe suyo} other {# héroes suyos}}. Puedes llevar hasta {caben}."
+  # {n}: los que van ya, de todos.
+  te_invita_que: "{rumbo, select, bosque {Al bosque} sierra {A la sierra} marismas {A las marismas} other {A las ruinas}}, con {n, plural, one {# héroe} other {# héroes}}. Puedes llevar hasta {caben}."
   mira: "Unirme"
   "no": "No, gracias"
-  espera: "Esperando a {con}"
-  espera_que: "{rumbo, select, bosque {Al bosque} sierra {A la sierra} marismas {A las marismas} other {A las ruinas}}. Saldrán en cuanto se una. La invitación dura dos días."
+  # {con}: los que faltan ({n}); 0, si no son amigos suyos.
+  espera: "{n, plural, =0 {Esperando a los demás} other {Esperando a {con}}}"
+  # {n}: los demás, hayan contestado o no.
+  espera_que: "{rumbo, select, bosque {Al bosque} sierra {A la sierra} marismas {A las marismas} other {A las ruinas}}. {n, plural, one {Saldrán en cuanto se una. La invitación dura dos días.} other {Saldrán cuando contesten todos, o en dos días con quien se haya apuntado.}}"
+  apuntados: "{n, plural, one {{con} ya se ha apuntado.} other {{con} ya se han apuntado.}}"
+  ya: "Que salgan ya"
   retira: "Cancelar"
   va: "{rumbo, select, bosque {En el bosque} sierra {En la sierra} marismas {En las marismas} other {En las ruinas}} con {con}"
   va_que: "Día {dia} · {vuelta, select, si {de vuelta} other {adentrándose}}"
@@ -29,6 +34,7 @@ hoja:
   titulo: "Expedición con {con}"
   cerrar: "Cerrar"
   con_quien: "Con quién"
+  con_quien_n: "Con quién ({n} de {max})"
   sin_estar: "{nombre} (no está ahora)"
   raciones: "Raciones por héroe"
   menos: "Menos raciones"
@@ -39,48 +45,52 @@ hoja:
   rumbo: "A dónde"
   quien_va: "Quién va de los tuyos ({n} de {max})"
   # Al invitar: hay que dejar sitio al otro.
-  sitio: "Caben seis entre los dos: deja sitio a {con}."
+  sitio: "Caben seis entre todos: deja sitio a {con}."
   van: "Van con {con}"
   como: "Cómo funciona"
   como_1: "Se van hasta que decidáis que vuelvan, se queden sin raciones o alguien salga malherido."
-  como_2: "Si estáis los dos en el juego, un día de viaje dura seis minutos. Si falta uno, un día de verdad."
+  como_2: "Si estáis todos en el juego, un día de viaje dura seis minutos. Si falta alguien, un día de verdad."
   como_3: "Pueden volver heridos, pero nadie muere. Lo que traigan se reparte a partes iguales."
   faltan: "En tu despensa hay {hay} raciones y hacen falta {n}."
-  invita: "{n, plural, =0 {Elige quién va} other {Invitar a {con}}}"
+  # {n}: los héroes (-1: aún no hay a quién); {k}: los amigos.
+  invita: "{n, plural, =-1 {Elige con quién} =0 {Elige quién va} other {{k, plural, one {Invitar a {con}} other {Invitar a # amigos}}}}"
   une: "{n, plural, =0 {Elige quién va} one {Que salga} other {Que salgan}}"
   mandando: "Mandando…"
 # El visor.
 visor:
   # Quién está y a qué paso va.
-  vivo: "{con} está en el juego: un día de viaje dura seis minutos."
-  lento: "{con} no está: el viaje va a tiempo real, un día de viaje por cada día de verdad."
+  vivo: "{n, plural, one {{con} está en el juego} other {{con} están en el juego}}: un día de viaje dura seis minutos."
+  lento: "{n, plural, one {{con} no está} other {{con} no están}}: el viaje va a tiempo real, un día de viaje por cada día de verdad."
   sin_red: "Sin conexión: verás lo que ha pasado cuando vuelva."
   de: "de {con}"
   tuyo: "de casa"
   pelea: "Pelear"
   pelea_que: "Pelean solos; podréis verlo"
   # La votación.
-  vota: "{vivo, select, si {Votad los dos. Si no os ponéis de acuerdo, sale una al azar.} other {{con} no está: decides tú.}}"
-  votado: "Has votado. Falta {con}."
+  # {con}: los {n} que no están; {otros}: los demás que sí.
+  vota: "{n, plural, =0 {Votad todos. Si hay empate, sale una al azar.} one {{con} no está: {otros, plural, =0 {decides tú} other {decidís los demás}}.} other {{con} no están: {otros, plural, =0 {decides tú} other {decidís los demás}}.}}"
+  votado: "Has votado. {n, plural, one {Falta {con}} other {Faltan {con}}}."
   voto_mio: "Tu voto"
   voto_de: "Voto de {con}"
   # En el diario.
-  empate: "No os ponéis de acuerdo: lo echan a suertes."
+  empate: "Hay empate en la votación: lo echan a suertes."
   volver_vota: "{quien, select, tu {Has pedido} other {{con} pide}} que vuelvan a casa"
   seguir_vota: "{quien, select, tu {Has pedido} other {{con} pide}} que sigan explorando"
-  espera: "Si {con} no contesta en un rato, se hace."
+  espera: "{n, plural, =0 {En un momento se decide.} one {Si {con} no contesta en un rato, se hace.} other {Si {con} no contestan en un rato, se hace.}}"
   si: "De acuerdo"
   "no": "Mejor no"
 # Los avisos.
 aviso:
   invita: "{con} te invita a una expedición"
   salen: "¡En marcha! La expedición con {con} ha salido."
+  # Antes de salir, alguien ha dicho que no.
+  sin: "{n, plural, one {{con} no va} other {{con} no van}} a la expedición."
   pelea: "¡Pelea en la expedición con {con}!"
   decide: "Expedición con {con}: {que}. ¿Qué hacéis?"
   luego: "La expedición con {con} ha seguido sin ti: {n, plural, =0 {sin peleas} one {# pelea} other {# peleas}}."
   vuelven: "Vuelven de la expedición con {con}."
   invitado: "Invitación enviada a {con}."
   # No ha podido ser. {por}: el motivo del puente.
-  suelta: "{por, select, llena {{con} no tiene sitio para más expediciones} muchas {Ya estás en demasiadas expediciones con amigos} fallo {No se ha podido avisar a {con}} other {La expedición con {con} no sale}}: los tuyos se quedan en casa."
+  suelta: "{por, select, llena {{con} no tiene sitio para más expediciones} muchas {Ya estás en demasiadas expediciones con amigos} fallo {No se ha podido invitar a {con}} other {La expedición con {con} no sale}}: los tuyos se quedan en casa."
   perdida: "La expedición con {con} se ha perdido por el camino: los tuyos vuelven a casa."
   fallo: "No se ha podido mandar. Prueba otra vez en un momento."

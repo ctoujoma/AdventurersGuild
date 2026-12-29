@@ -357,7 +357,8 @@ export type Action =
    * en camino, vuelven con las manos vacías (no ha salido, o ya no existe) o vuelven con su parte.
    */
   | { type: 'compartidaSale'; c: Compartida }
-  | { type: 'compartidaVa'; id: string }
+  /** (`con`: los que van al final.) */
+  | { type: 'compartidaVa'; id: string; con: string }
   | { type: 'compartidaSuelta'; id: string }
   | { type: 'compartidaRecoge'; id: string; viaje: Viaje; puesto: number; de: number }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
@@ -1664,7 +1665,9 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'compartidaVa':
       return {
         ...state,
-        compartidas: state.compartidas?.map((c) => (c.id === action.id ? { ...c, va: true } : c)),
+        compartidas: state.compartidas?.map((c) =>
+          c.id === action.id ? { ...c, va: true, con: action.con } : c,
+        ),
       };
     case 'compartidaSuelta':
     case 'compartidaRecoge': {

@@ -22,6 +22,12 @@ export const DURA_INVITA = 2 * 24 * 60 * 60_000;
 export const DURA_VIAJE = 45 * 24 * 60 * 60_000;
 /** Con todos jugando se sube algo a menudo: si no llega nada en este rato, es que alguno se ha caído (ms). */
 export const PULSO = 4 * 60_000;
+/** A cuántos se invita a la vez, como mucho. */
+export const MAX_INVITADOS = 3;
+/** Los sitios que le quedan a uno: a cada uno de los que no han contestado se le guarda uno. */
+export const libres = (gente: readonly Pick<Va, 'id' | 'n'>[], id: string): number =>
+  gente.reduce((n, x) => (x.id === id ? n : n - (x.n || 1)), CABEN);
+
 /** Lo más que ocupan los héroes de uno y el viaje, en letras. */
 export const MAX_PARTE = 20_000;
 export const MAX_VIAJE = 80_000;
@@ -70,11 +76,13 @@ export interface Vista {
 
 type Parte = { n: number; parte: string; partida: string };
 export type ACompartidas =
-  /** Invitar a un amigo, con los suyos ya elegidos. */
-  | ({ k: 'juntosInvita'; id: string; a: string; rumbo: string; racion: number } & Parte)
+  /** Invitar a unos amigos, con los suyos ya elegidos. */
+  | ({ k: 'juntosInvita'; id: string; a: string[]; rumbo: string; racion: number } & Parte)
   /** (En las demás, `en`: el buzón donde vive.) Apuntarse; salirse, decir que no o ya recogido. */
   | ({ k: 'juntosSi'; id: string; en: string } & Parte)
   | { k: 'juntosFuera'; id: string; en: string }
+  /** Quien invitó: que salgan ya los que se hayan apuntado, sin esperar a los demás. */
+  | { k: 'juntosYa'; id: string; en: string }
   | { k: 'juntosVota'; id: string; en: string; clave: string; voto: string }
   /** El viaje puesto al día sobre el `v` que se tenía, y las votaciones que ya no hacen falta. */
   | {
@@ -125,7 +133,8 @@ interface Guardada {
   llego?: true;
   reloj: { seg: number; t: number; vivo: boolean };
   votaciones: Votacion[];
-  /** Lo último que ha pasado, y lo último que ha hecho un juego. */
+  /** Cuándo se invitó, y lo último que ha hecho un juego. */
+  nace: number;
   t: number;
 }
 
@@ -133,6 +142,7 @@ const DE_JUNTOS: readonly unknown[] = [
   'juntosInvita',
   'juntosSi',
   'juntosFuera',
+  'juntosYa',
   'juntosVota',
   'juntosPaso',
 ];
@@ -186,16 +196,25 @@ export class Compartidas {
     m: Extract<ACompartidas, { k: 'juntosInvita' }>,
   ): Promise<void> {
     const no = (por: PorJuntos) => c.send(di({ k: 'juntosNo', id: m.id, por }));
-    if (!c.ficha!.amigos.includes(m.a) || !buenaParte(m)) return;
+    if (!Array.isArray(m.a) || new Set(m.a).size !== m.a.length) return;
+    if (!entero(m.a.length, 1, MAX_INVITADOS) || !buenaParte(m, CABEN - m.a.length)) return;
+    if (!m.a.every((x) => x !== yo.de && c.ficha!.amigos.includes(x))) return;
     if (!/^[a-z]{1,12}$/.test(m.rumbo) || !entero(m.racion, 1, 30)) return;
     if ((await this.apuntes()).filter((x) => x.si).length >= MAX_COMPARTIDAS) return no('muchas');
     if (await this.almacen.get(caja(m.id))) return;
-    try {
-      const r = await this.otro(m.a, { ...yo, k: 'juntosLlega', id: m.id });
-      if (r.juntos) return no(r.juntos as PorJuntos);
-    } catch {
-      return no('fallo');
+    // Con los que se pueda. (A quien no, el juego lo echa en falta y lo dice.)
+    const van: string[] = [];
+    let por: PorJuntos = 'fallo';
+    for (const a of m.a) {
+      try {
+        const r = await this.otro(a, { ...yo, k: 'juntosLlega', id: m.id });
+        if (r.juntos) por = r.juntos as PorJuntos;
+        else van.push(a);
+      } catch {
+        // No se ha llegado a él.
+      }
     }
+    if (!van.length) return no(por);
     const t = this.ahora();
     const { de: id, nombre, casa, cara } = yo;
     const d: Guardada = {
@@ -205,19 +224,23 @@ export class Compartidas {
       gente: [
         { id, nombre, casa, cara, n: m.n, partida: m.partida, parte: m.parte, aqui: true },
         // (Su nombre se sabe cuando conteste: hasta entonces lo pone quien invita, de su lista.)
-        { id: m.a, nombre: '', n: 0, partida: '', parte: '', aqui: false },
+        ...van.map((a) => ({ id: a, nombre: '', n: 0, partida: '', parte: '', aqui: false })),
       ],
       v: 0,
       viaje: '',
       reloj: { seg: 0, t, vivo: false },
       votaciones: [],
+      nace: t,
       t,
     };
     await this.apunta({ id: m.id, en: id, si: true });
     await this.almacen.put('juntosCasa', [...(await this.enEsta()), m.id]);
     await this.guarda(d);
-    // Que la vea quien está invitado (si está, le llega ya).
-    await this.otro(m.a, { ...yo, k: 'juntosCambia', va: this.vista(d) }).catch(() => {});
+    // Que la vean los invitados (a quien esté, le llega ya).
+    const va = this.vista(d);
+    await Promise.all(
+      van.map((a) => this.otro(a, { ...yo, k: 'juntosCambia', va }).catch(() => {})),
+    );
     this.cuenta(this.vista(d));
   }
 
@@ -237,9 +260,17 @@ export class Compartidas {
     else suyo.aqui = true;
 
     if (m.k === 'juntosFuera') {
-      // Antes de salir, sin uno no hay viaje.
+      // Antes de salir: sin quien invitó, o si se queda solo, no hay viaje.
       if (!d.va) {
-        await this.borra(d, yo);
+        const quedan = d.gente.filter((x) => x !== suyo);
+        if (suyo === d.gente[0] || quedan.length < 2) {
+          await this.borra(d, yo);
+          return {};
+        }
+        d.gente = quedan;
+        if (quedan.every((x) => x.n)) this.zarpa(d);
+        await this.guarda(d);
+        await this.reparte(d, yo);
         return {};
       }
       suyo.fuera = true;
@@ -249,15 +280,14 @@ export class Compartidas {
         return {};
       }
     } else if (m.k === 'juntosSi') {
-      const van = d.gente.reduce((a, x) => a + x.n, 0);
       if (d.va || suyo.n) return { juntos: this.vista(d) };
       if (!buenaParte(m)) return { juntos: 'fallo' };
-      if (van + m.n > CABEN) return { juntos: 'llena' };
+      if (m.n > libres(d.gente, yo.de)) return { juntos: 'llena' };
       Object.assign(suyo, { n: m.n, parte: m.parte, partida: m.partida });
-      if (d.gente.every((x) => x.n)) {
-        d.va = true;
-        d.reloj = { seg: 0, t, vivo: false };
-      }
+      if (d.gente.every((x) => x.n)) this.zarpa(d);
+    } else if (m.k === 'juntosYa') {
+      if (d.va || suyo !== d.gente[0] || !(await this.conLosQueHay(d, yo)))
+        return { juntos: this.vista(d) };
     } else if (m.k === 'juntosVota') {
       if (!d.va || d.llego || !clave(m.clave) || !clave(m.voto)) return {};
       let x = d.votaciones.find((y) => y.clave === m.clave);
@@ -286,6 +316,30 @@ export class Compartidas {
     // (A quien ha subido el viaje no se le devuelve el suyo.)
     const { viaje, ...sin } = this.vista(d);
     return { juntos: m.k === 'juntosPaso' ? sin : { ...sin, viaje } };
+  }
+
+  private zarpa(d: Guardada): void {
+    d.va = true;
+    d.t = this.ahora();
+    d.reloj = { seg: 0, t: d.t, vivo: false };
+    this.pon(d);
+  }
+  /** Salen los que se hayan apuntado; a los demás se les quita la invitación. Falso si no hay nadie más. */
+  private async conLosQueHay(d: Guardada, yo: Yo): Promise<boolean> {
+    const van = d.gente.filter((x) => x.n);
+    if (van.length < 2) return false;
+    const sin = d.gente.filter((x) => !x.n);
+    d.gente = van;
+    this.zarpa(d);
+    await this.despide(d, sin, yo);
+    return true;
+  }
+  /** Para esos ya no existe. */
+  private async despide(d: Guardada, xs: readonly Va[], yo: Yo): Promise<void> {
+    const de = d.gente[0]!.id;
+    await Promise.all(
+      xs.map((x) => this.otro(x.id, { ...yo, de, k: 'juntosBorra', id: d.id }).catch(() => {})),
+    );
   }
 
   /** Los segundos de viaje, ahora. */
@@ -352,14 +406,8 @@ export class Compartidas {
     await this.olvida(d.id);
     const duena = d.gente[0]!.id;
     if (yo.de !== duena) this.aSuyos({ k: 'juntosNo', id: d.id, por: 'nada' });
-    await Promise.all(
-      d.gente
-        .slice(1)
-        .filter((x) => x.id !== yo.de && !x.fuera)
-        .map((x) =>
-          this.otro(x.id, { ...yo, de: duena, k: 'juntosBorra', id: d.id }).catch(() => {}),
-        ),
-    );
+    const demas = d.gente.slice(1).filter((x) => x.id !== yo.de && !x.fuera);
+    await this.despide(d, demas, yo);
   }
 
   // ---------- De otro buzón ----------
@@ -486,13 +534,22 @@ export class Compartidas {
     return xs.filter((d) => !!d);
   }
 
-  private hasta = (d: Guardada) => d.t + (d.va ? DURA_VIAJE : DURA_INVITA);
+  private hasta = (d: Guardada) => (d.va ? d.t + DURA_VIAJE : d.nace + DURA_INVITA);
   async plazos(): Promise<number[]> {
     return (await this.suyas()).map(this.hasta);
   }
   async repasa(): Promise<void> {
-    for (const d of await this.suyas())
-      if (this.hasta(d) <= this.ahora()) await this.borra(d, { de: '', nombre: '' });
+    const yo = { de: '', nombre: '' };
+    for (const d of await this.suyas()) {
+      if (this.hasta(d) > this.ahora()) continue;
+      // Una invitación que se acaba: salen los que haya.
+      if (d.va || !(await this.conLosQueHay(d, yo))) {
+        await this.borra(d, yo);
+        continue;
+      }
+      await this.guarda(d);
+      await this.reparte(d, yo);
+    }
   }
 
   // ---------- A sus ventanas ----------

@@ -1,10 +1,10 @@
 /**
- * La expedición con un amigo (`docs/palomar.md`, `core/compartida.ts`): sus filas en El Palomar (las invitaciones,
+ * La expedición con amigos (`docs/palomar.md`, `core/compartida.ts`): sus filas en El Palomar (las invitaciones,
  * las que esperan y las que están en marcha), la hoja de prepararla o de unirse, y verla con el visor de siempre
  * (`ExpeditionView`), con quién está, a qué paso va y lo que vota cada uno.
  */
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
-import { CABEN, MAX_COMPARTIDAS } from '../../puente/compartidas';
+import { CABEN, MAX_COMPARTIDAS, MAX_INVITADOS, libres, type Va } from '../../puente/compartidas';
 import { audio } from '../audio/audio';
 import { RACIONES, bebe, comoPartida, diaDe, pide, pregunta, type Viaje } from '../core/compartida';
 import { HEADINGS, headingOpen } from '../core/expedition';
@@ -95,14 +95,17 @@ export function FilasJuntos({
 function Fila({ game, m, onAbre }: { game: GameState; m: Mia; onAbre: (a: Abre) => void }) {
   const con = compartidas.con(m);
   const { rumbo, gente, va } = m.vista;
-  const van = gente.reduce((n, x) => n + x.n, 0);
+  const demas = compartidas.otros(m);
+  const quien = compartidas.con(m, gente.slice(0, 1));
   if (m.rota) return <small>{t('compartida.fila.rota')}</small>;
   if (!compartidas.yo(m)?.n)
     return (
       <div class="palomar-nov">
         <span class="palomar-que">
-          <b>{t('compartida.fila.te_invita', { con })}</b>
-          <small>{t('compartida.fila.te_invita_que', { rumbo, n: van, caben: CABEN - van })}</small>
+          <b>{t('compartida.fila.te_invita', { con: quien })}</b>
+          <small>
+            <QueInvita m={m} />
+          </small>
         </span>
         <div class="palomar-botones">
           <button class="btn btn-wood" onClick={() => compartidas.fuera(m)}>
@@ -116,15 +119,27 @@ function Fila({ game, m, onAbre }: { game: GameState; m: Mia; onAbre: (a: Abre) 
     );
   const e = m.viaje?.e;
   const decide = esperaTuya(m);
+  const ya = demas.filter((x) => x.n);
+  // (A quien no ha contestado y no es amigo suyo no le puede poner nombre.)
+  const faltan = demas.filter((x) => !x.n && amigos.lista.some((y) => y.id === x.id));
+  const con_ = (xs: Va[]) => (xs.length ? compartidas.con(m, xs) : '');
   // (Las de esta partida que aún no han salido, o que ya van.)
   if (!game.compartidas?.some((c) => c.id === m.id)) return null;
   return (
-    <div class={`palomar-lado ${decide ? 'palomar-nov' : ''}`}>
+    <div class={!va && ya.length ? '' : `palomar-lado ${decide ? 'palomar-nov' : ''}`}>
       <span class="palomar-que">
-        <b>{t(va ? 'compartida.fila.va' : 'compartida.fila.espera', { con, rumbo })}</b>
+        <b>
+          {va
+            ? t('compartida.fila.va', { con, rumbo })
+            : t('compartida.fila.espera', { con: con_(faltan), n: faltan.length })}
+        </b>
         <small>
           {!va || !e
-            ? t('compartida.fila.espera_que', { rumbo, con })
+            ? `${t('compartida.fila.espera_que', { rumbo, n: demas.length })}${
+                ya.length
+                  ? ` ${t('compartida.fila.apuntados', { con: con_(ya), n: ya.length })}`
+                  : ''
+              }`
             : decide
               ? t('compartida.fila.pregunta')
               : t('compartida.fila.va_que', { dia: diaDe(m.viaje!), vuelta: !!e.turn })}
@@ -138,11 +153,33 @@ function Fila({ game, m, onAbre }: { game: GameState; m: Mia; onAbre: (a: Abre) 
           {t('compartida.fila.ve')}
         </button>
       ) : (
-        <button class="btn btn-wood" onClick={() => compartidas.fuera(m)}>
-          {t('compartida.fila.retira')}
-        </button>
+        <div class="palomar-botones">
+          <button class="btn btn-wood" onClick={() => compartidas.fuera(m)}>
+            {t('compartida.fila.retira')}
+          </button>
+          {!!ya.length && gente[0]!.id === amigos.id && (
+            <button class="btn btn-gold" onClick={() => compartidas.ya(m)}>
+              {t('compartida.fila.ya')}
+            </button>
+          )}
+        </div>
       )}
     </div>
+  );
+}
+
+/** A dónde le invitan, con cuántos, los sitios que le quedan y quién más va. */
+function QueInvita({ m }: { m: Mia }) {
+  const { gente, rumbo } = m.vista;
+  const van = gente.reduce((n, x) => n + x.n, 0);
+  const mas = compartidas.otros(m).filter((x) => x.id !== gente[0]!.id && x.n);
+  return (
+    <>
+      {t('compartida.fila.te_invita_que', { rumbo, n: van, caben: libres(gente, amigos.id ?? '') })}
+      {mas.length
+        ? ` ${t('compartida.fila.apuntados', { con: compartidas.con(m, mas), n: mas.length })}`
+        : ''}
+    </>
   );
 }
 
@@ -218,14 +255,17 @@ export function HojaJuntos({
   const lista = [...amigos.lista].sort(
     (a, b) => Number(amigos.aqui.has(b.id)) - Number(amigos.aqui.has(a.id)),
   );
-  const [a, setA] = useState(amigo ?? lista[0]?.id ?? '');
+  const [a, setA] = useState<string[]>(() =>
+    amigo ? [amigo] : lista.length === 1 ? [lista[0]!.id] : [],
+  );
   const [rumbo, setRumbo] = useState<Heading>((m?.vista.rumbo as Heading) ?? 'bosque');
   const [racion, setRacion] = useState<number>(m?.vista.racion ?? RACIONES.serie);
   const [sel, setSel] = useState<string[]>([]);
   const [manda, setManda] = useState(false);
-  const con = m ? compartidas.con(m) : (lista.find((x) => x.id === a)?.nombre ?? '');
-  const van = m ? m.vista.gente.reduce((n, x) => n + x.n, 0) : 0;
-  const max = m ? CABEN - van : CABEN - 1;
+  const con = m
+    ? compartidas.con(m)
+    : t('general.lista', { xs: lista.filter((x) => a.includes(x.id)).map((x) => x.nombre) });
+  const max = m ? libres(m.vista.gente, amigos.id ?? '') : CABEN - Math.max(1, a.length);
   const total = racion * sel.length;
   const party = game.heroes.filter((h) => sel.includes(h.id));
   const why =
@@ -243,6 +283,15 @@ export function HojaJuntos({
       setSel([...sel, id]);
     }
   };
+  const invitado = (id: string) => {
+    const ya = a.includes(id);
+    if (!ya && a.length >= MAX_INVITADOS) return;
+    audio.play(ya ? 'deselect' : 'select');
+    const xs = ya ? a.filter((x) => x !== id) : [...a, id];
+    setA(xs);
+    // (A cada uno se le guarda un sitio.)
+    setSel(sel.slice(0, CABEN - Math.max(1, xs.length)));
+  };
   const paso = (d: number) => {
     const n = Math.max(RACIONES.min, Math.min(RACIONES.max, racion + d));
     if (n !== racion) audio.play('select', 0.5);
@@ -255,12 +304,13 @@ export function HojaJuntos({
       : await compartidas.invita(game, a, rumbo, racion, sel, onSale);
     onHecho(bien, con);
   };
+  const titulo = con ? t('compartida.hoja.titulo', { con }) : t('compartida.titulo');
   return (
     <div class="card-backdrop as-sheet" onClick={onClose}>
       <article
         class="herocard questsheet expsheet"
         onClick={(e) => e.stopPropagation()}
-        aria-label={t('compartida.hoja.titulo', { con })}
+        aria-label={titulo}
       >
         <SheetGrip onDown={onClose} />
         <button
@@ -272,29 +322,39 @@ export function HojaJuntos({
         </button>
         <div class="qs-scroll">
           <header class="qs-head">
-            <h3>{t('compartida.hoja.titulo', { con })}</h3>
+            <h3>{titulo}</h3>
           </header>
-          {!m && !amigo && (
+          {!m && lista.length > 1 && (
             <>
-              <h4 class="qs-sub">{t('compartida.hoja.con_quien')}</h4>
-              <select
-                class="juntos-amigo"
-                value={a}
-                aria-label={t('compartida.hoja.con_quien')}
-                onChange={(e) => setA(e.currentTarget.value)}
-              >
-                {lista.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {amigos.aqui.has(x.id)
-                      ? x.nombre
-                      : t('compartida.hoja.sin_estar', { nombre: x.nombre })}
-                  </option>
-                ))}
-              </select>
+              <h4 class="qs-sub">
+                {t('compartida.hoja.con_quien_n', { n: a.length, max: MAX_INVITADOS })}
+              </h4>
+              <div class="juntos-amigos" role="group" aria-label={t('compartida.hoja.con_quien')}>
+                {lista.map((x) => {
+                  const on = a.includes(x.id);
+                  const esta = amigos.aqui.has(x.id);
+                  return (
+                    <button
+                      key={x.id}
+                      class={`juntos-paso ${esta ? 'is-vivo' : ''} ${on ? 'is-on' : ''}`}
+                      aria-pressed={on}
+                      aria-label={
+                        esta ? x.nombre : t('compartida.hoja.sin_estar', { nombre: x.nombre })
+                      }
+                      disabled={!on && a.length >= MAX_INVITADOS}
+                      onClick={() => invitado(x.id)}
+                    >
+                      {x.nombre}
+                    </button>
+                  );
+                })}
+              </div>
             </>
           )}
           {m && (
-            <p class="tiny">{t('compartida.fila.te_invita_que', { rumbo, n: van, caben: max })}</p>
+            <p class="tiny">
+              <QueInvita m={m} />
+            </p>
           )}
           {!m && (
             <>
@@ -334,7 +394,9 @@ export function HojaJuntos({
               />
             ))}
           </div>
-          {!m && sel.length >= max && <p class="tiny">{t('compartida.hoja.sitio', { con })}</p>}
+          {!m && !!a.length && sel.length >= max && (
+            <p class="tiny">{t('compartida.hoja.sitio', { con })}</p>
+          )}
           <h4 class="qs-sub">{t('compartida.hoja.raciones')}</h4>
           <div class="exp-rations">
             {!m && (
@@ -382,13 +444,17 @@ export function HojaJuntos({
         <button
           class="btn btn-gold qs-send"
           {...apagado(why)}
-          disabled={!sel.length || !!why || manda || !compartidas.conectadas || (!m && !a)}
+          disabled={!sel.length || !!why || manda || !compartidas.conectadas || (!m && !a.length)}
           onClick={() => void va()}
         >
           <Icon name="pasos" size={16} />
           {manda
             ? t('compartida.hoja.mandando')
-            : t(m ? 'compartida.hoja.une' : 'compartida.hoja.invita', { n: sel.length, con })}
+            : t(m ? 'compartida.hoja.une' : 'compartida.hoja.invita', {
+                n: m || a.length ? sel.length : -1,
+                k: a.length,
+                con,
+              })}
         </button>
         <Why why={why} />
       </article>
@@ -424,7 +490,6 @@ export function VisorJuntos({
   const v = paraVer(m.viaje, vivo);
   // (Mientras llega la hora siguiente, que la luz no se adelante a lo que pasa.)
   const casa = comoPartida(v, compartidas.seg(m));
-  const con = compartidas.con(m);
   const puesto = vista.gente.findIndex((x) => x.id === amigos.id);
   const deQuien = (id: string) => vista.gente[Number(id.split('.')[0])];
   const p = pregunta(m.viaje);
@@ -436,6 +501,11 @@ export function VisorJuntos({
     audio.play('select');
     compartidas.vota(m, clave, voto);
   };
+  const demas = compartidas.otros(m).filter((x) => !x.fuera);
+  const ausentes = demas.filter((x) => !x.aqui);
+  /** Los que están y aún no han votado eso. */
+  const faltan = (xs: Record<string, string>) => demas.filter((x) => x.aqui && !xs[x.id]);
+  const nombres = (xs: Va[]) => ({ con: xs.length ? compartidas.con(m, xs) : '', n: xs.length });
   const vuelta = que && vista.votaciones.find((x) => x.clave === que);
   const pidio = vuelta && Object.keys(vuelta.votos)[0];
   const miVuelta = vuelta && amigos.id ? vuelta.votos[amigos.id] : undefined;
@@ -464,7 +534,7 @@ export function VisorJuntos({
                 : vivo
                   ? 'compartida.visor.vivo'
                   : 'compartida.visor.lento',
-              { con },
+              nombres(vivo ? demas : ausentes),
             )}
           </p>
         ),
@@ -486,17 +556,26 @@ export function VisorJuntos({
               ),
           mio,
           nota:
-            mio && vista.vivo
-              ? t('compartida.visor.votado', { con })
-              : t('compartida.visor.vota', { vivo: vista.vivo, con }),
+            mio && faltan(van).length
+              ? t('compartida.visor.votado', nombres(faltan(van)))
+              : t('compartida.visor.vota', {
+                  ...nombres(ausentes),
+                  otros: demas.length - ausentes.length,
+                }),
         },
         vuelta: vuelta ? (
           <div class="juntos-vuelta">
             <b>
-              {t(`compartida.visor.${que}_vota`, { quien: pidio === amigos.id ? 'tu' : 'el', con })}
+              {t(`compartida.visor.${que}_vota`, {
+                quien: pidio === amigos.id ? 'tu' : 'el',
+                con: compartidas.con(
+                  m,
+                  demas.filter((x) => x.id === pidio),
+                ),
+              })}
             </b>
             {miVuelta ? (
-              <small>{t('compartida.visor.espera', { con })}</small>
+              <small>{t('compartida.visor.espera', nombres(faltan(vuelta.votos)))}</small>
             ) : (
               <div class="palomar-botones">
                 <button class="btn btn-wood" onClick={() => vota(que, 'no')}>
@@ -552,7 +631,8 @@ export function FueraJuntos({ game, onVe }: { game: GameState; onVe: (id: string
                   <b>
                     {t(c.va ? 'compartida.fila.va' : 'compartida.fila.espera', {
                       rumbo: c.heading,
-                      con: c.con,
+                      con: m ? compartidas.con(m) : c.con,
+                      n: 1,
                     })}
                   </b>
                   {(e || c.va) && (
@@ -601,8 +681,8 @@ export function useJuntos({
       const id = x.id;
       const con = gameRef.current.compartidas?.find((c) => c.id === id)?.con ?? '';
       if (x.que === 'va') {
-        dispatch({ type: 'compartidaVa', id });
-        toast(t('compartida.aviso.salen', { con }), { juntos: { que: 've', id } });
+        dispatch({ type: 'compartidaVa', id, con: x.con });
+        toast(t('compartida.aviso.salen', { con: x.con }), { juntos: { que: 've', id } });
       } else if (x.que === 'suelta') {
         dispatch({ type: 'compartidaSuelta', id });
         // (Si la ha cancelado él, ya lo sabe.)
@@ -617,7 +697,7 @@ export function useJuntos({
     for (const m of compartidas.de(gameRef.current)) {
       if (compartidas.yo(m)?.n || avisadas.current.has(m.id)) continue;
       avisadas.current.add(m.id);
-      toast(t('compartida.aviso.invita', { con: compartidas.con(m) }), {
+      toast(t('compartida.aviso.invita', { con: compartidas.con(m, m.vista.gente.slice(0, 1)) }), {
         juntos: { que: 'une', id: m.id },
       });
     }
@@ -626,6 +706,10 @@ export function useJuntos({
   ultimo.current = cuadra;
   useEffect(() => compartidas.oye(() => ultimo.current()), []);
   useEffect(() => ultimo.current(), [game.compartidas, game.seed]);
+  compartidas.onSin = (m, xs) => {
+    if (gameRef.current.compartidas?.some((c) => c.id === m.id))
+      toast(t('compartida.aviso.sin', { con: t('general.lista', { xs }), n: xs.length }));
+  };
   compartidas.onPasa = (m, lineas, luego) => {
     if (mira === m.id || !gameRef.current.compartidas?.some((c) => c.id === m.id)) return;
     const con = compartidas.con(m);

@@ -73,7 +73,7 @@ sitio es también una pestaña de la ventana:
 | (La torre entera)     | Sala     | Nivel, mejorar, qué hay dentro y desconectarse                    |
 | Los nidos (arriba)    | Amigos   | Un nido por amigo (40), encendido si juega; añadir, retar, quitar |
 | La posta              | Noticias | Tablón de amigos y de la Comarca, gaceta                          |
-| La mesa de la comarca | Grupo    | El grupo de duelo y la expedición con un amigo                    |
+| La mesa de la comarca | Grupo    | El grupo de duelo y la expedición con amigos                      |
 | La polea (por fuera)  | Visitas  | Propinas, firmas y libro; más adelante, regalos y caravanas       |
 
 **Decidido por el usuario en el chat** (26 y 27 de diciembre):
@@ -158,7 +158,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 **La lista** (usuario, 29 de diciembre: recordarla en cada entrega e ir tachando):
 
 - [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
-- [x] **Expedición con un amigo** (abajo).
+- [x] **Expedición con amigos**, hasta cuatro tabernas (abajo).
 - [ ] **Héroe prestado:** para un encargo; no puede morir.
 - [x] **Caravanas** (mandarle materiales): dentro de los regalos.
 - [ ] **Asaltar su taberna:** hoy el motor solo da órdenes a quien defiende (F5 del combate).
@@ -178,7 +178,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
   - Se probó en la escena con una lámina entre la del cielo (`skyCanvas`) y la 3D, y se puede hacer.
 - Torneos y apuestas, en la Arena (otra sala).
 
-**La expedición con un amigo, hecha** (29 de diciembre). La primera propuesta, por turnos, no gustó
+**La expedición con amigos, hecha** (29 de diciembre). La primera propuesta, por turnos, no gustó
 ([página](https://claude.ai/artifact/29yA7T6B2JEx2yzg7ezhds), descartada; código en `tools/palomar/juntos/`). Lo que
 decidió el usuario:
 
@@ -189,11 +189,13 @@ decidió el usuario:
   verdad), y se dice.
 - **Encuentros y decisiones:** se avisa a quien esté; si están varios, votan, y si empatan, al azar.
 - **Seis héroes entre todos**, los que cada uno quiera o pueda. Mientras tanto están fuera, como en cualquier otra.
-- **Con tres o más:** hoy el juego solo deja invitar a uno. El viaje, el reloj, los votos y el reparto ya valen para tres
-  (con pruebas). Falta:
-  - Invitar a varios: el mensaje `juntosInvita` lleva un solo amigo, y la hoja elige uno.
-  - Decidir qué pasa si uno no contesta o dice que no: ahora se espera a todos, y un «no» cancela el viaje entero.
-  - Los textos que dicen «los dos», y ver las pantallas con tres.
+- **Con varios amigos** (usuario: «añade tres amigos»): se invita hasta a tres (`MAX_INVITADOS`), cuatro tabernas en
+  total. Van con quien invita; entre ellos no hace falta que sean amigos.
+  - A quien no ha contestado se le guarda un sitio (`libres`).
+  - Un «no» solo quita a esa persona, y se avisa a quien invitó. Si no queda nadie más, no hay viaje.
+  - Salen al contestar todos. Quien invitó puede sacarlos antes con los que se hayan apuntado («Que salgan ya»), y a los
+    dos días salen solos con los que haya.
+  - Probado con tres navegadores y el puente en local: invitar, votar, uno se va (a tiempo real) y la vuelta.
 
 Lo que propuse y no se ha discutido: vuelven heridos pero **no muere nadie**; a partes iguales, y una pieza para cada uno
 si cae el guardián; se invita con la torre a nivel 3 y al otro le basta el 1.

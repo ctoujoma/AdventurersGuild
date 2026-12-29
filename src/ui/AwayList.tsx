@@ -41,7 +41,8 @@ export function awayRows(s: GameState): Row[] {
       hero: c.heroIds.map(byId).find((h) => !!h),
       title: t(c.va ? 'compartida.fila.va' : 'compartida.fila.espera', {
         rumbo: c.heading,
-        con: c.con,
+        con: m ? compartidas.con(m) : c.con,
+        n: 1,
       }),
       sub: wait
         ? t('barra.lateral.pregunta')
