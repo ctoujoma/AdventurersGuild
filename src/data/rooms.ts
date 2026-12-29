@@ -144,7 +144,8 @@ export const ROOMS: Record<RoomType, RoomDef> = {
   armeria: {
     name: t('salas.salas.armeria.nombre'),
     desc: t('salas.salas.armeria.desc'),
-    maxW: 3,
+    // La única que pasa de 3: cuanto más larga, más cabe en el arcón (`ARCON_STORE`).
+    maxW: 6,
     maxH: 1,
     place: 'libre',
     unique: true,

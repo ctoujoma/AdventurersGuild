@@ -270,6 +270,19 @@ escena en cristal y un códice en madera. Es la primera ventana con un acabado p
   fuera sin cerrar la hoja de debajo (`.hud-scrim`).
 - Tocar la taberna (una sala o el cielo) con un panel abierto lo cierra, salvo en obras y en el tutorial.
 
+## El arcón y la armería (29 dic, elegido con maquetas)
+
+- **A1:** materiales en una línea (se despliega), las pestañas dicen cuánto cabe (`tope` en `Tabs`) y la
+  rejilla empieza arriba. `PiezasArcon` es la misma en Héroes › Equipo y en la ficha de la armería.
+- **B1:** «Vender» marca varias en la rejilla o de golpe por calidad (`sellMany`). Si el oro no cabe en
+  la cámara, la pregunta lo dice.
+- **C1:** la ficha de la armería tiene la pestaña «Equipo» y una tarjeta con lo que mide, lo que gana
+  con un hueco más y «Ampliar» (abre las obras con ella elegida).
+- **D1:** tesoros con dibujo propio (`art/tesoros.ts`), juntos los iguales; vender uno, los suyos o todos.
+- **E:** aviso de lo que se vende esta noche (la luna) con «Hacer sitio», y candado (`Item.candado`): no
+  se vende a mano ni se gasta en talleres, y de noche se vende lo último (no da más sitio). Con Merlo
+  esperando el pago sí se puede vender.
+
 ## Hecho antes
 
 M1–M8, F3, I4, I5, I6, U6, U9, U12, U14, V5; estilo S4 (cristal) por defecto con selector.

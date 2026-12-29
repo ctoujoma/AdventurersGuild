@@ -1,3 +1,4 @@
+import { goldCap } from '../core/vault';
 import { setBeta } from '../core/motor/beta';
 import { malArmados, sueltaEscudo } from '../core/equipar';
 import { armasViejas } from '../core/hilos';
@@ -184,6 +185,7 @@ import { HistoryPanel } from './panels/HistoryPanel';
 import { TablonPanel } from './panels/TablonPanel';
 import { priceOf } from '../core/gear';
 import { TabernaPanel } from './panels/TabernaPanel';
+import type { PiezasProps } from './panels/PiezasArcon';
 import { ArconPanel, type ArconTab } from './panels/ArconPanel';
 import { QuestSheet } from './QuestSheet';
 import { SceneView, type GameScene } from './SceneView';
@@ -1488,20 +1490,75 @@ export function App() {
     openPanel(to === 'candidatos' || to === 'trabajadores' || arcon ? 'heroes' : to);
   };
 
-  // Vender pregunta antes (nombre y precio); al confirmar, se vende.
-  const [selling, setSelling] = useState<string | null>(null);
-  const sell = (itemId: string) => {
+  // Vender pregunta antes (qué y por cuánto); al confirmar, se vende (y `hecho`, si algo espera).
+  const [selling, setSelling] = useState<{ ids: string[]; hecho?: () => void } | null>(null);
+  const sell = (ids: string[], hecho?: () => void) => {
     audio.play('open', 0.5);
-    setSelling(itemId);
+    setSelling({ ids, ...(hecho ? { hecho } : {}) });
   };
-  const sellNow = (itemId: string) => {
-    const it = game.inventory.find((i) => i.id === itemId);
-    setSelling(null);
-    dispatch({ type: 'sell', itemId });
+  const sellIts = selling ? game.inventory.filter((i) => selling.ids.includes(i.id)) : [];
+  const sellGold = sellIts.reduce((a, it) => a + priceOf(it), 0);
+  /** Lo que no cabría en la cámara: se dice antes de vender. */
+  const sellLost = Math.max(0, game.gold + sellGold - Math.max(game.gold, goldCap(game)));
+  const sellAsk =
+    sellIts.length === 1
+      ? t('pantallas.app.vender_pregunta', { objeto: tx(sellIts[0]!.name), oro: sellGold })
+      : t('pantallas.app.vender_varias', { n: sellIts.length, oro: sellGold });
+  const sellNow = () => {
+    dispatch({ type: 'sellMany', itemIds: sellIts.map((it) => it.id) });
     audio.play('coin');
-    if (it) toast(t('pantallas.app.vendido', { objeto: tx(it.name), oro: priceOf(it) }));
+    toast(
+      sellIts.length === 1
+        ? t('pantallas.app.vendido', { objeto: tx(sellIts[0]!.name), oro: sellGold })
+        : t('pantallas.app.vendidas', { n: sellIts.length, oro: sellGold }),
+    );
+    selling?.hecho?.();
+    setSelling(null);
   };
-  const sellIt = selling ? game.inventory.find((i) => i.id === selling) : undefined;
+  /** Lo que se hace con las piezas del arcón: en Héroes › Equipo y en la ficha de la armería. */
+  const piezas: Omit<PiezasProps, 'game'> = {
+    onEquip: (heroId, itemId) => {
+      const h = game.heroes.find((x) => x.id === heroId);
+      const it = game.inventory.find((x) => x.id === itemId);
+      const fuera = h && it && sueltaEscudo(h, it);
+      dispatch({ type: 'equip', heroId, itemId });
+      audio.play('select');
+      if (h && it)
+        toast(
+          [
+            t('pantallas.app.se_equipa', { nombre: h.name, nombre2: tx(it.name) }),
+            ...(fuera
+              ? [
+                  t('ficha.arma.escudo_fuera', {
+                    nombre: h.name.split(' ')[0]!,
+                    escudo: itemName(fuera),
+                  }),
+                ]
+              : []),
+          ].join(' '),
+        );
+    },
+    onUnequip: (heroId, slot) => {
+      dispatch({ type: 'unequip', heroId, slot });
+      audio.play('deselect');
+    },
+    onSell: sell,
+    onLock: (itemId, on) => {
+      dispatch({ type: 'lockItem', itemId, on });
+      audio.play(on ? 'select' : 'deselect');
+    },
+    onHero: (id) => {
+      audio.play('open');
+      setCard(id);
+    },
+  };
+  /** Abre las obras con una sala elegida (lista para ampliar). */
+  const obrasDe = (room?: { id: string }) => {
+    if (!worksOpen(works.view)) return toast(LOCKED);
+    openPanel(null);
+    if (!works.planning) works.startPlan();
+    if (room) works.select(room.id);
+  };
 
   /** Pagado lo que esperaba Merlo: el cobro de siempre y, al cerrarlo, lo que venía después. */
   const paidShort = (a: Action) => {
@@ -3090,48 +3147,15 @@ export function App() {
               }}
               onTask={setTask}
               onBeds={(type) => {
-                if (!worksOpen(works.view)) return toast(LOCKED);
-                const room = game.building.rooms.find((r) => r.type === type);
-                openPanel(null);
-                works.startPlan();
-                if (room) works.select(room.id);
+                obrasDe(game.building.rooms.find((r) => r.type === type));
               }}
               equipo={
                 <ArconPanel
                   game={game}
                   tab={arconTab}
                   onTab={setArconTab}
-                  onEquip={(heroId, itemId) => {
-                    const h = game.heroes.find((x) => x.id === heroId);
-                    const it = game.inventory.find((x) => x.id === itemId);
-                    const fuera = h && it && sueltaEscudo(h, it);
-                    dispatch({ type: 'equip', heroId, itemId });
-                    audio.play('select');
-                    if (h && it)
-                      toast(
-                        [
-                          t('pantallas.app.se_equipa', { nombre: h.name, nombre2: tx(it.name) }),
-                          ...(fuera
-                            ? [
-                                t('ficha.arma.escudo_fuera', {
-                                  nombre: h.name.split(' ')[0]!,
-                                  escudo: itemName(fuera),
-                                }),
-                              ]
-                            : []),
-                        ].join(' '),
-                      );
-                  }}
-                  onUnequip={(heroId, slot) => {
-                    dispatch({ type: 'unequip', heroId, slot });
-                    audio.play('deselect');
-                  }}
-                  onSell={sell}
                   onSellTrophy={sellTrophy}
-                  onHero={(id) => {
-                    audio.play('open');
-                    setCard(id);
-                  }}
+                  {...piezas}
                 />
               }
             />
@@ -3201,6 +3225,8 @@ export function App() {
                   : upgradeRoom(id)
               }
               onLink={roomLink}
+              onGrow={() => obrasDe({ id: roomId })}
+              piezas={works.planning ? undefined : piezas}
               onTask={works.planning ? undefined : setTask}
               onOpen={(id) => setCard(id)}
               onTint={
@@ -4131,27 +4157,19 @@ export function App() {
           </article>
         </div>
       )}
-      {sellIt && (
+      {selling && sellIts.length > 0 && (
         <div class="card-backdrop confirm-backdrop" onClick={() => setSelling(null)}>
           <article
             class="herocard confirm-card"
             role="alertdialog"
-            aria-label={t('pantallas.app.vender_pregunta', {
-              objeto: tx(sellIt.name),
-              oro: priceOf(sellIt),
-            })}
+            aria-label={sellAsk}
             onClick={(e) => e.stopPropagation()}
           >
-            <p>
-              {t('pantallas.app.vender_pregunta', {
-                objeto: tx(sellIt.name),
-                oro: priceOf(sellIt),
-              })}
-            </p>
+            <p>{sellAsk}</p>
+            {sellLost > 0 && <p>{t('pantallas.app.vender_no_cabe', { oro: sellLost })}</p>}
             <div class="herocard-actions">
-              <button class="btn btn-gold" onClick={() => sellNow(sellIt.id)}>
-                <Icon name="coin" size={12} />{' '}
-                {t('pantallas.app.vender_si', { oro: priceOf(sellIt) })}
+              <button class="btn btn-gold" onClick={sellNow}>
+                <Icon name="coin" size={12} /> {t('pantallas.app.vender_si', { oro: sellGold })}
               </button>
               <button class="btn btn-wood" onClick={() => setSelling(null)}>
                 {t('pantallas.app.vender_no')}

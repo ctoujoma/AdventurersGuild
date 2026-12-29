@@ -754,3 +754,9 @@ Mover o ampliar la armería no le quita sitio. Contadores «Equipo 14/40 · Teso
 ficha de la armería y en el arcón. Ojo: una partida vieja con más de lo que cabe vende lo que sobra
 la primera noche. La opción (a) (cuántos equipa) queda en espera: toca el motor de combate, que
 se está rehaciendo.
+
+**29 dic, con el usuario (maquetas: A1, B1, C1, D1 y E): la armería crece hasta 6 huecos** (`maxW: 6`;
+las demás, hasta 3). A nivel 3, de 70 piezas y 50 tesoros con 3 huecos a 130 y 92 con 6. Los bonos a
+los que salen siguen dependiendo solo del nivel. No cruza escaleras: para los 6 huecos hacen falta
+en los extremos de la planta. Con 4 o más, varias lámparas; con 5 y 6, una vitrina con la mejor
+pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y la armería».
