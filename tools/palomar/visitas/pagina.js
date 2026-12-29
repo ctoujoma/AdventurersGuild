@@ -51,7 +51,7 @@ for (const [id, [titulo]] of Object.entries(PASOS)) {
   b.dataset.id = id;
   $('#saltos').append(b);
 }
-ve('hoja');
+ve(PASOS.hoja ? 'hoja' : Object.keys(PASOS)[0]);
 for (const src of FOTOS) new Image().src = src;
 
 // Los puntos.
