@@ -12,4 +12,4 @@ done
 wait
 printf "file '%s'\n" 0.mp4 1.mp4 2.mp4 3.mp4 > "$W/sal/lista.txt"
 ffmpeg -loglevel error -y -f concat -safe 0 -i "$W/sal/lista.txt" -i "$W/${MUSICA:-musica.wav}" -c:v libx264 -preset medium -crf "${CRF:-18}" \
-  -maxrate 13M -bufsize 26M -pix_fmt yuv420p -af "volume=-2.5dB,aresample=192000,alimiter=limit=0.68:attack=2:release=40:level=0,aresample=48000" -c:a aac -b:a 320k -movflags +faststart -shortest "$2"
+  -maxrate 13M -bufsize 26M -pix_fmt yuv420p -af "volume=-2.5dB,aresample=192000,alimiter=limit=0.68:attack=2:release=40:level=0,aresample=48000" -c:a aac -b:a 320k -cutoff 18000 -movflags +faststart -shortest "$2"
