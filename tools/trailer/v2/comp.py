@@ -5,6 +5,7 @@ tiene `rec/` (tomas), `pz/` (piezas) y `fuentes/`. Con `N=4`, el vídeo se saca 
 """
 import functools
 import glob
+import importlib
 import math
 import os
 import subprocess
@@ -12,7 +13,11 @@ import sys
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from edl import AMARILLO, B, BANDAS, BLANCO, CLIPS, DUR, FPS, NEGRO, T
+from edl import B, BLANCO, FPS
+
+# El guion: `edl` (un minuto) o, con GUION=edl80, el de 1:20.
+E = importlib.import_module(os.environ.get('GUION', 'edl'))
+BANDAS, CLIPS, DUR, NEGRO, T = E.BANDAS, E.CLIPS, E.DUR, E.NEGRO, E.T
 
 cv2.setNumThreads(1)
 W, H = 1920, 1080
@@ -39,7 +44,24 @@ def lista(src):
 def pieza(n):
     """Una pieza con su transparencia (el negro puro es hueco)."""
     im = lee(f'{RAIZ}/pz/{n}.png')
+    if n.startswith('cara-'):
+        return recorta(im)
     return np.dstack([im, (im.sum(2) > 0).astype(np.float32)])
+
+
+def recorta(im):
+    """Un retrato sin su fondo: lo que se alcanza desde arriba por los tonos del fondo (el contorno lo para)."""
+    h, w = im.shape[:2]
+    q = (im * 255 + .5).astype(int)
+    tonos = {(46, 31, 39), (62, 39, 49), tuple(q[14, 9])}
+    fuera = np.zeros((h, w), bool)
+    cola = [(0, x) for x in range(w)] + [(y, x) for y in range(h) for x in (0, w - 1)]
+    while cola:
+        y, x = cola.pop()
+        if 0 <= y < h and 0 <= x < w and not fuera[y, x] and tuple(q[y, x]) in tonos:
+            fuera[y, x] = True
+            cola += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+    return np.dstack([im, (~fuera).astype(np.float32)])
 
 
 def lerp(a, b, k):
@@ -297,7 +319,7 @@ def carta(fr, x, y, k):
 def capa_versus(fr, c, t):
     q = t - c['t0']
     # Los dos bandos, del duelo de verdad, cada uno a su lado de la diagonal.
-    f = lista('fx/duelo')
+    f = lista('fx/' + c.get('de', 'duelo'))
     im = lee(f[min(len(f) - 1, 3)])
     e = sale(q / .3)
     iz = encuadra(im, .425 + .01 * q, .735, 3.1)
@@ -390,7 +412,73 @@ def bocadillo(fr, txt, cx, cy, s, pico):
     pega(fr, a, cx, cy, 5 * s)
 
 
-CAPAS = dict(fichas=capa_fichas, legendarias=capa_legendarias, ligas=capa_ligas, negro=capa_negro, paloma=capa_paloma,
+CALIDAD = [(.8, .75, .7), (.75, .7, .65), (.8, .8, .8), (.45, .9, .35), (.3, .65, 1), (.7, .4, 1), (1, .72, .2)]
+
+
+def rayos(fr, cx, cy, t, col, f, n=11):
+    ang = np.arctan2(YY * H - cy, XX * W - cx)
+    dist = np.hypot(XX * W - cx, YY * H - cy) / 1150
+    fr += (np.clip(np.sin(ang * n + t * 1.4) * 5, 0, 1) * np.clip(1 - dist, 0, 1) ** 1.4)[..., None] * np.array(col, np.float32) * f
+
+
+def retrato(fr, n, cx, base, z, cerrados=False, luz=1.0, blanco=0.0):
+    """La cara del protagonista, sin su fondo y con el busto apoyado en `base`."""
+    im = pieza(f'cara-0-{n}' + ('c' if cerrados else '')).copy()
+    im[..., :3] *= luz
+    pega(fr, im, cx, base - im.shape[0] * z / 2 + 2, z, 1, tinte=(1, 1, 1, blanco))
+
+
+def capa_cara(fr, c, t):
+    # Después de la caída: a oscuras, vendado; abre los ojos con el golpe.
+    q = t - c['t0']
+    fr[:] = np.array([.02, .012, .025], np.float32)
+    ab = q >= 1.6
+    luz = .55 * suave(q / 1.2) + (.45 * suave((q - 1.6) / .12) if ab else 0)
+    halo(fr, W / 2, H / 2 - 60, 620, (1, .35, .15), .25 * luz + (.25 if ab else 0))
+    retrato(fr, 0, W / 2, H - 100, 15.5 * (1 + .035 * q), not ab, luz)
+
+
+def capa_cara2(fr, c, t):
+    # La misma cara, el mismo encuadre: otra persona.
+    q = t - c['t0']
+    fr[:] = np.array([.02, .012, .025], np.float32)
+    ab = q >= .8
+    luz = .5 * suave(q / .5) + (.5 * suave((q - .8) / .1) if ab else 0)
+    halo(fr, W / 2, H / 2 - 60, 700, AMBAR, .3 * luz + (.35 if ab else 0))
+    if ab:
+        rayos(fr, W / 2, H / 2 - 60, t, AMBAR, .25)
+    retrato(fr, 6, W / 2, H - 100, 15.5 * (1 + .05 * q), not ab, luz)
+
+
+def capa_evolucion(fr, c, t):
+    q = t - c['t0']
+    n = min(4, int(q / B + 1e-6))
+    en = q - n * B
+    col = CALIDAD[n + 1]
+    fr[:] = np.array([.05, .035, .08], np.float32) + np.array(col, np.float32) * .04
+    rayos(fr, W / 2, H / 2, t, col, .14 + .05 * n)
+    halo(fr, W / 2, H / 2, 560 + 40 * n, col, .35 + .1 * n)
+    for k in range(3):
+        if en < .35:
+            anillo(fr, W / 2, H / 2, 240 + 1500 * en + 80 * k, 12, col, .6 * (1 - en / .35))
+    retrato(fr, n + 1, W / 2, H - 50, (15 + .7 * n) * (1 + .22 * max(0, 1 - en / .08) ** 2 + .05 * en), False, 1, .6 * max(0, 1 - en / .07))
+
+
+def capa_leyenda(fr, c, t):
+    q = t - c['t0']
+    fr[:] = np.array([.07, .045, .06], np.float32)
+    rayos(fr, W / 2, H / 2 - 20, t, AMBAR, .5, 13)
+    halo(fr, W / 2, H / 2, 860, AMBAR, .8 + .5 * max(0, 1 - q / .4))
+    anillo(fr, W / 2, H / 2, 200 + 1900 * q, 50, AMBAR, .9 * max(0, 1 - q / .7))
+    r = np.random.default_rng(9)
+    for k in range(60):
+        x, v, y0 = r.uniform(0, W), r.uniform(120, 420), r.uniform(0, H)
+        y = (y0 - v * q) % H
+        fr[int(y):int(y) + 6, int(x):int(x) + 6] += np.array([1, .7, .25], np.float32) * r.uniform(.4, 1)
+    retrato(fr, 6, W / 2, H - 50, 20 * (1 + .5 * max(0, 1 - q / .1) ** 2 + .05 * q), False, 1.05, .7 * max(0, 1 - q / .08))
+
+
+CAPAS = dict(cara=capa_cara, cara2=capa_cara2, evolucion=capa_evolucion, leyenda=capa_leyenda, fichas=capa_fichas, legendarias=capa_legendarias, ligas=capa_ligas, negro=capa_negro, paloma=capa_paloma,
              versus=capa_versus, logo=capa_logo)
 
 
@@ -429,6 +517,15 @@ def gradua(a, c, t):
         r = .5 + 1.0 * max(0, 1 - q / .2) ** 1.3
         g = a.mean(2, keepdims=True)
         a = (g * .75 + a * .25) * r * np.array([.8, .85, 1.15], np.float32)
+    if 'luces' in c:
+        # Las velas que se apagan: va quedando solo la lumbre.
+        for p, q in zip(c['luces'], c['luces'][1:]):
+            if p[0] <= t < q[0]:
+                k = lerp(p[1], q[1], (t - p[0]) / (q[0] - p[0])) * (1 - .10 * (p[1] < 1) * (math.sin(t * 41) > .3))
+                a = a * (k * np.array([1, .8 + .2 * k, .62 + .38 * k], np.float32))
+                break
+        else:
+            a = a * 0
     g = c.get('grade') or {}
     if 'exp' in g:
         a = a * g['exp']
@@ -441,7 +538,7 @@ def gradua(a, c, t):
 GOLPES = sorted([(c['hit'][0], c['hit'][1], c['hit'][2]) for c in CLIPS if 'hit' in c]
                 + [g for c in CLIPS for g in c.get('golpes', [])]
                 + [(x['t0'], x.get('col', BLANCO), .5) for x in T if x['estilo'] == 'golpe']
-                + [(46.8, AMBAR, 1.0), (56.0, (1, .8, .4), 2.0)], key=lambda x: x[0])
+                + E.SUELTOS, key=lambda x: x[0])
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 XX, YY = xx / W, yy / H
 VIN = np.clip(1.06 - .62 * (((XX - .5) / .72) ** 2 + ((YY - .5) / .78) ** 2), .22, 1)[..., None]

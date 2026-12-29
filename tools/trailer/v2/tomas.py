@@ -1,11 +1,14 @@
 """Saca los fotogramas de las tomas de pelea de `edl.py`: `python3 tomas.py <carpeta de trabajo> [id…]`."""
+import importlib
 import json
 import os
 import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from edl import CLIPS, tiempos
+from edl import tiempos
+
+CLIPS = importlib.import_module(os.environ.get('GUION', 'edl')).CLIPS
 
 W = sys.argv[1]
 SIM = os.path.join(os.path.dirname(__file__), '../../../node_modules/.cache/sim')

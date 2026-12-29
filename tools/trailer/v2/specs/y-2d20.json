@@ -1,0 +1,43 @@
+{
+  "pelea": { "kind": "expedicion", "heading": "ruinas", "foe": 0, "guardian": true },
+  "semilla": "d",
+  "mano": [
+    {
+      "cls": "guerrero",
+      "lvl": 20,
+      "ataque": "tajo",
+      "ataque2": "golpe_brutal",
+      "respuesta": "interponerse",
+      "leyenda": "mandoble_de_hierronegro"
+    },
+    {
+      "cls": "mago",
+      "lvl": 20,
+      "ataque": "rayo",
+      "ataque2": "bola",
+      "respuesta": "escudo_arcano",
+      "leyenda": "baculo_del_primer_invierno"
+    },
+    {
+      "cls": "clerigo",
+      "lvl": 20,
+      "ataque": "lanza_luz",
+      "ataque2": "luz_sagrada",
+      "respuesta": "liberar",
+      "leyenda": "amen"
+    },
+    {
+      "cls": "explorador",
+      "lvl": 20,
+      "ataque": "lluvia",
+      "ataque2": "disparo_apuntado",
+      "respuesta": "al_vuelo",
+      "leyenda": "arco_de_los_dos_vientos"
+    }
+  ],
+  "w": 320,
+  "h": 180,
+  "hora": 19.2,
+  "vida": { "h": 3, "e": 2 },
+  "dura": 90
+}

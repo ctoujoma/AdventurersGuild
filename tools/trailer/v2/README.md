@@ -16,4 +16,17 @@ navegador; la taberna se graba con Playwright y el reloj parado. La música est�
 
 `edl.py` es el guion: qué pelea va en cada tramo, qué instante cae en qué pulso (150 por minuto), a qué velocidad, su
 encuadre, sus golpes y los textos. Los jefes no se nombran y solo se anuncia lo que ya se puede jugar.
-La partida guardada y el vídeo no se suben.
+
+## El de 1:20
+
+Otra historia con la misma técnica: un grupo de novatos no lee el aviso del dragón y cae; aprende, sube y se equipa; y
+vuelve al mismo sitio, con el mismo encuadre y el mismo aro, y esta vez lo para y lo remata. El motivo de la música cuenta
+lo mismo: suena a medias, se rompe y solo está entero en los seis golpes finales.
+
+- Guion: `edl80.py` (aprovecha tramos de `edl.py`, 12,8 s más tarde). Tomas: `GUION=edl80 python3 tomas.py T`.
+- Protagonista: `heroe.ts` (compilado como `he`) saca en `T/pz` su retrato, de herido a leyenda.
+- Taberna: `capturas/calma.mjs` y `capturas/dentro.mjs` (el asalto que entra; las tres tomas, en su cabecera).
+- Música: `python3 musica80.py T/musica80.wav`. Los instrumentos y la mezcla de las dos versiones, en `sonido.py`.
+- Montar: `GUION=edl80 MUSICA=musica80.wav ./monta.sh T salida.mp4`.
+
+La partida guardada y los vídeos no se suben.
