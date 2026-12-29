@@ -1,4 +1,7 @@
 ui:
+  nombre: "Guild guide"
+  corto: "Guide"
+  recuerda: "If you forget anything, the guide is in the Guild tab."
   titulo: "Guide · {guia}"
   cerrar: "Close the guide"
   antes: "‹ Back"
@@ -6,9 +9,107 @@ ui:
   hecho: "Done"
   paso: "{n}/{de}"
   captura: "Game screenshot: {paso}"
-  elige: "What do you want to go over?"
+grupo:
+  empezar: "Getting started"
+  despues: "Later on"
+  releer: "To read again"
+novedades:
+  nombre: "What's new"
+  lema: "What has been changing"
+  cuantas: "{n} unread"
+  leido: "Read"
+  sin_leer: "Unread"
+glosario:
+  nombre: "What everything is"
+  lema: "The words of the game, one by one"
+notas:
+  nombre: "Fausto's notes"
+  lema: "What he left in writing, for the curious"
+  leida: "Read"
+  sin_leer: "Unread"
+  apagadas: "You turned the notes off. {n, plural, one {There is # still to come} other {There are # still to come}}."
+  no_quedan: "You turned the notes off, and there are none left to come."
+  volver: "Get them again"
+  por_salir: "{n, plural, one {# note still to come} other {# notes still to come}}: they appear as you play, when their time comes."
+  carta: "The letter"
+  titulos:
+    tablon: "The board"
+    noche: "Those who leave"
+    carta: "The reports"
+    barra: "The bar"
+    pago: "The first payment"
+    gremio: "Fixing up the house"
+    trabajo: "Those who work here"
+    moral: "Morale"
+    equipo: "Gear"
+    trofeo: "Trophies"
+    obras: "Building"
+    plano: "The draft"
+    excavar: "Digging"
+    servicio: "Folk from the village"
+    visitas: "The visitors"
+    comida: "Supper"
+    entreno: "Training"
+    tesoro: "The treasure vault"
+    migas: "Migas"
+    cronista: "The chronicler"
+primeros:
+  nombre: "The first days"
+  lema: "Rooms, quests, hiring, the payment"
+  casa:
+    titulo: "Inside your tavern"
+    texto: "Each space is a room, and each room does its own job. Drag to see it all and tap a room to find out what it does."
+  caja:
+    titulo: "Where the gold comes from"
+    texto: "Visitors to the hall leave coins: when the purse shows up, tap it. Quests pay more, but they keep your heroes busy for a few days."
+  tablon:
+    titulo: "Pick a quest"
+    texto: "On the board, each note says what it pays, how many days it takes, how many heroes it needs and the risk they run."
+  grupo:
+    titulo: "Send someone who can do it"
+    texto: "Tap the heroes and watch the risk change. “Suggest” picks for you."
+  informe:
+    titulo: "Read the report"
+    texto: "When the party comes back, its report waits in the bell at the top: how it went and what they bring."
+  barra:
+    titulo: "Hire more heroes"
+    texto: "Under “Heroes”, on the “Bar” tab, you'll find people looking for work. The fee is paid once; the wage, every week. Each one needs a bed."
+  tareas:
+    titulo: "Every worker in their room"
+    texto: "The cook, the server and the brewer do better at their own trade. Move them under “Tasks”, or pick them up with your finger and drop them in another room. Heroes at home help out too."
+  cena:
+    titulo: "Keep supper on the table"
+    texto: "The kitchen makes rations and the cellar, beer. Visitors and your own people eat from there. Anyone who goes to bed hungry wakes up in a bad mood."
+  pago:
+    titulo: "Paying Merlo"
+    texto: "Every seven days the debt and the wages are due. The calendar at the top says when and how much. If you're short, you can sell something from the chest."
+diario:
+  nombre: "Day to day"
+  lema: "Wounds, gear, incidents, morale"
+  cama:
+    titulo: "Heal the wounded"
+    texto: "They heal on their own over the days. In the infirmary, repaired and with someone tending it, they heal much faster."
+  equipo:
+    titulo: "Give them gear"
+    texto: "Whatever parties bring back is equipped from the hero's sheet: weapon, body and accessory. If the hero dies, it is lost with them."
+  ratas:
+    titulo: "Deal with what comes up"
+    texto: "Rats, leaks, brawls… A warning shows over the room: tap it before time runs out."
+  rumor:
+    titulo: "Listen to the rumours"
+    texto: "If “What's that?” glows in the hall, tap it. Rumours turn into quests."
+  moral:
+    titulo: "Look after their morale"
+    texto: "It drops with travel and failure, and rises resting at home. With very low morale they do worse and may leave."
+  objetivos:
+    titulo: "If you don't know what to do"
+    texto: "The “Guild” tab always has three goals with a reward. And in the tavern, the tip at the bottom tells you the most useful thing right now."
+  obras:
+    titulo: "After the debt"
+    texto: "Once Merlo is paid, building opens: enlarge, move and build rooms. It has its own guide."
 obras:
   nombre: "Building"
+  lema: "Enlarge, move and dig"
   abrir:
     titulo: "Open building mode"
     texto: "Tap the hammer on the right. Everything you do is a draft: you see how it looks and what it costs, and nothing is paid until the end."
@@ -34,8 +135,8 @@ obras:
     titulo: "Rooms in the air"
     texto: "If you remove what held a room up, it shows in red. Tap it: move it somewhere else or put it in the drawer before paying."
   excavar:
-    titulo: "Dig downwards"
-    texto: "Underground there are no plots, just rock. Tap a rock space to dig it out. The deeper, the dearer."
+    titulo: "Dig down and sideways"
+    texto: "Underground there are no plots, just rock. Tap a space to dig it out: under the house, one more on each side and, once you own the back yard, under the garden. The deeper, the dearer."
   construir:
     titulo: "Build a new room"
     texto: "At the bottom, the strip of rooms you can build (the corner icon says which). Tap one and pick where, or drag it up into the scene. One-of-a-kind rooms you already have are greyed out."
@@ -53,9 +154,10 @@ obras:
     texto: "When you tap the hammer again, the draft is still there with all its jobs. Pay when you have the gold."
 expediciones:
   nombre: "Expeditions"
+  lema: "Pick a heading, rations, coming back"
   abrir:
     titulo: "Open an expedition"
-    texto: "On the map, “New expedition”. They open with your first veteran; the map room says how many can go at once."
+    texto: "On the map, “New”. They open with your first veteran; the map room says how many can go at once."
   rumbo:
     titulo: "Pick a heading"
     texto: "Each heading brings its own and has its own danger. The next ones open after going far on the previous one."
@@ -83,3 +185,66 @@ expediciones:
   mochila:
     titulo: "The backpack"
     texto: "On arrival, what they bring, one by one; and in their report, the whole log and the fights to watch."
+talleres:
+  nombre: "Workshops and tempering"
+  lema: "Make weapons, upgrade, dismantle"
+  fabricar:
+    titulo: "Choose what to craft"
+    texto: "In the workshop, “Make” has one row per weapon. Tap a model to see who uses it and what you might get. The ones you don't know yet are learned by dismantling one or as a reward."
+  mejorar:
+    titulo: "Upgrade a weapon"
+    texto: "The better a weapon, the more upgrades it takes: one for a common, four for an epic. They take turns: one for attack, the next for its own strength, be it health, crits or Mind."
+  subir:
+    titulo: "From common to epic"
+    texto: "Once a weapon can't take more upgrades, raise its quality without losing them. With another one like it, it's cheap; without one, you need crystal."
+  leyenda:
+    titulo: "Legendaries at +5"
+    texto: "Merge a spare legendary into the one you have and it will reach +5. Or dismantle it for a good pile of crystal."
+  sobra:
+    titulo: "Nothing goes to waste"
+    texto: "Every weapon can be dismantled. Selling gives more gold; dismantling gives materials to upgrade the rest."
+habilidades:
+  nombre: "Skills and the Old Oak"
+  lema: "Slots, branches and research"
+  linea:
+    titulo: "What they take to a fight"
+    texto: "The “In the fight” line on each hero's sheet says so. Tap it to open their skills."
+  ranura:
+    titulo: "Slot first"
+    texto: "At the top, their slots: special, reaction and, at level 15, a second special. Tap one and what fits in it shows below; tap a skill and they take it."
+  rama:
+    titulo: "Their branch, at level 5"
+    texto: "Each class has two branches. At level 5 the hero picks one, and can change it any time outside a fight."
+  roble:
+    titulo: "Repair the Old Oak"
+    texto: "It is the ruined house to the right of the guild. Once the debt is paid, repair it in building mode like any other room. Each level lets you research higher-level skills."
+  cronista:
+    titulo: "You need a chronicler"
+    texto: "Without one, the Old Oak researches nothing. Once it is repaired, a letter arrives: someone must go and find Brother Ovidio."
+  investigar:
+    titulo: "Research"
+    texto: "Tap the Old Oak, pick a skill, pay for it and add it to the queue. Skills are researched one at a time, and each one works for every hero of that class."
+palomar:
+  nombre: "The Pigeon Post and visits"
+  lema: "Friends, duels and the gazette"
+  torre:
+    titulo: "A tower behind the tavern"
+    texto: "It is the Pigeon Post, where you play with your friends. It's in ruins; tap it to see what it needs."
+  repara:
+    titulo: "Repair it and watch it grow"
+    texto: "You need four level 15 heroes and 2500 gold. Each upgrade adds a floor."
+  nidos:
+    titulo: "A nest for each friend"
+    texto: "A lit nest means your friend is playing. Tap it to challenge them to a duel."
+  gaceta:
+    titulo: "The gazette"
+    texto: "With the first upgrade, a raven brings news of your friends: bosses, raids, promotions… Tap “Cheers!” to toast one. Nothing is told about you until you tap “Share my news”."
+  visita:
+    titulo: "Visit your friends"
+    texto: "Tap a friend's nest and choose which hero goes. If your friend is away, you'll see their tavern as they left it. Yours waits meanwhile."
+  firma:
+    titulo: "Leave a tip and sign"
+    texto: "You'll both need your Pigeon Post at level 2. The tip comes out of your own pocket; in the guest book, you pick a line. One of each a day per friend."
+  postigos:
+    titulo: "You choose when"
+    texto: "Close the shutters to go offline without losing your friends: nobody gets into your tavern."

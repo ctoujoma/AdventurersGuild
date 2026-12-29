@@ -33,6 +33,7 @@ type Pop = 'oro' | 'fama' | 'despensa' | 'almacen' | 'semana';
 export function Hud({
   game,
   onSettings,
+  onGuia,
   onSaves,
   onTitle,
   alerts,
@@ -51,6 +52,7 @@ export function Hud({
 }: {
   game: GameState;
   onSettings: () => void;
+  onGuia: () => void;
   onSaves: () => void;
   onTitle: () => void;
   alerts: Notice[];
@@ -101,7 +103,11 @@ export function Hud({
     setGear(false);
   }, [quiet]);
   /** Una entrada del engranaje: cierra el menú y abre lo suyo. */
-  const gearItem = (icon: 'pergamino' | 'ajustes' | 'puerta', label: string, go: () => void) => (
+  const gearItem = (
+    icon: 'pergamino' | 'info' | 'ajustes' | 'puerta',
+    label: string,
+    go: () => void,
+  ) => (
     <button
       class="gear-item"
       onClick={() => {
@@ -282,6 +288,7 @@ export function Hud({
             <>
               <div class="alerts-pop gear-pop" role="menu" aria-label={t('barra.hud.sistema')}>
                 {gearItem('pergamino', t('barra.hud.partidas'), onSaves)}
+                {gearItem('info', t('guias.ui.nombre'), onGuia)}
                 {gearItem('ajustes', t('barra.hud.ajustes'), onSettings)}
                 {gearItem('puerta', t('barra.hud.menu_principal'), onTitle)}
               </div>

@@ -25,7 +25,7 @@ mandar:
 objetivos:
   texto: "In the Guild I keep track of what's left to do: always three things. Completing them brings gold and prestige."
 fin:
-  texto: "If you've made it this far, the tavern is still yours. The rest of the notebook is recipes and unpaid bills: you'll read it when the time comes."
+  texto: "If you've made it this far, the tavern is still yours. The rest of the notebook is recipes and unpaid bills: you'll read it when the time comes. And if you forget anything, the guide is in the Guild."
 oficio_sitio:
   salon: "the hall"
   cocina: "the kitchen"

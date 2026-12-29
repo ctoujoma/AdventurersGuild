@@ -1285,6 +1285,8 @@ export interface GameState {
   over: GameOver;
   /** Notas del tutorial ya leídas ('*' = sin consejos). */
   tips?: string[];
+  /** Notas atrasadas al volver a recibirlas: ya no saltan, se leen en la guía (`ui/tips.ts`). */
+  tipsCalladas?: string[];
   /** Avisos de novedades ya vistos (`core/novedades.ts`); sin el campo, ninguno. */
   seenNews?: string[];
   /** Pociones hechas en la alquimia, para llevar a las expediciones (como las raciones). */

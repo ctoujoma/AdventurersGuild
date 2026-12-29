@@ -119,3 +119,7 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `visitas` (28 dic, solo con Beta y la torre reparada: `when: nivelPalomar > 0`): visitar a un amigo, lo que se ve dentro, la
   propina y la firma, y que ahora vienen a la tuya (con los postigos para cerrarla). Imágenes propias
   `src/assets/novedades/visitas-*.jpg`, de `tools/shots/visitas-novedades.mjs`.
+- `guia` (29 dic, sin `when`): la guía del gremio: dónde está, repasar los tutoriales y lo leído y sin leer (novedades y
+  notas de Fausto). Imágenes propias `src/assets/novedades/guia-*.jpg`, de `tools/shots/guia-novedades.mjs`.
+
+Los avisos se pueden releer en la guía del gremio. Si uno deja de enseñar algo útil, ponle `viejo: true` en `AVISOS`: sale de esa lista.

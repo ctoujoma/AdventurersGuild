@@ -111,6 +111,7 @@ import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
 import { NewsSlides } from './NewsSlides';
 import { GuideCards } from './GuideCards';
+import { GuiaGremio } from './GuiaGremio';
 import { cartaPorAbrir, encargoDeCarta, esRecordatorio, historiaDe } from '../core/cartas';
 import { faltaCronista, esDelCronista } from '../core/cronista';
 import { pendingNews, seenWith } from '../core/novedades';
@@ -475,6 +476,10 @@ export function App() {
   // Las piezas que se ganan; en el modo prueba, todas.
   const has = (id: UnlockId) => settings.tester || hasUnlock(game, id);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** La guía del gremio (`ui/GuiaGremio.tsx`). */
+  const [guiaOpen, setGuiaOpen] = useState(false);
+  const guiaAtras = useRef<() => void>(() => {});
+  const [, repinta] = useState(0);
   /** El Campo de pruebas (con Beta): su pantalla, abierta desde el menú principal o Ajustes. */
   const [campoOpen, setCampoOpen] = useState(false);
   /** Las pruebas del multijugador (con Beta): el duelo en directo, desde el menú principal. */
@@ -1489,6 +1494,7 @@ export function App() {
     !!watching ||
     !!bell ||
     settingsOpen ||
+    guiaOpen ||
     saveMenu ||
     !!reportId ||
     !!questId ||
@@ -1563,9 +1569,10 @@ export function App() {
     const e = game.expeditions?.find((x) => x.id === expId);
     const antes = mirando.current;
     // (Con algo encima del visor no se está mirando.)
-    mirando.current = e && !e.pending && !watching && !card && !settingsOpen ? e.id : null;
+    mirando.current =
+      e && !e.pending && !watching && !card && !settingsOpen && !guiaOpen ? e.id : null;
     if (e?.pending?.kind === 'emboscada' && antes === e.id) juegaExp(game, e.id, true);
-  }, [game, expId, watching, card, settingsOpen]);
+  }, [game, expId, watching, card, settingsOpen, guiaOpen]);
   const closeWatch = () => {
     if (watching?.dawn) setDawnChip(gameRef.current.day);
     // Vista (o jugada) entera: la tira de la expedición ya la pinta acabada.
@@ -1580,7 +1587,11 @@ export function App() {
   const closeTop = () => {
     if (watching) closeWatch();
     else if (bell) setBell(null);
-    else if (settingsOpen) setSettingsOpen(false);
+    else if (guiaOpen) {
+      guiaAtras.current();
+      // La guía da el paso por dentro: sin repintar, el «atrás» del móvil se quedaría sin su entrada.
+      repinta((n) => n + 1);
+    } else if (settingsOpen) setSettingsOpen(false);
     else if (saveMenu) setSaveMenu(false);
     else if (reportId) setReportId(null);
     else if (questId) setQuestId(null);
@@ -1918,6 +1929,7 @@ export function App() {
     strangerOpen ||
     messengerOpen ||
     settingsOpen ||
+    guiaOpen ||
     saveMenu ||
     dueloOpen ||
     fuera ||
@@ -2060,6 +2072,15 @@ export function App() {
     calm && !busy && !pendingEvent && !premio && !naming && !works.planning && !newsGuide
       ? pendingNews(game, newsHere)
       : null;
+  /** Un aviso, visto: con él, los más nuevos que ya cuenta (no se repite lo mismo). */
+  const leeAviso = (id: string) => {
+    const ids = seenWith(id);
+    for (const x of ids) {
+      dispatch({ type: 'newsSeen', id: x });
+      saveNewsSeenHere(x);
+    }
+    setNewsHere((h) => [...h, ...ids]);
+  };
   const breath = tutorialWait(game);
   const wait =
     calm && !pendingEvent && !premio && !introHold && !naming
@@ -2238,6 +2259,7 @@ export function App() {
     !bossCall &&
     !joiner &&
     !settingsOpen &&
+    !guiaOpen &&
     !dueloOpen &&
     !fuera &&
     !saveMenu;
@@ -2445,6 +2467,7 @@ export function App() {
           onGo={goTo}
           game={passing ? sceneGame : game}
           onSettings={() => setSettingsOpen(true)}
+          onGuia={() => setGuiaOpen(true)}
           onSaves={() => setSaveMenu(true)}
           onTitle={toTitle}
           reports={game.reports}
@@ -3192,6 +3215,7 @@ export function App() {
                 ) : undefined
               }
               onLibro={() => openPanel('libro')}
+              onGuia={() => setGuiaOpen(true)}
               onBestiario={abreFicha}
               onTaberna={() => openPanel('casa')}
               onPayDebt={() => {
@@ -3708,18 +3732,12 @@ export function App() {
             id={news}
             onClose={(guide) => {
               audio.play('close');
-              // Con él quedan vistos los más nuevos que ya cuenta (no se repite lo mismo).
-              const ids = seenWith(news);
-              for (const id of ids) {
-                dispatch({ type: 'newsSeen', id });
-                saveNewsSeenHere(id);
-              }
-              setNewsHere((h) => [...h, ...ids]);
+              leeAviso(news);
               if (guide) setNewsGuide(guide);
             }}
           />
         )}
-        {newsGuide && <GuideCards start={newsGuide} onClose={() => setNewsGuide(null)} />}
+        {newsGuide && <GuideCards guide={newsGuide} onClose={() => setNewsGuide(null)} />}
         {game.over && !dawnOpen && screen === 'game' && <GameOver game={game} onNew={restart} />}
       </div>
       {/* En el modo obras, la cinta manda: sin pestañas, más escena. */}
@@ -3939,7 +3957,10 @@ export function App() {
             dispatch({ type: 'tutorial', op: 'ok' });
           }}
           onSkipTime={(to) => endDay(to)}
-          onSkipAll={() => dispatch({ type: 'tutorial', op: 'saltar' })}
+          onSkipAll={() => {
+            dispatch({ type: 'tutorial', op: 'saltar' });
+            toast(t('guias.ui.recuerda'));
+          }}
         />
       )}
       {tip && (
@@ -4119,6 +4140,10 @@ export function App() {
             setForcedWeather(k);
             if (scene.current) scene.current.forceWeather = k;
           }}
+          onGuia={() => {
+            setSettingsOpen(false);
+            setGuiaOpen(true);
+          }}
           onCampo={() => {
             setSettingsOpen(false);
             setCampoOpen(true);
@@ -4129,6 +4154,16 @@ export function App() {
             setSettingsOpen(false);
             setWatching({ fight, dawn: false });
           }}
+        />
+      )}
+      {guiaOpen && (
+        <GuiaGremio
+          game={hasGame || screen === 'game' ? game : null}
+          leidos={newsHere}
+          onAviso={leeAviso}
+          onAct={dispatch}
+          onClose={() => setGuiaOpen(false)}
+          atras={guiaAtras}
         />
       )}
       {saveMenu && (

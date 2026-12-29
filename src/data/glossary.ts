@@ -2,10 +2,10 @@ import { rarityList } from './items';
 import { t } from '../textos';
 
 /**
- * Glosario de Ajustes: qué es cada cosa del juego, en una o dos frases.
+ * Glosario de la guía del gremio: qué es cada cosa del juego, en una o dos frases.
  */
 
-export const GLOSSARY: readonly { term: string; text: string }[] = [
+export const GLOSSARY: readonly { term: string; text: string; beta?: boolean }[] = [
   {
     term: t('glosario.terminos.oro_y_proximo_pago.termino'),
     text: t('glosario.terminos.oro_y_proximo_pago.texto'),
@@ -69,5 +69,24 @@ export const GLOSSARY: readonly { term: string; text: string }[] = [
   {
     term: t('glosario.terminos.fiesta_de_la_comarca.termino'),
     text: t('glosario.terminos.fiesta_de_la_comarca.texto'),
+  },
+  {
+    term: t('glosario.terminos.expediciones.termino'),
+    text: t('glosario.terminos.expediciones.texto'),
+  },
+  {
+    term: t('glosario.terminos.el_roble.termino'),
+    text: t('glosario.terminos.el_roble.texto'),
+    beta: true,
+  },
+  {
+    term: t('glosario.terminos.templar.termino'),
+    text: t('glosario.terminos.templar.texto'),
+    beta: true,
+  },
+  {
+    term: t('glosario.terminos.el_palomar.termino'),
+    text: t('glosario.terminos.el_palomar.texto'),
+    beta: true,
   },
 ];

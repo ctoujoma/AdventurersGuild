@@ -47,3 +47,15 @@ terminos:
   fiesta_de_la_comarca:
     termino: "County festival"
     texto: "Every 10 days. If you host it at the tavern, that night the till doubles and those resting cheer up."
+  expediciones:
+    termino: "Expeditions"
+    texto: "Journeys with no fixed destination: each day the party gets further, with more danger and better loot. They open with your first veteran. They come back when you say so, or on their own if rations run out or someone is badly hurt."
+  el_roble:
+    termino: "The Old Oak"
+    texto: "The ruined house to the right of the guild. Repaired and with a chronicler, it researches skills for every hero of a class."
+  templar:
+    termino: "Tempering"
+    texto: "Upgrading a weapon in its workshop. The better its quality, the more upgrades it takes."
+  el_palomar:
+    termino: "The Pigeon Post"
+    texto: "The tower behind the tavern. Once repaired, you can challenge your friends, read their news and visit their taverns."

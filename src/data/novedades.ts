@@ -30,6 +30,9 @@ import gacetaTuyo from '../assets/novedades/gaceta-tuyo.jpg';
 import palomaPinta from '../assets/novedades/paloma-pinta.jpg';
 import palomaNidos from '../assets/novedades/paloma-nidos.jpg';
 import palomaReto from '../assets/novedades/paloma-reto.jpg';
+import guiaDonde from '../assets/novedades/guia-donde.jpg';
+import guiaLista from '../assets/novedades/guia-lista.jpg';
+import guiaNotas from '../assets/novedades/guia-notas.jpg';
 import visitasIr from '../assets/novedades/visitas-ir.jpg';
 import visitasDentro from '../assets/novedades/visitas-dentro.jpg';
 import visitasFirma from '../assets/novedades/visitas-firma.jpg';
@@ -330,6 +333,13 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(visitasDentro, 'dentro'),
       own(visitasFirma, 'firma'),
       own(visitasCesta, 'cesta'),
+    ],
+  },
+  guia: {
+    slides: [
+      { card: { img: guiaDonde, box: [36, 68, 27.9, 20], key: 'donde' }, key: 'donde' },
+      own(guiaLista, 'lista'),
+      own(guiaNotas, 'notas'),
     ],
   },
 };

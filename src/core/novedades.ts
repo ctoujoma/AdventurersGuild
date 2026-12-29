@@ -19,18 +19,20 @@ export interface Aviso {
    * vea este no ve después esos, que repetirían lo mismo.
    */
   covers?: readonly string[];
+  /** Ya no enseña nada (lo cuenta una guía, o era de rendimiento): no sale en la guía del gremio. */
+  viejo?: boolean;
 }
 
 /** Del más viejo al más nuevo; un id no se cambia nunca (se guarda en las partidas). */
 export const AVISOS: readonly Aviso[] = [
-  { id: 'obras-cajon', when: worksOpen, covers: ['obras-lateral'] },
-  { id: 'obras-lateral', when: worksOpen },
+  { id: 'obras-cajon', when: worksOpen, covers: ['obras-lateral'], viejo: true },
+  { id: 'obras-lateral', when: worksOpen, viejo: true },
   { id: 'gremio-detalles' },
   { id: 'heroes-filtro' },
   { id: 'almacen-vender' },
   { id: 'recibidor-alto', when: worksOpen },
-  { id: 'fluidez' },
-  { id: 'fluidez-heroes' },
+  { id: 'fluidez', viejo: true },
+  { id: 'fluidez-heroes', viejo: true },
   // Solo con Beta (el combate nuevo): sin ella, ni la línea de la ficha ni el panel salen.
   { id: 'habilidades', when: () => isBeta() },
   // El Roble, la sala que investiga las habilidades (también solo con Beta).
@@ -77,6 +79,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'paloma', when: (s) => nivelPalomar(s) >= PINTA_DESDE },
   // Visitar la taberna de un amigo, y que él pueda venir a la tuya: con la torre reparada (solo con Beta).
   { id: 'visitas', when: (s) => nivelPalomar(s) > 0 },
+  // La guía del gremio: todo lo que explica el juego, para repasarlo.
+  { id: 'guia' },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */
@@ -99,3 +103,9 @@ export function pendingNews(s: GameState, here: readonly string[] = []): string 
   const seen = [...(s.seenNews ?? []), ...here];
   return AVISOS.find((a) => !seen.includes(a.id) && (a.when?.(s) ?? true))?.id ?? null;
 }
+
+/** Los avisos que se pueden releer en la guía del gremio, del más nuevo al más viejo. */
+export const avisosGuia = (s: GameState): string[] =>
+  AVISOS.filter((a) => !a.viejo && (a.when?.(s) ?? true))
+    .map((a) => a.id)
+    .reverse();
