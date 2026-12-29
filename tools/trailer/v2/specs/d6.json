@@ -1,0 +1,16 @@
+{
+  "semilla": "d6",
+  "hour": 19.3,
+  "a": [
+    { "cls": "guerrero", "ataque": "golpe_brutal", "respuesta": "interponerse", "arma": "espada" },
+    { "cls": "mago", "ataque": "rayo", "respuesta": "escudo_arcano", "arma": "baculo" },
+    { "cls": "clerigo", "ataque": "luz_sagrada", "respuesta": "purificar", "arma": "maza" },
+    { "cls": "explorador", "ataque": "lluvia", "respuesta": "tiro_certero", "arma": "arco" }
+  ],
+  "b": [
+    { "cls": "guerrero", "ataque": "tajo", "respuesta": "interponerse", "arma": "hacha" },
+    { "cls": "mago", "ataque": "bola", "respuesta": "contrahechizo", "arma": "baculo" },
+    { "cls": "picaro", "ataque": "danza", "respuesta": "rodar", "arma": "punal" },
+    { "cls": "clerigo", "ataque": "lanza_luz", "respuesta": "egida", "arma": "maza" }
+  ]
+}

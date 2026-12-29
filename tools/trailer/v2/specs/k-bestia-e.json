@@ -1,0 +1,34 @@
+{
+  "pelea": { "kind": "jefe", "boss": "bestia", "vez": 1 },
+  "semilla": "e",
+  "lvl": 20,
+  "mano": [
+    {
+      "cls": "guerrero",
+      "lvl": 20,
+      "ataque": "golpe_brutal",
+      "ataque2": "tajo",
+      "respuesta": "interponerse"
+    },
+    { "cls": "mago", "lvl": 20, "ataque": "bola", "ataque2": "rayo", "respuesta": "escudo_arcano" },
+    {
+      "cls": "clerigo",
+      "lvl": 20,
+      "ataque": "luz_sagrada",
+      "ataque2": "lanza_luz",
+      "respuesta": "purificar"
+    },
+    {
+      "cls": "explorador",
+      "lvl": 20,
+      "ataque": "lluvia",
+      "ataque2": "flecha_fuego",
+      "respuesta": "tiro_certero"
+    }
+  ],
+  "w": 320,
+  "h": 180,
+  "hora": 21,
+  "vida": { "h": 3, "e": 0.8 },
+  "dura": 90
+}

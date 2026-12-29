@@ -1,0 +1,15 @@
+{
+  "pelea": { "kind": "expedicion", "heading": "ruinas", "foe": 0, "guardian": true },
+  "semilla": "a",
+  "mano": [
+    { "cls": "guerrero", "lvl": 18, "ataque": "golpe_brutal", "respuesta": "romper" },
+    { "cls": "mago", "lvl": 18, "ataque": "rayo", "respuesta": "contrahechizo" },
+    { "cls": "clerigo", "lvl": 18, "ataque": "luz_sagrada", "respuesta": "purificar" },
+    { "cls": "explorador", "lvl": 18, "ataque": "lluvia", "respuesta": "tiro_certero" }
+  ],
+  "w": 320,
+  "h": 180,
+  "hora": 19.4,
+  "vida": { "h": 4, "e": 1.6 },
+  "dura": 90
+}

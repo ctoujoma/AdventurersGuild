@@ -1,0 +1,22 @@
+{
+  "pelea": {
+    "kind": "expedicion",
+    "heading": "marismas",
+    "foe": 2,
+    "guardian": false,
+    "many": 5,
+    "dist": 7
+  },
+  "semilla": "a",
+  "mano": [
+    { "cls": "guerrero", "lvl": 12, "ataque": "tajo", "respuesta": "interponerse" },
+    { "cls": "mago", "lvl": 12, "ataque": "bola", "respuesta": "escudo_arcano" },
+    { "cls": "clerigo", "lvl": 12, "ataque": "luz_sagrada", "respuesta": "purificar" },
+    { "cls": "explorador", "lvl": 12, "ataque": "trampa", "respuesta": "tiro_certero" }
+  ],
+  "w": 320,
+  "h": 180,
+  "hora": 22.3,
+  "vida": { "h": 4, "e": 3 },
+  "dura": 45
+}

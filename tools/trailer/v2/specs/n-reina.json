@@ -1,0 +1,15 @@
+{
+  "pelea": { "kind": "jefe", "boss": "reina", "vez": 3 },
+  "semilla": "a",
+  "mano": [
+    { "cls": "guerrero", "lvl": 18, "ataque": "tajo", "respuesta": "desviar" },
+    { "cls": "mago", "lvl": 18, "ataque": "bola", "respuesta": "parpadeo" },
+    { "cls": "clerigo", "lvl": 18, "ataque": "lanza_luz", "respuesta": "purificar" },
+    { "cls": "picaro", "lvl": 18, "ataque": "danza", "respuesta": "antidoto" }
+  ],
+  "w": 320,
+  "h": 180,
+  "hora": 19.5,
+  "vida": { "h": 4, "e": 1.6 },
+  "dura": 90
+}

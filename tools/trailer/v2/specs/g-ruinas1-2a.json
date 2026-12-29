@@ -1,0 +1,39 @@
+{
+  "pelea": { "kind": "expedicion", "heading": "ruinas", "foe": 1, "guardian": true },
+  "semilla": "a",
+  "mano": [
+    {
+      "cls": "guerrero",
+      "lvl": 18,
+      "ataque": "grito",
+      "ataque2": "golpe_brutal",
+      "respuesta": "desviar"
+    },
+    {
+      "cls": "mago",
+      "lvl": 18,
+      "ataque": "bola",
+      "ataque2": "escarcha",
+      "respuesta": "muro_llamas"
+    },
+    {
+      "cls": "clerigo",
+      "lvl": 18,
+      "ataque": "castigo",
+      "ataque2": "bendicion",
+      "respuesta": "egida"
+    },
+    {
+      "cls": "picaro",
+      "lvl": 18,
+      "ataque": "hoja_veneno",
+      "ataque2": "danza",
+      "respuesta": "antidoto"
+    }
+  ],
+  "w": 320,
+  "h": 180,
+  "hora": 19.2,
+  "vida": { "h": 2.5, "e": 3 },
+  "dura": 70
+}

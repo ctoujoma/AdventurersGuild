@@ -1,0 +1,33 @@
+{
+  "pelea": { "kind": "jefe", "boss": "dragona", "vez": 2 },
+  "semilla": "a",
+  "mano": [
+    {
+      "cls": "guerrero",
+      "lvl": 18,
+      "ataque": "golpe_brutal",
+      "ataque2": "tajo",
+      "respuesta": "interponerse"
+    },
+    { "cls": "mago", "lvl": 18, "ataque": "bola", "ataque2": "rayo", "respuesta": "escudo_arcano" },
+    {
+      "cls": "clerigo",
+      "lvl": 18,
+      "ataque": "luz_sagrada",
+      "ataque2": "curar",
+      "respuesta": "purificar"
+    },
+    {
+      "cls": "explorador",
+      "lvl": 18,
+      "ataque": "lluvia",
+      "ataque2": "flecha_fuego",
+      "respuesta": "tiro_certero"
+    }
+  ],
+  "w": 320,
+  "h": 180,
+  "hora": 19.2,
+  "vida": { "h": 2.5, "e": 3 },
+  "dura": 70
+}
