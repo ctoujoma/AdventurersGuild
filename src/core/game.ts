@@ -422,6 +422,10 @@ export type Action =
   /** Varias obras seguidas (las del modo plano): se hacen todas o ninguna. */
   | { type: 'works'; steps: Action[] }
   | { type: 'sell'; itemId: string }
+  /** Vender varias cosas del arcón de una vez. */
+  | { type: 'sellMany'; itemIds: string[] }
+  /** Poner o quitar el candado a algo del arcón. */
+  | { type: 'lockItem'; itemId: string; on: boolean }
   /** Vender materiales del almacén (a `MAT_PRICE` cada uno). */
   | { type: 'sellMats'; mat: Material; n: number }
   | { type: 'read'; reportId: string }
@@ -1071,15 +1075,29 @@ function reduceAction(state: GameState, action: Action): GameState {
       const s = structuredClone(state);
       return muteExpedition(s, action.id, action.on) ? s : state;
     }
-    case 'sell': {
-      const it = state.inventory.find((i) => i.id === action.itemId);
-      if (!it) return state;
+    case 'sell':
+    case 'sellMany': {
+      const ids = new Set(action.type === 'sell' ? [action.itemId] : action.itemIds);
+      // Con Merlo esperando se puede vender hasta lo que lleva candado: si no se le paga, se acaba.
+      const sold = state.inventory.filter((i) => ids.has(i.id) && (!i.candado || !!state.short));
+      if (!sold.length) return state;
       const s = structuredClone(state);
+      const gold = sold.reduce((a, it) => a + priceOf(it), 0);
       // Con Merlo esperando, lo vendido va a pagarle: no se pierde por el tope de la cámara (lo
       // que sobre, al pagar).
-      if (s.short) s.gold += priceOf(it);
-      else earn(s, priceOf(it));
-      s.inventory = s.inventory.filter((i) => i.id !== it.id);
+      if (s.short) s.gold += gold;
+      else earn(s, gold);
+      const gone = new Set(sold.map((i) => i.id));
+      s.inventory = s.inventory.filter((i) => !gone.has(i.id));
+      return s;
+    }
+    case 'lockItem': {
+      const it = state.inventory.find((i) => i.id === action.itemId);
+      if (!it || !!it.candado === action.on) return state;
+      const s = structuredClone(state);
+      const mine = s.inventory.find((i) => i.id === action.itemId)!;
+      if (action.on) mine.candado = true;
+      else delete mine.candado;
       return s;
     }
     case 'sellMats': {

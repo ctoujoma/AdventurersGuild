@@ -111,6 +111,7 @@ export const repetidasDe = (it: Item, arcon: readonly Item[]): Item[] =>
     .filter(
       (x) =>
         x.id !== it.id &&
+        !x.candado &&
         porValor(x, it) <= 0 &&
         esNueva(it) &&
         x.hilo === it.hilo &&

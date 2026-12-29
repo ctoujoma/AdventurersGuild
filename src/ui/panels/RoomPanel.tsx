@@ -47,7 +47,7 @@ import { CrewGroup, Face } from './CrewList';
 import { WorkshopInfo, workshopTabs, type WorkTab } from './WorkshopInfo';
 import { DormList } from './DormList';
 import { isWorkshop, potionCap } from '../../core/crafting';
-import { arconStock, potionStock, StockShelf, type Stock } from '../StockShelf';
+import { potionStock, StockShelf, type Stock } from '../StockShelf';
 import { crewGroups } from '../crew';
 import { GUARD, GUARD_BALCON, GUARD_VAULT, type Task } from '../drop';
 import { dawnIn } from '../when';
@@ -58,6 +58,10 @@ import { PideMejora, TarjetaNivel } from '../TarjetaNivel';
 import { diasTexto, parada } from '../robleVista';
 import { RoomCustom, canCustomize, feastPending } from './RoomCustom';
 import { Tabs, type TabItem } from '../Tabs';
+import { PiezasArcon, type PiezasProps } from './PiezasArcon';
+import { arconCap, arconExtra, arconUse, shelfOf } from '../../core/arcon';
+import { ARCON_STORE } from '../../core/balance';
+import { extendCostOf } from '../../core/rooms';
 import { t } from '../../textos';
 
 /** A dónde lleva cada sala: los paneles de siempre que tienen que ver con ella. */
@@ -90,7 +94,7 @@ const LINKS: Partial<Record<RoomType, { to: RoomLink; label: string; icon: IconN
     { to: 'fuera', label: t('paneles.room.mapa'), icon: 'mapa' },
     { to: 'libro', label: t('paneles.room.libro'), icon: 'libro' },
   ],
-  armeria: [{ to: 'equipo', label: t('paneles.room.equipo'), icon: 'espadas' }],
+  armeria: [{ to: 'tesoros', label: t('paneles.room.tesoros'), icon: 'coin' }],
   forja: [{ to: 'equipo', label: t('paneles.room.equipo'), icon: 'espadas' }],
   tesoro: [{ to: 'tesoros', label: t('paneles.room.tesoros'), icon: 'coin' }],
 };
@@ -133,6 +137,10 @@ interface Props {
   onFeast?: () => void;
   /** El Roble: abrir su ventana (investigar o, en ruinas, mirar el árbol). */
   onRoble?: () => void;
+  /** La armería: lo que se hace con sus piezas (sin él, no sale la pestaña). */
+  piezas?: Omit<PiezasProps, 'game'>;
+  /** Abrir las obras con esta sala elegida, para ampliarla. */
+  onGrow?: () => void;
   /** Abrir con la ventana de mejorar ya a la vista (desde la tarjeta de la sala, I6). */
   askUpgrade?: boolean;
   /** Abrir en una pestaña del taller («Crear» desde la tarjeta de la sala). */
@@ -692,13 +700,50 @@ function RobleInfo({ game, onRoble }: { game: GameState; onRoble: () => void }) 
   );
 }
 
+/**
+ * Lo larga que es la armería (es la que más crece) y lo que se gana con un hueco más. Ampliar abre
+ * las obras con ella elegida: allí se ve por qué lado cabe.
+ */
+function TamanoArmeria({ room, onGrow }: { room: Room; onGrow: (() => void) | undefined }) {
+  const { maxW } = ROOMS.armeria;
+  const mide = t('paneles.room.mide', { n: room.w, max: maxW });
+  const mas = {
+    piezas: ARCON_STORE.equipo[room.level] ?? 0,
+    tesoros: ARCON_STORE.tesoro[room.level] ?? 0,
+  };
+  return (
+    <div class="room-lvl room-size">
+      <div class="room-top">
+        <div class="room-head">
+          <span class="size-pips" aria-hidden="true">
+            {Array.from({ length: maxW }, (_, i) => (
+              <i key={i} class={i < room.w ? 'is-on' : ''} />
+            ))}
+          </span>
+          <span>{mide}</span>
+        </div>
+        {room.level > 0 && room.w < maxW && onGrow && (
+          <button class="btn btn-wood room-up" onClick={onGrow}>
+            {t('paneles.room.ampliar')} · <Icon name="coin" size={12} /> {extendCostOf(room, 1)}
+          </button>
+        )}
+      </div>
+      {room.level > 0 && room.w < maxW && (
+        <p class="room-gain">
+          <b>{t('paneles.room.con_un_hueco_mas')}</b> {t('paneles.room.hueco_guarda', mas)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Las pestañas de la ficha: «Sala» siempre; las del taller y «Personalizar», según la sala. */
-type RoomTab = 'sala' | WorkTab | 'custom';
+type RoomTab = 'sala' | WorkTab | 'equipo' | 'custom';
 
 /**
  * Ficha de una sala. Arriba de todo, bajo el título, sus pestañas (si tiene más de una): «Sala»
  * (nivel y mejorar, para qué sirve, quién trabaja, lo que está en marcha y sus obras), las del
- * taller (Crear · Templar · Vestir) y «Personalizar» (colores y, en el salón, fiesta y adornos).
+ * taller (Crear · Templar · Vestir), la de la armería (Equipo, lo que guarda) y «Personalizar» (colores y, en el salón, fiesta y adornos).
  */
 export function RoomPanel({
   game,
@@ -713,6 +758,8 @@ export function RoomPanel({
   onDecor,
   onFeast,
   onRoble,
+  piezas,
+  onGrow,
   askUpgrade,
   startTab,
 }: Props) {
@@ -760,6 +807,7 @@ export function RoomPanel({
     sala: def.name,
     coste: cost ?? 0,
   });
+  // (De la armería, lo que cabe va en su tarjeta de tamaño.)
   const nowText = room.level > 0 ? roomEffect(room.type, room.level, cells) : null;
   const nextText = cost !== null ? roomEffect(room.type, room.level + 1, cells) : null;
   // La línea verde de la tarjeta de nivel: lo que cambia al mejorar (lo dos primero, y cuántos más).
@@ -772,9 +820,22 @@ export function RoomPanel({
   const customizable = canCustomize(room, look);
   const feast = customizable && feastPending(game, room);
   const workshop = isWorkshop(room.type) && room.level > 0 && !room.works;
+  const armeria = room.type === 'armeria';
   const tabs: TabItem<RoomTab>[] = [
     { id: 'sala', label: t('paneles.room.sala'), icon: 'puerta' },
     ...(workshop ? workshopTabs(game, room) : []),
+    ...(armeria && piezas
+      ? [
+          {
+            id: 'equipo',
+            label: t('paneles.room.equipo'),
+            icon: 'espadas',
+            tope: { n: arconUse(game, 'equipo'), de: arconCap(game.building, 'equipo') },
+            alert: arconExtra(game).filter((it) => shelfOf(it) === 'equipo').length,
+            help: t('paneles.room.estante.equipo_ayuda'),
+          } as const,
+        ]
+      : []),
     ...(customizable
       ? [
           {
@@ -782,8 +843,8 @@ export function RoomPanel({
             label: t('paneles.room.personalizar'),
             icon: 'brocha',
             alert: feast ? 1 : 0,
-            // Con las del taller no cabe la palabra: solo la brocha.
-            mudo: workshop,
+            // Con las del taller (o el equipo de la armería) no cabe la palabra: solo la brocha.
+            mudo: workshop || (armeria && !!piezas),
           } as const,
         ]
       : []),
@@ -808,7 +869,14 @@ export function RoomPanel({
         <RoomCustom game={game} room={room} {...look} />
       </>
     );
-  if (tab !== 'sala')
+  if (tab === 'equipo' && piezas)
+    return (
+      <>
+        {bar}
+        <PiezasArcon game={game} cap={arconCap(game.building, 'equipo')} {...piezas} />
+      </>
+    );
+  if (tab !== 'sala' && tab !== 'equipo')
     return (
       <>
         {bar}
@@ -820,8 +888,6 @@ export function RoomPanel({
   const shelf =
     room.type === 'tesoro' ? (
       <StockShelf items={[vaultStock(game)]} />
-    ) : room.type === 'armeria' ? (
-      <StockShelf row items={arconStock(game, onLink)} />
     ) : room.level === 0 ? null : room.type === 'almacen' ? (
       <MatShelf
         game={game}
@@ -842,7 +908,7 @@ export function RoomPanel({
         nivel={room.level}
         max={max}
         estado={room.level ? undefined : t('paneles.room.sin_arreglar')}
-        extra={size > 1 ? t('paneles.room.huecos', { n: size }) : undefined}
+        extra={size > 1 && !armeria ? t('paneles.room.huecos', { n: size }) : undefined}
         ayuda={info ? help(info.levels[room.level]) : undefined}
         coste={cost}
         verbo={verbo}
@@ -872,10 +938,12 @@ export function RoomPanel({
         )}
         {cost === null && nowText && (
           <p class="room-now">
-            <b>{t('paneles.room.ahora')}</b> {nowText}.
+            <b>{t('paneles.room.ahora')}</b>{' '}
+            {armeria ? FACILITY_INFO.arm.effect(room.level) : nowText}.
           </p>
         )}
       </TarjetaNivel>
+      {armeria && <TamanoArmeria room={room} onGrow={room.works ? undefined : onGrow} />}
       {state && <p class="room-state">{state}</p>}
       {room.type === 'salon' && room.level > 0 && <SalonInfo game={game} onAct={onAct} />}
       {(room.type === 'cocina' || room.type === 'despensa' || room.type === 'bodega') &&
