@@ -6,7 +6,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import { DEJA_DESDE } from '../../puente/visitas';
+import { DEJA_DESDE, GESTOS, type GestoVisita } from '../../puente/visitas';
 import { audio } from '../audio/audio';
 import { DAY_SECONDS, VISITA_MORAL, VISITA_PROPINAS, roomMax } from '../core/balance';
 import type { GameState, Hero } from '../core/model';
@@ -20,6 +20,7 @@ import { amigos, type Amigo } from '../platform/amigos';
 import { visitas, type Visita } from '../platform/visitas';
 import { currentLang, t } from '../textos';
 import type { SceneModel } from '../world/scene';
+import { haloDe } from './halo';
 import { Icon } from './icons';
 import { Panel } from './Panel';
 import { Portrait } from './Portrait';
@@ -172,12 +173,15 @@ export function useVisita(
   const otra = alli ? ultima.current : null;
 
   const quien = v?.heroe;
+  const va = v?.va;
   const modelo = useMemo((): SceneModel | null => {
     if (!otra) return null;
     // (Entra por la puerta cuando la vista ya está dentro. El primero: que quepa.)
     const h = paso !== 'llega' && quien ? visitanteEnEscena(quien, VISITANTE) : null;
-    return h ? { ...otra.modelo, heroes: [h, ...otra.modelo.heroes] } : otra.modelo;
-  }, [otra, quien, paso === 'llega']);
+    if (!h) return otra.modelo;
+    const suyo = { ...h, halo: haloDe(amigos.escudo), mira: va };
+    return { ...otra.modelo, heroes: [suyo, ...otra.modelo.heroes] };
+  }, [otra, quien, va, paso === 'llega']);
 
   const acaba = () => {
     const { visita } = visitas;
@@ -313,6 +317,10 @@ export function BarraVisita({ x }: { x: EnVisita }) {
   );
 }
 
+const ICONO = { saluda: 'mano', brinda: 'jarra', rie: 'risa' } as const;
+/** Lo que se tarda en poder hacer otro gesto (ms): algo más que lo que dura y que el tope del puente. */
+const DURA_GESTO = 2500;
+
 export type HojaVisita = 'propina' | 'firma' | null;
 
 /** Abajo: lo que se puede hacer. */
@@ -321,13 +329,22 @@ export function BotonesVisita({
   hoja,
   onHoja,
   onHeroe,
+  onGesto,
 }: {
   x: EnVisita;
   hoja: HojaVisita;
   onHoja: (h: HojaVisita) => void;
   onHeroe: () => void;
+  onGesto: (g: GestoVisita) => void;
 }) {
   const { v } = x;
+  /** Haciendo uno: hasta que acabe, no hay otro. */
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => {
+    if (!ocupado) return;
+    const id = setTimeout(() => setOcupado(false), DURA_GESTO);
+    return () => clearTimeout(id);
+  }, [ocupado]);
   if (!v || !x.otra) return <nav class="tabs visita-pie" />;
   const abre = (h: HojaVisita) => {
     audio.play('open', 0.6);
@@ -335,6 +352,21 @@ export function BotonesVisita({
   };
   return (
     <nav class="tabs visita-pie">
+      <div class="visita-gestos" role="group" aria-label={t('visitas.gesto.titulo')}>
+        {GESTOS.map((g) => (
+          <button
+            key={g}
+            class="btn btn-wood"
+            disabled={ocupado}
+            onClick={() => {
+              setOcupado(true);
+              onGesto(g);
+            }}
+          >
+            <Icon name={ICONO[g]} size={14} /> <span>{t(`visitas.gesto.${g}`)}</span>
+          </button>
+        ))}
+      </div>
       <button class={`btn ${v.propina ? 'btn-gold' : 'btn-wood'}`} onClick={() => abre('propina')}>
         <Icon name="coin" size={14} /> {t('visitas.propina.boton')}
       </button>
@@ -536,17 +568,36 @@ export function FichaVisita({
   );
 }
 
-/** El nombre de quien está de visita, encima de él. */
+/** Dónde está cada etiqueta: si dos coinciden, la que llegó después va encima. */
+const puestas = new Map<string, { x: number; y: number; w: number; h: number }>();
+function sinPisar(id: string, x: number, y0: number, w: number, h: number): number {
+  let y = y0;
+  for (const [otra, r] of puestas) {
+    if (otra === id) break;
+    if (Math.abs(r.x - x) < (r.w + w) / 2 + 2 && y > r.y - r.h - 2 && y - h < r.y + 2)
+      y = r.y - r.h - 4;
+  }
+  puestas.set(id, { x, y, w, h });
+  return y;
+}
+
+/** De quién es el que está de visita, encima de él. */
 export function Etiqueta({
   scene,
   id,
   nombre,
   de,
+  escudo,
+  color,
 }: {
   scene: Escena;
   id: string;
+  /** El apodo de quien juega y, debajo, su héroe. */
   nombre: string;
   de: string;
+  escudo?: readonly [string, string];
+  /** El de su contorno. */
+  color?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -555,20 +606,34 @@ export function Etiqueta({
       const el = ref.current;
       const s = scene.current;
       const p = s?.heroPosition(id);
-      if (el) el.hidden = !p;
-      if (el && s && p) {
-        const { x, y } = s.screenOf(p.x, p.y);
+      if (el && el.hidden === !!p) el.hidden = !p;
+      if (!p) puestas.delete(id);
+      else if (el && s) {
+        const { x, y: cabeza } = s.screenOf(p.x, p.y);
+        const y = sinPisar(id, x, cabeza - s.bocadillo(id), el.offsetWidth, el.offsetHeight);
         el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
       }
       raf = requestAnimationFrame(sigue);
     };
     sigue();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      puestas.delete(id);
+    };
   }, [id]);
   return (
-    <div class="visita-nombre" ref={ref} hidden aria-hidden="true">
-      {nombre}
-      <small>{de}</small>
+    <div
+      class="visita-nombre"
+      ref={ref}
+      hidden
+      aria-hidden="true"
+      style={color ? `--suyo: ${color}` : undefined}
+    >
+      {escudo && <Escudo escudo={escudo} />}
+      <span>
+        {nombre}
+        <small>{de}</small>
+      </span>
     </div>
   );
 }

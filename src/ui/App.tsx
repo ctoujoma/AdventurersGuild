@@ -17,7 +17,8 @@ import { useMapAhead } from './mapAhead';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useBackButton } from '../platform/back';
 import { visitas } from '../platform/visitas';
-import { AvisoVisita, conVisitas, esVisita, idVisita } from './Envios';
+import { AvisoVisita, conVisitas, esVisita, idVisita, nombreDe } from './Envios';
+import { haloDe } from './halo';
 import {
   BarraVisita,
   BotonesVisita,
@@ -285,6 +286,9 @@ const NAME_BREATH = 18;
 /** Lo que dura la despedida de una expedición en la escena (ms). */
 const BYE_MS = 4200;
 
+/** Lo que suena con cada gesto de una visita. */
+const SUENA = { saluda: 'select', brinda: 'glint', rie: 'cheer' } as const;
+
 const NADIE: readonly string[] = [];
 /** La partida de después, con el oro de hoy, lo de la temporada y lo sonado (la gaceta) apuntados. */
 const apunta = (antes: GameState, despues: GameState): GameState =>
@@ -523,6 +527,13 @@ export function App() {
     visitas.onLlega = (x) => {
       audio.play('open', 0.5);
       setMiraVisita(idVisita(x));
+    };
+    visitas.onGesto = (x, que) => {
+      if (fueraRef.current) return;
+      audio.play(SUENA[que], 0.4);
+      // Si no se le ve hacerlo, se cuenta.
+      if (scene.current?.gesto(idVisita(x), que) === false)
+        toast(t(`visitas.llega.${que}`, { amigo: nombreDe(x) }));
     };
     visitas.onBrindis = (de, mio) => {
       if (mio) {
@@ -1219,6 +1230,7 @@ export function App() {
       audio.play('open', 0.4);
       setHojaVisita(null);
       setFichaVisita(room ? `sala:${room}` : 'palomar');
+      visitas.va(room ?? 'palomar');
       return;
     }
     if (id.startsWith('bicho:')) {
@@ -2389,6 +2401,11 @@ export function App() {
         setFichaVisita(`heroe:${VISITANTE}`);
         scene.current?.focusHero(VISITANTE);
       }}
+      onGesto={(que) => {
+        audio.play(SUENA[que], 0.5);
+        visitas.gesto(que);
+        if (scene.current?.gesto(VISITANTE, que) === false) scene.current.focusHero(VISITANTE);
+      }}
     />
   ) : (
     <TabBar
@@ -2617,8 +2634,10 @@ export function App() {
                 <Etiqueta
                   scene={scene}
                   id={VISITANTE}
-                  nombre={visitaA.v.heroe.nombre}
-                  de={t('visitas.de_visita')}
+                  nombre={amigos.nombre}
+                  de={visitaA.v.heroe.nombre}
+                  escudo={amigos.escudo}
+                  color={haloDe(amigos.escudo)}
                 />
                 {fichaVisita && !hojaVisita && (
                   <FichaVisita

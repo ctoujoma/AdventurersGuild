@@ -75,6 +75,7 @@ import type {
   SceneModel,
   ScenePaint,
   SoundName,
+  Gesto,
 } from '../scene';
 import { potionIcon, rackIcon } from '../../art/items';
 import { hasLegend } from '../../art/heroes/gear';
@@ -630,6 +631,7 @@ const TALK_ICONS: Record<Talk, string[]> = {
   espada: ['......m', '.....m.', '.o.mm..', '..oo...', '.o.o...'],
   pan: ['.......', '..ttt..', '.ttttt.', 'ccccccc', '.......'],
   risa: ['.......', '.k...k.', '.......', '.k...k.', '..kkk..'],
+  hola: ['.t.t.t.', '.t.t.t.', '.ttttt.', 't.tttt.', '.tttt..'],
 };
 const TALK_INK: Record<string, string> = {
   k: P.black,
@@ -3203,6 +3205,22 @@ export class RoomScene {
     for (let i = 0; i < 14; i++)
       this.particles.spawn('coin', p.x + (Math.random() - 0.5) * 60, p.y - Math.random() * 16);
     this.cb.onSound?.('cheer');
+  }
+
+  /** Lo que sube su bocadillo por encima de él, si dice algo (px de pantalla). */
+  bocadillo(id: string): number {
+    return this.crowd.bubbles().some((b) => b.id === id) ? 9 * this.camera.zoom : 0;
+  }
+
+  /** El héroe de un amigo hace un gesto. Dice si se le ve (en la pantalla y sin nada delante). */
+  gesto(id: string, que: Gesto): boolean {
+    this.crowd.haz(id, que);
+    const p = this.heroPosition(id);
+    if (!p) return false;
+    const { x, y } = this.camera.toScreen(p.x, p.y);
+    const { right, bottom } = this.covered;
+    const { vw, vh, zoom } = this.camera;
+    return x > 0 && y > 0 && x < vw * zoom - right && y < vh * zoom - bottom;
   }
 
   /**

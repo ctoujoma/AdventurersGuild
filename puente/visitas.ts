@@ -7,6 +7,8 @@
  *
  * Lo que dejan las visitas (que han venido, una propina de tres posibles, una firma con una frase hecha) espera
  * hasta que su juego lo recoge. Propina y firma, una al día de cada amigo.
+ *
+ * Con el dueño en el juego, ve a qué sala va el que ha venido y sus gestos: claves que pasan y no se guardan.
  */
 import type { CableBuzon, Cara, DeBuzon, Quien } from './buzon';
 import { limpia } from './codigo';
@@ -26,6 +28,10 @@ export const PROPINAS: readonly number[] = [10, 25, 50];
 /** Desde qué nivel de su torre se le pueden dejar cosas. */
 export const DEJA_DESDE = 2;
 const MAX_SUCESOS = 150;
+/** Lo que puede hacer el que está de visita, y cada cuánto pasa uno (ms). */
+export const GESTOS = ['saluda', 'brinda', 'rie'] as const;
+export type GestoVisita = (typeof GESTOS)[number];
+export const CADA_GESTO = 1500;
 
 /** El héroe que va de visita: lo justo para dibujarlo. */
 export interface Visitante {
@@ -61,6 +67,9 @@ export type AVisitas =
   | { k: 'sale' }
   | { k: 'propina'; a: string; n: number }
   | { k: 'firma'; a: string; frase: string }
+  /** Lo que hace el suyo allí: acercarse a una sala (su id) y un gesto. */
+  | { k: 'va'; sala: string }
+  | { k: 'gesto'; que: GestoVisita }
   /** Invitar a una jarra al que está dentro. */
   | { k: 'invita'; a: string }
   /** Su juego ya tiene lo que dejaron, hasta ese momento. */
@@ -75,6 +84,9 @@ export type DeVisitas =
   | { k: 'dejado'; de: string; que: 'propina' | 'firma'; bien: boolean }
   | { k: 'invita'; de: string }
   | { k: 'invitado'; a: string; bien: boolean }
+  /** Lo que hace el que está en la suya (solo a los juegos que lo entienden, `Ficha.gestos`). */
+  | { k: 'va'; de: string; sala: string }
+  | { k: 'gesto'; de: string; que: GestoVisita }
   /** Ya no hay copia. */
   | { k: 'cerrada' };
 /** `nada`: no hay copia (o no le tiene en su lista: no se dice). `fallo`: no se ha llegado. */
@@ -85,6 +97,8 @@ export type RecadoVisita =
   | { k: 'propina'; n: number }
   | { k: 'firma'; frase: string }
   | { k: 'invita' }
+  | { k: 'va'; sala: string }
+  | { k: 'gesto'; que: GestoVisita }
   | ({ k: 'casa' } & Copia)
   | { k: 'cierra' };
 export interface VueltaVisita extends Partial<Copia> {
@@ -129,6 +143,7 @@ export function leeVisitante(x: unknown): Visitante | null {
 
 export class Visitas {
   private ultima = -Infinity;
+  private gesto = -Infinity;
 
   constructor(
     private readonly cables: () => CableBuzon[],
@@ -158,6 +173,7 @@ export class Visitas {
       return;
     }
     if (m.k === 'sale') return this.sale(c, yo);
+    if (m.k === 'va' || m.k === 'gesto') return this.hace(f.visita, yo, m);
     if (!f.amigos.includes(m.a)) return;
     if (m.k === 'invita') {
       const v = await this.llama(m.a, { ...yo, k: 'invita' });
@@ -208,6 +224,24 @@ export class Visitas {
     await Promise.all(dentro.map((x) => this.llama(x.id, { ...yo, k: 'casa', foto, t, nivel })));
   }
 
+  /** Lo que hace su héroe en la taberna en la que está. */
+  private async hace(
+    a: string | undefined,
+    yo: Yo,
+    m: Extract<AVisitas, { k: 'va' | 'gesto' }>,
+  ): Promise<void> {
+    if (!a) return;
+    if (m.k === 'va') {
+      const sala = clave(m.sala);
+      if (sala) await this.llama(a, { ...yo, k: 'va', sala });
+      return;
+    }
+    const t = this.ahora();
+    if (!GESTOS.includes(m.que) || t - this.gesto < CADA_GESTO) return;
+    this.gesto = t;
+    await this.llama(a, { ...yo, k: 'gesto', que: m.que });
+  }
+
   /** Se va de donde esté de visita. */
   async sale(c: CableBuzon, yo: Yo): Promise<void> {
     const a = c.ficha?.visita;
@@ -244,6 +278,14 @@ export class Visitas {
     }
     if (m.k === 'sale') {
       await this.cambia((v) => void (v.dentro = v.dentro.filter((x) => x.id !== m.de)));
+      return {};
+    }
+    if (m.k === 'va' || m.k === 'gesto') {
+      const { dentro } = await this.lee();
+      if (!dentro.some((x) => x.id === m.de)) return {};
+      const dice: DeVisitas =
+        m.k === 'va' ? { k: 'va', de: m.de, sala: m.sala } : { k: 'gesto', de: m.de, que: m.que };
+      for (const c of this.cables()) if (c.ficha?.gestos) c.send(di(dice));
       return {};
     }
     // De quien está en la suya: solo si se tienen los dos.

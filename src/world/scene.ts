@@ -18,6 +18,9 @@ import type { BattleSound } from './battle';
 
 export type HeroStatus = 'ok' | 'herido' | 'mision' | 'candidato';
 
+/** Lo que hace a la vista de todos el héroe de un amigo (y los que tiene cerca le contestan). */
+export type Gesto = 'saluda' | 'brinda' | 'rie';
+
 export interface SceneHero {
   id: string;
   name: string;
@@ -53,6 +56,10 @@ export interface SceneHero {
   due?: boolean;
   /** El héroe de un amigo, de visita: se le ve siempre, aunque la casa esté llena. */
   deVisita?: boolean;
+  /** Y a qué sala (id, o `palomar`) se acerca a mirar; `n` cambia cada vez que se le pide. */
+  mira?: { sala: string; n: number };
+  /** El color de su contorno, siempre a la vista: para saber quién es quién. */
+  halo?: string;
   /** Trabajador: duerme en el dormitorio del servicio o se va a dormir al pueblo. */
   staff?: 'casa' | 'pueblo';
   /** Visitante del salón: entra, se sienta un rato y se va. */
