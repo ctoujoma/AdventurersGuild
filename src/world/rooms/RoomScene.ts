@@ -698,7 +698,7 @@ export function roomLabel(b: Building, id: string): string {
   if (r.level === 0)
     return r.type === 'torre'
       ? t('escena.roomscene.sin_levantar', { nombre: name })
-      : `${name} (rota)`;
+      : t('escena.roomscene.rota', { nombre: name });
   return t('escena.roomscene.nivel', { nombre: name, nivel: r.level });
 }
 
