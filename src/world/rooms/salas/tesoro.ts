@@ -19,7 +19,6 @@ import {
   GOLD,
   WALL,
   FREE,
-  FLOOR_D,
   WIN_HALF,
   W,
   at,
@@ -33,8 +32,8 @@ import {
   type WallCtx,
 } from './kit';
 import { candleOn, sack, web } from './piezas';
-import { TINTS } from '../../../data/custom';
-import { tintOf, type Cloth } from './tintes';
+import { alfombraLarga, pintura } from './telas';
+import type { Cloth } from './tintes';
 
 const SHINE = (r: number, power = 0.5): Glow => ({
   dy: 4,
@@ -376,6 +375,9 @@ function chestBody(t: Thing, a: number): Thing {
 
 // ---------- Pared y sala ----------
 
+/** La caja fuerte (26 de ancho), centrada entre el segundo poste y el tercero (van cada 36). */
+const CAJA_X = 42;
+
 /** Los cortinajes: ondas con su fleco de oro bajo el techo y, en cada poste, una cortina recogida. */
 function cortinajes(b: PixelBuffer, top: number, c: Cloth): void {
   const PASO = 36;
@@ -408,38 +410,22 @@ function cortinajes(b: PixelBuffer, top: number, c: Cloth): void {
 
 /** Pintada, una alfombra a lo largo con dos filetes de oro (sin pintar, el suelo como siempre). */
 function floor(b: PixelBuffer, room: Room): void {
-  const t = tintOf(room);
-  if (!t) return;
-  const c = TINTS[t].ramp;
-  const w = b.w - 12;
-  const h = FLOOR_D - 14;
-  b.rect(6, 7, w, h, c[0]);
-  b.rect(7, 8, w - 2, h - 2, P.gold);
-  b.rect(8, 9, w - 4, h - 4, c[1]);
-  const y = 7 + Math.floor(h / 2);
-  for (let x = 14; x < w; x += 10) {
-    b.rect(x, y, 3, 1, c[2]);
-    b.set(x + 1, y - 1, P.gold);
-    b.set(x + 1, y + 1, P.gold);
-  }
-  for (let k = 8; k < 6 + h; k += 2) {
-    b.set(5, k, P.sand);
-    b.set(6 + w, k, P.sand);
-  }
+  const c = pintura(room);
+  if (c) alfombraLarga(b, c);
 }
 
 function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin, top }: WallCtx): void {
   const lvl = room.level;
   // Pintada: la pared entelada (desde el 3, en las plantas de madera; ver `wallCloth`) o cortinajes.
-  const t = tintOf(room);
-  if (t && !ruin && !(lvl >= 3 && room.floor >= 1)) cortinajes(b, top, TINTS[t].ramp);
+  const c = pintura(room);
+  if (c && !ruin && !(lvl >= 3 && room.floor >= 1)) cortinajes(b, top, c);
   cells.forEach((c, j) => {
     const x = bx(c.win);
     if (j === 0) {
       // La caja fuerte (por reparar, la de tablas, rota) y, encima de los arcones, las copas.
       const d = vaultDoor(ruin ? 1 : lvl);
       if (ruin) web(d, 2, 2, 1);
-      b.blit(d, x - 13, 12);
+      b.blit(d, CAJA_X, 12);
       if (!ruin && lvl >= 2) b.blit(goblets(lvl), bx(c.x0 + 26) - 11, 22);
     } else if (!ruin && lvl >= 2) {
       // Copas en el segundo sitio; en el tercero, un escudo de oro colgado.

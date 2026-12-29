@@ -167,7 +167,9 @@ La lista completa de pendientes e ideas (bucle, monetización, amigos, torneos, 
   Cambian mantas (también la de quien duerme: fotogramas `sleepT`/`upT` del atlas), alfombras,
   esteras, cojines, manteles, paños del altar y la pared entelada; la madera, la piedra, el
   metal, los pendones (son del escudo) y la ropa, no. Desde qué nivel lleva telas cada sala:
-  `TINT_FROM`. Capturas: `tools/shots/tintes.mjs`.
+  `TINT_FROM`. Las que sin pintar no llevan tela (cocina, bodega, despensa, mapas, armería, forja,
+  sastrería, alquimia, almacén y tesoro) la ganan solo al pintarlas (`salas/telas.ts`), además de la
+  cenefa; la cámara del tesoro no lleva cenefa. Capturas: `tools/shots/tintes.mjs`.
 - **Animaciones (segunda pasada):** el paso tiene 8 tiempos (apoyo, carga, paso e impulso con
   cada pierna; `SIDE_LEGS` y `WALK_STEPS` en `art/heroes/`) y avanza un tiempo cada `WALK_PX`
   píxeles recorridos, así el pie apoyado no patina. Al cambiar de sentido, un momento de frente

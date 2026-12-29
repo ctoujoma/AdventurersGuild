@@ -30,6 +30,7 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { lona, pintura } from './telas';
 import { shelf, web } from './piezas';
 
 /** Cuántos de cada cosa caben en una pila llena (lo que se dibuja, no lo que se guarda). */
@@ -321,6 +322,7 @@ function wall(b: PixelBuffer, room: Room, look: SalonLook, { cells, ruin, top }:
   if (ruin) return;
   const w = cells.at(-1)!.x1;
   const fills = kept(look).map((m) => look.mats.fill[m] ?? 0);
+  const tela = pintura(room);
   const all = fills.length ? fills.reduce((a, f) => a + f, 0) / fills.length : 0;
   for (const s of stretchesOf(room, w)) {
     const x0 = bx(s.x0) + 3;
@@ -341,6 +343,12 @@ function wall(b: PixelBuffer, room: Room, look: SalonLook, { cells, ruin, top }:
         b.vline(cx + 5, y - (tall ? 7 : 5), tall ? 7 : 5, W[2]!);
         b.set(cx + 2, y - (tall ? 4 : 3), W[2]!);
       }
+    }
+    // Pintada: una lona echada en la balda de arriba y otra, al otro lado, en la de abajo.
+    if (tela) {
+      const lw = Math.round((x1 - x0) * 0.6);
+      lona(b, x0 + 1, top - 4 - (rows - 1) * 11, lw, tela);
+      lona(b, x1 - lw - 1, top - 4, lw, tela);
     }
   }
 }
