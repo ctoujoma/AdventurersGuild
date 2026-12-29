@@ -1869,6 +1869,24 @@ button:focus-visible {
   gap: 12px;
   align-items: center;
 }
+/* En la ficha, arriba: que el retrato no se mueva si crece lo de al lado. Encima, sitio para su Poder. */
+.herocard-top.is-ficha {
+  align-items: flex-start;
+  padding-top: 10px;
+}
+.is-ficha > .herocard-id {
+  flex: 0 1 260px;
+  gap: 2px;
+}
+.herocard-linea:empty {
+  display: none;
+}
+.herocard-linea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  align-items: center;
+}
 
 .herocard-id {
   display: flex;
@@ -6791,6 +6809,17 @@ button.crew-alert {
 }
 .poder-tag.is-alto {
   background: color-mix(in srgb, var(--poder-alto) var(--parte), var(--poder-medio));
+}
+/* En la ficha, a caballo del marco del retrato. */
+.con-marca > .poder-tag {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.row-info .poder-tag {
+  margin-right: 6px;
 }
 h2 > .poder-tag {
   margin-left: 8px;

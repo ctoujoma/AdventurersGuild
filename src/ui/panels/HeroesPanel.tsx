@@ -115,10 +115,13 @@ export function HeroesPanel({
   const byClass = classes.length > 1 && cls && classes.some((x) => x.c === cls) ? cls : null;
   const [porPoder, setPorPoder] = useState(porPoderAntes);
   const orden = isBeta() && porPoder;
-  // El Poder de cada uno, solo si se ordena por él.
+  // El Poder de cada uno: delante de su nombre, y para ordenar.
   const poder = useMemo(
-    () => new Map(orden ? all.map((h) => [h.id, poderDe(h, ctxOf(game))]) : []),
-    [game, orden],
+    () =>
+      new Map(
+        isBeta() ? [...all, ...game.candidates].map((h) => [h.id, poderDe(h, ctxOf(game))]) : [],
+      ),
+    [game],
   );
   const clase = byClass ? all.filter((h) => h.cls === byClass) : all;
   const mine = orden ? [...clase].sort((a, b) => poder.get(b.id)! - poder.get(a.id)!) : clase;
@@ -172,6 +175,7 @@ export function HeroesPanel({
           </span>
           <span class="row-info" aria-hidden="true">
             <b>
+              {poder.has(h.id) && <EtiquetaPoder n={poder.get(h.id)!} solo />}
               {h.name} {h.nick && <span class="nick">{tx(h.nick)}</span>}
               {gearHint && (
                 <span class="gear-mark" {...help(gearHint)}>
@@ -183,7 +187,6 @@ export function HeroesPanel({
               {CLASS_NAMES[h.cls][h.sex]} · {h.lvl} · <Icon name="coin" size={10} />
               {t('paneles.heroes.sem', { salary: h.salary })}
             </span>
-            {poder.has(h.id) && <EtiquetaPoder n={poder.get(h.id)!} />}
             {candidate && !full && <Why why={why} />}
           </span>
         </button>
