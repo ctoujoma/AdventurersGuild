@@ -495,8 +495,31 @@ function honorBoard(): PixelBuffer {
   });
 }
 
+/** Las telas de la sala de tiro: verde de cazador (o del tema). */
+const telaTiro = (room: Room) => cloth(room, [P.deep, P.forest, P.leaf, P.lime]);
+
+/** Guirnalda de banderines entre dos puntos de la pared, algo caída por el medio. */
+function guirnalda(b: PixelBuffer, x0: number, x1: number, y: number, c: Cloth): void {
+  const cae = (x: number) => y + Math.round(3 * Math.sin((Math.PI * (x - x0)) / (x1 - x0)));
+  for (let x = x0; x <= x1; x++) b.set(x, cae(x), P.tan);
+  const n = Math.floor((x1 - x0 - 2) / 7);
+  const x = x0 + Math.round((x1 - x0 - (n * 7 - 2)) / 2);
+  for (let k = 0; k < n; k++) {
+    const px = x + k * 7;
+    const py = cae(px + 2) + 1;
+    // Uno del color y otro claro.
+    const [base, luz] = k % 2 ? [P.sand, P.white] : [c[1], c[2]];
+    b.rect(px, py, 5, 2, base);
+    b.rect(px + 1, py + 2, 3, 2, base);
+    b.set(px + 2, py + 4, base);
+    b.vline(px + 1, py, 2, luz);
+  }
+}
+
 function tiroWall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: WallCtx): void {
   if (ruin) return;
+  // Desde el nivel 2, los banderines, de pared a pared y por encima de todo.
+  if (room.level >= 2) guirnalda(b, 3, b.w - 4, 4, telaTiro(room));
   // Nivel 4: el tablón de honor en el tramo de la izquierda, encima de las dianas.
   if (room.level >= 4) b.blit(honorBoard(), Math.round(bx(cells[0]!.win - WIN_HALF) / 2) - 16, 14);
   const last = cells.at(-1)!;
@@ -513,6 +536,22 @@ function tiroWall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }:
 }
 
 function tiroFloor(b: PixelBuffer, room: Room): void {
+  // La estera de los tiradores, a lo largo: de esparto y luego verde (o del tema).
+  if (room.level >= 2) {
+    const c = telaTiro(room);
+    const lisa = room.level < 3 && !tintOf(room);
+    const x0 = 6;
+    const w = b.w - 12;
+    const y1 = FLOOR_D - 10;
+    b.rect(x0, 8, w, y1 - 8, lisa ? P.clay : c[0]);
+    b.rect(x0 + 1, 9, w - 2, y1 - 10, lisa ? P.tan : c[1]);
+    // Las marcas de los puestos.
+    for (let x = x0 + 14; x < x0 + w - 8; x += 24) b.rect(x, 10, 2, y1 - 12, lisa ? P.sand : c[2]);
+    if (room.level >= 4) {
+      b.rect(x0, 8, w, 1, P.gold);
+      b.rect(x0, y1 - 1, w, 1, P.gold);
+    }
+  }
   // La raya de tiro, delante, de pared a pared.
   for (let x = 2; x < b.w - 2; x += 4)
     b.hline(x, FLOOR_D - 6, 2, room.level >= 4 ? P.gold : room.level >= 2 ? P.white : P.sand);
