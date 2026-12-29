@@ -10,6 +10,7 @@ import { CHAINS, CRONISTA, HISTORIAS, type StoryDef } from '../data/chains';
 import { GEAR } from '../data/items';
 import { clientLabelMsg } from '../data/quests';
 import { PLACE_INFO } from '../data/places';
+import { guardianDe } from '../data/rivales';
 import { HISTORIAS_A_LA_VEZ, JEFE_PLAZAS, rangoEncargos } from './balance';
 import { emptyStats } from './feats';
 import { generateQuest, homeFight, homePower } from './generate';
@@ -92,6 +93,7 @@ export function jefeDe(id: string): { boss: BossKind; place: string } | undefine
 /** El jefe que espera al final de este encargo, si lo hay. */
 export function bossOf(q: Quest): BossKind | undefined {
   if (q.guarida) return jefeDe(q.guarida)?.boss;
+  if (q.grande) return q.grande.boss ?? guardianDe(q.grande.guardian ?? '')?.rival.engine;
   return q.chain ? chainDef(q.chain.id).steps[q.chain.step]?.boss : undefined;
 }
 

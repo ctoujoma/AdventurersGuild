@@ -23,6 +23,7 @@ import { PLACE_INFO, placeMsg, type Terrain } from '../data/places';
 import { outcomeLabel } from '../data/labels';
 import { DAY_SECONDS, DUSK } from './balance';
 import { bossOf, fightRoster } from './chains';
+import { rivalMsg } from './grandes';
 import type { BossFight, GameState, Mission, Outcome, QuestType } from './model';
 import { Rng } from './rng';
 import { planFights, questPlan } from './pruebas';
@@ -54,6 +55,8 @@ export interface Journey {
   place: string;
   days: number;
   boss?: BossKind;
+  /** Si es un guardián de las expediciones (un gran encargo), su clave. */
+  guardian?: string;
   /** Contra qué se pelea (la familia de enemigos que dibuja la tira). */
   foe: FoeKind;
   /**
@@ -188,7 +191,7 @@ export function journey(m: Mission): Journey {
       at: 0.6,
       t: legAt('faena', 0.6),
       kind: 'jefe',
-      text: t('viaje.aparece', { jefe: msg(`jefes.jefes.${boss}.corto`) }),
+      text: t('viaje.aparece', { jefe: rivalMsg(q, boss) }),
     });
     fight = { from: legAt('faena', 0.6), to: legAt('faena', 0.95) };
   } else if (plan ? planFights(q, plan) : FIGHTY.has(q.type) || rng.chance(0.25 + 0.2 * q.danger)) {
@@ -241,6 +244,7 @@ export function journey(m: Mission): Journey {
     place: q.place,
     days,
     boss,
+    ...(q.grande?.guardian ? { guardian: q.grande.guardian } : {}),
     foe,
     ...(wet ? { wet } : {}),
     fight,

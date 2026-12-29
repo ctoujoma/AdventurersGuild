@@ -21,7 +21,7 @@ import type { Gear } from './gear';
 import { hpOf } from './health';
 import type { BossKind } from '../data/bosses';
 import type { FoeId } from '../data/enemigos';
-import type { MinionKind } from '../data/rivales';
+import type { Guardian, MinionKind } from '../data/rivales';
 import type { Hero } from './model';
 import type { ClassId, Member } from './party';
 
@@ -165,6 +165,31 @@ export function pideUnits(
 }
 
 /**
+ * Lo que aguanta cada guardián en un gran encargo, para que un grupo de poder `x` gane lo mismo que en
+ * una pelea corriente que pide `x` (`tools/grandes.ts`).
+ */
+export const GUARDIAN_PESO: Readonly<Record<string, number>> = {
+  bosque_2: 1.06,
+  bosque: 1.1,
+  sierra: 1.05,
+  guardian_nieves: 1.12,
+  ahogado_colosal: 1.11,
+  marismas: 1.09,
+  ruinas: 1.07,
+  viejo_golem: 1.17,
+};
+/** Un guardián (con un esbirro, si los tiene) que pide `pide`, en un gran encargo. */
+export const guardianUnits = (g: Guardian, pide: number, roll: number): Unit[] =>
+  pideUnits(
+    g.engine,
+    pide * (GUARDIAN_PESO[g.key] ?? 1),
+    1,
+    roll,
+    g,
+    g.minion ? (g.always ?? 1) : 0,
+  );
+
+/**
  * La curva de `fightChance`, ajustada a 12.000 encargos jugados (`tools/promesa.ts`): solo con la
  * suerte del enemigo se prometía un 95 % donde se ganaba el 84 % (un poder de 1,3 a 1,4 veces lo pedido).
  */
@@ -180,3 +205,7 @@ export function fightChance(poder: number, pide: number): number {
   const p = 1 / (1 + Math.exp(-PELEA_RIESGO.fijo - PELEA_RIESGO.poder * Math.log(r)));
   return Math.max(0.03, Math.min(0.95, p));
 }
+
+/** El poder (sobre lo que pide la pelea) con que se gana con probabilidad `p` (`fightChance`). */
+export const poderDePelea = (p: number): number =>
+  Math.exp((Math.log(p / (1 - p)) - PELEA_RIESGO.fijo) / PELEA_RIESGO.poder);

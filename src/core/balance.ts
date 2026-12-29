@@ -695,6 +695,44 @@ export const levelRaise = (lvl: number) => (lvl < VET_LEVEL ? 2 * lvl : 3 * lvl)
  * y, en oro y leyenda, los sueldos de los veteranos se comían la caja): `npm run oro`.
  */
 export const FREE_PAY = 0.5;
+/**
+ * Y sube con el rango del gremio, por cada uno (con sus tercios): los veteranos cobran más de lo que
+ * traían (usuario, 29 dic: «los sueldos son un estrés»; aprender en el árbol y templar también cuesta
+ * oro). En Leyenda I, el doble que en Cobre.
+ */
+export const PAGA_RANGO = 0.13;
+export const pagaLibre = (escalon: number) => FREE_PAY * (1 + PAGA_RANGO * Math.max(0, escalon));
+
+/** Los grandes encargos (`core/grandes.ts`), por rango (de Cobre a Leyenda) cuando hace falta. */
+export const GRANDE = {
+  /** Con qué probabilidad es grande cada encargo que llega. */
+  sale: [0, 0, 0.08, 0.14, 0.18, 0.22, 0.26],
+  /** Los que puede haber a la vez en el tablón. */
+  aLaVez: 2,
+  /** Si se conoce algún enemigo con nombre, cuántos son contra uno. */
+  rival: 0.65,
+  /** Los demás: cuánto más duros y cuánto mejor pagados que uno corriente. */
+  dureza: 1.12,
+  paga: 2,
+  /** Lo que paga uno contra un guardián, de menos a más. */
+  oro: [
+    [200, 300],
+    [250, 400],
+    [350, 550],
+    [500, 850],
+    [700, 1150],
+    [900, 1450],
+    [1150, 1800],
+  ],
+  /** Lo que pide un guardián, en partes del poder de los cuatro mejores de casa. */
+  guardian: [0.75, 0.92],
+  /** Contra un jefe, algo más; en su versión fuerte (rara vez, desde Platino), bastante más. */
+  jefePaga: 1.15,
+  fuerte: 0.25,
+  fuertePaga: 1.7,
+} as const;
+/** El encargo humilde: desde qué rango y con qué escalón se mide (Cobre II). */
+export const HUMILDE = { desde: 2, escalon: 1 / 3 } as const;
 /** Caché: al hacerse veterano y maestro piden un plus fijo de sueldo. */
 export const CACHE: Readonly<Record<number, number>> = { [VET_LEVEL]: 20, [MASTER_LEVEL]: 40 };
 /**

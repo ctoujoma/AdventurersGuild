@@ -124,6 +124,27 @@ const GUARDIANS: Record<Heading, readonly Guardian[]> = {
 export const guardianOf = (heading: Heading, n: number): Guardian =>
   GUARDIANS[heading][n] ?? GUARDIANS[heading][0]!;
 
+/** Un guardián por su clave: su rumbo y su puesto. */
+export function guardianDe(key: string): { heading: Heading; n: number; rival: Guardian } | null {
+  for (const heading of Object.keys(GUARDIANS) as Heading[]) {
+    const n = GUARDIANS[heading].findIndex((g) => g.key === key);
+    if (n >= 0) return { heading, n, rival: GUARDIANS[heading][n]! };
+  }
+  return null;
+}
+
+/** Los guardianes que no son también el jefe de una historia (los de los grandes encargos). */
+export const GUARDIANES_SUELTOS: readonly string[] = [
+  'bosque_2',
+  'bosque',
+  'sierra',
+  'guardian_nieves',
+  'ahogado_colosal',
+  'marismas',
+  'ruinas',
+  'viejo_golem',
+];
+
 /** Los guardianes de un rumbo, en orden. */
 export const guardiansOf = (heading: Heading): readonly Guardian[] => GUARDIANS[heading];
 
