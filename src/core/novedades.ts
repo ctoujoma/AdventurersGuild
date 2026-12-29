@@ -79,6 +79,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'paloma', when: (s) => nivelPalomar(s) >= PINTA_DESDE },
   // Visitar la taberna de un amigo, y que él pueda venir a la tuya: con la torre reparada (solo con Beta).
   { id: 'visitas', when: (s) => nivelPalomar(s) > 0 },
+  // La guía del gremio: todo lo que explica el juego, para repasarlo.
+  { id: 'guia' },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

@@ -1,7 +1,6 @@
 # Encargo: la «Guía del gremio», un sitio para repasar todo lo que explica el juego
 
-**Estado (29 dic): hecho en la rama `claude/cuaderno-tutoriales`, sin PR.** Falta el visto bueno del usuario a los textos
-de las tres guías de Beta y que diga si abre PR y si quiere aviso de novedades.
+**Estado (29 dic): hecho, con aviso de novedades (`guia`). En PR.**
 Página donde decidió: https://claude.ai/artifact/5EzPgqPAnqYZsWTBePoJqu
 
 ## Lo que pidió el usuario
