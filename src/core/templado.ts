@@ -5,6 +5,7 @@
  * La regla del oro: vender da siempre más que desmontar y vender los materiales (lo comprueba
  * `templado.test.ts`, con todas las armas y mejoras).
  */
+import { TOPE_LEYENDA } from './despertar';
 import type { ArmaReal } from '../data/hilos';
 import { armaDeObjeto } from './armas';
 import { TEMPER_GOLD, TEMPER_HOURS, TEMPER_MASTER } from './balance';
@@ -21,8 +22,7 @@ export const seTempla = (it: Item): boolean => isBeta() && esNueva(it);
 export const topeDe = (it: Pick<Item, 'rarity'>): number =>
   Math.min(TEMPER_MASTER, (it.rarity ?? 0) + 1);
 
-/** Lo que llega a tener una legendaria al fundirle otra igual. */
-export const TOPE_LEYENDA = TEMPER_MASTER + 1;
+export { TOPE_LEYENDA };
 
 const DE_MADERA: readonly ArmaReal[] = ['arco', 'baculo', 'varita'];
 /** De qué es: lo que se le pone al subirla y lo que da al desmontarla. */

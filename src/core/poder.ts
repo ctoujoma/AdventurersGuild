@@ -11,10 +11,10 @@
  *   rinde su clase (`PODER.clase`: el clérigo cura, el mago salpica) y menos un fijo. Medido con
  *   `npm run poder`: un grupo de poder `x` gana la mitad de las peleas que piden
  *   `x` (sin la suerte del enemigo). A nivel 5 vale lo mismo que la habilidad de Combate de antes.
- * - **La probabilidad de ganar** (`fightChance`) sale de esa suerte: gana si lo que pide la pelea,
- *   por su suerte, no pasa de su poder.
+ * - **La probabilidad de ganar** (`fightChance`) es una curva ajustada a peleas jugadas.
  */
 import { EXP_FOE, EXP_FOE_SPREAD } from './balance';
+import { PODER_DESPIERTA } from './despertar';
 import { packUnits, type Unit } from './combat';
 import { combatStats, type FichaCtx } from './ficha';
 import type { Gear } from './gear';
@@ -37,6 +37,14 @@ export const PODER = {
   fijo: -1.63,
 };
 
+/**
+ * Lo que suman al Poder que se enseña (`poderDe`), en partes: por cada punto de crítico (0,3: un
+ * 10 %), el efecto de su maestría, cada mejora y el segundo especial. Medido a nivel 15: cuánto
+ * más fuerte puede ser el enemigo para ganar lo mismo. En `poderFicha` (el tablón y el riesgo) no
+ * van: su probabilidad está ajustada con peleas que ya los llevan.
+ */
+export const PODER_MAS = { critico: 1 / 3, efecto: 0.075, mejora: 0.025, segundo: 0.075 };
+
 /** La vida que le queda (0–1), si se sabe (un héroe de la partida); si no, entero. */
 export const lifeOf = (m: Member) =>
   'status' in m ? hpOf(m as unknown as Pick<Hero, 'hp' | 'status' | 'days'>) : 1;
@@ -54,15 +62,17 @@ export function poderFicha(
   const vida = f.max * Math.max(0, hp);
   const ehp = (vida * (20 + f.def)) / 20 / (1 - f.guard) / (1 - Math.min(0.9, f.dodge));
   const dps = (f.atk * f.golpe) / (f.every * f.lento);
-  return Math.max(0, PODER.clase[h.cls] * Math.sqrt(ehp * dps) + PODER.fijo);
+  const base = Math.max(0, PODER.clase[h.cls] * Math.sqrt(ehp * dps) + PODER.fijo);
+  return base * (1 + PODER_DESPIERTA * f.despierta.length);
 }
 
 /** El poder de un grupo (la suma; el gafe y el Amparo, de todo el grupo). */
 export function poderGrupo(
   party: readonly (Member & { worn?: Gear })[],
   fac?: FichaCtx['fac'],
+  arbol?: FichaCtx['arbol'],
 ): number {
-  return party.reduce((a, h) => a + poderFicha(h, { fac, party }), 0);
+  return party.reduce((a, h) => a + poderFicha(h, { fac, party, arbol }), 0);
 }
 
 /**
@@ -155,13 +165,18 @@ export function pideUnits(
 }
 
 /**
- * La probabilidad de ganar una pelea que pide `pide` con un grupo de poder `poder`: la de que la
- * suerte del enemigo no la deje por encima (entre el 3 y el 95 %, como las pruebas).
+ * La curva de `fightChance`, ajustada a 12.000 encargos jugados (`tools/promesa.ts`): solo con la
+ * suerte del enemigo se prometía un 95 % donde se ganaba el 84 % (un poder de 1,3 a 1,4 veces lo pedido).
+ */
+export const PELEA_RIESGO = { fijo: -0.65, poder: 9 };
+
+/**
+ * La probabilidad de ganar una pelea que pide `pide` con un grupo de poder `poder` (entre el 3 y el
+ * 95 %, como las pruebas).
  */
 export function fightChance(poder: number, pide: number): number {
   if (pide <= 0) return 0.95;
-  const r = poder / pide;
-  const lo = 1 - EXP_FOE_SPREAD;
-  const p = (r - lo) / (2 * EXP_FOE_SPREAD);
+  const r = Math.max(0.05, poder / pide);
+  const p = 1 / (1 + Math.exp(-PELEA_RIESGO.fijo - PELEA_RIESGO.poder * Math.log(r)));
   return Math.max(0.03, Math.min(0.95, p));
 }

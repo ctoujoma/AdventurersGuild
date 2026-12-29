@@ -22,6 +22,8 @@
 import type { Tumbados } from './gestas';
 import type { ClassId, TraitId } from './party';
 import { cuerpoACuerpo, type Linea } from './filas';
+import { LEYENDA_IDS } from '../data/hilos';
+import { DESPIERTA, type DespiertaId } from './despertar';
 import { EFECTOS, type EfectoId } from './maestrias';
 import { Rng } from './rng';
 import { t } from '../textos';
@@ -205,6 +207,11 @@ export interface FightUnit {
   crit?: number;
   /** Probabilidad de que un golpe normal entre crítico: la da el hilo de su arma (`data/hilos.ts`). */
   azar?: number;
+  /** Las legendarias despiertas que lleva (`core/despertar.ts`). */
+  despierta?: readonly DespiertaId[];
+  /** Golpes de cerca que ha recibido con la capa de piel de ceniza, y si la coraza ya ha mudado. */
+  ascuas?: number;
+  mudada?: boolean;
   /** El efecto de la maestría de su arma (`core/maestrias.ts`) y los golpes que lleva contados. */
   efecto?: EfectoId;
   cuenta?: number;
@@ -620,7 +627,9 @@ export type FightEvent =
    */
   | { kind: 'rasgo'; from: string; rasgo: TraitId; s?: number; oro?: number; mal?: true }
   /** Salta el efecto de la maestría de su arma, contra `to` (la cura, a uno de los suyos). */
-  | { kind: 'maestria'; from: string; to: string; efecto: EfectoId; s?: number };
+  | { kind: 'maestria'; from: string; to: string; efecto: EfectoId; s?: number }
+  /** Despierta una legendaria de `from` (para su palabra). */
+  | { kind: 'despierta'; from: string; id: DespiertaId };
 
 /**
  * Lo que puede hacer ahora un héroe con sus dos botones (para la interfaz, T3.3): si está listo,
@@ -671,6 +680,36 @@ export function strikes(by: 'punalada' | 'bola', move: MoveId): boolean {
 
 /** Lo verde que lleva encima (veneno, sangre, fuego). */
 const verdes = ['poison', 'bleed', 'burn'] as const;
+
+/** Lo que mira una habilidad de quien la lleva (la pelea y la ficha hacen la misma cuenta). */
+type ConHabilidad = Pick<FightUnit, 'mejoras' | 'conArma' | 'rasgos'>;
+
+/** Si esa habilidad va con su arma y le da eso (`VA_CON`). */
+const vaConArma = (u: ConHabilidad, id: AbilityId | RespuestaId, da: 'cifra' | 'recarga') =>
+  VA_CON[id]?.da === da && !!u.conArma?.includes(id);
+
+/** Lo que tarda en recargar, con su mejora del árbol, sus rasgos y su arma. */
+export function recargaDe(u: ConHabilidad, id: AbilityId | RespuestaId, every: number): number {
+  let s = every - (u.mejoras?.includes(id) ? MEJORA.recarga : 0);
+  if (u.rasgos && id in ATAQUES) {
+    s *= rasgoMult(u.rasgos, 'recarga');
+    // El hijo de herrero, con la maza (`heroUnit` solo le pone el rasgo si la lleva).
+    if (u.rasgos.includes('herrero') && u.conArma?.includes(id)) s *= MOMENTO.herrero.recarga;
+  }
+  return vaConArma(u, id, 'recarga') ? s * CON_ARMA.recarga : s;
+}
+
+/** Lo que multiplican la mejora y su arma (1 sin ellas). */
+export const mejoraDe = (u: ConHabilidad, id: AbilityId | RespuestaId): number =>
+  (u.mejoras?.includes(id) ? MEJORA.cifra : 1) * (vaConArma(u, id, 'cifra') ? CON_ARMA.cifra : 1);
+
+/** Si lleva esa legendaria despierta. */
+const con = (u: FightUnit, id: DespiertaId): boolean => !!u.despierta?.includes(id);
+/** Lo que corre la recarga de sus especiales: la Mente y las botas de siete leguas despiertas. */
+const recarga = (u: FightUnit): number =>
+  (u.mind ?? 1) * (con(u, 'botas_de_siete_leguas') ? 1 + DESPIERTA.botas_de_siete_leguas.n : 1);
+/** Las que saltan en un crítico (las armas). */
+const DE_CRITICO: ReadonlySet<DespiertaId> = new Set(LEYENDA_IDS);
 
 /**
  * Una pelea en marcha: se avanza paso a paso (`tick`, que pone cada pelea) y se le pueden dar
@@ -755,7 +794,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   ) {
     this.rng = rng;
     this.pending = [...orders].sort((a, b) => a.step - b.step);
-    for (const u of this.units) if (foeDef(u.foe)) this.arm(u, u.phase ?? 0);
+    for (const u of this.units) {
+      if (foeDef(u.foe)) this.arm(u, u.phase ?? 0);
+      if (con(u, 'escudo_de_escama_blanca'))
+        u.barrier = Math.round(u.max * DESPIERTA.escudo_de_escama_blanca.n);
+    }
   }
 
   abstract tick(): void;
@@ -1057,7 +1100,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       // La Mente (desde la v2) también la recarga antes.
       if ((u.charge ?? 0) > 0) {
         // (Con la Trampa puesta, no recarga hasta que alguien cae.)
-        if (u.trampa !== 1) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
+        if (u.trampa !== 1) u.charge = Math.max(0, u.charge! - dt * recarga(u));
       } else if (!huye) {
         u.readyFor = (u.readyFor ?? 0) + dt;
         if (u.qAtaque !== undefined) this.queuedSkill(u, 1);
@@ -1070,7 +1113,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     // El segundo especial (4d): igual, pero espera a que salga lo que carga el primero.
     if (u.ability2 !== undefined) {
       if ((u.charge2 ?? 0) > 0) {
-        if (u.trampa !== 2) u.charge2 = Math.max(0, u.charge2! - dt * (u.mind ?? 1));
+        if (u.trampa !== 2) u.charge2 = Math.max(0, u.charge2! - dt * recarga(u));
       } else if (!u.aviso && !huye && alive(u)) {
         if (u.qAtaque2 !== undefined) this.queuedSkill(u, 2);
         else if (!this.mano(u) && this.quiereSegundo(u)) this.useSkill(u, undefined, 2);
@@ -1107,6 +1150,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       const agacha = to.ef?.agacha ? RESPUESTA.agacha : 0;
       if (r < miss + (to.dodge ?? 0) + agacha) {
         this.emit({ kind: 'miss', from: u.id, to: to.id, dodge: r >= miss });
+        if (r >= miss && con(to, 'capa_elfica')) {
+          to.counter = true;
+          this.emit({ kind: 'despierta', from: to.id, id: 'capa_elfica' });
+        }
         // El fallo es culpa del gafe: la palabra sale sobre él.
         if (u.miss && r >= MISS && r < base) {
           const gafe = this.units.find((h) => h.side === u.side && this.tiene(h, 'gafe'));
@@ -1121,6 +1168,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const raw = u.atk * (u.golpe ?? 1) * this.boost(u) * (0.85 + this.rng.next() * 0.3) * mult;
     if (medido) this.emit({ kind: 'maestria', from: u.id, to: to.id, efecto: 'medido' });
     this.golpea(u, to, raw, crit, counter);
+    if (u.despierta && crit && !counter && alive(u)) this.despierta(u, to, raw);
+    if (con(to, 'capa_de_piel_de_ceniza')) this.ascuas(to, u);
     this.maestria(u, to, raw);
     // Área (la pasiva del mago): salpica a los demás que tiene delante.
     if (u.splash)
@@ -2534,32 +2583,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     this.emit({ kind: 'replica', from: e.id, to: h.id, color: a.color });
   }
 
-  /** Si lleva esa habilidad mejorada (el árbol, 4d). */
-  private mejor(u: U, id: AbilityId | RespuestaId): boolean {
-    return !!u.mejoras?.includes(id);
-  }
-
-  /** Si esa habilidad va con su arma y le da eso (`VA_CON`). */
-  private conArma(u: U, id: AbilityId | RespuestaId, da: 'cifra' | 'recarga'): boolean {
-    return VA_CON[id]?.da === da && !!u.conArma?.includes(id);
-  }
-
-  /** Lo que tarda en recargar, con su mejora del árbol y con su arma. */
   private recarga(u: U, id: AbilityId | RespuestaId, every: number): number {
-    let s = every - (this.mejor(u, id) ? MEJORA.recarga : 0);
-    if (u.rasgos && id in ATAQUES) {
-      s *= rasgoMult(u.rasgos, 'recarga');
-      // El hijo de herrero, con la maza (`heroUnit` solo le pone el rasgo si la lleva).
-      if (this.tiene(u, 'herrero') && u.conArma?.includes(id)) s *= MOMENTO.herrero.recarga;
-    }
-    return this.conArma(u, id, 'recarga') ? s * CON_ARMA.recarga : s;
+    return recargaDe(u, id, every);
   }
 
-  /** Lo que multiplican la mejora y su arma (1 sin ellas). */
   private mej(u: U, id: AbilityId | RespuestaId): number {
-    return (
-      (this.mejor(u, id) ? MEJORA.cifra : 1) * (this.conArma(u, id, 'cifra') ? CON_ARMA.cifra : 1)
-    );
+    return mejoraDe(u, id);
   }
 
   /** El triángulo de las armas entre los dos (solo el golpe normal). */
@@ -2578,6 +2607,90 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.efecto !== e) return false;
     u.cuenta = (u.cuenta ?? 0) + 1;
     return u.cuenta % EFECTOS[e].cada === en;
+  }
+
+  /** El más tocado de los suyos. */
+  private tocado(u: U): U | undefined {
+    return [...this.alliesOf(u)].sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
+  }
+
+  /**
+   * Tras un golpe normal que entra crítico por azar (no el de un contraataque, que si no se
+   * encadenaría): lo que hace su legendaria despierta (`DESPIERTA`).
+   */
+  private despierta(u: U, to: U, raw: number): void {
+    const g = u.atk * (u.golpe ?? 1);
+    const otro = this.foesOf(u).find((f) => f !== to && alive(f));
+    // Si ha caído, a otro.
+    const a = alive(to) ? to : otro;
+    const D = DESPIERTA;
+    for (const id of u.despierta!) {
+      if (!DE_CRITICO.has(id)) continue;
+      const dice = () => this.emit({ kind: 'despierta', from: u.id, id });
+      if (id === 'hoja_de_vadoverde') {
+        dice();
+        u.cool *= 1 - D[id].n;
+        continue;
+      }
+      if (id === 'hacha_de_guerra_runica') {
+        if (!this.rng.chance(D[id].n)) continue;
+        dice();
+        u.counter = true;
+        continue;
+      }
+      if (id === 'amen') {
+        const s = this.tocado(u);
+        if (!s || s.hp >= s.max) continue;
+        dice();
+        this.cura(u, s, Math.max(1, Math.round(g * D[id].n)));
+        continue;
+      }
+      if (!a || (id === 'la_ultima_palabra' && a.hp >= a.max / 2)) continue;
+      dice();
+      switch (id) {
+        case 'mandoble_de_hierronegro':
+          a.roto = Math.max(a.roto ?? 0, D[id].s);
+          break;
+        case 'la_ultima_palabra':
+          this.golpea(u, a, raw * D[id].n, false);
+          break;
+        case 'colmillo_de_vibora':
+          a.poison = this.dot(u, a, 'poison', (g * D[id].n) / D[id].s, D[id].s);
+          break;
+        case 'partecumbres':
+          for (const f of this.foesOf(u)) this.golpea(u, f, raw * D[id].n, false);
+          break;
+        case 'la_penitente':
+          a.stun = Math.max(a.stun ?? 0, D[id].s * rasgoMult(a.rasgos, 'aturde'));
+          break;
+        case 'arco_de_la_luna_vieja':
+          a.marked = Math.max(a.marked ?? 0, D[id].s);
+          break;
+        case 'arco_de_los_dos_vientos':
+        case 'varita_de_la_abuela_tormenta':
+          this.golpea(u, otro ?? a, raw * (otro ? D[id].n : D[id].solo), false);
+          break;
+        case 'baculo_del_primer_invierno':
+          a.stun = Math.max(a.stun ?? 0, D[id].s * rasgoMult(a.rasgos, 'aturde'));
+          a.frozen = true;
+          break;
+        case 'baculo_de_ceniza':
+          this.prende(a, this.dot(u, a, 'burn', (g * D[id].n) / D[id].s, D[id].s));
+          break;
+        case 'cetro_de_la_reina':
+          this.pon(a, 'flojo', D[id].s);
+          break;
+      }
+    }
+  }
+
+  /** La capa de piel de ceniza: uno de cada dos golpes de cerca prende a quien pega. */
+  private ascuas(to: U, de: U): void {
+    if (!alive(de) || !cuerpoACuerpo(de)) return;
+    to.ascuas = (to.ascuas ?? 0) + 1;
+    const { n, s } = DESPIERTA.capa_de_piel_de_ceniza;
+    if (to.ascuas % 2 === 0)
+      this.prende(de, this.dot(to, de, 'burn', (to.atk * (to.golpe ?? 1) * n) / s, s));
   }
 
   /** Tras un golpe normal: el efecto de la maestría de quien pega y el contraataque de quien recibe. */
@@ -2688,6 +2801,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const to = at ?? this.targetOf(u);
     const low = this.aQuien(u, id, to);
     this.emit({ kind: 'skill', from: u.id, skill: id, ...(low ? { to: low.id } : {}) });
+    if (con(u, 'corona_del_rey_ahogado')) {
+      const a = this.tocado(u);
+      if (a) this.curaParte(u, a, DESPIERTA.corona_del_rey_ahogado.n);
+    }
     this.enEspecial = true;
     try {
       this.efectoDe(u, id, to);
@@ -2886,6 +3003,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       this.downed(from, to);
       this.caeRasgos(from, to);
     } else {
+      if (!to.mudada && to.hp < to.max / 2 && con(to, 'coraza_de_escamas_de_sierpe')) {
+        to.mudada = true;
+        this.emit({ kind: 'despierta', from: to.id, id: 'coraza_de_escamas_de_sierpe' });
+        this.cura(to, to, Math.round(to.max * DESPIERTA.coraza_de_escamas_de_sierpe.n));
+      }
       const fd = foeDef(to.foe);
       if (fd?.fases) this.phaseUp(to, fd);
     }

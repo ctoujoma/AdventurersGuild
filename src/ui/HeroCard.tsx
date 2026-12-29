@@ -26,7 +26,8 @@ import { HeroKit } from './HeroKit';
 import { HeroTacticas } from './HeroTacticas';
 import type { RamaId } from '../core/arboles';
 import type { Kit } from '../core/clases';
-import { CombateCompara, CombateFicha, avisoPieza, sirveTexto } from './fichaCombate';
+import { CombateCompara, CombateFicha, avisoPieza, ctxOf, sirveTexto } from './fichaCombate';
+import { poderDe } from '../core/fichaVista';
 import { CasillaEquipo } from './CasillaEquipo';
 import { LeyendaEquipo } from './PiezaCifras';
 import { ArmaCompara } from './ArmaCompara';
@@ -761,6 +762,11 @@ export function HeroCard({
                 <Icon name="coin" size={10} />
                 {t('ficha.herocard.sem', { prima: candidate, fichaje: h.fee, sueldo: h.salary })}
               </span>
+              {beta && !gone && (
+                <span class="poder" {...help(t('ficha.poder.ayuda'))}>
+                  {t('ficha.poder.valor', { n: poderDe(h, ctxOf(game)) })}
+                </span>
+              )}
               {/* En casa, lo que hace ya lo dice el botón de su tarea. */}
               {(candidate || h.status !== 'ok') && (
                 <span class={`pill pill-${candidate ? 'candidato' : h.status}`}>

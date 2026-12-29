@@ -25,7 +25,7 @@ export function ArmaCompara({ game, hero: h, it }: { game: GameState; hero: Hero
   const a = fichaVisible(h, h.worn, ctx);
   const b = fichaVisible(h, { ...h.worn, arma: it }, ctx);
   const cada = (f: typeof a) =>
-    t('ficha.arma.cada', { n: cifraNum('atk', f), s: cifraNum('every', f) });
+    t('ficha.arma.cada', { n: cifraNum('atk', f, h), s: cifraNum('every', f, h) });
   const linea = (f: typeof a) =>
     t(ARMAS[f.arma].lejos ? 'ficha.arma.linea_lejos' : 'ficha.arma.linea_cerca');
   const tipo = (f: typeof a) => (f.tipo ? tipoNombre(f.tipo) : t('ficha.arma.sin'));

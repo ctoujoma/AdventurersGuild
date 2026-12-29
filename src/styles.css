@@ -6772,6 +6772,19 @@ button.crew-alert {
 .cls-chip.tier-4 {
   --pf: var(--gold);
 }
+/* El Poder de un héroe, y el botón que ordena la lista por él. */
+.poder {
+  color: var(--gold);
+}
+.cls-orden {
+  margin-right: 6px;
+}
+.ficha-ventaja.ficha-despierta b {
+  color: var(--gold);
+}
+.ficha-ventaja.ficha-despierta small {
+  color: var(--letra-suave);
+}
 .cls-dot {
   width: 8px;
   height: 8px;

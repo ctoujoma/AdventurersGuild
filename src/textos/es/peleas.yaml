@@ -328,7 +328,7 @@ ataques:
   hoja_veneno: "Su golpe y, además, veneno: golpe y medio en {s} s, sin defensa."
   golpe_bajo: "El doble de daño y lo marca: el marcado recibe más durante {s} s."
   rayo: "Casi el triple de daño contra uno; si lo tumba, salta a otro con la mitad."
-  barrera: "Al más tocado de los suyos, una barrera que se come una cuarta parte de su vida en daño ({s} s)."
+  barrera: "Al más tocado de los suyos, una barrera que se come parte de los golpes durante {s} s."
   bendicion: "Cura un poco a todos los suyos a la vez y les da algo de defensa durante {s} s."
   castigo: "El doble de daño y lo deja aturdido {s} s; a los no muertos les pega más."
   lluvia: "Algo menos que su golpe a todos los enemigos que tiene delante."

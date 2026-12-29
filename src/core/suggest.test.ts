@@ -213,11 +213,11 @@ describe('las cuentas deprisa (partyScorer)', () => {
         const { s, q, rng } = crowd(`deprisa-${k}`, 9);
         expect(ids(suggestParty(s, q.id))).toEqual(slow(s, q));
         // Y cada estimación, clavada (sin redondeos distintos).
-        const sums = partyScorer(q, s.heroes, s.fac);
+        const sums = partyScorer(q, s.heroes, s.fac, s.arbol);
         const pick: Hero[] = [];
         for (let i = rng.int(0, 2); i < s.heroes.length && pick.length < 5; i += rng.int(1, 3)) {
           pick.push(s.heroes[i]!);
-          expect(sums.push(i)).toBe(questEstimate(q, pick, s.fac).total);
+          expect(sums.push(i)).toBe(questEstimate(q, pick, s.fac, s.arbol).total);
         }
       }
     });

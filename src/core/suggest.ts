@@ -49,12 +49,12 @@ function partyRun(s: GameState, questId: string): () => Suggestion | null {
   if (why) return () => ({ why });
   const pool = free(s);
   const score = (party: Hero[]) =>
-    questEstimate(q, party, s.fac).total -
+    questEstimate(q, party, s.fac, s.arbol).total -
     party.filter((h) => h.morale < MORALE_LOW).length * LOW_MORALE;
   // El mejor grupo de cada tamaño, probando todas las combinaciones. Las cuentas van sumando
   // números ya hechos (`partyScorer`): con muchos héroes son decenas de miles de grupos.
   const bestOf: { party: Hero[]; v: number }[] = [];
-  const sums = partyScorer(q, pool, s.fac);
+  const sums = partyScorer(q, pool, s.fac, s.arbol);
   const low = pool.map((h) => h.morale < MORALE_LOW);
   const proud = pool.map((h) => h.traits.some((x) => x.id === 'arrogante' && !x.hidden));
   const pick: number[] = [];
@@ -124,7 +124,7 @@ export function outlookRun(s: GameState, questId: string): () => Outlook | null 
     if (!r || 'why' in r) return r;
     const q = s.quests.find((x) => x.id === questId)!;
     const party = r.ids.map((id) => s.heroes.find((h) => h.id === id)!);
-    return { ids: r.ids, est: questEstimate(q, party, s.fac) };
+    return { ids: r.ids, est: questEstimate(q, party, s.fac, s.arbol) };
   };
 }
 

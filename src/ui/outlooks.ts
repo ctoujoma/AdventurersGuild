@@ -34,7 +34,7 @@ const loSuyo = (h: Hero) => [
 let casa: { of: readonly unknown[]; key: string } | null = null;
 /** Lo que cuenta de la casa: quién puede ir y cómo está. */
 function casaKey(s: GameState): string {
-  const of = [s.heroes, s.fac, engineNuevo(), currentLang(), s.seed];
+  const of = [s.heroes, s.fac, s.arbol?.investigado, engineNuevo(), currentLang(), s.seed];
   if (casa && of.every((x, i) => x === casa!.of[i])) return casa.key;
   const libres = s.heroes.filter((h) => h.status === 'ok' && !h.guard);
   const key = JSON.stringify([...of.slice(1), libres.map(loSuyo)]);
@@ -62,6 +62,7 @@ function grupoKey(s: GameState, q: Quest, ids: readonly string[]): string | null
     s.seed,
     engineNuevo(),
     s.fac,
+    s.arbol?.investigado,
     loDelEncargo(q),
     van.map((h) => loSuyo(h!)),
   ]);

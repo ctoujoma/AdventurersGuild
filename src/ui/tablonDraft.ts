@@ -57,7 +57,7 @@ export function liveDrafts(s: GameState, drafts: Drafts): Drafts {
 /** Cómo saldría la nota con su grupo a medio formar (la misma cuenta que la hoja). */
 export function draftEstimate(s: GameState, q: Quest, ids: readonly string[]): Estimate {
   const party = ids.map((id) => s.heroes.find((h) => h.id === id)!).filter(Boolean);
-  return questEstimate(q, party, s.fac);
+  return questEstimate(q, party, s.fac, s.arbol);
 }
 
 /**

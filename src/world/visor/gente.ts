@@ -49,6 +49,7 @@ import type { Actor, Actores, Puesto } from './galeria';
 import type { Encima, MarchNow } from './marcha';
 import type { Encuadre } from './encuadre';
 import { RASGO_HEX, dichoRasgo } from '../rasgos';
+import type { DespiertaId } from '../../core/despertar';
 import { digits, palabra, put, putRot, tinted } from './pintar';
 import { t } from '../../textos';
 import { hash } from './tonos';
@@ -276,6 +277,7 @@ function sudor(b: PixelBuffer, x: number, y: number, s: number, seed: number): v
 }
 /** Las palabras de la pelea (`t` aquí dentro es el reloj). */
 const texto = (k: 'parado' | 'fallo') => t(`ficha.combate.${k}`);
+const suPoder = (id: DespiertaId) => t(`objetos.despertar.${id}.nombre`);
 
 interface Pop {
   text: string;
@@ -1871,6 +1873,19 @@ export class Gente {
             ...(r.oro ? { moneda: true } : {}),
           });
       });
+      // Despierta una legendaria suya: el nombre de su poder, dorado, encima de lo demás.
+      const dp = end === undefined ? (tr?.despiertas ?? []) : [];
+      const alza = rs.some((r) => r.at <= ct && ct < r.at + RASGO) ? 8 : 0;
+      dp.filter((d) => d.at <= ct && ct < d.at + RASGO).forEach((d, k) =>
+        this.pops.push({
+          text: suPoder(d.id),
+          x: x0,
+          y: hf - 40 - alza - k * 8,
+          u: (ct - d.at) / RASGO,
+          color: '#feae34',
+          word: true,
+        }),
+      );
       // La gasta en falso (4c): «¡Fallo!», gris, encima.
       const fl = [...(tr?.fallos ?? [])].reverse().find((x) => x <= ct && ct < x + FALLO);
       if (fl !== undefined)

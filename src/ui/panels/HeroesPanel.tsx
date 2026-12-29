@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useCallback, useRef, useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import { hpOf, isLight } from '../../core/health';
 import { canHire, roster, salaries } from '../../core/game';
 import type { GameState, Hero } from '../../core/model';
@@ -9,6 +9,9 @@ import { BedNote, CrewList, SeekerList } from './CrewList';
 import type { Trade } from '../../data/workers';
 import { crewAlerts, taskLabel } from '../crew';
 import { moraleBand } from '../../core/party';
+import { poderDe } from '../../core/fichaVista';
+import { isBeta } from '../../core/motor/beta';
+import { ctxOf } from '../fichaCombate';
 import { beds } from '../../core/rooms';
 import { CLASS_NAMES, MORALE_INFO, statusLabel } from '../../data/labels';
 import { help } from '../HoldHelp';
@@ -27,6 +30,9 @@ import { t, tx } from '../../textos';
 import { EmptyNote } from '../EmptyNote';
 import { SinArma } from '../armaVista';
 import { GUARD_TIRED } from '../../core/balance';
+
+/** Si la lista va por Poder (se recuerda al volver al panel). */
+let porPoderAntes = false;
 
 export type HeroFilter = 'todos' | 'candidatos' | 'trabajadores' | 'equipo';
 
@@ -106,7 +112,15 @@ export function HeroesPanel({
     .map((c) => ({ c, n: all.filter((h) => h.cls === c).length }))
     .filter((x) => x.n > 0);
   const byClass = classes.length > 1 && cls && classes.some((x) => x.c === cls) ? cls : null;
-  const mine = byClass ? all.filter((h) => h.cls === byClass) : all;
+  const [porPoder, setPorPoder] = useState(porPoderAntes);
+  const orden = isBeta() && porPoder;
+  // El Poder de cada uno, solo si se ordena por él.
+  const poder = useMemo(
+    () => new Map(orden ? all.map((h) => [h.id, poderDe(h, ctxOf(game))]) : []),
+    [game, orden],
+  );
+  const clase = byClass ? all.filter((h) => h.cls === byClass) : all;
+  const mine = orden ? [...clase].sort((a, b) => poder.get(b.id)! - poder.get(a.id)!) : clase;
   const cands = game.candidates;
   const cap = beds(game.building);
   const full = cands.length > 0 && roster(game).length >= cap;
@@ -212,7 +226,7 @@ export function HeroesPanel({
 
   // Las filas no se rehacen mientras no cambie la partida: el reloj repinta el panel cuatro veces por
   // segundo, y abrir una ficha encima, otra.
-  const fila = useCallback((i: number) => row(mine[i]!, false), [game, byClass]);
+  const fila = useCallback((i: number) => row(mine[i]!, false), [game, byClass, orden]);
 
   return (
     <>
@@ -266,22 +280,33 @@ export function HeroesPanel({
             />
           ) : filter === 'todos' ? (
             <>
-              {classes.length > 1 && (
+              {all.length > 1 && (
                 <div class="cls-filter" role="group" aria-label={t('paneles.heroes.filtro_clase')}>
+                  {isBeta() && (
+                    <button
+                      class="cls-chip cls-orden"
+                      aria-pressed={orden}
+                      aria-label={t('paneles.heroes.orden_poder')}
+                      onClick={() => setPorPoder((porPoderAntes = !porPoder))}
+                    >
+                      {t('ficha.poder.nombre')} ↓
+                    </button>
+                  )}
                   <button class="cls-chip" aria-pressed={!byClass} onClick={() => setCls(null)}>
                     {t('paneles.heroes.filtro_todos', { n: all.length })}
                   </button>
-                  {classes.map(({ c, n }) => (
-                    <button
-                      key={c}
-                      class={`cls-chip pf-${c}`}
-                      aria-pressed={byClass === c}
-                      onClick={() => setCls(byClass === c ? null : c)}
-                    >
-                      <i class="cls-dot" aria-hidden="true" />
-                      {CLASS_NAMES[c].m} <small>{n}</small>
-                    </button>
-                  ))}
+                  {classes.length > 1 &&
+                    classes.map(({ c, n }) => (
+                      <button
+                        key={c}
+                        class={`cls-chip pf-${c}`}
+                        aria-pressed={byClass === c}
+                        onClick={() => setCls(byClass === c ? null : c)}
+                      >
+                        <i class="cls-dot" aria-hidden="true" />
+                        {CLASS_NAMES[c].m} <small>{n}</small>
+                      </button>
+                    ))}
                 </div>
               )}
               <PorTandas class="rows" n={mine.length} tanda={10} forma="hueco-fila">
