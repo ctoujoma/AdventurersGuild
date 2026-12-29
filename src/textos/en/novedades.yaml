@@ -416,3 +416,17 @@ guia:
   notas:
     titulo: "What you've read and what's left"
     texto: "It also keeps what's new and Fausto's notes, with the unread ones marked. If you turned the notes off, you can start getting them again there."
+juntos:
+  nombre: "Expedition with friends (Beta)"
+  invita:
+    titulo: "Go exploring with your friends"
+    texto: "With the Pigeon Post at level 3 you can invite up to three, under “Party”; to join, a repaired tower is enough. Six heroes fit between all of you. Everyone on it sees each other's nickname, tavern and heroes."
+  pelea:
+    titulo: "They fight on their own, and you can watch"
+    texto: "If you're in the game, we'll tell you when a fight starts: tap the notice to watch it. They may come back hurt, but nobody dies."
+  vota:
+    titulo: "What they find goes to a vote"
+    texto: "Whoever is in the game decides. If it's a tie, one is picked at random. Coming home is voted on too."
+  ritmo:
+    titulo: "Faster when you're all there"
+    texto: "With everyone in the game, a day of travel takes six minutes. If anyone is missing, a real day. Once they're back, the loot is split evenly."
