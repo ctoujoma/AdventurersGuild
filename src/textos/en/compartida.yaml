@@ -1,0 +1,86 @@
+# The expedition with a friend (ui/Juntos.tsx, core/compartida.ts). {con}: the friend's nickname.
+
+titulo: "Expedition with a friend"
+# On their page and in the Party tab.
+boton: "Prepare"
+que: "Your heroes and theirs, on the same expedition. They fight on their own, and you both decide what to do with whatever they find."
+otra: "You're already on {n} expeditions with friends: wait for one to come back."
+sin_red: "You need to be connected."
+sin_amigos: "Add a friend first, in the Friends tab."
+con_nivel: "With the Pigeon Post at level 3 you can invite friends on an expedition."
+# The heading in the list of those who are away.
+con_amigos: "With friends"
+# One under way, or an invitation: its row.
+fila:
+  te_invita: "{con} invites you on an expedition"
+  te_invita_que: "To the {rumbo, select, bosque {forest} sierra {mountains} marismas {marshes} other {ruins}}, with {n, plural, one {# of their heroes} other {# of their heroes}}. You can bring up to {caben}."
+  mira: "Join"
+  "no": "No, thanks"
+  espera: "Waiting for {con}"
+  espera_que: "To the {rumbo, select, bosque {forest} sierra {mountains} marismas {marshes} other {ruins}}. They'll leave as soon as your friend joins. The invitation lasts two days."
+  retira: "Cancel"
+  va: "In the {rumbo, select, bosque {forest} sierra {mountains} marismas {marshes} other {ruins}} with {con}"
+  va_que: "Day {dia} · {vuelta, select, si {heading home} other {going deeper}}"
+  pregunta: "There's something to decide"
+  ve: "View"
+  rota: "This trip is from another version of the game. Close the game and open it again."
+# The sheet to prepare or join.
+hoja:
+  titulo: "Expedition with {con}"
+  cerrar: "Close"
+  con_quien: "With whom"
+  sin_estar: "{nombre} (not here now)"
+  raciones: "Rations per hero"
+  menos: "Fewer rations"
+  mas: "More rations"
+  # {total}: those taken from the larder for your own heroes.
+  raciones_que: "From your larder: {total}. {quedan} left."
+  dias: "Enough for {dias, plural, one {# day} other {# days}} out, and the way back."
+  rumbo: "Where to"
+  quien_va: "Which of yours go ({n} of {max})"
+  # When inviting: leave room for the other.
+  sitio: "Six fit between the two of you: leave room for {con}."
+  van: "They go with {con}"
+  como: "How it works"
+  como_1: "They keep going until you decide they come back, they run out of rations or someone is badly hurt."
+  como_2: "With both of you in the game, a day of travel takes six minutes. If one is missing, a real day."
+  como_3: "They may come back hurt, but nobody dies. Whatever they bring is split evenly."
+  faltan: "Your larder has {hay} rations and you need {n}."
+  invita: "{n, plural, =0 {Choose who goes} other {Invite {con}}}"
+  une: "{n, plural, =0 {Choose who goes} other {Send them off}}"
+  mandando: "Sending…"
+# The viewer.
+visor:
+  # Who's here and how fast it goes.
+  vivo: "{con} is in the game: a day of travel takes six minutes."
+  lento: "{con} isn't here: the trip runs in real time, one day of travel for each real day."
+  sin_red: "No connection: you'll see what happened once it's back."
+  de: "{con}'s"
+  tuyo: "yours"
+  pelea: "Fight"
+  pelea_que: "They fight on their own; you can both watch"
+  # The vote.
+  vota: "{vivo, select, si {You both vote. If you don't agree, one is picked at random.} other {{con} isn't here: it's up to you.}}"
+  votado: "You've voted. Waiting for {con}."
+  voto_mio: "Your vote"
+  voto_de: "{con}'s vote"
+  # In the diary.
+  empate: "You can't agree, so they draw lots."
+  volver_vota: "{quien, select, tu {You've asked} other {{con} asks}} for them to come home"
+  seguir_vota: "{quien, select, tu {You've asked} other {{con} asks}} for them to keep exploring"
+  espera: "If {con} doesn't answer for a while, it'll be done."
+  si: "Agreed"
+  "no": "Better not"
+# The notices.
+aviso:
+  invita: "{con} invites you on an expedition"
+  salen: "Off they go! The expedition with {con} has set out."
+  pelea: "A fight on the expedition with {con}!"
+  decide: "Expedition with {con}: {que}. What do you do?"
+  luego: "The expedition with {con} went on without you: {n, plural, =0 {no fights} one {# fight} other {# fights}}."
+  vuelven: "Back from the expedition with {con}."
+  invitado: "Invitation sent to {con}."
+  # It couldn't be. {por}: the relay's reason.
+  suelta: "{por, select, llena {{con} has no room for more expeditions} muchas {You're already on too many expeditions with friends} fallo {We couldn't reach {con}} other {The expedition with {con} is off}}: your heroes stay home."
+  perdida: "The expedition with {con} was lost along the way: your heroes come back home."
+  fallo: "It couldn't be sent. Try again in a moment."

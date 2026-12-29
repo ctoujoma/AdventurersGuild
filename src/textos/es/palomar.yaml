@@ -11,7 +11,7 @@ planta:
 planta_que:
   nidos: "Quién está jugando, visitar sus tabernas y los duelos en directo."
   posta: "La gaceta y el tablón de fama, entre amigos y en la Comarca."
-  mesa: "Tu grupo de duelo. También pelea por ti cuando no estás."
+  mesa: "Tu grupo de duelo, que también pelea por ti cuando no estás, y las expediciones con amigos."
 entera: "con sus tres plantas, todo lo que se juega con otros."
 planta_luego: "Al nivel {n}"
 ver: "Ver"
@@ -58,6 +58,8 @@ privacidad:
   codigo: "Con apodo tendrás un código para que te pidan amistad. El puente que une los juegos guarda tu código y las peticiones, con el apodo y la taberna de quien las manda, hasta que se contestan o pasan {dias} días. Puedes borrarlo cuando quieras."
   # {reto}: lo que dura un reto pendiente.
   retos: "Si pides un duelo a quien no está, el puente apunta quién se lo pide a quién, {reto} días como mucho."
+  # Expedición con un amigo.
+  juntos: "Si vas de expedición con un amigo, el puente guarda a los héroes que van (nombre, aspecto, nivel y equipo) y su viaje, y los dos lo veis. Se borra cuando vuelven."
   mundo: "Mostrarte al mundo es aparte: te lo preguntaremos cuando tengas Noticias."
   cierra: "Puedes desconectarte cuando quieras, desde El Palomar."
   acepta: "Aceptar y reparar"
@@ -66,7 +68,7 @@ privacidad:
 trae:
   n1: "Amigos: quién está jugando, visitar sus tabernas y retarlos a un duelo en directo."
   n2: "Noticias: el tablón de fama, entre amigos y en la Comarca. Podrás pintar tu paloma y, con la polea, mandar regalos a tus amigos y dejar propinas y firmas cuando vayas de visita."
-  n3: "Grupo: tu grupo de duelo preparado, el marcador con cada amigo y practicar contra el suyo cuando no esté."
+  n3: "Grupo: tu grupo de duelo preparado, el marcador con cada amigo y practicar contra el suyo cuando no esté. Podrás invitar a un amigo a una expedición con los héroes de los dos."
 pestana:
   nidos: "Amigos"
   posta: "Noticias"

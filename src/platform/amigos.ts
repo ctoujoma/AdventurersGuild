@@ -16,6 +16,7 @@ import {
   type Quien,
 } from '../../puente/buzon';
 import { esId, idDe, leeFijo } from '../../puente/codigo';
+import type { ACompartidas, DeCompartidas } from '../../puente/compartidas';
 import type { APracticas, DePracticas } from '../../puente/practicas';
 import type { AVisitas, DeVisitas } from '../../puente/visitas';
 import { Cable } from './cable';
@@ -85,6 +86,9 @@ export class Amigos {
   /** Lo mismo con practicar contra el grupo de otro (`platform/practicas.ts`). */
   conPracticas = false;
   onPracticas: (m: DePracticas) => void = () => {};
+  /** Y con las expediciones con amigos (`platform/compartidas.ts`). */
+  conCompartidas = false;
+  onCompartidas: (m: DeCompartidas) => void = () => {};
   /** En una partida: a los retos se contesta solo. */
   ocupado = false;
   /** Quién es este juego (null hasta saberlo, o si el navegador no puede). */
@@ -328,6 +332,13 @@ export class Amigos {
     return true;
   }
 
+  /** De las expediciones con amigos (`platform/compartidas.ts`). Dice si ha podido salir. */
+  compartidas(m: ACompartidas): boolean {
+    if (!this.conCompartidas) return false;
+    this.di(m);
+    return true;
+  }
+
   /** El reto que hay, para aceptarlo (ya no se enseña más). */
   coge(): Reto | null {
     const r = this.reto;
@@ -366,6 +377,7 @@ export class Amigos {
       practicas: true,
       gestos: true,
       regalos: true,
+      compartidas: true,
       aqui: !document.hidden,
       amigos: this.lista.map((x) => x.id),
     });
@@ -411,7 +423,7 @@ export class Amigos {
   /** Sin cable no se sabe nada, ni qué entiende el puente. */
   private nada(): void {
     this.dentro = this.conCarta = this.conRetos = false;
-    this.conVisitas = this.conPracticas = false;
+    this.conVisitas = this.conPracticas = this.conCompartidas = false;
   }
 
   private desconecta(): void {
@@ -451,6 +463,9 @@ export class Amigos {
     } else if (m.k === 'practicas') {
       this.conPracticas = true;
       this.onPracticas(m);
+    } else if (m.k === 'juntosHay' || m.k === 'juntos' || m.k === 'juntosNo') {
+      this.conCompartidas = true;
+      this.onCompartidas(m);
     } else if (!this.esAmigo(m.de)) return;
     else if (m.k === 'grupo') this.onPracticas(m);
     else if (m.k === 'casa' || m.k === 'sinCasa' || m.k === 'dejado' || m.k === 'invita')

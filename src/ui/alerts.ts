@@ -4,6 +4,7 @@
  * no llega, las obras recién acabadas, quien entrena sin poder subir más y lo que salió de
  * desmontar un objeto. Los incidentes no: ya flotan sobre su sala.
  */
+import type { Abre } from './Juntos';
 import { nextPayment, salaries, tiredLine } from '../core/game';
 import { MORALE_LOW } from '../core/party';
 import type { ChipKind, GameState } from '../core/model';
@@ -30,6 +31,8 @@ export type Go =
   | { trip: string }
   /** El visor de una expedición (la que espera respuesta). */
   | { exp: string }
+  /** La expedición con un amigo; `pelea`: a ver la que acaba de empezar. */
+  | { juntos: Abre; pelea?: true }
   /** El modo obras con una sala elegida para construir (el almacén). */
   | { build: 'almacen' }
   | { panel: 'tablon' | 'fuera' | 'gremio' | 'heroes' }

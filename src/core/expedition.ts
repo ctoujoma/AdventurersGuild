@@ -297,13 +297,13 @@ function legacyHurt(s: GameState, e: Expedition): void {
  * Le quitan vida en una expedición. Si queda grave (de ida), dan la vuelta; si ya iba sin
  * fuerzas, al suelo. Avisa la primera vez que alguien va herido.
  */
-function wound(e: Expedition, h: Hero, amount: number): void {
+function wound(s: GameState, e: Expedition, h: Hero, amount: number): void {
   const was = hpOf(h);
   setLife(h, was < HP_GRAVE ? was - amount : Math.max(0.02, was - amount));
   // Al suelo sin golpe que medir: al volver, la probabilidad del sitio tal cual (CB5).
   if (hpOf(h) <= 0) delete e.fall?.[h.id];
   warnHurt(e, h);
-  if (hpOf(h) < HP_GRAVE && !e.turn) turnBack(e, 'herido', h);
+  if (hpOf(h) < HP_GRAVE && !e.turn && malParados(s, e)) turnBack(e, 'herido', h);
 }
 
 /** «Va herido: quizá convenga volver» (una vez por héroe, en cuanto baja del 50 %). */
@@ -333,6 +333,17 @@ export function hurtSlow(e: Expedition, s: GameState): number {
   }
   return Math.min(EXP_SLOW_MAX, p);
 }
+
+/**
+ * Lo que suma ir en grupo. En la de varios (`juntos`) no pasa de lo de cuatro: a los enemigos se les pide según
+ * cuántos van, y con seis saldrían más flojos que con cuatro.
+ */
+const porGrupo = (e: Expedition, n: number) => EXP_GROUP * Math.min(n - 1, e.juntos ? 3 : Infinity);
+/** Con más de tres, más botín: que a cada taberna le toque lo mismo que yendo con los suyos solos. */
+const masBotin = (e: Expedition) => (e.juntos ? Math.max(1, e.heroIds.length / 3) : 1);
+/** Un herido grave les hace volver. (Siendo más, en la de varios, hace falta un tercio de ellos.) */
+const malParados = (s: GameState, e: Expedition) =>
+  !e.juntos || party(s, e).filter((h) => hpOf(h) < HP_GRAVE).length * 3 >= e.heroIds.length;
 
 /** La dificultad de una pelea a esa lejanía. */
 export const fightDiff = (dist: number) => EXP_FIGHT + EXP_FIGHT_FAR * dist;
@@ -388,7 +399,7 @@ export function partyPower(s: GameState, e: Expedition): number {
     engineNuevo() >= 2
       ? armed.reduce((a, h) => a + poderFicha(h, { fac: s.fac, party: armed, arbol: s.arbol }), 0)
       : armed.reduce((a, h) => a + Math.max(0, skill(h, 'Combate', true) - 3 * (1 - hpOf(h))), 0);
-  return sum / up.length + EXP_GROUP * (up.length - 1);
+  return sum / up.length + porGrupo(e, up.length);
 }
 
 /**
@@ -401,7 +412,7 @@ export function expFightChance(s: GameState, e: Expedition, mult = 1): number {
   const diff = fightDiff(distAt(e)) * mult;
   if (engineNuevo() < 2) return chance(pp, diff);
   const n = Math.max(1, standing(e, s).length);
-  const g = EXP_GROUP * (n - 1);
+  const g = porGrupo(e, n);
   return fightChance(n * (pp - g), Math.max(1, n * (diff - g)));
 }
 
@@ -482,7 +493,10 @@ export function callBack(s: GameState, id: string): boolean {
 export function canKeepOn(s: GameState, e: Expedition): boolean {
   if (!e.turn || distAt(e) <= 0) return false;
   if (e.turn.why === 'jugador') return true;
-  return e.turn.why === 'herido' && party(s, e).every((h) => hpOf(h) >= HP_GRAVE);
+  return (
+    e.turn.why === 'herido' &&
+    (e.juntos ? !malParados(s, e) : party(s, e).every((h) => hpOf(h) >= HP_GRAVE))
+  );
 }
 
 /**
@@ -560,6 +574,7 @@ export function stepExpeditions(
   const home: string[] = [];
   if (!s.expeditions?.length) return { news, home };
   for (const e of [...s.expeditions]) {
+    if (e.llego) continue;
     legacyHurt(s, e);
     const until = Math.floor((at - e.from) / HOUR);
     while (e.hours < until) {
@@ -590,6 +605,12 @@ export function stepExpeditions(
           });
       }
       if (e.turn && distAt(e) <= 0) {
+        // (La de varios se queda a la puerta: cada taberna recoge lo suyo, `core/compartida.ts`.)
+        if (e.juntos) {
+          e.llego = true;
+          line(e, 'llegada', 'expediciones.diario.llegada');
+          break;
+        }
         home.push(...arrive(s, e, news));
         break;
       }
@@ -703,7 +724,7 @@ function nightHour(s: GameState, e: Expedition, rng: Rng, dist: number): void {
       enemigos: msg(`expediciones.enemigos.${e.heading}.${foe}`),
     });
     // Junto al fuego y con guardia, pelean con ventaja. (Con Beta y «avisar de todas», avisa.)
-    if (engineNuevo() >= 2 && avisarTodas)
+    if (engineNuevo() >= 2 && avisarTodas && !e.juntos)
       raise(s, e, 'pelea', [], undefined, foe, { mult: EXP_CAMP_RAID_MULT });
     else battle(s, e, rng, dist, foe, EXP_CAMP_RAID_MULT);
     return;
@@ -729,14 +750,16 @@ function find(e: Expedition, rng: Rng, dist: number, who: Hero): void {
     return;
   }
   if (rng.chance(0.35)) {
-    const gold = Math.round(rng.int(EXP_GOLD[0], EXP_GOLD[1]) * (1 + EXP_GOLD_FAR * dist));
+    const gold = Math.round(
+      rng.int(EXP_GOLD[0], EXP_GOLD[1]) * (1 + EXP_GOLD_FAR * dist) * masBotin(e),
+    );
     e.bag.gold += gold;
     line(e, 'hallazgo', 'expediciones.diario.oro', { heroe: who.name, oro: gold }, who.id);
     return;
   }
   const kinds = HEADING_MATS[e.heading].filter((m) => m !== 'cristal' || dist >= EXP_CRYSTAL_FROM);
   const m = rng.pick(kinds);
-  const n = 1 + rng.int(0, Math.floor(dist / EXP_MAT_FAR));
+  const n = Math.round((1 + rng.int(0, Math.floor(dist / EXP_MAT_FAR))) * masBotin(e));
   e.bag.mats[m] = (e.bag.mats[m] ?? 0) + n;
   shine(matGlow(m));
   const got: Mats = { [m]: n };
@@ -767,7 +790,7 @@ function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEv
     if (big) return raise(s, e, 'emboscada', news, undefined, foe);
     if (many && rng.chance(EXP_EMBOSCADA))
       return raise(s, e, 'emboscada', news, undefined, foe, { n: many, mult: EXP_EMBOSCADA_MULT });
-    if (avisarTodas) return raise(s, e, 'pelea', news, undefined, foe);
+    if (avisarTodas && !e.juntos) return raise(s, e, 'pelea', news, undefined, foe);
   }
   battle(s, e, rng, dist, foe);
 }
@@ -805,7 +828,7 @@ export function battleSetup(
   const units = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol }));
   // Lo que pide la pelea, en la escala de los desafíos (suma del grupo); ver `EXP_FOE`.
   const n = Math.max(1, party.length);
-  const pide = Math.max(1, n * (fightDiff(dist) * mult - EXP_GROUP * (n - 1)));
+  const pide = Math.max(1, n * (fightDiff(dist) * mult - porGrupo(e, n)));
   // Qué criatura es (sus golpes) y sus esbirros, que se ven y pelean: los guardianes y los
   // enemigos grandes, desde lejos (`minionsAt`); el Rey Ahogado, siempre con los suyos. Cada
   // pelea, su enemigo: más o menos fuerte (`roll`, de 0 a 1), para que no esté decidida; con la
@@ -936,7 +959,9 @@ function battle(
   if (res.won) {
     e.won++;
     const gold = rng.chance(0.4)
-      ? Math.round(rng.int(EXP_GOLD[0], EXP_GOLD[1]) * (1 + EXP_GOLD_FAR * dist) * 0.6)
+      ? Math.round(
+          rng.int(EXP_GOLD[0], EXP_GOLD[1]) * (1 + EXP_GOLD_FAR * dist) * 0.6 * masBotin(e),
+        )
       : 0;
     e.bag.gold += gold + saco;
     line(
@@ -995,7 +1020,7 @@ function battle(
   for (const h of descubreGafe(up, setup.engine ?? 1))
     line(e, 'aviso', 'expediciones.diario.gafe', { heroe: h.name, sexo: h.sex }, h.id);
   if (!fell.length) {
-    if (grave.length && !e.turn) turnBack(e, 'herido', grave[0]);
+    if (grave.length && !e.turn && malParados(s, e)) turnBack(e, 'herido', grave[0]);
     return res.won;
   }
   const left = standing(e, s);
@@ -1008,7 +1033,7 @@ function battle(
         n: e.heroIds.length,
       });
     else turnBack(e, 'caidos', fell[0]);
-  } else if (!e.turn) turnBack(e, 'herido', fell[0]);
+  } else if (!e.turn && malParados(s, e)) turnBack(e, 'herido', fell[0]);
   return res.won;
 }
 
@@ -1283,6 +1308,11 @@ function raise(
     decide(s, e, safeOption(kind), true);
     return;
   }
+  // En la de varios las peleas van solas: una emboscada no espera a nadie.
+  if (e.juntos && quick) {
+    decide(s, e, 'solos', false);
+    return;
+  }
   news.push({
     t: msg(boss || quick ? 'expediciones.aviso.guardian' : 'expediciones.aviso.suceso', {
       rumbo: e.heading,
@@ -1426,7 +1456,8 @@ export function drinkPotion(s: GameState, heroId: string, expId?: string): boole
 }
 
 /** Botín de un suceso: monedas y materiales del rumbo, por `mult`. Lo mete en la mochila. */
-function loot(e: Expedition, rng: Rng, dist: number, mult: number): Msg {
+function loot(e: Expedition, rng: Rng, dist: number, por: number): Msg {
+  const mult = por * masBotin(e);
   const gold = Math.round(rng.int(EXP_GOLD[0], EXP_GOLD[1]) * (1 + EXP_GOLD_FAR * dist) * mult);
   const kinds = HEADING_MATS[e.heading].filter((m) => m !== 'cristal' || dist >= EXP_CRYSTAL_FROM);
   const m = rng.pick(kinds);
@@ -1521,7 +1552,7 @@ function decide(
       who.id,
       res !== 'mal',
     );
-  const hurt = (h: Hero) => wound(e, h, EXP_EVENT_HP);
+  const hurt = (h: Hero) => wound(s, e, h, EXP_EVENT_HP);
   /** Lo que ganan en una pelea que salió de otro suceso. */
   const botinTras = (de: ExpChoice['tras']) => {
     if (de === 'oso') {
@@ -1540,7 +1571,7 @@ function decide(
    * Si no, pelean ya.
    */
   const pelean = (de: ExpChoice['tras'], contra: number, fuerza: number, sorpresa = true) => {
-    if (engineNuevo() >= 2 && !auto)
+    if (engineNuevo() >= 2 && !auto && !e.juntos)
       e.pending = {
         kind: 'pelea',
         h: e.hours,
@@ -1703,7 +1734,7 @@ function decide(
         // Les ve: uno se lleva un buen golpe al huir (si ya iba grave, puede caer).
         const hit = rng.pick(standing(e, s));
         say('mal', { enemigos, herido: hit.name, sexo_herido: hit.sex });
-        wound(e, hit, EXP_ESCAPE_HP);
+        wound(s, e, hit, EXP_ESCAPE_HP);
       }
       if (k === 'guardian' && !e.turn) turnBack(e, 'guardian');
       return;
@@ -1793,9 +1824,9 @@ function camp(s: GameState, e: Expedition, rng: Rng): void {
 // ---------- La llegada ----------
 
 /** Vuelven: lo de la mochila a casa, cada uno a su estado y el informe. Devuelve los que vuelven. */
-function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[] {
-  s.expeditions = s.expeditions!.filter((x) => x.id !== e.id);
-  line(e, 'llegada', 'expediciones.diario.llegada');
+export function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[] {
+  if (s.expeditions) s.expeditions = s.expeditions.filter((x) => x.id !== e.id);
+  if (!e.llego) line(e, 'llegada', 'expediciones.diario.llegada');
   const rng = new Rng(`${e.seed}-casa`);
   const party = e.heroIds.map((id) => s.heroes.find((h) => h.id === id)).filter((h) => !!h);
   const names = party.map((h) => h.name);
@@ -1826,7 +1857,8 @@ function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[] {
   const wasOpen = HEADINGS.filter((h) => headingOpen(s, h));
   const best = (s.expBest ??= {});
   let record = false;
-  if (far > (best[e.heading] ?? 0) + 1e-9) {
+  // (La de varios no cuenta: abriría rumbos a quien va con alguien más fuerte.)
+  if (!e.juntos && far > (best[e.heading] ?? 0) + 1e-9) {
     const had = best[e.heading] !== undefined;
     best[e.heading] = far;
     record = had;
@@ -1890,13 +1922,16 @@ function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[] {
     h.days = 0;
     // Con Beta, la regla de todas las peleas (`applyFight`, U7): si le toca, el cobarde huye a
     // tiempo y, si no, el clérigo en pie le salva a veces. Sin Beta, como antes.
-    const dies = beta
-      ? life <= 0 &&
-        rng.chance(deathOdds(EXP_FALL_DEATH, e.fall?.[h.id], EXP_DOWN_DEATH)) &&
-        saved(h)
-      : life <= 0 &&
-        !(cleric && cleric !== h && rng.chance(CLERIC_SAVE)) &&
-        rng.chance(deathOdds(EXP_FALL_DEATH, e.fall?.[h.id], EXP_DOWN_DEATH));
+    // (En la de varios nadie muere: decidido, 29 de diciembre.)
+    const dies = e.juntos
+      ? false
+      : beta
+        ? life <= 0 &&
+          rng.chance(deathOdds(EXP_FALL_DEATH, e.fall?.[h.id], EXP_DOWN_DEATH)) &&
+          saved(h)
+        : life <= 0 &&
+          !(cleric && cleric !== h && rng.chance(CLERIC_SAVE)) &&
+          rng.chance(deathOdds(EXP_FALL_DEATH, e.fall?.[h.id], EXP_DOWN_DEATH));
     if (dies) {
       h.status = 'muerto';
       fallen.push(h);

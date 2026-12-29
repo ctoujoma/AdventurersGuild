@@ -6039,6 +6039,10 @@ button.trait[aria-pressed='true'] {
   animation-iteration-count: 1 !important;
   transition: none !important;
 }
+/* (Si no, el aviso se borraría nada más salir. Lo quita App a su hora.) */
+.calma .notice {
+  animation: none !important;
+}
 
 /* ---------- En horizontal ----------
    En el móvil tumbado y en pantallas anchas las pestañas pasan a una columna a la izquierda;

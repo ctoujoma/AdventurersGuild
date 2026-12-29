@@ -119,6 +119,7 @@ import {
   type Dress,
 } from '../data/custom';
 import { dejaPropina, recogePropina, vuelveDeVisita } from './visita';
+import { parten, recogen, sueltan, type Viaje } from './compartida';
 import { abreRegalo, mandaRegalo } from './regalo';
 import type { Regalo } from '../../puente/visitas';
 import { daCopa, type Premio } from './temporada';
@@ -170,6 +171,7 @@ import {
   rivalMsg,
 } from './grandes';
 import {
+  type Compartida,
   SAVE_VERSION,
   type AssaultOutcome,
   type DawnEvent,
@@ -350,6 +352,14 @@ export type Action =
   /** Un regalo para un amigo que ya va de camino (`item`, la pieza), y abrir el que mandan. */
   | { type: 'regaloManda'; r: Regalo; item?: string }
   | { type: 'regaloAbre'; r: Regalo }
+  /**
+   * Una expedición con amigos (`core/compartida.ts`): los suyos salen de casa (a esperar a que contesten), se ponen
+   * en camino, vuelven con las manos vacías (no ha salido, o ya no existe) o vuelven con su parte.
+   */
+  | { type: 'compartidaSale'; c: Compartida }
+  | { type: 'compartidaVa'; id: string }
+  | { type: 'compartidaSuelta'; id: string }
+  | { type: 'compartidaRecoge'; id: string; viaje: Viaje; puesto: number; de: number }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
@@ -1646,6 +1656,29 @@ function reduceAction(state: GameState, action: Action): GameState {
       return mandaRegalo(state, action.r, action.item);
     case 'regaloAbre':
       return abreRegalo(state, action.r);
+    case 'compartidaSale': {
+      const s = structuredClone(state);
+      parten(s, action.c);
+      return s;
+    }
+    case 'compartidaVa':
+      return {
+        ...state,
+        compartidas: state.compartidas?.map((c) => (c.id === action.id ? { ...c, va: true } : c)),
+      };
+    case 'compartidaSuelta':
+    case 'compartidaRecoge': {
+      if (!state.compartidas?.some((c) => c.id === action.id)) return state;
+      const s = structuredClone(state);
+      const news: DawnEvent[] = [];
+      const home =
+        action.type === 'compartidaSuelta'
+          ? sueltan(s, action.id)
+          : recogen(s, action.id, action.viaje, action.puesto, action.de, news);
+      alTajo(s, home, news);
+      if (news.length) s.incidentNews = news.map((n) => ({ ...n, k: n.k ?? 'good' }));
+      return s;
+    }
     case 'palomarPostigos': {
       const { cerrado, ...p } = palomarDe(state);
       if (!p.nivel || !!cerrado === action.cerrados) return state;
@@ -1799,11 +1832,16 @@ function openExpeditions(s: GameState, events: DawnEvent[]): void {
 
 function stepHome(s: GameState, at?: number): { s: GameState; news: DawnEvent[] } {
   const { news, home } = stepExpeditions(s, at ?? gameTime(s));
+  alTajo(s, home, news);
+  return { s, news };
+}
+
+/** Los que acaban de volver, a lo que hacían antes de salir. */
+function alTajo(s: GameState, home: readonly string[], news: DawnEvent[]): void {
   for (const id of home) {
     const h = s.heroes.find((x) => x.id === id);
     if (h && h.status === 'ok' && (h.jobBefore || h.guardBefore)) backToJob(s, h, news);
   }
-  return { s, news };
 }
 
 /**

@@ -73,7 +73,7 @@ sitio es también una pestaña de la ventana:
 | (La torre entera)     | Sala     | Nivel, mejorar, qué hay dentro y desconectarse                    |
 | Los nidos (arriba)    | Amigos   | Un nido por amigo (40), encendido si juega; añadir, retar, quitar |
 | La posta              | Noticias | Tablón de amigos y de la Comarca, gaceta                          |
-| La mesa de la comarca | Grupo    | El grupo de duelo; más adelante, expedición conjunta y torneo     |
+| La mesa de la comarca | Grupo    | El grupo de duelo y la expedición con un amigo                    |
 | La polea (por fuera)  | Visitas  | Propinas, firmas y libro; más adelante, regalos y caravanas       |
 
 **Decidido por el usuario en el chat** (26 y 27 de diciembre):
@@ -158,16 +158,13 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 **La lista** (usuario, 29 de diciembre: recordarla en cada entrega e ir tachando):
 
 - [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
-- [ ] **Expedición con un amigo:** lo siguiente (usuario). Tres héroes de cada uno, por turnos; se reparte a partes iguales.
-  Por decidir en la página [«Expedición con un amigo: decisiones»](https://claude.ai/artifact/29yA7T6B2JEx2yzg7ezhds)
-  (privada; código en `tools/palomar/juntos/`, con el `pagina.js` de `tools/palomar/visitas/`). Comprobado al hacer los
-  bocetos: seis héroes ya andan, acampan y pelean en el visor, cada uno con su botón.
+- [x] **Expedición con un amigo** (abajo).
 - [ ] **Héroe prestado:** para un encargo; no puede morir.
 - [x] **Caravanas** (mandarle materiales): dentro de los regalos.
 - [ ] **Asaltar su taberna:** hoy el motor solo da órdenes a quien defiende (F5 del combate).
 - [ ] **Duelo rápido con desconocidos:** cuando haya más gente.
 - [ ] **La paloma, píxel a píxel.**
-- [ ] **Probar con dos móviles** (el usuario): visita con gestos, duelo, practicar y los regalos.
+- [ ] **Probar con dos móviles** (el usuario): visita con gestos, duelo, practicar, los regalos y la expedición.
 - [ ] **Cifras de los BOT,** con un mes entero de gente de verdad.
 - [ ] **Meta del mes entre todos los amigos**, con el jefe de la comarca. **Aparcada** (usuario, 29 de diciembre): con 5 o
   6 testers no luce; se retoma cuando haya más gente. Página:
@@ -180,6 +177,35 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
   - De fondo todo el mes **puede cansar**: mejor solo a ratos.
   - Se probó en la escena con una lámina entre la del cielo (`skyCanvas`) y la 3D, y se puede hacer.
 - Torneos y apuestas, en la Arena (otra sala).
+
+**La expedición con un amigo, hecha** (29 de diciembre). La primera propuesta, por turnos, no gustó
+([página](https://claude.ai/artifact/29yA7T6B2JEx2yzg7ezhds), descartada; código en `tools/palomar/juntos/`). Lo que
+decidió el usuario:
+
+- **Una expedición de verdad**, con los combates resueltos solos. A quien está en el juego se le avisa de cada pelea y
+  puede verla, sin jugarla.
+- **Sin final fijado:** siguen hasta que algo o una decisión los hace volver.
+- **El paso:** con todos en el juego, como a x1 (un día, seis minutos). Si falta alguno, a tiempo real (un día, un día de
+  verdad), y se dice.
+- **Encuentros y decisiones:** se avisa a quien esté; si están varios, votan, y si empatan, al azar.
+- **Seis héroes entre todos**, los que cada uno quiera o pueda. Mientras tanto están fuera, como en cualquier otra.
+- Todo está preparado para tres amigos o más (`gente` es una lista); las pantallas invitan a uno.
+
+Lo que propuse y no se ha discutido: vuelven heridos pero **no muere nadie**; a partes iguales, y una pieza para cada uno
+si cae el guardián; se invita con la torre a nivel 3 y al otro le basta el 1.
+
+- **El viaje** es una partida pequeña con los héroes de todos (`core/compartida.ts`): corre con el motor de las
+  expediciones y su propia semilla, así que da lo mismo en todos los juegos. En `core/expedition.ts` solo cambia lo que
+  lleva `juntos`.
+- **Lo guarda el buzón de quien invita** (`puente/compartidas.ts`), comprimido y sin abrirlo, con el reloj y los votos. Lo
+  hace avanzar el juego del primero de los que estén; si tarda, el siguiente. Si no hay nadie, se pone al día cuando entra
+  alguno, y **lo que nadie contesta se resuelve solo**, como en las demás.
+- **En la partida** solo va `compartidas` (quiénes y con quién). `platform/compartidas.ts` la cuadra con el puente: salen,
+  se quedan o vuelven con su parte.
+- **A un juego de antes** no se le invita (`compartidas` en `soy`).
+- Pantallas: `ui/Juntos.tsx` y las de siempre (`ExpeditionView`, `ExpeditionCard`, la mochila).
+- Con seis, el botín crece con el grupo: cada taberna saca casi lo mismo que con tres héroes suyos (16 viajes: 1132 y 1071
+  monedas).
 
 **Los regalos, hechos** (29 de diciembre): **uno al día por amigo**, esté o no, desde el nivel 2.
 
