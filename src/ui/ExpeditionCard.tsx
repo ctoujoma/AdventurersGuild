@@ -24,6 +24,14 @@ interface Props {
   game: GameState;
   exp: Expedition;
   onChoose: (option: string) => void;
+  /** Con un amigo, se vota. */
+  votos?: Votos | undefined;
+}
+/** Lo votado: quién ha dicho cada cosa, lo suyo y qué falta. */
+export interface Votos {
+  de: (option: string) => string[];
+  mio: string | undefined;
+  nota: string;
 }
 
 /** Lo que se le ve fuera: la venda si va tocado (la vida de la expedición, no su estado). */
@@ -77,7 +85,7 @@ function PartyFaces({ heroes }: { heroes: Hero[] }) {
  * siguen en pie, a la izquierda; lo cuenta el primero, con su voz), dónde están y lo que pasa, las opciones (las que se pueden, primero; las que no, apagadas con el candado y el
  * motivo) con su riesgo en palabras y color, y la barra del plazo.
  */
-export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
+export function ExpeditionCard({ game, exp: e, onChoose, votos }: Props) {
   const p = e.pending;
   if (!p) return null;
   const def = EXP_EVENTS[p.kind];
@@ -87,7 +95,7 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
   // Con Beta (T4.3), las peleas avisan con las mismas palabras: «Jugar» o «Auto-resolver».
   const fight = isBeta() && FIGHT_EVENTS.includes(p.kind);
   const word = (id: string) =>
-    fight && id === 'pelear' ? 'jugar' : fight && id === 'solos' ? 'auto' : null;
+    votos ? null : fight && id === 'pelear' ? 'jugar' : fight && id === 'solos' ? 'auto' : null;
   // El grupo que decide (los que siguen en pie); lo cuenta el primero: su voz al escribirse.
   const up = standing(e, game);
   const who = up[0];
@@ -104,6 +112,8 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
           : msg(`expediciones.enemigos.${e.heading}.${p.foe}`),
   });
   const options = def.options
+    // (Con un amigo, las peleas van solas.)
+    .filter((o) => !votos || o.id !== 'pelear')
     .map((o) => ({ o, issue: optionIssue(game, e, o.id) }))
     .sort((a, b) => Number(!!a.issue) - Number(!!b.issue));
   return (
@@ -157,19 +167,28 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
           return (
             <button
               key={o.id}
-              class={`btn btn-wood exp-option ${issue ? 'is-off' : ''}`}
+              class={`btn btn-wood exp-option ${issue ? 'is-off' : ''} ${votos?.mio === o.id ? 'is-mio' : ''}`}
               disabled={!!issue}
+              {...(votos ? { 'aria-pressed': votos.mio === o.id } : {})}
               onClick={() => onChoose(o.id)}
             >
               <b>
                 {issue && <Icon name="candado" size={10} />}
                 {word(o.id)
                   ? t(`expediciones.carta.${word(o.id)}`)
-                  : t(`expediciones.sucesos.${p.kind}.${o.id}.nombre`)}
+                  : votos && o.id === 'solos'
+                    ? t('compartida.visor.pelea')
+                    : t(`expediciones.sucesos.${p.kind}.${o.id}.nombre`)}
+                {votos?.de(o.id).map((x) => (
+                  <span key={x} class="exp-guest-tag">
+                    {x}
+                  </span>
+                ))}
               </b>
               <span class="exp-option-hint">
                 {issue ?? (
                   <>
+                    {votos && o.id === 'solos' && <span>{t('compartida.visor.pelea_que')} · </span>}
                     {word(o.id) && <span>{t(`expediciones.carta.${word(o.id)}_ayuda`)} · </span>}
                     <span class={`exp-risk risk-${risk!.level}`}>
                       {t(`expediciones.carta.riesgo.${risk!.level}`)}
@@ -185,6 +204,7 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
           );
         })}
       </div>
+      {votos && <p class="tiny">{votos.nota}</p>}
       <div class={`exp-card-time ${left / total < 0.3 ? 'is-late' : ''}`}>
         <span class="train-bar" aria-hidden="true">
           <i style={{ width: `${Math.round((left / total) * 100)}%` }} />

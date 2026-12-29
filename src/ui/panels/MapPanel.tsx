@@ -33,6 +33,7 @@ import { distAt, expSlots, expeditionsOpen } from '../../core/expedition';
 import { clientLabel } from '../../data/quests';
 import { ExpeditionMap } from '../ExpeditionMap';
 import { useWide } from '../useWide';
+import { FueraJuntos } from '../Juntos';
 import { PartyFace } from '../PartyFace';
 import { OX, OY, expPoint } from '../../art/expGeo';
 
@@ -46,6 +47,8 @@ interface Props {
   onTrip: (missionId: string) => void;
   /** Abre el visor de una expedición (o, con null, la hoja de preparar una nueva). */
   onExpedition: (id: string | null, heading?: Heading) => void;
+  /** Ver una expedición con un amigo. */
+  onJuntos: (id: string) => void;
   /** Avisa al cambiar entre la comarca y «Más allá» (el título del panel cambia con él). */
   onWorld?: (world: boolean) => void;
   /** Abre la ficha de una banda en el bestiario (al tocar su marca). */
@@ -164,6 +167,7 @@ export function MapPanel({
   onHero,
   onTrip,
   onExpedition,
+  onJuntos,
   onWorld,
   onBanda,
 }: Props) {
@@ -854,7 +858,7 @@ export function MapPanel({
   const sortedMissions = [...game.missions].sort(
     (a, b) => Number(!!b.waiting) - Number(!!a.waiting) || a.daysLeft - b.daysLeft,
   );
-  const outCount = game.missions.length + exps.length;
+  const outCount = game.missions.length + exps.length + (game.compartidas?.length ?? 0);
   const waitExp = exps.find((e) => !!e.pending);
   const waitMission = game.missions.find((m) => m.waiting);
   const urgentWait = !!waitExp || !!waitMission;
@@ -1524,6 +1528,7 @@ export function MapPanel({
             )}
           </>
         )}
+        {trips && <FueraJuntos game={game} onVe={onJuntos} />}
         {trips && game.missions.length > 0 && (
           <div class="map-trips-h">
             <b>{t('paneles.map.encargos_en_camino')}</b>
@@ -1579,7 +1584,7 @@ export function MapPanel({
               );
             })}
           </ul>
-        ) : exps.length ? null : (
+        ) : exps.length || game.compartidas?.length ? null : (
           <p class="tiny">{t('paneles.map.no_hay_ningun_grupo')}</p>
         )}
       </section>

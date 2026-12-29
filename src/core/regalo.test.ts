@@ -60,6 +60,9 @@ describe('el regalo del día, por el lado de la partida', () => {
       ],
     });
     expect(piezasRegalo(s)).toEqual([buena, normal]);
+    // Con candado, no se ofrece.
+    s.inventory = s.inventory.map((it) => (it.id === buena.id ? { ...it, candado: true } : it));
+    expect(piezasRegalo(s)).toEqual([normal]);
   });
 
   it('de fuera solo entra lo que existe y dentro del límite', () => {

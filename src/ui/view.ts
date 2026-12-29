@@ -189,7 +189,9 @@ function awayOf(s: GameState): SceneAway[] {
     // (Quien se perdió ya no va con su grupo, aunque aún no haya vuelto.)
     const m = h.status === 'mision' ? s.missions.find((x) => x.heroIds.includes(h.id)) : undefined;
     const e =
-      h.status === 'mision' ? s.expeditions?.find((x) => x.heroIds.includes(h.id)) : undefined;
+      h.status === 'mision'
+        ? [...(s.expeditions ?? []), ...(s.compartidas ?? [])].find((x) => x.heroIds.includes(h.id))
+        : undefined;
     return {
       id: h.id,
       name: h.name,

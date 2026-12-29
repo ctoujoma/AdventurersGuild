@@ -8,6 +8,8 @@ De los retos a quien no está, quién reta a quién y desde cuándo (siete días
 De la taberna, una sola copia para que la visiten sus amigos (cómo se ve, sin cuentas): 90 días como mucho, y se borra al
 desconectar El Palomar. De las visitas a quien no está, quién vino, la propina y el número de la frase, hasta que lo recoge.
 De los regalos, quién lo manda y qué es (en claves), o quién ha abierto el suyo, también hasta que se recoge.
+De una expedición con amigos, los héroes que van y el viaje, comprimidos y sin abrirlos, en el buzón de quien invita: la
+invitación dura dos días y el viaje se borra cuando todos lo han recogido (45 días como mucho).
 A qué sala va una visita y sus gestos pasan de largo: no se guardan.
 De su grupo de duelo, una copia comprimida para que practiquen contra él sus amigos (90 días, y se borra igual), y cómo
 les ha ido, con la pelea, hasta que lo recoge.
@@ -18,7 +20,8 @@ hasta tres noticias en claves cortas (qué, cuál y cuándo; nunca texto) y los 
   `src/platform/puente.test.ts`). `buzon.ts`: el de cada jugador con
   amigos (quién está, los retos y las peticiones de amistad; tests en `src/platform/amigos.test.ts`). `visitas.ts`: la copia de la
   taberna, las propinas y las firmas (tests en `src/platform/visitas.test.ts`). `practicas.ts`: el grupo de duelo
-  y las prácticas (tests en `src/platform/practicas.test.ts`). `tablon.ts`:
+  y las prácticas (tests en `src/platform/practicas.test.ts`). `compartidas.ts`: la
+  expedición con amigos, con su reloj y los votos (tests en `src/platform/compartidas.test.ts`). `tablon.ts`:
   el tablón de renombre de cada mes (tests en `src/platform/tablon.test.ts`). `worker.ts`: lo que los une a
   Cloudflare.
 - El lado del juego: `src/platform/puente.ts`.

@@ -417,3 +417,18 @@ guia:
   notas:
     titulo: "Lo leído y lo que te falta"
     texto: "También guarda las novedades y las notas de Fausto, con lo que aún no has leído marcado. Si apagaste las notas, ahí puedes volver a recibirlas."
+juntos:
+  nombre: "Expedición con amigos (Beta)"
+  # También cuenta a quien ya jugaba lo que ven de él los demás.
+  invita:
+    titulo: "De expedición con tus amigos"
+    texto: "Con El Palomar a nivel 3 puedes invitar hasta a tres, en «Grupo»; para unirse basta con la torre reparada. Caben seis héroes entre todos. Los que vais veis el apodo, la taberna y los héroes de los demás."
+  pelea:
+    titulo: "Pelean solos, y puedes verlo"
+    texto: "Si estás en el juego, te avisamos cuando empieza una pelea: toca el aviso para verla. Pueden volver heridos, pero nadie muere."
+  vota:
+    titulo: "Lo que se encuentran se vota"
+    texto: "Decidís entre los que estéis en el juego. Si hay empate, sale una al azar. Volver a casa también se vota."
+  ritmo:
+    titulo: "Más deprisa si estáis todos"
+    texto: "Con todos en el juego, un día de viaje dura seis minutos. Si falta alguien, un día de verdad. Al volver, el botín se reparte a partes iguales."

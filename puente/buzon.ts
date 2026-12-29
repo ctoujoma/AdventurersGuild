@@ -6,12 +6,24 @@
  * estás ni te llega nada suyo, salvo una petición si sabe tu código. Quién eres lo prueba tu llave
  * (`idDe`). Cada juego lleva su propia lista y la enseña al entrar: aquí solo vive mientras está
  * conectado (en su propio cable). Lo único que se guarda es la `Carta`, y solo de quien quiere código, los retos
- * pendientes, lo de las visitas (`visitas.ts`) y lo de practicar contra el grupo de otro (`practicas.ts`).
+ * pendientes, lo de las visitas (`visitas.ts`), lo de practicar contra el grupo de otro (`practicas.ts`) y las expediciones con
+ * amigos (`compartidas.ts`).
  *
  * Un reto pendiente es para quien no está: uno por pareja, apuntado en los dos buzones. Al volver, el otro se
  * apunta (o no); desde entonces, sus juegos les avisan en cuanto coincidan. Se borra al jugarlo o a los siete días.
  */
 import { LARGO_FIJO, esId, idDe, leeCodigo, leeFijo, limpia, nuevoCodigo } from './codigo';
+import {
+  Compartidas,
+  MAX_PARTE,
+  MAX_VIAJE,
+  deCompartida,
+  esDeCompartidas,
+  type ACompartidas,
+  type DeCompartidas,
+  type RecadoCompartida,
+  type VueltaCompartida,
+} from './compartidas';
 import {
   MAX_GRUPO,
   MAX_PELEA,
@@ -74,6 +86,8 @@ export interface Ficha {
   gestos?: boolean;
   /** Y los regalos (`regalo` y `gracias`). */
   regalos?: boolean;
+  /** Y las expediciones con amigos. */
+  compartidas?: boolean;
   /** En qué taberna está de visita. */
   visita?: string;
 }
@@ -130,9 +144,11 @@ export type ABuzon =
       practicas?: boolean;
       gestos?: boolean;
       regalos?: boolean;
+      compartidas?: boolean;
     }
   | AVisitas
   | APracticas
+  | ACompartidas
   | { k: 'reta'; a: string; codigo: string }
   | { k: 'retira'; a: string }
   | { k: 'no'; a: string; por: PorNo }
@@ -154,6 +170,7 @@ export type ABuzon =
 export type DeBuzon =
   | DeVisitas
   | DePracticas
+  | DeCompartidas
   /** Los que están, al entrar. */
   | { k: 'amigos'; aqui: Quien[] }
   | { k: 'amigo'; id: string; nombre: string; casa?: string; cara?: Cara; aqui: boolean }
@@ -179,8 +196,10 @@ export type Recado = { de: string; nombre: string; casa?: string; cara?: Cara } 
   | { k: 'recoge' }
   | RecadoVisita
   | RecadoPractica
+  | RecadoCompartida
 );
-export interface Vuelta extends Partial<Omit<VueltaVisita, 'vale'>>, VueltaPractica {
+export interface Vuelta
+  extends Partial<Omit<VueltaVisita, 'vale'>>, VueltaPractica, VueltaCompartida {
   aqui: boolean;
   nombre: string;
   casa?: string;
@@ -220,6 +239,7 @@ export class Buzon {
   private ritmo = { t: 0, n: 0 };
   private readonly visitas: Visitas;
   private readonly practicas: Practicas;
+  private readonly compartidas: Compartidas;
 
   constructor(
     private readonly cables: () => CableBuzon[],
@@ -230,6 +250,7 @@ export class Buzon {
   ) {
     this.visitas = new Visitas(cables, otro, almacen, ahora, () => this.alarma());
     this.practicas = new Practicas(cables, otro, almacen, ahora, () => this.alarma());
+    this.compartidas = new Compartidas(cables, otro, almacen, ahora, () => this.alarma());
   }
 
   async mensaje(c: CableBuzon, texto: string): Promise<void> {
@@ -263,6 +284,7 @@ export class Buzon {
       if (c.ficha.amigos.includes(m.a)) await this.pendiente(c, yo, m.k, m.a);
       return;
     }
+    if (esDeCompartidas(m)) return this.compartidas.mensaje(c, yo, m);
     if (esDePracticas(m)) return this.practicas.mensaje(c, yo, m);
     if (m?.k === 'cierra') await this.practicas.cierra();
     if (DE_VISITAS.includes(m?.k)) return this.visitas.mensaje(c, yo, m as AVisitas);
@@ -296,6 +318,7 @@ export class Buzon {
     } else if (m?.k === 'borra') {
       const s = await this.carta();
       for (const x of await this.retos()) void this.llama(x.id, { ...yo, k: 'recoge' });
+      await this.compartidas.deja(yo);
       await this.almacen.deleteAll();
       for (const x of this.cables()) if (x.ficha?.retos) this.cuentaRetos(x, []);
       if (s) await this.codigos.suelta(s.codigo);
@@ -324,6 +347,7 @@ export class Buzon {
       ...(m.practicas === true ? { practicas: true } : {}),
       ...(m.gestos === true ? { gestos: true } : {}),
       ...(m.regalos === true ? { regalos: true } : {}),
+      ...(m.compartidas === true ? { compartidas: true } : {}),
       ...(antes?.visita && amigos.includes(antes.visita) ? { visita: antes.visita } : {}),
     };
     c.pon(c.ficha);
@@ -335,6 +359,9 @@ export class Buzon {
       await this.visitas.entra(c);
     if (c.ficha.practicas && !(antes?.practicas && igual(antes.amigos, amigos)))
       await this.practicas.entra(c);
+    if (c.ficha.compartidas && !(antes?.compartidas && igual(antes.amigos, amigos)))
+      await this.compartidas.entra(c, yo, aqui);
+    else if (estaba !== aqui) await this.compartidas.esta(yo, aqui);
     // A los que ha quitado, que ya no está; a los demás, si ha cambiado algo.
     const fuera = antes?.amigos.filter((x) => !amigos.includes(x)).slice(0, 5) ?? [];
     for (const id of fuera) void this.llama(id, { ...yo, aqui: false });
@@ -375,6 +402,7 @@ export class Buzon {
     if (m.k === 'deja' || m.k === 'apunta' || m.k === 'recoge') return this.llegaPendiente(m);
     if (m.k === 'verGrupo' || m.k === 'practica')
       return { ...NADIE, ...(await this.practicas.deOtro(m)) };
+    if (deCompartida(m)) return { ...NADIE, ...(await this.compartidas.deOtro(m)) };
     if (m.k !== 'esta' && m.k !== 'reto' && m.k !== 'retira' && m.k !== 'no')
       return { ...NADIE, ...(await this.visitas.deOtro(m)) };
     const suyos = this.cables().filter((c) => c.ficha?.amigos.includes(m.de));
@@ -397,6 +425,7 @@ export class Buzon {
     if (c.ficha?.visita) await this.visitas.sale(c, quienEs(c.ficha, c.id));
     if (!c.ficha?.aqui || this.aqui(c.clave)) return;
     const m = { ...quienEs(c.ficha, c.id), k: 'esta', aqui: false } as const;
+    await this.compartidas.esta(m, false);
     await Promise.all(c.ficha.amigos.map((id) => this.llama(id, m)));
   }
 
@@ -406,6 +435,7 @@ export class Buzon {
     if (await this.almacen.get('retos')) await this.cambiaRetos((rs) => rs);
     await this.visitas.repasa();
     await this.practicas.repasa();
+    await this.compartidas.repasa();
   }
 
   // ---------- Los retos pendientes ----------
@@ -509,6 +539,7 @@ export class Buzon {
       ...rs.map((x) => x.t + DURA_PENDIENTE),
       ...(await this.visitas.plazos()),
       ...(await this.practicas.plazos()),
+      ...(await this.compartidas.plazos()),
     ];
     if (ts.length) await this.almacen.setAlarm(Math.min(...ts));
   }
@@ -648,6 +679,8 @@ function topeDe(f: Ficha | null, texto: string): number {
   if (f?.visitas && es('casa')) return MAX_FOTO + 100;
   if (f?.practicas && es('grupo')) return MAX_GRUPO + 100;
   if (f?.practicas && es('practica')) return MAX_PELEA + 200;
+  if (f?.compartidas && (es('juntosInvita') || es('juntosSi'))) return MAX_PARTE + 400;
+  if (f?.compartidas && es('juntosPaso')) return MAX_VIAJE + 400;
   return 4000;
 }
 const quienEs = (f: Ficha, id: string) => ({
