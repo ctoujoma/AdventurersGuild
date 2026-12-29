@@ -1,0 +1,131 @@
+/* La maqueta del tutorial del combate. */
+.tu {
+  position: absolute;
+  inset: 0;
+}
+.tu .fight {
+  position: absolute;
+}
+/* La nota de Fausto, arriba: los botones y las tarjetas están abajo. */
+.tu .notebook.tu-nota {
+  position: absolute;
+  top: 64px;
+  bottom: auto;
+  z-index: 90;
+}
+.tu .fpausa-cartel {
+  display: none;
+}
+.tu-salta {
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--rust);
+  text-decoration: underline;
+}
+/* Lo que hay que tocar: un aro que late; lo demás, algo más oscuro. */
+.tu-foco {
+  position: fixed;
+  z-index: 85;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #fee761,
+    0 0 0 200vmax rgba(14, 12, 20, 0.12);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: tu-late 0.7s steps(3) infinite alternate;
+}
+@keyframes tu-late {
+  to {
+    box-shadow:
+      0 0 0 7px #fee761,
+      0 0 0 200vmax rgba(14, 12, 20, 0.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tu-foco {
+    animation: none;
+  }
+}
+.tu-bravo {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  z-index: 80;
+  margin: 0;
+  padding: 8px 16px;
+  color: #fee761;
+  background: rgba(24, 20, 37, 0.88);
+  font:
+    400 20px/1.2 'Pixelify Sans',
+    monospace;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.tu-fin {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  background: rgba(14, 12, 20, 0.7);
+}
+.tu-fin .notebook.tu-nota {
+  top: 28%;
+}
+.tu-guia {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 12px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.tu-foto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 420 / 360;
+  object-fit: contain;
+  background: #181425;
+  image-rendering: pixelated;
+}
+.tu-colores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  aspect-ratio: 420 / 360;
+  align-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px;
+  list-style: none;
+  background: #181425;
+}
+.tu-colores li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f4ecd8;
+  line-height: 1.2;
+}
+.tu-colores i {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #0e0c14,
+    0 0 0 4px rgba(255, 255, 255, 0.25);
+}
+.tu-colores b {
+  display: block;
+}
+/* Con la ficha abierta, la nota se aparta. */
+.tu.is-leyendo .tu-nota {
+  visibility: hidden;
+}
+/* El aviso del enemigo, en el paso de parar: solo el aro. */
+.tu-foco.is-aviso {
+  box-shadow: 0 0 0 3px #fee761;
+  animation: none;
+}

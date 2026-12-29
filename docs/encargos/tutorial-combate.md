@@ -46,3 +46,13 @@
 - Si la primera vez cuenta de verdad (se puede perder) o es un ensayo.
 - Lo que dice Fausto.
 - Qué ven quienes ya juegan: nada, una invitación o el aviso de novedades.
+
+## Estado (29 dic)
+
+Maqueta hecha, a la espera de las respuestas del usuario: https://claude.ai/artifact/MhdHyWzDpRMkt2cdyfyajT
+(código en `tools/tutorial-combate/`). Tiene el ensayo jugable, la guía de ocho tarjetas para releer y las preguntas
+de arriba con notas. Nada de esto está en el juego. Al pasarlo:
+
+- El ensayo para la pelea envolviendo el reloj (`__impact.step`); en el juego hace falta una entrada propia en `BossFight`.
+- La guía va en `src/data/guides.ts` como «combate», dentro del sitio único que lleva el chat «Tutoriales: un solo sitio».
+- Textos viejos que corregir a la vez (es y en): Tácticas (`ficha.yaml`), Jefes y Asaltos (`glosario.yaml`).
