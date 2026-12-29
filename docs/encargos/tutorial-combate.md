@@ -56,3 +56,6 @@ de arriba con notas. Nada de esto está en el juego. Al pasarlo:
 - El ensayo para la pelea envolviendo el reloj (`__impact.step`); en el juego hace falta una entrada propia en `BossFight`.
 - La guía va en `src/data/guides.ts` como «combate», dentro del sitio único que lleva el chat «Tutoriales: un solo sitio».
 - Textos viejos que corregir a la vez (es y en): Tácticas (`ficha.yaml`), Jefes y Asaltos (`glosario.yaml`).
+- El sitio único se llama «Guía del gremio» (rama `claude/cuaderno-tutoriales`, aún sin PR) y sustituye a «Repetir
+  tutoriales»: cambiar ese nombre en lo que dice Fausto al final (`guion.ts`) y en `tools/shots/combate-ayuda.mjs`. La
+  guía entra en `GUIDES`, `GUIDE_GROUPS` y `GUIDES_BETA`, con `nombre` y `lema` en `guias.yaml`.
