@@ -70,6 +70,8 @@ export interface Ficha {
   retos?: boolean;
   visitas?: boolean;
   practicas?: boolean;
+  /** Su juego entiende lo que hacen las visitas (`va` y `gesto`). */
+  gestos?: boolean;
   /** En qué taberna está de visita. */
   visita?: string;
 }
@@ -124,6 +126,7 @@ export type ABuzon =
       retos?: boolean;
       visitas?: boolean;
       practicas?: boolean;
+      gestos?: boolean;
     }
   | AVisitas
   | APracticas
@@ -203,6 +206,8 @@ const DE_VISITAS: readonly unknown[] = [
   'firma',
   'invita',
   'recogidas',
+  'va',
+  'gesto',
 ];
 const MOTIVOS: readonly unknown[] = ['ausente', 'ocupado', 'no'];
 
@@ -312,6 +317,7 @@ export class Buzon {
       ...(m.retos === true ? { retos: true } : {}),
       ...(m.visitas === true ? { visitas: true } : {}),
       ...(m.practicas === true ? { practicas: true } : {}),
+      ...(m.gestos === true ? { gestos: true } : {}),
       ...(antes?.visita && amigos.includes(antes.visita) ? { visita: antes.visita } : {}),
     };
     c.pon(c.ficha);

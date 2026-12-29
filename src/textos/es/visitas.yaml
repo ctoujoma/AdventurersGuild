@@ -30,7 +30,6 @@ barra:
   dejo: "como la dejó {cuando}"
   vuelve: "Volver"
   titulo: "De visita en la taberna de {amigo}"
-de_visita: "de visita"
 # Lo que se ve al tocar una sala o a alguien.
 ficha:
   nivel: "Nivel {n}."
@@ -40,6 +39,12 @@ ficha:
   tesoro: "Cerrada con llave: lo que guarda no se enseña."
   heroe: "{clase} · nivel {nivel}"
   cierra: "Cerrar la ficha"
+# Lo que hace su héroe allí (abajo, un botón cada uno).
+gesto:
+  titulo: "Gestos"
+  saluda: "Saludar"
+  brinda: "Brindar"
+  rie: "Reír"
 # Lo que se deja.
 propina:
   boton: "Propina"
@@ -74,13 +79,15 @@ te_invita: "{amigo} te invita a una jarra. ¡Salud!"
 llega:
   titulo: "Visita de {amigo}"
   que: "{heroe} ha venido a ver la casa."
-  # Al tocar al héroe de visita (y debajo de su nombre).
-  de: "de {amigo}"
   invita: "Invitar"
   invita_que: "Invitar a {heroe} a una jarra de tu bodega"
   sin_jarras: "No te quedan jarras en la bodega."
   invitado: "{heroe} levanta tu jarra a la salud de la casa."
   cierra: "Quitar el aviso"
+  # Hace un gesto y no se le ve en la pantalla.
+  saluda: "{amigo} te saluda."
+  brinda: "{amigo} brinda por esta casa."
+  rie: "{amigo} se ríe con ganas."
 
 # La pestaña «Visitas» de El Palomar.
 envios:

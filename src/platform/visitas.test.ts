@@ -3,6 +3,7 @@ import { idDe } from '../../puente/codigo';
 import type { DeBuzon } from '../../puente/buzon';
 import {
   CADA_FOTO,
+  CADA_GESTO,
   DURA_CASA,
   MAX_FOTO,
   UNA_AL_DIA,
@@ -148,6 +149,36 @@ describe('las visitas, en el puente', () => {
     expect(ana.de('invitado')).toMatchObject({ bien: false });
   });
 
+  it('quien vive ahí ve a qué sala va y lo que hace, si su juego lo entiende', async () => {
+    const { entra, ana, leo } = await dos();
+    await ana.casa('una');
+    // Sin estar dentro, nada.
+    await leo.di({ k: 'gesto', que: 'saluda' });
+    await leo.visita(ANA);
+    await leo.di({ k: 'va', sala: 't3' });
+    await leo.di({ k: 'gesto', que: 'saluda' });
+    // (Un juego de antes no lo entiende: no se le manda.)
+    expect([ana.de('va'), ana.de('gesto')]).toEqual([undefined, undefined]);
+    const soy = { k: 'soy', llave: 'llave-Ana', nombre: 'Ana', aqui: true } as const;
+    await ana.di({ ...soy, amigos: [LEO], visitas: true, gestos: true });
+    await leo.di({ k: 'va', sala: 't3' });
+    expect(ana.de('va')).toEqual({ k: 'va', de: LEO, sala: 't3' });
+    await entra.pasa(CADA_GESTO);
+    await leo.di({ k: 'gesto', que: 'saluda' });
+    expect(ana.de('gesto')).toEqual({ k: 'gesto', de: LEO, que: 'saluda' });
+    // Ni seguidos, ni otra cosa, ni un texto.
+    const n = ana.oye.length;
+    await leo.di({ k: 'gesto', que: 'rie' });
+    await entra.pasa(CADA_GESTO);
+    await leo.di({ k: 'gesto', que: 'insulta' as never });
+    await leo.di({ k: 'va', sala: 'una frase <propia>' });
+    await leo.di({ k: 'sale' });
+    const m = ana.oye.length;
+    await leo.di({ k: 'va', sala: 't3' });
+    expect(m).toBe(n + 1);
+    expect(ana.oye).toHaveLength(m);
+  });
+
   it('la copia caduca, no crece sin fin y un juego de antes ni se entera', async () => {
     const { entra, ana, leo } = await dos();
     await ana.casa('una');
@@ -236,6 +267,30 @@ describe('las visitas, en el juego', () => {
     expect(oye).toHaveBeenCalledTimes(1);
   });
 
+  it('lo que hace el que está en la suya, sin perderlo cuando entra otro', async () => {
+    const { visitas, llega } = await carga();
+    const oye = vi.fn();
+    visitas.onGesto = oye;
+    const x = { id: LEO, nombre: 'Leo', casa: '', heroe: LOBO };
+    llega({ k: 'gesto', de: LEO, que: 'rie' });
+    expect(oye).not.toHaveBeenCalled();
+    llega({ k: 'visitas', hay: [], dentro: [x] });
+    llega({ k: 'gesto', de: LEO, que: 'rie' });
+    expect(oye).toHaveBeenCalledWith(expect.objectContaining({ id: LEO }), 'rie');
+    llega({ k: 'va', de: LEO, sala: 't3' });
+    const { va } = visitas.dentro[0]!;
+    expect(va).toMatchObject({ sala: 't3' });
+    llega({ k: 'visitas', hay: [], dentro: [x] });
+    expect(visitas.dentro[0]!.va).toEqual(va);
+    // La misma sala otra vez: vuelve a ir.
+    llega({ k: 'va', de: LEO, sala: 't3' });
+    expect(visitas.dentro[0]!.va!.n).toBeGreaterThan(va!.n);
+    // Se va y vuelve: empieza de nuevo.
+    llega({ k: 'visitas', hay: [], dentro: [] });
+    llega({ k: 'visitas', hay: [], dentro: [x] });
+    expect(visitas.dentro[0]!.va).toBeUndefined();
+  });
+
   it('entra, deja una propina y sale', async () => {
     const { visitas, comprime, llega, leo, manda } = await carga();
     visitas.entra(leo, LOBO);
@@ -244,6 +299,11 @@ describe('las visitas, en el juego', () => {
     llega({ k: 'casa', de: LEO, foto, t: 5, nivel: 2, propina: true, firma: true });
     await vi.waitFor(() => expect(visitas.visita!.fase).toBe('dentro'));
     expect(visitas.visita!.texto).toBe('{"v":1}');
+    visitas.va('t3');
+    expect(manda).toHaveBeenLastCalledWith({ k: 'va', sala: 't3' });
+    visitas.gesto('brinda');
+    expect(manda).toHaveBeenLastCalledWith({ k: 'gesto', que: 'brinda' });
+    expect(visitas.visita!.va).toMatchObject({ sala: 't3' });
     expect(visitas.propina(10)).toBe(true);
     llega({ k: 'dejado', de: LEO, que: 'propina', bien: true });
     await luego();

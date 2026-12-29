@@ -203,6 +203,11 @@ export class Amigos {
     this.posa = setTimeout(() => this.cable?.abierto && this.presenta(), primera ? 0 : POSA_CARA);
   }
 
+  /** El suyo, como lo ven. */
+  get escudo(): Cara['escudo'] | undefined {
+    return this.cara?.escudo;
+  }
+
   /** El escudo de un amigo, sabido por otro lado (el tablón). */
   ponEscudo(id: string, [color, simbolo]: Cara['escudo']): void {
     const paloma = this.lista.find((x) => x.id === id)?.paloma ?? '';
@@ -359,6 +364,7 @@ export class Amigos {
       retos: true,
       visitas: true,
       practicas: true,
+      gestos: true,
       aqui: !document.hidden,
       amigos: this.lista.map((x) => x.id),
     });
@@ -448,6 +454,7 @@ export class Amigos {
     else if (m.k === 'grupo') this.onPracticas(m);
     else if (m.k === 'casa' || m.k === 'sinCasa' || m.k === 'dejado' || m.k === 'invita')
       this.onVisitas(m);
+    else if (m.k === 'va' || m.k === 'gesto') return this.onVisitas(m);
     else if (m.k === 'reto') {
       if (this.ocupado || (this.reto && this.reto.de !== m.de))
         return this.di({ k: 'no', a: m.de, por: 'ocupado' });
@@ -456,7 +463,7 @@ export class Amigos {
       this.caduca = setTimeout(() => this.olvida(), DURA_RETO);
     } else if (m.k === 'retira') {
       if (this.reto?.de === m.de) this.olvida();
-    } else this.onNo(m.de, m.por);
+    } else if (m.k === 'no') this.onNo(m.de, m.por);
     this.avisa();
   }
 

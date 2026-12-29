@@ -11,9 +11,10 @@ import { cabePropina } from '../core/visita';
 import { esFrase } from '../data/frases';
 import { Escudo } from '../duelo/Tablon';
 import { amigos } from '../platform/amigos';
-import { visitas, type Apunte } from '../platform/visitas';
+import { visitas, type Apunte, type EnCasa } from '../platform/visitas';
 import { t } from '../textos';
 import type { SceneModel } from '../world/scene';
+import { halosDe } from './halo';
 import { Icon } from './icons';
 import { Portrait } from './Portrait';
 import { VISITANTE, visitanteEnEscena } from './retrato';
@@ -27,15 +28,26 @@ export const esVisita = (id: string) => id.startsWith(`${VISITANTE}:`);
 /** Los que se ven de visita a la vez, como mucho. */
 const MAX_VISITAS = 8;
 
-/** Los de visita, en la taberna. */
-export function conVisitas(m: SceneModel, dentro: readonly Dentro[]): SceneModel {
-  const vienen = dentro
-    .slice(0, MAX_VISITAS)
-    .flatMap((x) => visitanteEnEscena(x.heroe, idVisita(x)) ?? []);
+const escudoDe = (x: Dentro) => x.cara?.escudo ?? amigos.lista.find((a) => a.id === x.id)?.escudo;
+let halos: ReadonlyMap<string, string> = new Map();
+/** El color de cada uno, mientras están. */
+function ponHalos(dentro: readonly Dentro[]): ReadonlyMap<string, string> {
+  const gente = dentro.map((x) => ({ id: x.id, escudo: escudoDe(x) }));
+  return (halos = halosDe(gente, halos));
+}
+
+/** Los de visita, en la taberna: cada uno con su color y yendo a lo que mira. */
+export function conVisitas(m: SceneModel, dentro: readonly EnCasa[]): SceneModel {
+  const color = ponHalos(dentro);
+  const vienen = dentro.slice(0, MAX_VISITAS).flatMap((x) => {
+    const h = visitanteEnEscena(x.heroe, idVisita(x));
+    return h ? [{ ...h, halo: color.get(x.id), mira: x.va }] : [];
+  });
   return vienen.length ? { ...m, heroes: [...vienen, ...m.heroes] } : m;
 }
 
-const nombreDe = (x: { id: string; nombre: string }) =>
+/** Cómo le llama en su lista. */
+export const nombreDe = (x: { id: string; nombre: string }) =>
   amigos.lista.find((a) => a.id === x.id)?.nombre ?? x.nombre;
 
 /** Lo que tarda en irse solo el aviso (ms). */
@@ -79,8 +91,10 @@ export function AvisoVisita({
           key={d.id}
           scene={scene}
           id={idVisita(d)}
-          nombre={d.heroe.nombre}
-          de={t('visitas.llega.de', { amigo: nombreDe(d) })}
+          nombre={nombreDe(d)}
+          de={d.heroe.nombre}
+          escudo={escudoDe(d)}
+          color={halos.get(d.id)}
         />
       ))}
       {x && look && !quieto && (

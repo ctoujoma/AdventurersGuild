@@ -1381,6 +1381,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* (En fila, una de tres; en la barra de lado, uno debajo de otro, como los demás.) */
+.visita-gestos {
+  display: contents;
+}
+.visita-pie .visita-gestos .btn {
+  min-height: 40px;
+}
 /* El fundido del viaje. Mientras se viaja, tocar en cualquier parte lo salta. */
 .visita-velo {
   position: absolute;
@@ -1463,7 +1470,12 @@
 .visita-carta .btn-icon {
   align-self: flex-start;
 }
+/* De quién es: su escudo y su apodo, con el color de su contorno. */
 .visita-nombre {
+  --suyo: var(--gold);
+  display: flex;
+  align-items: center;
+  gap: 5px;
   position: absolute;
   left: 0;
   top: 0;
@@ -1474,7 +1486,10 @@
   color: var(--letra-clara);
   font: 700 14px/1.2 var(--pixel);
   background: rgb(24 20 37 / 90%);
-  box-shadow: 0 0 0 1px var(--gold);
+  box-shadow: 0 0 0 2px var(--suyo);
+}
+.visita-nombre[hidden] {
+  display: none;
 }
 .visita-nombre small {
   display: block;

@@ -24,7 +24,6 @@ barra:
   dejo: "as they left it {cuando}"
   vuelve: "Leave"
   titulo: "Visiting {amigo}'s tavern"
-de_visita: "visiting"
 ficha:
   nivel: "Level {n}."
   ruina: "In ruins."
@@ -33,6 +32,11 @@ ficha:
   tesoro: "Locked: what's inside isn't for show."
   heroe: "{clase} · level {nivel}"
   cierra: "Close"
+gesto:
+  titulo: "Gestures"
+  saluda: "Wave"
+  brinda: "Toast"
+  rie: "Laugh"
 propina:
   boton: "Tip"
   titulo: "Leave a tip"
@@ -62,12 +66,14 @@ te_invita: "{amigo} buys you a pint. Cheers!"
 llega:
   titulo: "A visit from {amigo}"
   que: "{heroe} has come to see the house."
-  de: "from {amigo}"
   invita: "Treat"
   invita_que: "Treat {heroe} to a pint from your cellar"
   sin_jarras: "You have no pints left in the cellar."
   invitado: "{heroe} raises your pint to the house."
   cierra: "Dismiss"
+  saluda: "{amigo} is waving at you."
+  brinda: "{amigo} raises a toast to this house."
+  rie: "{amigo} is having a good laugh."
 
 envios:
   cesta: "In the basket"

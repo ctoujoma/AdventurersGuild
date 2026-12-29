@@ -227,6 +227,14 @@ Cómo está hecho:
   libro), `palomar/polea.ts` (la cesta) y `RoomScene.muda` y `llega` (cambiar de taberna y la llegada).
 - Con mucha gente, la escena dibuja a 30 de golpe y a los demás de uno en uno (`Crowd.trae`); a quien viene de visita
   (`SceneHero.deVisita`), al momento.
+- **En compañía** (con los dos en el juego; lo pidió el usuario): al tocar una sala, el héroe que está de visita va
+  hasta ella en las dos pantallas (`SceneHero.mira`), se queda unos 25 s y sigue a su aire; con la torre, sube. Abajo,
+  **Saludar, Brindar y Reír**: lo hace en las dos, y hasta dos de la casa que tenga al lado le contestan (también si el
+  dueño no está). Si quien vive ahí no le tiene en pantalla, sale un aviso. Cada visita lleva un **contorno de color**, el
+  de su escudo o el primero libre si se repite (`ui/halo.ts`), y encima su escudo, su apodo y su héroe.
+  Por el puente pasan dos recados, `va` (el id de la sala) y `gesto` (uno de tres), sin guardarse, y solo hacia los
+  juegos que dicen entenderlos (`gestos` en `soy`). Las posiciones no viajan: cada pantalla anda a su gente. Un
+  visitante no ve a los otros que haya a la vez (pueden no ser amigos entre ellos).
 - **El libro lo ve solo su dueño:** quién más ha pasado por casa de un amigo no se enseña.
 - **Comprobado** después: el viaje dura 3,8 s en este contenedor (0,7 con «menos movimiento») y la cesta se ve bien de noche.
 - **Falta** probarlo con el puente publicado y dos móviles.

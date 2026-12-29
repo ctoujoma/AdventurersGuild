@@ -5,8 +5,15 @@
  * comprimida: la de ahora, sin nada de antes. Así se puede visitar aunque su dueño no esté; si está, el que
  * entra la ve cambiar. Lo que dejan las visitas se recoge del puente y se guarda en este navegador, en el libro.
  */
-import type { DeVisitas, Dentro, PorSinCasa, Suceso, Visitante } from '../../puente/visitas';
-import { MAX_FOTO, UNA_AL_DIA } from '../../puente/visitas';
+import type {
+  DeVisitas,
+  Dentro,
+  GestoVisita,
+  PorSinCasa,
+  Suceso,
+  Visitante,
+} from '../../puente/visitas';
+import { GESTOS, MAX_FOTO, UNA_AL_DIA } from '../../puente/visitas';
 import { amigos, type Amigo } from './amigos';
 import { Cable } from './cable';
 import { PUENTE } from './puente';
@@ -30,6 +37,13 @@ interface Guardado {
   /** Hay copia suya en el puente. */
   fuera?: true;
 }
+/** A qué sala va; `n` cambia cada vez que se le manda, aunque sea la misma. */
+export interface Va {
+  sala: string;
+  n: number;
+}
+/** El que está en la tuya, y a dónde va. */
+export type EnCasa = Dentro & { va?: Va };
 /** La visita que se está haciendo. */
 export interface Visita {
   amigo: Amigo;
@@ -43,6 +57,7 @@ export interface Visita {
   nivel: number;
   propina: boolean;
   firma: boolean;
+  va?: Va;
 }
 
 // ---------- La copia ----------
@@ -82,7 +97,7 @@ const esApunte = (x: Partial<Apunte> | null): x is Apunte =>
 
 export class Visitas {
   /** Quién está ahora en la tuya. */
-  dentro: Dentro[] = [];
+  dentro: EnCasa[] = [];
   /** La que estás haciendo. */
   visita: Visita | null = null;
   /** Le ha invitado a una jarra quien le recibe, o la suya ha llegado: que lo vean. */
@@ -91,6 +106,8 @@ export class Visitas {
   onDejado: (que: 'propina' | 'firma', bien: boolean) => void = () => {};
   /** Alguien acaba de entrar en la tuya. */
   onLlega: (x: Dentro) => void = () => {};
+  /** El que está en la tuya hace un gesto. */
+  onGesto: (x: Dentro, que: GestoVisita) => void = () => {};
 
   private g: Guardado | null = null;
   private readonly oyentes = new Set<() => void>();
@@ -98,6 +115,7 @@ export class Visitas {
   private cortado = false;
   private ultima = 0;
   private haciendo = false;
+  private vez = 0;
 
   constructor() {
     // (Otra pestaña del juego ha apuntado algo.)
@@ -262,6 +280,18 @@ export class Visitas {
     this.avisa();
   }
 
+  /** El suyo se acerca a una sala, en las dos pantallas. */
+  va(sala: string): void {
+    if (this.visita?.fase !== 'dentro') return;
+    this.visita = { ...this.visita, va: { sala, n: ++this.vez } };
+    amigos.visitas({ k: 'va', sala });
+    this.avisa();
+  }
+  /** El suyo hace un gesto: que lo vea quien vive ahí. */
+  gesto(que: GestoVisita): void {
+    if (this.visita?.fase === 'dentro') amigos.visitas({ k: 'gesto', que });
+  }
+
   propina(n: number): boolean {
     const v = this.visita;
     return !!v?.propina && amigos.visitas({ k: 'propina', a: v.amigo.id, n });
@@ -282,8 +312,10 @@ export class Visitas {
 
   private async recibe(m: DeVisitas): Promise<void> {
     if (m.k === 'visitas') {
-      const antes = new Set(this.dentro.map((x) => x.id));
-      this.dentro = m.dentro.filter((x) => amigos.esAmigo(x.id));
+      const antes = new Map(this.dentro.map((x) => [x.id, x.va]));
+      this.dentro = m.dentro
+        .filter((x) => amigos.esAmigo(x.id))
+        .map((x) => ({ ...x, ...(antes.get(x.id) ? { va: antes.get(x.id)! } : {}) }));
       this.recoge(m.hay);
       for (const x of this.dentro) if (!antes.has(x.id)) this.onLlega(x);
       // Se había cortado con la visita a medias: se vuelve a llamar.
@@ -293,6 +325,13 @@ export class Visitas {
       this.cortado = false;
     } else if (m.k === 'invitado') {
       if (m.bien) this.onBrindis(m.a, false);
+    } else if (m.k === 'va') {
+      const va = { sala: m.sala, n: ++this.vez };
+      this.dentro = this.dentro.map((x) => (x.id === m.de ? { ...x, va } : x));
+    } else if (m.k === 'gesto') {
+      const x = this.dentro.find((y) => y.id === m.de);
+      if (x && GESTOS.includes(m.que)) this.onGesto(x, m.que);
+      return;
     } else if (m.k !== 'cerrada') {
       if (this.visita?.amigo.id !== m.de) return;
       if (m.k === 'casa') return this.abre(m);

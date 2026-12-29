@@ -7,6 +7,7 @@ De quien se ha puesto apodo, su código de siempre y las peticiones de amistad s
 De los retos a quien no está, quién reta a quién y desde cuándo (siete días como mucho).
 De la taberna, una sola copia para que la visiten sus amigos (cómo se ve, sin cuentas): 90 días como mucho, y se borra al
 desconectar El Palomar. De las visitas a quien no está, quién vino, la propina y el número de la frase, hasta que lo recoge.
+A qué sala va una visita y sus gestos pasan de largo: no se guardan.
 De su grupo de duelo, una copia comprimida para que practiquen contra él sus amigos (90 días, y se borra igual), y cómo
 les ha ido, con la pelea, hasta que lo recoge.
 Del tablón de renombre, lo que manda quien quiere salir en él, este mes y el siguiente. Y de la gaceta, si se acepta,

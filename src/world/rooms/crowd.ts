@@ -27,7 +27,13 @@ import { generateLook, messengerLook, strangerLook, type OutfitId } from '../../
 import type { ArmaId } from '../../core/armas';
 import { ARMA_MANO } from '../armaMano';
 import { WEAPONS, type WeaponId } from '../weapons';
-import { MESSENGER_ID, STRANGER_ID, type SceneHero, type SceneVisitors } from '../scene';
+import {
+  MESSENGER_ID,
+  STRANGER_ID,
+  type Gesto,
+  type SceneHero,
+  type SceneVisitors,
+} from '../scene';
 import { GROUND } from '../geometry';
 import { Look, mesh, texture, type Shared } from './gl';
 import { PITCH, STAIR_W, floorY, type RoomsLayout, type Rect, interior } from './layout';
@@ -610,6 +616,8 @@ const SIZES = {
    * manta de `up` y de `upT`, en ese orden (ver `upSlot`). Al final, para no mover lo de antes.
    */
   sip: 3 * (6 + TINT_IDS.length),
+  /** De frente, saludando con la mano: hacia fuera y hacia dentro. */
+  wave: 2,
 } as const;
 
 /** Dónde empieza cada cosa en el atlas. */
@@ -647,7 +655,8 @@ export type Talk =
   | 'nota'
   | 'espada'
   | 'pan'
-  | 'risa';
+  | 'risa'
+  | 'hola';
 const CHAT: Talk[] = [
   'puntos',
   'exclama',
@@ -817,6 +826,10 @@ interface Actor {
   turn?: number;
   /** Celebrando (al volver con éxito): hasta cuándo da saltos con los brazos en alto. */
   cheer?: number;
+  /** Haciendo un gesto (el héroe de un amigo, o quien le contesta): desde cuándo. */
+  hace?: { que: Gesto; desde: number };
+  /** La última vez que fue a mirar una sala (`SceneHero.mira.n`). */
+  mirada?: number;
   /**
    * Subiendo o bajando un tramo: la planta de abajo, la columna (x de su hueco), si sube y por
    * dónde va (0 = abajo, 1 = arriba).
@@ -847,6 +860,12 @@ const MUSTER_MAX = 90;
 /** Lo que se espera a que alguien llegue a su sala (s): el que está en la escena y el que no cabe. */
 const TARDA_MAX = 75;
 const TARDA_FUERA = 20;
+/** Lo que se queda en una sala el que ha ido a mirarla (s). */
+const MIRA = 25;
+/** Lo que dura un gesto; y los que contestan: a qué distancia, cuántos y lo que tardan (s). */
+const GESTO = 2.4;
+const CONTESTAN = { cerca: 70, cuantos: 2, tarda: 0.7 };
+const DICE: Record<Gesto, Talk> = { saluda: 'hola', brinda: 'jarra', rie: 'risa' };
 const NOD_CYCLE = 4.6;
 /** Lo que dura el gesto de encajar un golpe. */
 const HURT_TIME = 0.25;
@@ -1160,6 +1179,7 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
   put(spr.cheer, F.cheer);
   put(spr.stretch, F.stretch);
   put(spr.yawn, F.yawn);
+  spr.wave.forEach((img, i) => put(img, F.wave + i));
   // En el suelo, caído: la figura de pie tumbada de lado (la cabeza a un lado o al otro).
   const src = spr.idle[0];
   for (const [i, left] of [
@@ -1474,7 +1494,7 @@ export class Crowd {
     // A quien le cambia lo que tiene que hacer, deja la visita.
     this.bajan((a) => {
       const h = heroes.find((x) => x.id === a.hero.id);
-      return !h || !this.libre(h) || h.goTo !== a.hero.goTo;
+      return !h || !this.libre(h) || h.goTo !== a.hero.goTo || h.mira?.n !== a.hero.mira?.n;
     });
     // (Quien trabaja, antes que quien pasea: si no cabe en la escena, no llega nunca a su sala.)
     const order = (h: SceneHero) =>
@@ -1530,6 +1550,7 @@ export class Crowd {
       const balcon = a.hero.balcon;
       const dorm = a.hero.dorm;
       const goTo = a.hero.goTo;
+      const mira = a.hero.mira?.n;
       // Si ha cambiado su dibujo (equipo nuevo, herido o curado, u otra partida con los mismos
       // ids), se le rehace: si no, seguía con el de antes hasta que salía y volvía a entrar.
       const reskin = skinOf(a.hero) !== skinOf(h);
@@ -1538,7 +1559,11 @@ export class Crowd {
       // Tarea nueva (o de guardia): va ya, sin acabar antes el paseo que llevaba.
       // (Otro dormitorio: de noche, va andando a su cama nueva.)
       const post =
-        !guard !== !h.guard || !vault !== !h.vault || !balcon !== !h.balcon || dorm !== h.dorm;
+        !guard !== !h.guard ||
+        !vault !== !h.vault ||
+        !balcon !== !h.balcon ||
+        dorm !== h.dorm ||
+        mira !== h.mira?.n;
       if ((work !== h.work || goTo !== h.goTo || post) && !a.gone && !a.leaving) {
         a.wait = 0;
         // (Decide cuando ya se sabe su sitio nuevo: el de guardia, la puerta; ver abajo.)
@@ -2581,6 +2606,57 @@ export class Crowd {
     }
   }
 
+  /**
+   * El héroe de un amigo hace un gesto donde está (en la escalera, solo lo dice). A él, los que tiene
+   * al lado sin hacer nada le contestan con el mismo.
+   */
+  haz(id: string, que: Gesto): void {
+    const a = this.actors.get(id);
+    if (!a || a.gone || a.held || a.pose === 'down' || this.scripted) return;
+    a.hace = { que, desde: this.now };
+    if (!a.climb) this.para(a);
+    const cerca = [...this.actors.values()]
+      .filter(
+        (x) =>
+          x !== a &&
+          !x.gone &&
+          x.floor === a.floor &&
+          x.pose === 'stand' &&
+          !x.path.length &&
+          !x.chat &&
+          !x.held &&
+          // (El que ya está con el suyo, lo acaba.)
+          this.now - (x.hace?.desde ?? -Infinity) >= GESTO &&
+          x.hero.status === 'ok' &&
+          !x.hero.bandit &&
+          Math.abs(x.x - a.x) < CONTESTAN.cerca,
+      )
+      .sort((x, y) => Math.abs(x.x - a.x) - Math.abs(y.x - a.x))
+      .slice(0, CONTESTAN.cuantos);
+    cerca.forEach((x, i) => {
+      const desde = this.now + CONTESTAN.tarda * (i + 1);
+      x.hace = { que, desde };
+      x.wait = Math.max(x.wait, desde - this.now + GESTO);
+      x.dir = x.x < a.x ? 1 : -1;
+    });
+  }
+
+  /** Se para donde está, el rato de un gesto. */
+  private para(a: Actor): void {
+    this.standUp(a);
+    this.endChat(a);
+    a.path = [];
+    a.goal = null;
+    a.pose = 'stand';
+    a.wait = GESTO;
+  }
+
+  /** El gesto que está haciendo ahora, si hace alguno. */
+  private haciendo(a: Actor): { que: Gesto; t: number } | null {
+    const t = this.now - (a.hace?.desde ?? Infinity);
+    return a.hace && t >= 0 && t < GESTO ? { que: a.hace.que, t } : null;
+  }
+
   /** Se levanta de la cama (o de la silla) de un salto. */
   wake(id: string): void {
     const a = this.actors.get(id);
@@ -2925,9 +3001,15 @@ export class Crowd {
    */
   bubbles(): { id: string; talk: Talk }[] {
     const out: { id: string; talk: Talk }[] = [];
-    if (this.time !== 'day' || this.scripted) return out;
+    if (this.scripted) return out;
     const t = this.now;
     for (const a of this.actors.values()) {
+      const g = !a.gone && !a.held && this.haciendo(a);
+      if (g) {
+        out.push({ id: a.hero.id, talk: DICE[g.que] });
+        continue;
+      }
+      if (this.time !== 'day') continue;
       // El forastero no pide nada: espera callado.
       if (a.gone || a.held || a.hero.stranger || a.hero.messenger) continue;
       const c = a.chat;
@@ -3522,6 +3604,21 @@ export class Crowd {
       a.run = Math.max(a.run ?? 1, RUSH);
       return;
     }
+    // De visita: a la sala que mira quien le lleva, y un rato en ella.
+    if (h.mira && h.mira.n !== a.mirada) {
+      const { sala, n } = h.mira;
+      const place = this.roomPlace(sala);
+      if (place && !this.inRoom(a, sala) && this.pathTo(a, place)) {
+        this.go(a, { place, pose: 'stand', stand: NEAR_Z + this.rnd() * 10 });
+        a.run = BRISK;
+        a.wait = 0.5;
+        return;
+      }
+      a.mirada = n;
+      a.wait = MIRA;
+      if (sala === 'palomar') this.subeTorre(a);
+      return;
+    }
     // De guardia en la cámara: da vueltas por ella, de día y de noche (no se acuesta); mientras
     // cabecea, se queda quieto donde esté.
     if (h.vault && h.status === 'ok' && this.nappers.has(h.id) && this.inVault(a)) {
@@ -3992,6 +4089,23 @@ export class Crowd {
       const hop = Math.abs(Math.sin((t + (hash(a.hero.id) % 7) / 10) * Math.PI * 1.8));
       return { frame: F.cheer, left: a.x - CELL / 2 / k, bottom: top + (TALL - hop * 4) / k, z };
     }
+    const g = this.haciendo(a);
+    if (g && a.pose === 'stand' && !a.path.length) {
+      const paso = Math.floor(g.t * 5);
+      // Riendo, a saltitos pequeños y con los ojos cerrados.
+      const bota = g.que === 'rie' ? (paso % 2) / k : 0;
+      const de = {
+        saluda: F.wave + (paso % 2),
+        brinda: (g.t < 1.3 ? F.toast : F.drink + 1) + (a.dir > 0 ? 0 : g.t < 1.3 ? 1 : 2),
+        rie: F.blink,
+      };
+      return {
+        frame: de[g.que],
+        left: a.x - CELL / 2 / k,
+        bottom: top + TALL / k - bota,
+        z,
+      };
+    }
     const job = this.jobAnim(a);
     if (job) {
       const i = F.tool + job.slot * 8 + (job.dir > 0 ? 0 : 4) + job.pose;
@@ -4132,12 +4246,13 @@ export class Crowd {
   }
 
   /**
-   * El contorno dorado de quien puede ir a un incidente (o más claro, el personal): el mismo
-   * fotograma que su figura, un pelo por detrás, latiendo. Si ya no toca, se esconde.
+   * El contorno dorado de quien puede ir a un incidente (o más claro, el personal) y, del suyo, el
+   * de quien está de visita (`halo`): el mismo fotograma que su figura, un pelo por detrás, latiendo.
+   * Si ya no toca, se esconde.
    */
   private placeRing(a: Actor, t: number): void {
     const on =
-      !!a.hero.callout &&
+      !!(a.hero.callout || a.hero.halo) &&
       !a.gone &&
       !a.leaving &&
       (a.hero.status === 'ok' || a.hero.status === 'herido');
@@ -4148,7 +4263,7 @@ export class Crowd {
     if (!a.ring) {
       const mat = this.look.outline(
         a.mat.uniforms.map!.value as Texture,
-        a.hero.staff ? P.sand : P.gold,
+        a.hero.halo ?? (a.hero.staff ? P.sand : P.gold),
       );
       mat.uniforms.uUvScale!.value.set(1 / COLS, 1 / ROWS);
       mat.polygonOffset = true;
@@ -4161,7 +4276,10 @@ export class Crowd {
     const m = r.material as ShaderMaterial;
     m.uniforms.map!.value = a.mat.uniforms.map!.value;
     m.uniforms.uUvOffset!.value.copy(a.mat.uniforms.uUvOffset!.value);
-    m.uniforms.uPulse!.value = 0.5 + 0.5 * Math.sin(t * 5);
+    // (El de visita, más tranquilo: lo que cuenta es su color.)
+    m.uniforms.uPulse!.value = a.hero.halo
+      ? 0.15 + 0.15 * Math.sin(t * 2.5)
+      : 0.5 + 0.5 * Math.sin(t * 5);
     r.visible = a.mesh.visible;
     r.position.copy(a.mesh.position);
     r.scale.copy(a.mesh.scale);
