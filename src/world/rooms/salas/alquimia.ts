@@ -13,6 +13,7 @@ import type { SalonLook } from '../salon';
 import {
   FREE,
   WALL,
+  WIN_HALF,
   W,
   at,
   bx,
@@ -21,12 +22,14 @@ import {
   stretchesOf,
   task,
   thick,
+  type Cell,
   type Glow,
   type RGB,
   type RoomArt,
   type Thing,
   type WallCtx,
 } from './kit';
+import { alfombrasRedondas, estandarte, pano, pintura } from './telas';
 import { candleOn, herbs, jar, shelf, web } from './piezas';
 
 /** Los líquidos: verde del alambique, azul de la retorta y morado del caldero. */
@@ -247,11 +250,17 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
       if (lvl >= 3) skull(b, bx(STILL_X) + 14, 30);
     } else if (s.kind === 'mid') flaskShelf(b, x0 + 4, 30, Math.max(14, x1 - x0 - 8), lvl);
   }
+  // Pintada: un paño detrás de cada pentáculo o, si hay ventanas, un estandarte en el rincón.
+  const tela = pintura(room);
+  const rincon = bx(cells.at(-1)!.win + WIN_HALF) + 2;
+  if (tela && cells.at(-1)!.glass && b.w - rincon >= 8) estandarte(b, b.w - 8, 13, tela, 26);
+  const tinta = tela ? P.gold : P.wine;
   // Sin ventana, en su sitio: un pentáculo pintado en la pared.
   cells.forEach((c) => {
     if (c.glass) return;
     const x = bx(c.win);
-    b.ellipse(x, 24, 9, 9, (_x, _y, d) => (d > 0.82 ? P.wine : 0));
+    if (tela) pano(b, x - 13, 11, 27, 32, tela);
+    b.ellipse(x, 24, 9, 9, (_x, _y, d) => (d > 0.82 ? tinta : 0));
     for (let k = 0; k < 5; k++) {
       const a0 = -Math.PI / 2 + (k * 4 * Math.PI) / 5;
       const a1 = -Math.PI / 2 + ((k + 1) * 4 * Math.PI) / 5;
@@ -260,7 +269,7 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
         Math.round(24 + Math.sin(a0) * 8),
         Math.round(x + Math.cos(a1) * 8),
         Math.round(24 + Math.sin(a1) * 8),
-        P.wine,
+        tinta,
       );
     }
   });
@@ -323,4 +332,10 @@ function ruin(room: Room, w: number): Thing[] {
   return t;
 }
 
-export const alquimia: RoomArt = { wall, things, ruin };
+/** Pintada, una alfombra redonda en cada hueco. */
+function floor(b: PixelBuffer, room: Room, cells: Cell[]): void {
+  const c = pintura(room);
+  if (c) alfombrasRedondas(b, cells, c);
+}
+
+export const alquimia: RoomArt = { wall, things, ruin, floor };
