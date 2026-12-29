@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Expedición con un amigo: decisiones</title>
+    <meta
+      name="claude:search"
+      content="Propuestas para la expedición con un amigo en El Palomar (Pigeon Post): tres héroes de cada uno, por turnos. Un recorrido con pantallas que se toca y los puntos para decidir, con opciones, recomendación y notas."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Pixelify+Sans:wght@600&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#e6f0ea, #0e1a1c);
+        --ink: light-dark(#14282b, #e4f0ea);
+        --soft: light-dark(#48645f, #a3bdb5);
+        --vino: light-dark(#17434a, #0f2f35);
+        --hoja: light-dark(#f9fdfa, #16282b);
+        --linea: light-dark(#b9d1c7, #2c484a);
+        --si: light-dark(#a8480a, #ffb454);
+        --si-f: light-dark(#ffecd0, #3b2f1c);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 20px;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          18px/1.5 'Alegreya Sans',
+          'Trebuchet MS',
+          sans-serif;
+        overflow-x: clip;
+        padding-bottom: 104px;
+      }
+      h1,
+      h2 {
+        font-family: 'Pixelify Sans', 'Courier New', monospace;
+        font-weight: 600;
+        line-height: 1.08;
+        margin: 0;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(34px, 6vw, 54px);
+      }
+      h2 {
+        font-size: clamp(26px, 3.6vw, 36px);
+      }
+      p {
+        margin: 0.6em 0;
+        max-width: 62ch;
+      }
+      .ancho {
+        max-width: 1120px;
+        margin: auto;
+        padding: 0 20px;
+      }
+      header {
+        background: var(--vino);
+        color: #eef7f0;
+      }
+      header .ancho {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 20px 64px;
+        align-items: center;
+        grid-template-rows: 1fr 1fr;
+        padding-block: 36px;
+      }
+      #movil {
+        grid-row: span 2;
+      }
+      header .ancho > :first-child {
+        align-self: end;
+      }
+      #saltos {
+        align-self: start;
+      }
+      #que {
+        font-size: 21px;
+        min-height: 3em;
+      }
+      #que b {
+        display: block;
+        font:
+          600 24px/1.2 'Pixelify Sans',
+          monospace;
+        color: #ffc067;
+      }
+      #saltos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      #saltos button {
+        min-height: 44px;
+        padding: 0 14px;
+        border: 2px solid #5d8f8f;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-size: 17px;
+        cursor: pointer;
+      }
+      #saltos button[aria-current='true'] {
+        background: #eef7f0;
+        color: #17434a;
+        border-color: #eef7f0;
+      }
+      #movil {
+        position: relative;
+        width: min(320px, 80vw);
+        aspect-ratio: 412/892;
+        outline: 6px solid #0a1b1e;
+        background: #181425;
+      }
+      #movil img {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #movil button {
+        position: absolute;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        padding: 0;
+      }
+      #movil button:hover {
+        box-shadow: inset 0 0 0 3px #ffe0ab;
+      }
+      .punto {
+        border-top: 2px solid var(--linea);
+        padding: 44px 0;
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        gap: 20px 48px;
+        align-items: start;
+      }
+      .punto > img {
+        width: 100%;
+        height: auto;
+        display: block;
+        position: sticky;
+        top: 20px;
+      }
+      .punto:has(> .ancha) {
+        grid-template-columns: 372px minmax(0, 1fr);
+      }
+      .punto.solo {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 24px 0 0;
+      }
+      legend {
+        font-weight: 700;
+        font-size: 21px;
+        padding: 0 0 8px;
+      }
+      label.op {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr);
+        gap: 2px 12px;
+        padding: 12px 14px;
+        margin-bottom: 8px;
+        background: var(--hoja);
+        border: 2px solid var(--linea);
+        cursor: pointer;
+      }
+      label.op:has(:checked) {
+        border-color: var(--si);
+        background: var(--si-f);
+      }
+      label.op:focus-within,
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--si);
+        outline-offset: 2px;
+      }
+      .op input {
+        width: 20px;
+        height: 20px;
+        margin: 3px 0 0;
+        accent-color: var(--si);
+      }
+      .op b em {
+        font-style: normal;
+        font-weight: 400;
+        color: var(--si);
+        margin-left: 8px;
+        white-space: nowrap;
+      }
+      .op span {
+        grid-column: 2;
+        color: var(--soft);
+        line-height: 1.4;
+      }
+      textarea {
+        width: 100%;
+        min-height: 52px;
+        padding: 12px;
+        margin-top: 12px;
+        font: inherit;
+        color: inherit;
+        background: var(--hoja);
+        border: 2px solid var(--linea);
+        resize: vertical;
+      }
+      #pie {
+        position: fixed;
+        inset: auto 0 0;
+        background: var(--vino);
+        color: #eef7f0;
+        z-index: 5;
+      }
+      #pie .ancho {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+        padding-block: 10px;
+      }
+      #pie output {
+        flex: 1 1 150px;
+        font-size: 17px;
+        line-height: 1.25;
+      }
+      #pie button {
+        min-height: 46px;
+        padding: 0 16px;
+        border: 2px solid #eef7f0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #pie #acepta {
+        background: #ffc067;
+        border-color: #ffc067;
+        color: #17302f;
+      }
+      @media (max-width: 800px) {
+        #movil {
+          grid-row: auto;
+        }
+        #saltos {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+        }
+        #saltos button {
+          flex: none;
+        }
+        #que {
+          min-height: 0;
+        }
+        header .ancho {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: none;
+          padding-block: 24px;
+        }
+        #movil {
+          margin: auto;
+        }
+        .punto,
+        .punto:has(> .ancha) {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 32px 0;
+        }
+        .punto > img {
+          position: static;
+          max-width: 240px;
+          margin: auto;
+        }
+        .punto > img.ancha {
+          max-width: 100%;
+        }
+        #pie button {
+          flex: 1;
+          padding: 0 8px;
+        }
+        #pie output {
+          flex-basis: 100%;
+        }
+        body {
+          padding-bottom: 130px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="ancho">
+        <div>
+          <h1>Expedición con un amigo</h1>
+          <p>
+            Tres héroes tuyos y tres suyos hacen el viaje juntos, y os turnáis para jugarlo. No hace
+            falta coincidir. Toca el móvil para ver cómo sería; debajo están los puntos para
+            decidir, con lo que recomiendo en cada uno.
+          </p>
+          <p id="que" role="status"></p>
+        </div>
+        <div id="movil"></div>
+        <nav id="saltos" aria-label="Pantallas del recorrido"></nav>
+      </div>
+    </header>
+    <main class="ancho">
+      <div id="puntos"></div>
+      <section class="punto solo">
+        <div>
+          <h2>¿Algo más?</h2>
+          <textarea
+            id="nota-final"
+            aria-label="Otras notas"
+            placeholder="Lo que no encaje en ningún punto"
+          ></textarea>
+        </div>
+      </section>
+    </main>
+    <div id="pie">
+      <div class="ancho">
+        <output id="cuenta"></output><button id="copia">Copiar respuestas</button
+        ><button id="acepta">Aceptar lo recomendado</button>
+      </div>
+    </div>
+    <script type="module" src="pagina.js"></script>
+  </body>
+</html>

@@ -158,7 +158,10 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 **La lista** (usuario, 29 de diciembre: recordarla en cada entrega e ir tachando):
 
 - [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
-- [ ] **Expedición conjunta:** lo siguiente (usuario). De dos amigos, hasta 6 héroes, por turnos; se reparte a partes iguales.
+- [ ] **Expedición con un amigo:** lo siguiente (usuario). Tres héroes de cada uno, por turnos; se reparte a partes iguales.
+  Por decidir en la página [«Expedición con un amigo: decisiones»](https://claude.ai/artifact/29yA7T6B2JEx2yzg7ezhds)
+  (privada; código en `tools/palomar/juntos/`, con el `pagina.js` de `tools/palomar/visitas/`). Comprobado al hacer los
+  bocetos: seis héroes ya andan, acampan y pelean en el visor, cada uno con su botón.
 - [ ] **Héroe prestado:** para un encargo; no puede morir.
 - [x] **Caravanas** (mandarle materiales): dentro de los regalos.
 - [ ] **Asaltar su taberna:** hoy el motor solo da órdenes a quien defiende (F5 del combate).
