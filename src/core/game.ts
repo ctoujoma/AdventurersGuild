@@ -119,6 +119,8 @@ import {
   type Dress,
 } from '../data/custom';
 import { dejaPropina, recogePropina, vuelveDeVisita } from './visita';
+import { abreRegalo, mandaRegalo } from './regalo';
+import type { Regalo } from '../../puente/visitas';
 import { daCopa, type Premio } from './temporada';
 import type { RoomType } from '../data/rooms';
 import { arrival, bump, checkFeats, emptyStats } from './feats';
@@ -345,6 +347,9 @@ export type Action =
   | { type: 'visitaDeja'; n: number }
   | { type: 'visitaRecoge'; n: number }
   | { type: 'visitaInvita' }
+  /** Un regalo para un amigo que ya va de camino (`item`, la pieza), y abrir el que mandan. */
+  | { type: 'regaloManda'; r: Regalo; item?: string }
+  | { type: 'regaloAbre'; r: Regalo }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
@@ -1637,6 +1642,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       return recogePropina(state, action.n);
     case 'visitaInvita':
       return state.beer < 1 ? state : { ...state, beer: state.beer - 1 };
+    case 'regaloManda':
+      return mandaRegalo(state, action.r, action.item);
+    case 'regaloAbre':
+      return abreRegalo(state, action.r);
     case 'palomarPostigos': {
       const { cerrado, ...p } = palomarDe(state);
       if (!p.nivel || !!cerrado === action.cerrados) return state;

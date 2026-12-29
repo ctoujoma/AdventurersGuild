@@ -1542,4 +1542,16 @@ export const PALOMAR_COSTE = [2500, 1000, 1000] as const;
 export const VISITA_MORAL = 5;
 /** Lo que se le puede dejar de propina. */
 export const VISITA_PROPINAS = [10, 25, 50] as const;
+/**
+ * Mandar una ronda a la taberna de un amigo (`core/regalo.ts`): las jarras del barril y lo que se anima
+ * allí cada héroe que esté en casa. Se sirve una por día de juego.
+ */
+export const RONDA_JARRAS = 10;
+export const RONDA_MORAL = 3;
+/**
+ * Lo demás que se regala (`core/regalo.ts`): el lote de cada material (unas 100–120 monedas de las del
+ * almacén) y la mejor calidad de una pieza (épica: las legendarias se quedan en casa).
+ */
+export const REGALO_LOTE = { hierro: 10, cuero: 10, tela: 10, hierbas: 5, madera: 5, cristal: 3 };
+export const REGALO_CALIDAD = 3;
 export const PALOMAR_HEROES = 4;

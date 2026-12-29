@@ -1021,6 +1021,14 @@
   width: 112px;
   padding-inline: 4px;
 }
+/* (Del mismo ancho todos: al cambiar de regalo, nada se mueve.) */
+.palomar-regalo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
 .palomar-caras {
   display: flex;
   flex-wrap: wrap;
@@ -1042,10 +1050,12 @@
   gap: 8px;
 }
 .palomar-nov b,
+.palomar-que > b,
 .palomar-que > small {
   display: block;
 }
-.palomar-nov b {
+.palomar-nov b,
+.palomar-que > b {
   color: var(--letra-clara);
 }
 .palomar-quien {

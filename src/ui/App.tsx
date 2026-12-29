@@ -16,8 +16,9 @@ import { hideLoader } from './loader';
 import { useMapAhead } from './mapAhead';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useBackButton } from '../platform/back';
-import { visitas } from '../platform/visitas';
+import { sinAbrir, visitas } from '../platform/visitas';
 import { AvisoVisita, conVisitas, esVisita, idVisita, nombreDe } from './Envios';
+import { nombreRegalo } from './Regalo';
 import { haloDe } from './halo';
 import {
   BarraVisita,
@@ -65,7 +66,8 @@ import { peleaMontada, type Montaje } from '../core/campo';
 import { fuerzaPosible, nuevaBanda } from '../core/raids';
 import { Rng } from '../core/rng';
 import { canHireWorker } from '../core/workers';
-import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, WORK_END } from '../core/balance';
+import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, RONDA_MORAL, WORK_END } from '../core/balance';
+import { brindan } from '../core/regalo';
 import { DECOR, FACADE, isDefaultName, PET_LINES } from '../data/custom';
 import { RUMORS, VISITORS, type VisitorKind } from '../data/visitors';
 import type {
@@ -287,6 +289,8 @@ const CARTA_MS = 900;
 const NAME_BREATH = 18;
 /** Lo que dura la despedida de una expedición en la escena (ms). */
 const BYE_MS = 4200;
+/** Lo que la paloma lleva un regalo: hasta perderse de vista, saliendo de donde esté (ms). */
+const CARGA_MS = 11_000;
 
 /** Lo que suena con cada gesto de una visita. */
 const SUENA = { saluda: 'select', brinda: 'glint', rie: 'cheer' } as const;
@@ -498,6 +502,13 @@ export function App() {
   const online = settings.beta && conPartida && palomarOnline(game);
   /** Se espera a quien se ha retado, con la torre a la vista: los que no han contestado. */
   const [recado, setRecado] = useState<string[] | null>(null);
+  /** El regalo que lleva su paloma, mientras se va. */
+  const [carga, setCarga] = useState<{ que: 'barril' | 'paquete' } | null>(null);
+  useEffect(() => {
+    if (!carga) return;
+    const id = setTimeout(() => setCarga(null), CARGA_MS);
+    return () => clearTimeout(id);
+  }, [carga]);
   const scene = useRef<GameScene | null>(null);
   const gameRef = useRef(game);
   /** De visita en la taberna de un amigo (la suya, parada). */
@@ -530,6 +541,17 @@ export function App() {
       setHojaVisita(null);
       toast(t(`visitas.${que}.${bien ? 'hecho' : 'no'}`, { amigo, n }));
     };
+    visitas.onRegalo = ({ a, r, item }, bien, por) => {
+      const amigo = amigos.lista.find((x) => x.id === a)?.nombre ?? '';
+      if (bien) dispatch({ type: 'regaloManda', r, item });
+      audio.play(bien ? 'coin' : 'thud');
+      toast(t(`visitas.regalo.${bien ? 'hecho' : (por ?? 'fallo')}`, { amigo }));
+      // Que se vea salir a la paloma con él.
+      if (!bien || settings.calm || panel !== 'palomar') return;
+      openPanel(null);
+      scene.current?.focus('palomar:nidos');
+      setCarga({ que: r.k === 'ronda' ? 'barril' : 'paquete' });
+    };
     visitas.onLlega = (x) => {
       audio.play('open', 0.5);
       setMiraVisita(idVisita(x));
@@ -560,13 +582,15 @@ export function App() {
   const deCamino = visitaA.paso === 'paloma' || visitaA.paso === 'velo';
   const nidos = useNidos(
     online,
-    recado ?? (deCamino ? [palomarDe(game).paloma ? 'mia' : 'migas'] : NADIE),
+    recado ?? (deCamino || carga ? [palomarDe(game).paloma ? 'mia' : 'migas'] : NADIE),
+    recado || deCamino ? undefined : carga?.que,
   );
   const conTablon = online && nivelPalomar(game) > 1;
   useGaceta();
   /** Hay gaceta sin leer (la tiene Carbón, en la posta). */
   const gaceta = conTablon && !!customOf(game).raven && porLeer();
   const cesta = conTablon && visitas.porVer > 0;
+  const barrilArriba = cesta && visitas.libro.some((x) => sinAbrir(x) && x.r.k === 'ronda');
   useEffect(() => {
     if (conTablon) entregaGaceta();
   }, [game.day]);
@@ -1072,10 +1096,15 @@ export function App() {
   const model = useMemo(
     () =>
       conVisitas(
-        conAmigos(sceneModel(draft ?? shownGame, spotHeroes), { ...nidos, gaceta, cesta }),
+        conAmigos(sceneModel(draft ?? shownGame, spotHeroes), {
+          ...nidos,
+          gaceta,
+          cesta,
+          barril: barrilArriba,
+        }),
         online ? visitas.dentro : [],
       ),
-    [shownGame, draft, spotHeroes, nidos, gaceta, cesta, online, visitas.dentro],
+    [shownGame, draft, spotHeroes, nidos, gaceta, cesta, barrilArriba, online, visitas.dentro],
   );
   useEffect(() => {
     const s = scene.current;
@@ -3128,6 +3157,26 @@ export function App() {
               openPanel(null);
               scene.current?.focus('palomar:nidos');
               visitaA.empieza(amigo, h);
+            }}
+            onAbre={(x) => {
+              visitas.abreRegalo(x);
+              dispatch({ type: 'regaloAbre', r: x.r });
+              if (x.r.k !== 'ronda') {
+                audio.play('coin');
+                toast(t(`visitas.regalo.a_${x.r.k}`, { que: nombreRegalo(x.r) }));
+                return;
+              }
+              const van = brindan(game).map((h) => h.id);
+              openPanel(null);
+              scene.current?.focus('barra');
+              scene.current?.cheer('barra', van);
+              toast(
+                t('visitas.regalo.brindis', {
+                  amigo: nombreDe(x),
+                  n: van.length,
+                  moral: RONDA_MORAL,
+                }),
+              );
             }}
             onClose={() => openPanel(null)}
           />

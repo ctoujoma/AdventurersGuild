@@ -1,6 +1,7 @@
 /**
  * Lo que dejan las visitas (`docs/palomar.md`): el aviso de que alguien ha entrado en su taberna, con
- * invitarle a una jarra, y la pestaña «Envíos» de El Palomar: lo que sube en la cesta de la polea y el libro.
+ * invitarle a una jarra, y la pestaña «Cesta» de El Palomar: lo que sube la polea (también los regalos
+ * que mandan sin venir) y el libro.
  */
 import { useEffect, useState } from 'preact/hooks';
 import type { Dentro } from '../../puente/visitas';
@@ -11,12 +12,20 @@ import { cabePropina } from '../core/visita';
 import { esFrase } from '../data/frases';
 import { Escudo } from '../duelo/Tablon';
 import { amigos } from '../platform/amigos';
-import { visitas, type Apunte, type EnCasa } from '../platform/visitas';
+import {
+  espera,
+  sinAbrir,
+  visitas,
+  type Apunte,
+  type EnCasa,
+  type Paquete,
+} from '../platform/visitas';
 import { t } from '../textos';
 import type { SceneModel } from '../world/scene';
 import { halosDe } from './halo';
 import { Icon } from './icons';
 import { Portrait } from './Portrait';
+import { Llegado, nombreRegalo } from './Regalo';
 import { VISITANTE, visitanteEnEscena } from './retrato';
 import { Etiqueta, Tarjeta, cuandoFue, useVisitas } from './Visita';
 import type { GameScene } from './SceneView';
@@ -158,9 +167,13 @@ const dice = (x: Apunte): string =>
     ? t('visitas.envios.vino', { heroe: x.heroe })
     : x.k === 'propina'
       ? t('visitas.envios.propina', { n: x.n })
-      : esFrase(x.frase)
-        ? `«${t(`visitas.frase.${x.frase}`)}»`
-        : '';
+      : x.k === 'regalo'
+        ? t('visitas.envios.regalo', { que: nombreRegalo(x.r) })
+        : x.k === 'gracias'
+          ? t('visitas.envios.gracias', { que: x.que })
+          : esFrase(x.frase)
+            ? `«${t(`visitas.frase.${x.frase}`)}»`
+            : '';
 
 function Fila({ g, solo }: { g: Grupo; solo?: 'firma' }) {
   const escudo = amigos.lista.find((a) => a.id === g.de.id)?.escudo;
@@ -180,7 +193,15 @@ function Fila({ g, solo }: { g: Grupo; solo?: 'firma' }) {
 /** Lo que se enseña del libro de primeras. */
 const POCAS = 5;
 
-export function Envios({ game, onAct }: { game: GameState; onAct: (a: Action) => void }) {
+export function Envios({
+  game,
+  onAct,
+  onAbre,
+}: {
+  game: GameState;
+  onAct: (a: Action) => void;
+  onAbre: (x: Paquete) => void;
+}) {
   useVisitas();
   // Lo que había sin leer al abrir se queda a la vista en la cesta.
   const [nuevas] = useState(() => new Set(visitas.libro.filter((x) => !x.visto).map((x) => x.t)));
@@ -191,8 +212,10 @@ export function Envios({ game, onAct }: { game: GameState; onAct: (a: Action) =>
     visitas.visto();
   }, [porVer]);
   const propinas = libro.flatMap((x) => (x.k === 'propina' && !x.cobrada ? [x] : []));
+  // Los regalos, arriba y por orden de llegada; ya abiertos, con lo demás.
+  const regalos = libro.filter(sinAbrir).reverse();
   const cesta = agrupa(
-    libro.filter((x) => !x.visto || nuevas.has(x.t) || (x.k === 'propina' && !x.cobrada)),
+    libro.filter((x) => !sinAbrir(x) && (!x.visto || nuevas.has(x.t) || espera(x))),
   );
   const firmas = libro.filter((x) => x.k === 'firma');
   // Las que caben, de una en una (si no caben todas, las demás se quedan).
@@ -206,6 +229,9 @@ export function Envios({ game, onAct }: { game: GameState; onAct: (a: Action) =>
     <>
       <section>
         <h3>{t('visitas.envios.cesta')}</h3>
+        {regalos.map((x) => (
+          <Llegado key={`${x.id}${x.t}`} game={game} x={x} onAbre={onAbre} />
+        ))}
         {cesta.length ? (
           <ul class="envios">
             {cesta.map((g) => (
@@ -213,7 +239,7 @@ export function Envios({ game, onAct }: { game: GameState; onAct: (a: Action) =>
             ))}
           </ul>
         ) : (
-          <p>{t('visitas.envios.nada')}</p>
+          !regalos.length && <p>{t('visitas.envios.nada')}</p>
         )}
         {propinas.length > 0 &&
           (caben.length ? (

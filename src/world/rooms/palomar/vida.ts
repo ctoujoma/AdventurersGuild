@@ -10,6 +10,7 @@
  * Los recados: al retar a un amigo, su paloma sale con la carta, pasa por delante y se pierde a lo lejos;
  * con la respuesta (o si se retira), vuelve. Si le retan a él, llega una mensajera con el plumaje de quien
  * reta y espera en la barandilla, con su sobre, hasta que contesta. Un reto pendiente deja una carta en el nido.
+ * Con un regalo para un amigo, la suya (o Migas) se lo lleva colgando (un barril o un paquete) y vuelve sin él.
  *
  * La gaceta: con un número sin leer, Carbón llega con él y espera posado en la posta.
  *
@@ -122,6 +123,8 @@ interface Ave {
   /** Tiene que llevar (o está llevando) un recado; `carta`: la lleva en la pata. */
   recado: boolean;
   carta: boolean;
+  /** Lo que lleva, si no es la carta. */
+  carga: Recados['carga'];
   sobre: Mesh | null;
   /** Dónde está, de dónde salió al irse y, si no es el arco, dónde se posa. */
   q: Punto;
@@ -132,7 +135,8 @@ interface Ave {
 /** Lo que sigue igual al rehacerse: por dónde iba. */
 const sigue = (b: Ave) => {
   const { modo, queda, t, a, fin, sentido, radio, alto, vel, fase, carta, q, de, recado } = b;
-  return { modo, queda, t, a, fin, sentido, radio, alto, vel, fase, carta, q, de, recado };
+  const { carga } = b;
+  return { modo, queda, t, a, fin, sentido, radio, alto, vel, fase, carta, q, de, recado, carga };
 };
 const VUELTA = 2 * Math.PI;
 /** Lo que le falta en la vuelta para llegar a ese ángulo. */
@@ -204,7 +208,7 @@ export class PalomarVida {
       if (!b || !(conectado || a.id === 'carbon' || b.recado || b.carta)) continue;
       Object.assign(a, sigue(b));
     }
-    for (const a of this.aves) this.manda(a, recados.van.includes(a.id));
+    for (const a of this.aves) this.manda(a, recados.van.includes(a.id), recados.carga);
     if (nivel) {
       this.bravias(conectado, antes);
       this.mensajera(conectado ? recados.llega : null, amigos, antes.get(MENSAJERA));
@@ -419,9 +423,10 @@ export class PalomarVida {
   private lejos = (lado: number): Punto => [lado * LARGO, this.pared!.techo - 10, DEPTH + 14];
 
   /** Le da un recado a la paloma de un amigo, o se lo recoge (vuelve con la carta igualmente). */
-  private manda(a: Ave, va: boolean): void {
+  private manda(a: Ave, va: boolean, carga?: Recados['carga']): void {
     const antes = a.recado;
     a.recado = va;
+    if (va) a.carga = carga;
     if (va && !antes) {
       if (a.modo === 'posada') this.echa(a);
       else if (a.modo === 'sale' || a.modo === 'gira') this.parte(a);
@@ -448,9 +453,8 @@ export class PalomarVida {
       return;
     }
     if (a.sobre) return;
-    const img = memo(`palomar:${a.id === GACETA ? 'gaceta' : 'carta'}`, () =>
-      a.id === GACETA ? cosas().gaceta : cosas().carta,
-    );
+    const que = a.id === GACETA ? 'gaceta' : (a.carga ?? 'carta');
+    const img = memo(`palomar:${que}`, () => cosas()[que]);
     const v = (x: number, y: number) => new Vector3(x, y, 0).add(LEJOS);
     const [w, h] = [img.w / 2, img.h / 2];
     const corners: Corners = [v(-w, -h), v(w, -h), v(w, h), v(-w, h)];
@@ -530,6 +534,7 @@ export class PalomarVida {
       fase: 0,
       recado: false,
       carta: false,
+      carga: undefined,
       sobre: null,
       q: [0, 0, 0],
       de: [0, 0, 0],
@@ -562,6 +567,9 @@ export class PalomarVida {
         a.modo = 'vuelve';
         a.t = 0;
         a.de = this.lejos(a.sentido);
+        // (El regalo se queda allí.)
+        if (a.carga) this.lleva(a, false);
+        a.carga = undefined;
       }
       const vuela = a.modo !== 'posada' && a.modo !== 'fuera';
       a.mesh.visible = vuela;
@@ -578,7 +586,8 @@ export class PalomarVida {
     a.sobre!.visible = a.carta && a.modo !== 'fuera' && (!posada || !!a.casa);
     const [x, y, d] = posada && a.casa ? a.casa : a.q;
     // (Carbón, en el pico: posado mira a la derecha.)
-    const [dx, dy] = a.id !== GACETA ? [0, posada ? 9 : 8] : posada ? [7, 1] : [0, 7];
+    const [dx, dy] =
+      a.id !== GACETA ? [0, a.carga ? 10 : posada ? 9 : 8] : posada ? [7, 1] : [0, 7];
     a.sobre!.position.copy(this.en(x + dx, y + dy, d - 0.6)).sub(LEJOS);
   }
 

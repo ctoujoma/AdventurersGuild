@@ -1,13 +1,14 @@
 /**
  * La polea de los envíos, desde la segunda altura: colgada del piso de los nidos, a la izquierda, con su
  * cesta. Vacía, cuelga abajo; con algo que han dejado las visitas, sube llena y ahí espera a que se recoja
- * (tocarla abre «Envíos»). Va en el grupo de la torre (`index.ts`).
+ * (tocarla abre su pestaña). Con una ronda sin servir, lo que se ve es el barril. Va en el grupo de la torre (`index.ts`).
  */
 import { Group, Mesh, type Vector3 } from 'three';
 import { P } from '../../../art/palette';
 import { PixelBuffer } from '../../../art/pixel';
 import { Look, mesh, quad, type Corners, type Shared } from '../gl';
 import { memo } from '../memo';
+import { cosas as sueltas } from './aves';
 import { ABAJO } from './estancias';
 import { GROSOR, estancias } from './forma';
 
@@ -48,7 +49,9 @@ const dibujos = () =>
     cosas.hline(4, 5, 7, P.gold);
     cosas.rect(12, 5, 6, 4, P.leaf);
     cosas.vline(15, 5, 4, P.white);
-    return { viga, cuerda, cesta, cosas };
+    const barril = new PixelBuffer(21, ALTO);
+    barril.blit(sueltas().tumbado, 5, 0);
+    return { viga, cuerda, cesta, cosas, barril };
   });
 
 export class PalomarPolea {
@@ -68,9 +71,9 @@ export class PalomarPolea {
     this.look = new Look(shared);
   }
 
-  set(nivel: number, pie: number, llena: boolean, en: En): void {
+  set(nivel: number, pie: number, llena: boolean, barril: boolean, en: En): void {
     const x0 = en(X, 0, 0).x;
-    const key = nivel > 1 ? `${x0}:${pie}:${nivel}` : '';
+    const key = nivel > 1 ? `${x0}:${pie}:${nivel}:${barril}` : '';
     this.group.visible = !!key;
     // (La primera vez, ya donde toca.)
     if (!this.hecha) this.baja = llena ? LLENA : VACIA;
@@ -105,7 +108,7 @@ export class PalomarPolea {
       en(X - 10, y, -1.7),
     ];
     // (Con luz propia: que se vea de noche que hay algo.)
-    this.cosas = mesh(quad(c, this.look), this.look.glow(D.cosas, 1));
+    this.cosas = mesh(quad(c, this.look), this.look.glow(barril ? D.barril : D.cosas, 1));
     this.cesta.add(this.cosas);
     this.group.add(this.cuerda, this.cesta);
     old.dispose();

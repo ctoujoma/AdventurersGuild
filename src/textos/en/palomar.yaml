@@ -55,13 +55,13 @@ privacidad:
   "no": "Not now"
 trae:
   n1: "Friends: who's playing, visiting their taverns and challenging them to a live duel."
-  n2: "News: the fame board, among friends and in the region. You can paint your pigeon and, with the pulley, leave tips and notes when you go visiting, and get your own."
+  n2: "News: the fame board, among friends and in the region. You can paint your pigeon and, with the pulley, send gifts to your friends and leave tips and notes when you go visiting."
   n3: "Party: your duel party ready to go, the score with each friend, and practising against theirs when they're away."
 pestana:
   nidos: "Friends"
   posta: "News"
   mesa: "Party"
-  envios: "Visits"
+  envios: "Basket"
 estado:
   cerca: "{n, plural, =0 {No friends playing now} one {# friend playing now} other {# friends playing now}}"
   buscando: "Looking for your friends…"

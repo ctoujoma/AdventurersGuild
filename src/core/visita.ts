@@ -10,11 +10,15 @@ import { goldCap } from './vault';
 export const paraVisitar = (s: GameState): Hero[] =>
   s.heroes.filter((h) => h.status === 'ok').sort((a, b) => b.lvl - a.lvl);
 
+/** Se anima, hasta 100. (Un veterano bien alojado descansa por encima: no se le baja.) */
+export const anima = (h: Hero, n: number): Hero => ({
+  ...h,
+  morale: Math.max(h.morale, Math.min(100, h.morale + n)),
+});
+
 export const vuelveDeVisita = (s: GameState, id: string): GameState => ({
   ...s,
-  heroes: s.heroes.map((h) =>
-    h.id === id ? { ...h, morale: Math.min(100, h.morale + VISITA_MORAL) } : h,
-  ),
+  heroes: s.heroes.map((h) => (h.id === id ? anima(h, VISITA_MORAL) : h)),
 });
 
 const esPropina = (n: number) => (VISITA_PROPINAS as readonly number[]).includes(n);
