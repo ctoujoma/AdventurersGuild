@@ -115,13 +115,14 @@ function Outlook({
  * y cómo saldría con el mejor grupo de casa, peligro, plazas, días de viaje y paga. El cliente,
  * la historia y el detalle de las pruebas están en su ficha.
  */
-/** El montón de cada nota en el corcho: historias, rumores, urgentes, robos y el resto. */
-const group = (q: Quest) => (q.chain ? 0 : q.rumor ? 1 : q.urgent ? 2 : q.caravan ? 3 : 4);
+/** El montón de cada nota en el corcho: historias, rumores, urgentes, robos, los grandes y el resto. */
+const group = (q: Quest) =>
+  q.chain ? 0 : q.rumor ? 1 : q.urgent ? 2 : q.caravan ? 3 : q.grande ? 4 : 5;
 
 /** El filtro de arriba: las historias, lo que no espera (rumores, urgentes y robos) o un tipo. */
 type Filtro = 'historias' | 'especiales' | QuestType;
 const montonDe = (q: Quest): Filtro =>
-  q.chain ? 'historias' : q.rumor || q.urgent || q.caravan ? 'especiales' : q.type;
+  q.chain ? 'historias' : q.rumor || q.urgent || q.caravan || q.grande ? 'especiales' : q.type;
 const FILTROS: readonly Filtro[] = [
   'historias',
   'especiales',
@@ -148,13 +149,9 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
   const tray = !low && home.length > 0 && (!game.tutorial || game.tutorial.track === 'obras');
   // El orden del corcho: historias, rumores, urgentes, robos y el resto; dentro de cada montón,
   // las que caducan hoy, primero (U13; el orden es estable).
-  const ordered = [
-    ...quests.filter((q) => q.chain),
-    ...quests.filter((q) => q.rumor),
-    ...quests.filter((q) => q.urgent),
-    ...quests.filter((q) => q.caravan),
-    ...quests.filter((q) => !q.chain && !q.rumor && !q.urgent && !q.caravan),
-  ].sort((a, b) => group(a) - group(b) || +(a.expires > 1) - +(b.expires > 1));
+  const ordered = [...quests].sort(
+    (a, b) => group(a) - group(b) || +(a.expires > 1) - +(b.expires > 1),
+  );
   // El filtro (usuario, 26 dic), como el de los héroes; si su montón se vacía, vuelven todos.
   const [pide, setPide] = useState<Filtro | null>(null);
   const montones = FILTROS.map((f) => ({
@@ -273,6 +270,8 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
                 q.rumor ? t('paneles.tablon.de_un_rumor_con') : '',
                 q.urgent ? t('paneles.tablon.urgente_lo_trajo_un') : '',
                 q.caravan ? t('paneles.tablon.de_la_caravana') : '',
+                q.grande ? t('paneles.tablon.es_grande') : '',
+                q.humilde ? t('paneles.tablon.es_humilde') : '',
                 t('paneles.tablon.pide', { que: q.challenges.map((c) => skillName(c.skill)) }),
                 o && 'est' in o
                   ? t('paneles.tablon.con_tu_mejor_grupo', {
@@ -312,6 +311,10 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
                   <span class="note-new note-urgent-tag">{t('paneles.tablon.urgente')}</span>
                 ) : q.caravan ? (
                   <span class="note-new note-urgent-tag">{t('paneles.tablon.robado')}</span>
+                ) : q.grande ? (
+                  <span class="note-new note-grande-tag">{t('paneles.tablon.grande')}</span>
+                ) : q.humilde ? (
+                  <span class="note-new note-humilde-tag">{t('paneles.tablon.humilde')}</span>
                 ) : (
                   q.fresh && <span class="note-new">{t('paneles.tablon.nuevo')}</span>
                 )}

@@ -98,7 +98,15 @@ import { QUEST_MATERIAL, gainMats, matMsg } from './materials';
 import { applyFight, duelo, type Fallen } from './applyFight';
 import { bossOf } from './chains';
 import { questPlan } from './pruebas';
-import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo, poderPara } from './poder';
+import {
+  bossChance,
+  fightChance,
+  poderDePelea,
+  lifeOf,
+  poderFicha,
+  poderGrupo,
+  poderPara,
+} from './poder';
 import type { ArbolState } from './arboles';
 import { ARMAS, armaDe, ventaja } from './armas';
 import { fuerzaRevancha, jefeFuerza, jefePara, nivelGrupo } from './combat';
@@ -167,11 +175,13 @@ export function questEstimate(
   const boss = bossOf(q);
   if (boss) {
     // El jefe se decide solo en su pelea: su riesgo es el de esa pelea.
-    const r = riesgoJefe(
-      boss,
-      party.map((m) => contraJefe(m, boss, fac)),
-      q,
-    );
+    const r = q.grande?.guardian
+      ? riesgoGuardian(poderGrupo(party, fac, arbol), q)
+      : riesgoJefe(
+          boss,
+          party.map((m) => contraJefe(m, boss, fac)),
+          q,
+        );
     const rows = est.rows.map((x) =>
       x.skill === 'Combate' ? { ...x, power: r.poder, diff: r.pide, p: r.p } : { ...x, p: r.p },
     );
@@ -241,6 +251,17 @@ function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], q: Quest) {
   };
 }
 
+/** Contra un guardián (un gran encargo), lo de una pelea corriente; la barra, hasta «Pan comido». */
+function riesgoGuardian(poder: number, q: Quest) {
+  const pide = q.challenges[0]!.diff;
+  return {
+    poder,
+    pide,
+    p: fightChance(poder, pide),
+    barra: { poder, pide: pide * poderDePelea(FACIL_JEFE) },
+  };
+}
+
 /** Las cuentas de un grupo que crece de uno en uno (ver `partyScorer`). */
 export interface PartyScorer {
   /** Añade al héroe `i` (su sitio en la lista) y da la estimación del grupo que queda. */
@@ -265,7 +286,7 @@ export function partyScorer(
   const all = equip(members, fac);
   const n = q.challenges.length;
   const boss = engineNuevo() >= 2 ? bossOf(q) : undefined;
-  if (boss) {
+  if (boss && !q.grande?.guardian) {
     const uno = all.map((m) => contraJefe(m, boss, fac));
     const van: ContraJefe[] = [];
     return {

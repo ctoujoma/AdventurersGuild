@@ -8435,9 +8435,13 @@ select.crew-free {
     0 0 0 2px var(--gold),
     0 0 10px 2px rgba(255, 228, 120, 0.6);
 }
-.note-new.note-rumor-tag {
-  color: var(--plum);
+.note-new.note-rumor-tag,
+.note-new.note-grande-tag {
+  color: var(--ink);
   background: var(--lemon);
+}
+.note-new.note-humilde-tag {
+  background: var(--leaf);
 }
 
 /* Ficha del héroe: el campo para cambiar el nombre. */

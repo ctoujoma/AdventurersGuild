@@ -13,7 +13,8 @@ import { BOSSES, type BossKind } from '../data/bosses';
 import { replicaDe } from './replicas';
 import { foeDef, minionFoe, type FoeDef, type FoeId } from '../data/enemigos';
 import { SUMMON_ATK, SUMMON_HP } from './movimientos';
-import type { MinionKind } from '../data/rivales';
+import { guardianDe, type MinionKind } from '../data/rivales';
+import { guardianUnits } from './poder';
 import {
   Fight,
   STEP,
@@ -1391,13 +1392,16 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol, paga: m.quest.reward }),
   );
   const seed = `pelea-${m.id}`;
+  const guardian = guardianDe(m.quest.grande?.guardian ?? '')?.rival;
   const vez = m.quest.revancha;
   const fuerza = jefeFuerza(
     boss,
     armed.map((h) => h.lvl),
     jefePara(boss, m.quest),
   );
-  const foes = questFoes(boss, m.quest.challenges, seed, fuerza && fuerza * fuerzaRevancha(vez));
+  const foes = guardian
+    ? guardianUnits(guardian, m.quest.challenges[0]?.diff ?? 6, templeRoll(seed))
+    : questFoes(boss, m.quest.challenges, seed, fuerza && fuerza * fuerzaRevancha(vez));
   const setup = setupCombat(seed, boss, heroes, vez ? conGolpe(boss, foes, vez) : foes);
   if (vez) setup.revancha = vez;
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).

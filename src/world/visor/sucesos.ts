@@ -13,6 +13,7 @@
 import { bossArtFor } from '../../art/bossCalco';
 import type { BossArt } from '../../art/bosses';
 import { expFoeArt, expGuardianArt } from '../../art/expFoes';
+import { guardianDe } from '../../data/rivales';
 import { FEET_Y, generateLook, heroSprites } from '../../art/heroes/hero';
 import { PixelBuffer } from '../../art/pixel';
 import { bush, rock, tuft } from './arboles';
@@ -722,6 +723,17 @@ function boss(c: Ctx, idx?: number, guard = 0): void {
  * guardia respira; vencido, tendido.
  */
 function jefe(c: Ctx, j: NonNullable<Ctx['m']['jefe']>): void {
+  const g = guardianDe(j.guardian ?? '');
+  if (g) {
+    // Un guardián (un gran encargo): en guardia o, vencido, tendido.
+    const art = expGuardianArt(g.heading, g.n);
+    const dir = dirOf(c);
+    const x = Math.round(c.e.w / 2 + dir * c.e.w * 0.3);
+    const img = foeFrame(art, j.down ? 'down' : 'idle', 0.7, c.time);
+    if (!j.down) shadow(c.b, x, c.e.feet, art.big ? 10 : 6);
+    put(c.b, tinted(img, c.l, c.lk), x, c.e.feet, art.foot, img.h - 1, dir > 0);
+    return;
+  }
   const art = bossArtFor(j.kind);
   const dir = dirOf(c);
   const x = Math.round(c.e.w / 2 + dir * c.e.w * 0.3);

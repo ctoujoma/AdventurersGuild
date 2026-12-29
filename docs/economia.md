@@ -93,6 +93,29 @@ antes, 16 partidas de 150 días; después, 8 de 200):
 
 Por mirar jugando: lo que abren Oro y Platino llega bastante más tarde.
 
+## Pagas por rango, grandes encargos y humildes (29 de diciembre)
+
+El usuario: los sueldos agobian y obligan a encadenar encargos; el oro no sobra tanto, porque el árbol y
+templar cuestan. En modo libre se pagaba lo mismo en todos los rangos.
+
+- **Paga** (modo libre): +13 % por rango (`PAGA_RANGO`, con sus tercios); «La deuda», igual que antes.
+- **Grandes encargos** (`core/grandes.ts`, `GRANDE`): del 8 % de los que llegan en Plata al 26 % en Leyenda, dos a la
+  vez como mucho. Unos son uno corriente más duro que paga el doble; con Beta, dos de cada tres son contra
+  un guardián que ya ha salido o un jefe con su historia acabada. Solo dan oro. Desde Platino, uno de cada
+  cuatro jefes viene en su versión fuerte y paga ×1,7.
+- **Humildes** (`HUMILDE`): desde Plata, uno de más en el tablón, para uno o dos, a la medida de los más flojos.
+
+Monedas del encargo típico y del mejor de cada diez (`tools/grandes.ts … pagas`):
+
+| | Plata | Oro | Platino | Mitril | Leyenda |
+| --- | --- | --- | --- | --- | --- |
+| Corriente | 135 / 350 | 190 / 485 | 285 / 665 | 355 / 825 | 445 / 990 |
+| Grande | 470 / 630 | 690 / 925 | 945 / 1.265 | 1.210 / 1.640 | 1.500 / 1.985 |
+
+En la auditoría (5 partidas con Beta, 110 días libres) los encargos dan un 70 % más (121.000 → 206.000) con
+los mismos sueldos (~52.000). El simulador no investiga, templa ni para de mandar: le sobra más que a una
+persona. Si al jugar sobra, bajar `PAGA_RANGO` o `GRANDE.sale`.
+
 ## Pendiente (apuntado, sin hacer)
 
 - **Vender lo fabricado da dinero sin fin** (talleres a nivel 3–4 con buen artesano: +7 a +19 por

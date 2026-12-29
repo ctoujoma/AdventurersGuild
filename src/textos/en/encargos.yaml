@@ -1,3 +1,10 @@
+grande:
+  titulo: "A costly bounty: {quien}"
+  textos:
+    - "{quien, mayus} has been seen near {lugar}. The usual crews have said no; you already know who you are dealing with. The pay matches."
+    - "Seven villages have pooled a purse for {quien}, roaming near {lugar}. It is the biggest purse anyone remembers. They want it spent."
+    - "{quien, mayus} has blocked the road by {lugar}. The merchants will pay whatever it takes, and for once they have put it in writing."
+
 plantillas:
   Cazar:
     titulos:
