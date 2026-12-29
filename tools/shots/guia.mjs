@@ -1,5 +1,5 @@
 /**
- * Capturas de la guía de obras (Ajustes › «Repetir tutoriales»). Uso (con `npm run build` y
+ * Capturas de las guías de obras y de expediciones (Gremio › «Guía»). Uso (con `npm run build` y
  * `npx vite preview --port 4173` en marcha):
  *
  *   node tools/shots/guia.mjs [carpeta]   (por defecto, src/assets/guia)
@@ -12,7 +12,9 @@
  * cada una (en % del recorte) queda en `marcos.json`, que lee `src/data/guides.ts`.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
 
 const out = process.argv[2] ?? 'src/assets/guia';
 mkdirSync(out, { recursive: true });
@@ -356,12 +358,9 @@ await mapTab.click();
 await page.waitForTimeout(800);
 await skipIntro();
 if (await page.$('.map-trips-toggle[aria-expanded="false"]')) await tap('.map-trips-toggle');
-const nueva = page
-  .locator('button')
-  .filter({ hasText: /Nueva expedición/ })
-  .first();
+const nueva = page.locator('.exp-new').first();
 const nb = await nueva.boundingBox();
-await shot('exp-1', 500, [nb.x, nb.y, nb.width, nb.height], false);
+await shot('exp-1', 380, [nb.x, nb.y, nb.width, nb.height], false);
 await nueva.click();
 await page.waitForTimeout(800);
 await shotAt('exp-2', '.expsheet .exp-headings');
@@ -386,6 +385,7 @@ await page.evaluate(() => {
 });
 await mapTab.click();
 await page.waitForTimeout(800);
+await skipIntro();
 if (!(await page.$('.expview'))) {
   if (await page.$('.map-trips-toggle[aria-expanded="false"]')) await tap('.map-trips-toggle');
   await tap('.map-trip-main');

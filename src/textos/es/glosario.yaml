@@ -1,4 +1,4 @@
-# Glosario de Ajustes (data/glossary.ts): qué es cada cosa del juego.
+# Glosario de la guía del gremio (data/glossary.ts): qué es cada cosa del juego.
 
 terminos:
   oro_y_proximo_pago:
@@ -49,3 +49,15 @@ terminos:
   fiesta_de_la_comarca:
     termino: "Fiesta de la comarca"
     texto: "Cada 10 días. Si la montas en la taberna, esa noche la caja se dobla y los que descansan se animan."
+  expediciones:
+    termino: "Expediciones"
+    texto: "Viajes sin destino fijo: cada día el grupo llega más lejos, con más peligro y mejor botín. Se abren con el primer veterano. Vuelven cuando tú digas, o solos si se acaban las raciones o alguien cae grave."
+  el_roble:
+    termino: "El Roble"
+    texto: "La casa en ruinas a la derecha del gremio. Arreglada y con un cronista, investiga habilidades para todos los héroes de una clase."
+  templar:
+    termino: "Templar"
+    texto: "Mejorar un arma en su taller. Cuanto mejor es su calidad, más mejoras admite."
+  el_palomar:
+    termino: "El Palomar"
+    texto: "La torre de detrás de la taberna. Reparada, sirve para retar a tus amigos, leer sus noticias y visitar sus tabernas."

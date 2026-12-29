@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { newGame, reduce } from '../core/game';
 import { setBeta } from '../core/motor/beta';
-import { PRIMER_RETO, TIPS, faltaPrimerReto, nextTip } from './tips';
+import { PRIMER_RETO, TIPS, faltaPrimerReto, nextTip, tipsAtrasadas, tipsLista } from './tips';
 
 afterEach(() => setBeta(false));
 
@@ -86,5 +86,54 @@ describe('notas del tío', () => {
     // Sin Beta, nada.
     setBeta(false);
     expect(faltaPrimerReto(s)).toBe(false);
+  });
+});
+
+describe('las notas en la guía del gremio', () => {
+  /** Una partida con las notas apagadas el primer día, ya por el quinto. */
+  const apagada = () => {
+    let s = newGame('guia');
+    s = reduce(s, { type: 'tip', id: 'tablon' });
+    s = reduce(s, { type: 'tip', id: '*' });
+    s.day = 5;
+    return s;
+  };
+  const de = (s: ReturnType<typeof apagada>, id: string) =>
+    tipsLista(s).find((n) => n.tip.id === id)?.estado;
+
+  it('dice cuáles se han leído, cuáles se pasaron y cuáles faltan', () => {
+    const s = apagada();
+    expect(de(s, 'tablon')).toBe('leida');
+    expect(de(s, 'noche')).toBe('sin_leer'); // Su momento ya pasó.
+    expect(de(s, 'trabajo')).toBe('sin_leer'); // Habría salido estando apagadas.
+    expect(de(s, 'obras')).toBe('por_salir');
+  });
+
+  it('al volver a recibirlas, las atrasadas no saltan y las que faltan sí', () => {
+    let s = apagada();
+    const calladas = tipsAtrasadas(s);
+    expect(calladas).toContain('trabajo');
+    s = reduce(s, { type: 'tipsOn', calladas });
+    expect(s.tips).not.toContain('*');
+    expect(nextTip(s)).toBeNull();
+    expect(de(s, 'trabajo')).toBe('sin_leer');
+    s.heroes[0]!.morale = 0;
+    expect(nextTip(s)?.id).toBe('moral');
+  });
+
+  it('leer una solo la marca: ni enciende las notas ni toca nada más', () => {
+    const s = apagada();
+    const n = reduce(s, { type: 'tipRead', id: 'trabajo' });
+    expect(n).toEqual({ ...s, tips: [...s.tips!, 'trabajo'] });
+    expect(de(n, 'trabajo')).toBe('leida');
+    expect(reduce(n, { type: 'tipRead', id: 'trabajo' })).toBe(n);
+    // La del cronista entrega su carta al cerrarla en la taberna; aquí, no.
+    expect(reduce(s, { type: 'tipRead', id: 'cronista' }).reports).toBe(s.reports);
+  });
+
+  it('las de Beta solo salen con Beta', () => {
+    expect(de(apagada(), 'cronista')).toBeUndefined();
+    setBeta(true);
+    expect(de(apagada(), 'cronista')).toBeDefined();
   });
 });

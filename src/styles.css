@@ -408,7 +408,7 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* Glosario de Ajustes. */
+/* Glosario de la guía del gremio. */
 .glossary {
   display: flex;
   flex-direction: column;
@@ -4269,7 +4269,7 @@ button.trait[aria-pressed='true'] {
   z-index: 70;
 }
 
-/* Secciones plegables de Ajustes (el glosario). */
+/* Secciones plegables (las notas de la guía, los objetivos hechos del Libro). */
 .set-fold summary {
   min-height: 44px;
   display: flex;
@@ -11134,7 +11134,63 @@ div.item-count {
   margin: 10px 0;
   line-height: 1.35;
 }
-/* ---------- Guías (Ajustes › Repetir tutoriales) ---------- */
+/* ---------- Guía del gremio (ui/GuiaGremio.tsx) ---------- */
+.guia-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 6px;
+  padding: 5px 12px;
+  border: 2px solid rgba(139, 155, 180, 0.35);
+  background: rgba(139, 155, 180, 0.12);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.guia-fila span {
+  flex: 1;
+  min-width: 0;
+}
+.guia-fila b,
+.guia-nota b {
+  font-size: var(--t-m);
+  font-weight: 700;
+}
+.guia-fila b,
+.guia-fila small {
+  display: block;
+  line-height: 1.25;
+}
+.guia-fila small,
+.guia-fila em,
+.guia-nota em {
+  font-size: var(--t-s);
+  font-style: normal;
+  color: var(--text-soft);
+}
+.guia-fila em.is-nuevo,
+.guia-nota em.is-nuevo {
+  color: var(--text-bad);
+}
+.guia-nota {
+  border-bottom: 2px dashed rgba(139, 155, 180, 0.35);
+}
+.guia-nota summary b {
+  flex: 1;
+}
+.guia-nota p,
+.guia-apagadas p {
+  margin: 0 0 10px;
+  font-size: var(--t-m);
+  line-height: 1.4;
+}
+.guia-apagadas {
+  padding: 8px 0 12px;
+}
+
+/* ---------- Las guías, tarjeta a tarjeta (ui/GuideCards.tsx) ---------- */
 .guide-backdrop {
   z-index: 9;
 }
@@ -11162,10 +11218,6 @@ div.item-count {
   gap: 8px;
   font-family: var(--pixel);
   font-size: var(--t-m);
-}
-.guide-pick {
-  display: grid;
-  gap: 8px;
 }
 .guide-shot {
   position: relative;
