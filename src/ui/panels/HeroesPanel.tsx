@@ -10,6 +10,7 @@ import type { Trade } from '../../data/workers';
 import { crewAlerts, taskLabel } from '../crew';
 import { moraleBand } from '../../core/party';
 import { poderDe } from '../../core/fichaVista';
+import { EtiquetaPoder } from '../EtiquetaPoder';
 import { isBeta } from '../../core/motor/beta';
 import { ctxOf } from '../fichaCombate';
 import { beds } from '../../core/rooms';
@@ -182,6 +183,7 @@ export function HeroesPanel({
               {CLASS_NAMES[h.cls][h.sex]} · {h.lvl} · <Icon name="coin" size={10} />
               {t('paneles.heroes.sem', { salary: h.salary })}
             </span>
+            {poder.has(h.id) && <EtiquetaPoder n={poder.get(h.id)!} />}
             {candidate && !full && <Why why={why} />}
           </span>
         </button>
