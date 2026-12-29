@@ -782,6 +782,8 @@ export function RoomPanel({
             label: t('paneles.room.personalizar'),
             icon: 'brocha',
             alert: feast ? 1 : 0,
+            // Con las del taller no cabe la palabra: solo la brocha.
+            mudo: workshop,
           } as const,
         ]
       : []),
