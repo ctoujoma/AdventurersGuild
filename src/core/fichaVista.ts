@@ -10,6 +10,7 @@
 import { combatStats, type Ficha, type FichaCtx } from './ficha';
 import { ARMAS_DE, armaDeObjeto, serieDe, type ConArma } from './armas';
 import { PAUSA_GOLPE, RITMO } from './combat';
+import { poderFicha } from './poder';
 import { RESPUESTA } from './clases';
 import { CRIT_MULT, DEF_SCALE, MISS } from './fight';
 import { SLOTS, slotOf, type Gear, type Slot } from './gear';
@@ -31,6 +32,14 @@ export const visible = <T extends Member>(h: T): T => ({
 /** La ficha que se enseña: la de verdad sin los rasgos ocultos (que no la delaten). */
 export const fichaVisible = (h: Quien, worn: Gear | undefined = h.worn, ctx: FichaCtx = {}) =>
   combatStats(visible(h), worn, ctx);
+
+/**
+ * El Poder que se enseña (usuario, 28 dic): lo fuerte que es en la pelea, con todo lo que lleva
+ * (`poderFicha`, por diez y sin decimales). Sano siempre, que no baile con cada herida, y sin los
+ * rasgos ocultos.
+ */
+export const poderDe = (h: Quien, ctx: FichaCtx = {}, worn: Gear | undefined = h.worn): number =>
+  Math.round(10 * poderFicha({ ...visible(h), worn }, ctx, 1));
 
 /** De dónde sale una parte de una cifra. */
 export type Fuente =

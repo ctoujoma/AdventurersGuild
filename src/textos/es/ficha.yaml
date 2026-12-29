@@ -192,6 +192,11 @@ drop:
   entrenara_aqui: "{nombre} entrenará {atributo} aquí."
   echara_una_mano_en: "{nombre} echará una mano en {nombre2}."
   ahi_no_hay_ninguna: "Ahí no hay ninguna sala."
+# El Poder de un héroe: en su ficha, en la lista y en los duelos (solo con Beta).
+poder:
+  nombre: "Poder"
+  valor: "Poder {n}"
+  ayuda: "Lo fuerte que es en la pelea, con su nivel, sus atributos, su equipo y lo aprendido. Se cuenta como si estuviera sano."
 # La ficha de combate en la ficha del héroe, al equipar, en el arcón y en el consejo (T2.3; solo
 # con Beta). Las cifras llegan ya escritas (con su coma decimal) en {n}, {v}, {antes}, {despues}.
 combate:

@@ -149,6 +149,7 @@ sala:
   consejo: "Every special warns with its colour. Only a reaction of the same colour stops it."
   marcador: "{yo} – {el}"
 pelea:
+  poder: "Your Power {yo} · {nombre} {el}"
   cortado: "The connection dropped. Trying to get back: waiting {s} s more."
   dejar: "Leave the duel"
   empieza: "Choose who each hero goes for"

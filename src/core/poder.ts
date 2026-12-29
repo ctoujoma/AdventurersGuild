@@ -14,6 +14,7 @@
  * - **La probabilidad de ganar** (`fightChance`) es una curva ajustada a peleas jugadas.
  */
 import { EXP_FOE, EXP_FOE_SPREAD } from './balance';
+import { PODER_DESPIERTA } from './despertar';
 import { packUnits, type Unit } from './combat';
 import { combatStats, type FichaCtx } from './ficha';
 import type { Gear } from './gear';
@@ -53,7 +54,8 @@ export function poderFicha(
   const vida = f.max * Math.max(0, hp);
   const ehp = (vida * (20 + f.def)) / 20 / (1 - f.guard) / (1 - Math.min(0.9, f.dodge));
   const dps = (f.atk * f.golpe) / (f.every * f.lento);
-  return Math.max(0, PODER.clase[h.cls] * Math.sqrt(ehp * dps) + PODER.fijo);
+  const base = Math.max(0, PODER.clase[h.cls] * Math.sqrt(ehp * dps) + PODER.fijo);
+  return base * (1 + PODER_DESPIERTA * f.despierta.length);
 }
 
 /** El poder de un grupo (la suma; el gafe y el Amparo, de todo el grupo). */

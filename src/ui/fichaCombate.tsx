@@ -14,6 +14,7 @@ import {
   fichaVisible,
   num,
   piezaDa,
+  poderDe,
   quitaDe,
   repetidos,
   subeEnPelea,
@@ -23,9 +24,19 @@ import {
   type Repetido,
 } from '../core/fichaVista';
 import { RESPUESTA } from '../core/clases';
+import {
+  DESPIERTA,
+  TOPE_LEYENDA,
+  despierto,
+  suDespertar,
+  type DespiertaId,
+  type Poder,
+} from '../core/despertar';
+import { AREA } from '../core/movimientos';
+import { isBeta } from '../core/motor/beta';
 import { RITMO } from '../core/combat';
 import { ABILITIES, HEAL, MISS } from '../core/fight';
-import type { Gear, Slot } from '../core/gear';
+import { SLOTS, type Gear, type Slot } from '../core/gear';
 import type { GameState, Hero, Item, ItemPerk } from '../core/model';
 import type { AttrId } from '../core/party';
 import { CLASS_NAMES } from '../data/labels';
@@ -33,6 +44,7 @@ import { itemName, perkName, perkText } from '../data/items';
 import { list, numero, t } from '../textos';
 import { Icon } from './icons';
 import { CifraIcono } from './PiezaCifras';
+import { segundos } from './textosHab';
 
 /** Decimales con que se enseña cada cifra (la duda 2: con un decimal). */
 const DEC: Record<Cifra, number> = {
@@ -234,6 +246,10 @@ export function CombateFicha({ game, hero: h }: { game: GameState; hero: Hero })
       {ventajas(h.worn).map((v) => (
         <VentajaLinea key={v.perk} perk={v.perk} item={v.item} />
       ))}
+      {SLOTS.map((s) => {
+        const it = h.worn?.[s];
+        return it && despierto(it) && <DespiertaLinea key={s} it={it} de />;
+      })}
     </section>
   );
 }
@@ -252,6 +268,35 @@ export function fraseCambio(aguante: number, pegada: number): { texto: string; t
   const up = a === 'mas' || p === 'mas';
   const down = a === 'menos' || p === 'menos';
   return { texto, tono: up && !down ? 'up' : down && !up ? 'down' : up ? 'mix' : '' };
+}
+
+/** El poder de una legendaria despierta, con sus cifras (`core/despertar.ts`). */
+export function despiertaTexto(id: DespiertaId): string {
+  const { n = 0, solo = 0, s = 0 }: Poder = DESPIERTA[id];
+  const pct = (x: number) => numero(x * 100, 1);
+  return t(`objetos.despertar.${id}.hace`, {
+    n: pct(n),
+    solo: pct(solo),
+    veces: numero(n, 1),
+    s: segundos(s),
+    marca: pct(RESPUESTA.mark),
+    flojo: pct(1 - AREA.flojo.x),
+  });
+}
+
+/** «★ Derrumbe: …» de una legendaria; si aún no ha llegado a +5, que ahí despierta. */
+export function DespiertaLinea({ it, de }: { it: Item; de?: boolean }) {
+  const id = suDespertar(it);
+  if (!id || !isBeta()) return null;
+  const ya = !!despierto(it);
+  return (
+    <p class={`ficha-ventaja ficha-despierta ${ya ? 'is-ya' : ''}`}>
+      <Icon name="star" size={10} />{' '}
+      {!ya && <small>{t('objetos.despertar.falta', { n: TOPE_LEYENDA })} · </small>}
+      <b>{t(`objetos.despertar.${id}.nombre`)}:</b> {despiertaTexto(id)}
+      {de && <small> {t('ficha.combate.ventaja_de', { objeto: itemName(it) })}</small>}
+    </p>
+  );
 }
 
 /** El aviso de que una pieza trae un efecto que ya le da otra (T2.4): «Ya lleva Bloqueo (…)». */
@@ -285,11 +330,18 @@ export function CombateCompara({
   const a = fichaVisible(h, h.worn, ctx);
   const b = fichaVisible(h, despues, ctx);
   const frase = fraseCambio(cmp.aguante, cmp.pegada);
+  const poder = [poderDe(h, ctx), poderDe(h, ctx, despues)] as const;
   // Más es mejor salvo en el ritmo y el primer golpe (segundos: menos es más rápido).
   const mejor = (c: Cifra, x: number, y: number) => (c === 'every' || c === 'cool' ? y < x : y > x);
   return (
     <div class="combate-cmp">
       <p class={`combate-frase ${frase.tono}`}>{frase.texto}</p>
+      {poder[0] !== poder[1] && (
+        <span class={`combate-row ${poder[1] > poder[0] ? 'up' : 'down'}`}>
+          <span>{t('ficha.poder.nombre')}</span>
+          <b>{t('ficha.combate.cambio', { antes: numero(poder[0]), despues: numero(poder[1]) })}</b>
+        </span>
+      )}
       {cmp.cambios
         .filter((x) => !sin.includes(x.c))
         .map((x) => {
@@ -374,6 +426,7 @@ export function PiezaPelea({ it }: { it: Item }) {
           <Icon name="star" size={12} /> <b>{perkName(it.perk)}:</b> {perkText(it.perk)}
         </span>
       )}
+      <DespiertaLinea it={it} />
       {it.perk && !filas.length && <small>{t('ficha.combate.pieza_ventaja_sola')}</small>}
     </div>
   );

@@ -9,6 +9,7 @@
  * unidad; si no, la vida de todos se reparte a partes iguales entre los muñecos: cada uno cae con
  * el golpe que se lleva su parte, y el último con el que acaba la pelea.
  */
+import type { DespiertaId } from '../../core/despertar';
 import type { EfectoId } from '../../core/maestrias';
 import type { CombatEvent, CombatSetup } from '../../core/combat';
 import { RESPUESTAS, type RespuestaId } from '../../core/clases';
@@ -108,6 +109,8 @@ export interface Track {
   fallos?: number[];
   /** Sus rasgos que saltan (`core/rasgos.ts`): cuándo, lo que dura (s) y las monedas del codicioso. */
   rasgos?: { at: number; rasgo: TraitId; s?: number; oro?: number; mal?: true }[];
+  /** Sus legendarias despiertas que saltan (`core/despertar.ts`). */
+  despiertas?: { at: number; id: DespiertaId }[];
   /**
    * La maestría de su arma que salta (`core/maestrias.ts`): cuándo, contra quién (un muñeco; en la
    * cura, uno de los suyos), lo que dura (s) y, en el rebote, a quién había dado antes.
@@ -395,6 +398,8 @@ export class Guion {
         ...(e.s ? { s: e.s } : {}),
         ...(e.efecto === 'rebote' && antes !== undefined ? { antes } : {}),
       });
+    } else if (e.kind === 'despierta' && this.isHero(e.from)) {
+      (heroes[heroIx.get(e.from)!]!.despiertas ??= []).push({ at, id: e.id });
     } else if (e.kind === 'rasgo' && this.isHero(e.from)) {
       const tr = heroes[heroIx.get(e.from)!]!;
       (tr.rasgos ??= []).push({

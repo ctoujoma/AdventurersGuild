@@ -117,6 +117,7 @@ gremio:
   notoriedad_cuanto_mas_famoso: "Notoriedad: cuanto más famoso y rico es el gremio, más tienta a los bandidos."
   mejora: "Mejora: {efecto}"
 heroes:
+  orden_poder: "Ordenar por Poder"
   filtro_clase: "Filtrar por clase"
   filtro_todos: "Todos {n}"
   ampliar_dormitorios: "Hacer sitio"

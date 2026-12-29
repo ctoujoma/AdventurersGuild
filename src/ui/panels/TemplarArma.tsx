@@ -24,7 +24,7 @@ import { t, tx } from '../../textos';
 import { ItemImage, itemProps } from '../ItemImage';
 import { CifraIcono } from '../PiezaCifras';
 import { Why, apagado } from '../Why';
-import { piezaGana } from '../fichaCombate';
+import { DespiertaLinea, piezaGana } from '../fichaCombate';
 import { Icon } from '../icons';
 import { Portrait } from '../Portrait';
 import { heroFrame, lookOf } from '../view';
@@ -263,6 +263,7 @@ export function TemplarArma({
                 {t('talleres.templar.solo_leyendas', { n: TOPE_LEYENDA })} · {horas(sube.con.hours)}
               </span>
             </div>
+            <DespiertaLinea it={it} />
             {gastada(otra)}
             <MatCost game={game} mats={sube.con.mats} />
             {onAct && subir(otra)}

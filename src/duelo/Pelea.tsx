@@ -13,6 +13,7 @@ import type { AtaqueId } from '../core/clases';
 import { GRACIA } from '../platform/puente';
 import { audio } from '../audio/audio';
 import { haptic } from '../platform/haptics';
+import { poderEquipo } from './EligeEquipo';
 import { t } from '../textos';
 import { FightCrew, crewCard } from '../ui/FightCrew';
 import { Life } from '../ui/FightHud';
@@ -434,6 +435,15 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
         {p.previa > 0 && !p.mira && (
           <div class="duelo-aviso" role="status">
             <b>{Math.ceil(p.previa)}</b>
+            {p.montada?.real && (
+              <p class="duelo-poder">
+                {t('duelo.pelea.poder', {
+                  yo: poderEquipo(p.montada[p.yo].heroes),
+                  el: poderEquipo(p.montada[p.rival].heroes),
+                  nombre: p.otro,
+                })}
+              </p>
+            )}
             <strong>{t('duelo.pelea.empieza')}</strong>
             <p>{t('duelo.pelea.empieza_que')}</p>
             <p class="duelo-teclas">{t('duelo.pelea.teclas')}</p>

@@ -985,6 +985,11 @@ export class RaidShow {
         if (w && c.brilla) this.hooks.burst('glint', w.x, w.y - 16, 5);
         break;
       }
+      case 'despierta':
+        // Una legendaria despierta: el nombre de su poder.
+        if (!skip)
+          this.float(s.from, tx(`objetos.despertar.${s.id}.nombre`), '#feae34', this.t, true);
+        break;
       case 'maestria': {
         // La maestría de su arma: unas chispas donde da.
         const w = skip ? null : this.crowd.where(s.to);

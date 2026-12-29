@@ -258,6 +258,7 @@ export interface Defender {
     | 'golpe'
     | 'tipo'
     | 'conArma'
+    | 'despierta'
     | 'rasgos'
     | 'hermano'
   >;
@@ -379,6 +380,7 @@ const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
   ...(u.tipo ? { tipo: u.tipo } : {}),
   ...(u.lento ? { lento: u.lento } : {}),
   ...(u.conArma ? { conArma: u.conArma } : {}),
+  ...(u.despierta ? { despierta: u.despierta } : {}),
   // Sus rasgos (el paciente llega con el especial cargado).
   ...(u.rasgos ? { rasgos: u.rasgos } : {}),
   ...(u.hermano ? { hermano: u.hermano } : {}),

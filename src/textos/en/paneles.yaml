@@ -113,6 +113,7 @@ gremio:
   notoriedad_cuanto_mas_famoso: "Notoriety: the more famous and rich the guild, the more it tempts the bandits."
   mejora: "Upgrade: {efecto}"
 heroes:
+  orden_poder: "Sort by Power"
   filtro_clase: "Filter by class"
   filtro_todos: "All {n}"
   ampliar_dormitorios: "Make room"

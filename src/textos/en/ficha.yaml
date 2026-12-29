@@ -186,6 +186,10 @@ drop:
   entrenara_aqui: "{nombre} will train {atributo} here."
   echara_una_mano_en: "{nombre} will lend a hand in {nombre2}."
   ahi_no_hay_ninguna: "There's no room there."
+poder:
+  nombre: "Power"
+  valor: "Power {n}"
+  ayuda: "How strong they are in a fight, with their level, attributes, gear and learned skills. Counted as if in full health."
 combate:
   titulo: "In combat"
   sub: "with what they wear"

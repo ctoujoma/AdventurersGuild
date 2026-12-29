@@ -10,6 +10,7 @@ import { grupoMano } from './campo';
 import { ATAQUES, RESPUESTAS } from './clases';
 import type { Elegido } from './duelo';
 import { heroUnit } from './ficha';
+import { poderDe } from './fichaVista';
 import type { Unit } from './fight';
 import type { GameState, Hero } from './model';
 import type { ClassId } from './party';
@@ -18,6 +19,8 @@ import { equip } from './resolve';
 export interface FichaDuelo {
   lvl: number;
   arma: ArmaId;
+  /** Su Poder, el de su ficha en la taberna (para compararse; no cambia la pelea). */
+  poder?: number;
   /** Su unidad, entera de vida y sin `id`, lado ni nombre (los pone el duelo). */
   u: Omit<Unit, 'id' | 'side' | 'name'>;
 }
@@ -50,7 +53,11 @@ export function conFichas(equipo: readonly Elegido[], casa: Casa | null, nivel: 
     // Su hermano de armas, por su sitio en el equipo (si va).
     const su = u.hermano ? equipo.findIndex((x) => x.quien?.id === u.hermano) : -1;
     const arma = armaDe(h, h.worn?.arma).arma;
-    const lista = { lvl: h.lvl, arma, u: { ...u, hermano: String(su) } };
+    const poder = poderDe(h, {
+      ...(casa ? { fac: casa.fac } : {}),
+      arbol: suyo(e) ? casa?.arbol : LIBRE,
+    });
+    const lista = { lvl: h.lvl, arma, poder, u: { ...u, hermano: String(su) } };
     // Pasa por el mismo filtro que la del otro: así es idéntica en los dos ordenadores.
     const ficha = fichaValida(lista, e.cls);
     return { ...e, ...(ficha ? { ficha } : {}) };
@@ -63,12 +70,17 @@ const NUMEROS = [
   ...['splash', 'care', 'row'],
 ];
 const SI_NO = ['escudo', 'ranged', 'sure', 'forward', 'vuelve'];
-const LISTAS = ['mejoras', 'conArma', 'rasgos'];
+const LISTAS = ['despierta', 'mejoras', 'conArma', 'rasgos'];
 const TOPE = 100_000;
 
 /** La ficha que manda el otro, si está bien: solo los campos que se conocen, y con sentido. */
 export function fichaValida(x: unknown, cls: ClassId): FichaDuelo | null {
-  const f = x as { lvl?: unknown; arma?: unknown; u?: Record<string, unknown> } | null;
+  const f = x as {
+    lvl?: unknown;
+    arma?: unknown;
+    poder?: unknown;
+    u?: Record<string, unknown>;
+  } | null;
   const u = f?.u;
   if (!f || !u || typeof u !== 'object' || typeof f.lvl !== 'number') return null;
   const arma = f.arma as ArmaId;
@@ -102,9 +114,13 @@ export function fichaValida(x: unknown, cls: ClassId): FichaDuelo | null {
   const [max, atk, def, every] = [out.max, out.atk, out.def, out.every] as (number | undefined)[];
   if (!(max! >= 1) || !(every! >= 0.1) || atk === undefined || def === undefined) return null;
   if (out.row !== 0 && out.row !== 1) return null;
+  const { poder } = f;
   return {
     lvl: Math.max(1, Math.min(99, Math.round(f.lvl))),
     arma,
+    ...(typeof poder === 'number' && poder >= 0 && poder <= TOPE
+      ? { poder: Math.round(poder) }
+      : {}),
     u: { ...out, hp: max, cool: out.cool ?? 0 } as FichaDuelo['u'],
   };
 }
