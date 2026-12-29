@@ -19,6 +19,7 @@ import {
   GOLD,
   WALL,
   FREE,
+  FLOOR_D,
   WIN_HALF,
   W,
   at,
@@ -32,6 +33,8 @@ import {
   type WallCtx,
 } from './kit';
 import { candleOn, sack, web } from './piezas';
+import { TINTS } from '../../../data/custom';
+import { tintOf, type Cloth } from './tintes';
 
 const SHINE = (r: number, power = 0.5): Glow => ({
   dy: 4,
@@ -373,8 +376,63 @@ function chestBody(t: Thing, a: number): Thing {
 
 // ---------- Pared y sala ----------
 
-function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: WallCtx): void {
+/** Los cortinajes: ondas con su fleco de oro bajo el techo y, en cada poste, una cortina recogida. */
+function cortinajes(b: PixelBuffer, top: number, c: Cloth): void {
+  const PASO = 36;
+  for (let x = 0; x < b.w; x++) {
+    const lx = x % PASO;
+    const hasta = 7 + Math.round(6 * Math.sin((Math.PI * lx) / PASO));
+    for (let y = 3; y < hasta; y++) {
+      // Los pliegues siguen la caída de la onda.
+      const k = Math.floor(((y - 3) * 7) / (hasta - 3));
+      b.set(x, y, k === 0 ? c[2] : k % 3 === 2 ? c[0] : c[1]);
+    }
+    b.set(x, hasta, P.gold);
+    if (x % 2) b.set(x, hasta + 1, P.amber);
+  }
+  const atada = Math.round(top * 0.62);
+  for (let x0 = -4; x0 < b.w; x0 += PASO)
+    for (let y = 3; y < top; y++) {
+      // Se estrecha hasta el cordón y vuelve a abrirse.
+      const lejos = Math.min(1, Math.abs(y - atada) / 12);
+      const medio = 2 + Math.round(3 * lejos);
+      const cx = x0 + 5;
+      for (let x = cx - medio; x <= cx + medio; x++) {
+        if (x < 0 || x >= b.w) continue;
+        const canto = x === cx - medio || x === cx + medio;
+        const tono = canto ? c[0] : (x - cx + 9) % 3 === 0 ? c[2] : c[1];
+        b.set(x, y, Math.abs(y - atada) < 1 ? P.gold : y === top - 1 ? P.amber : tono);
+      }
+    }
+}
+
+/** Pintada, una alfombra a lo largo con dos filetes de oro (sin pintar, el suelo como siempre). */
+function floor(b: PixelBuffer, room: Room): void {
+  const t = tintOf(room);
+  if (!t) return;
+  const c = TINTS[t].ramp;
+  const w = b.w - 12;
+  const h = FLOOR_D - 14;
+  b.rect(6, 7, w, h, c[0]);
+  b.rect(7, 8, w - 2, h - 2, P.gold);
+  b.rect(8, 9, w - 4, h - 4, c[1]);
+  const y = 7 + Math.floor(h / 2);
+  for (let x = 14; x < w; x += 10) {
+    b.rect(x, y, 3, 1, c[2]);
+    b.set(x + 1, y - 1, P.gold);
+    b.set(x + 1, y + 1, P.gold);
+  }
+  for (let k = 8; k < 6 + h; k += 2) {
+    b.set(5, k, P.sand);
+    b.set(6 + w, k, P.sand);
+  }
+}
+
+function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin, top }: WallCtx): void {
   const lvl = room.level;
+  // Pintada: la pared entelada (desde el 3, en las plantas de madera; ver `wallCloth`) o cortinajes.
+  const t = tintOf(room);
+  if (t && !ruin && !(lvl >= 3 && room.floor >= 1)) cortinajes(b, top, TINTS[t].ramp);
   cells.forEach((c, j) => {
     const x = bx(c.win);
     if (j === 0) {
@@ -507,4 +565,4 @@ function ruin(room: Room, w: number, look: SalonLook): Thing[] {
   return t;
 }
 
-export const tesoro: RoomArt = { wall, things, ruin };
+export const tesoro: RoomArt = { wall, things, ruin, floor };

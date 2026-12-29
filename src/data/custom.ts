@@ -90,6 +90,7 @@ export const TINT_FROM: Partial<Record<RoomType, number>> = {
   biblioteca: 2,
   armas: 2,
   tiro: 2,
+  tesoro: 1,
 };
 
 export const CREST_SYMBOLS: Record<CrestSymbol, string> = {
