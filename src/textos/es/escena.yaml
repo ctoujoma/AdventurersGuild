@@ -44,6 +44,7 @@ roomscene:
   quien_esta_fuera: "Quién está fuera"
   nivel: "{nombre} · nivel {nivel}"
   matas_del_patio: "matas del patio"
+  rota: "{nombre} (rota)"
   en_obras: "{nombre} (en obras)"
   sin_levantar: "{nombre} (sin levantar)"
 crowd:
