@@ -1,4 +1,6 @@
-import type { GameState } from '../core/model';
+import type { GameState, Quest } from '../core/model';
+import { guardianDe } from '../data/rivales';
+import { guardianCara } from './jefeVisor';
 import { jefeMsg, visitable, type Guarida } from '../core/guaridas';
 import { bossCara } from '../art/bossCalco';
 import type { BossKind } from '../data/bosses';
@@ -37,6 +39,16 @@ export function RetratoJefe({
     <span class={`emblema ${visto ? 'is-lista' : 'is-oculto'}`} aria-hidden="true">
       {visto ? <BufferImage buf={bossCara(boss)} scale={2} /> : '?'}
       <b>{paso}</b>
+    </span>
+  );
+}
+
+/** El enemigo de un gran encargo: la cara del jefe o el guardián entero, quieto. */
+export function CaraRival({ q, boss }: { q: Quest; boss: BossKind }) {
+  const g = guardianDe(q.grande?.guardian ?? '');
+  return (
+    <span class="emblema is-lista" aria-hidden="true">
+      <BufferImage buf={g ? guardianCara(g.heading, g.n) : bossCara(boss)} scale={2} />
     </span>
   );
 }

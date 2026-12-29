@@ -27,6 +27,7 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { alfombraLarga, pano, pintura } from './telas';
 import { candleOn, web } from './piezas';
 
 // ---------- Piezas ----------
@@ -116,11 +117,21 @@ function shieldStand(field: string, dark: string): PixelBuffer {
   });
 }
 
-function wall(b: PixelBuffer, _room: Room, look: SalonLook, { cells, ruin }: WallCtx): void {
+function wall(b: PixelBuffer, room: Room, look: SalonLook, { cells, ruin }: WallCtx): void {
   const w = cells.at(-1)!.x1;
   if (ruin) {
-    for (const s of stretchesOf(_room, w)) if (s.kind !== 'right') brokenRack(b, bx(s.x0) + 4, 24);
+    for (const s of stretchesOf(room, w)) if (s.kind !== 'right') brokenRack(b, bx(s.x0) + 4, 24);
     return;
+  }
+  // Pintada: un paño detrás de cada estante de armas.
+  const c = pintura(room);
+  if (c) {
+    // Asoma un poco por encima: los estantes de los primeros niveles son más bajos.
+    const y0 = Math.max(6, b.h - bx(RACK_Y) - gearRack([], perRack(room.level)).h - 6);
+    for (const x of racksX(room, w)) {
+      const half = bx(rackW(room.level) / 2) + 4;
+      pano(b, Math.max(0, bx(x) - half), y0, half * 2, 52 - y0, c);
+    }
   }
   const last = cells.at(-1)!;
   const winR = bx(last.win + WIN_HALF);
@@ -153,6 +164,23 @@ function wall(b: PixelBuffer, _room: Room, look: SalonLook, { cells, ruin }: Wal
   });
 }
 
+/** Cuántas piezas caben en cada estante y lo que ocupa (en el mundo). */
+const perRack = (lvl: number) => RACK_SLOTS[Math.min(lvl, 3)]!;
+const rackW = (lvl: number) => worldW(gearRack([], perRack(lvl)), WALL);
+
+/** El centro de cada estante: a la izquierda y en cada tramo de en medio, junto a lo suyo. */
+function racksX(room: Room, w: number): number[] {
+  const rw = rackW(room.level);
+  return stretchesOf(room, w)
+    .filter((s) => s.kind !== 'right')
+    .map((s) => {
+      if (s.kind === 'left') return s.x0 + 33;
+      const sw = worldW(s.i === 1 ? Prop.armorStand() : weaponBarrel(), WALL);
+      const gap = (s.x1 - s.x0 - rw - sw) / 3;
+      return s.i === 1 ? s.x0 + gap + rw / 2 : s.x1 - gap - rw / 2;
+    });
+}
+
 /** Lo que se multiplica la luz de fondo en el estante del equipo. */
 const LUZ_TABLERO = 2.2;
 
@@ -166,7 +194,7 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
   const lvl = room.level;
   const cells = cellsOf(room, w);
   const gear = look.gearRoom === room.id ? look.gear : [];
-  const per = RACK_SLOTS[Math.min(lvl, 3)]!;
+  const per = perRack(lvl);
   const t: Thing[] = [lampOver(cells, w, lvl)];
   const lampX = cells[Math.floor((cells.length - 1) / 2)]!.win;
   let extra = Math.max(0, gear.length - per * cells.length);
@@ -188,19 +216,19 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
       extra -= n * 3;
     }
   };
-  const rackW = worldW(gearRack([], per), WALL);
+  const xs = racksX(room, w);
   for (const s of stretchesOf(room, w)) {
-    if (s.kind === 'left') rackAt(s.x0 + 33);
+    if (s.kind === 'left') rackAt(xs[0]!);
     else if (s.kind === 'mid') {
       const side = s.i === 1 ? Prop.armorStand() : weaponBarrel();
       const sw = worldW(side, WALL);
-      const gap = (s.x1 - s.x0 - rackW - sw) / 3;
+      const gap = (s.x1 - s.x0 - rackW(lvl) - sw) / 3;
       if (s.i === 1) {
-        rackAt(s.x0 + gap + rackW / 2);
+        rackAt(xs[s.i]!);
         t.push(at(side, s.x1 - gap - sw / 2, WALL));
       } else {
         t.push(at(side, s.x0 + gap + sw / 2, WALL));
-        rackAt(s.x1 - gap - rackW / 2);
+        rackAt(xs[s.i]!);
       }
     } else if (lvl >= 2) t.push(at(grindstone(), Math.min(s.x0 + 7, w - 9), WALL - 2));
   }
@@ -235,4 +263,10 @@ function ruin(room: Room, w: number, look: SalonLook): Thing[] {
   return t;
 }
 
-export const armeria: RoomArt = { wall, things, ruin, ownLamp: true };
+/** Pintada, una alfombra de pasillo. */
+function floor(b: PixelBuffer, room: Room): void {
+  const c = pintura(room);
+  if (c) alfombraLarga(b, c, 9, 12);
+}
+
+export const armeria: RoomArt = { wall, things, ruin, floor, ownLamp: true };

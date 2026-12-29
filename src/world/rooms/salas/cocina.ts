@@ -29,6 +29,7 @@ import {
   type WallCtx,
   task,
 } from './kit';
+import { cortinillas, mandil, pintura } from './telas';
 import { herbs, jar, loaf, sack, shelf, web } from './piezas';
 
 const STONE = [P.black, P.navy, P.slate, P.steel, P.fog] as const;
@@ -441,6 +442,12 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
     } else if (s.kind === 'right' && bx(s.x1) - bx(s.x0) >= 12) {
       b.blit(jarShelf(lvl, 0), bx(s.x0) + 2, 18);
     }
+  }
+  // Pintada: cortinillas en las ventanas y los mandiles colgados entre la alacena y la ventana.
+  const c = pintura(room);
+  if (c) {
+    cortinillas(b, cells, c);
+    for (const s of stretchesOf(room, w)) if (s.kind === 'mid') mandil(b, bx(s.x1) - 10, 22, c);
   }
   // Sin ventana, otro estante de tarros donde iría.
   for (const c of cells) if (!c.glass) b.blit(jarShelf(lvl, c.i + 2), bx(c.win) - 5, 20);

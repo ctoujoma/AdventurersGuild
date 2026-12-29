@@ -8,15 +8,15 @@ import { bossFoeArt } from '../art/bossCalco';
 import { crecido } from '../art/crecido';
 import { bloqueArt } from '../art/hielo';
 import { CRECE } from '../core/revanchas';
-import { deathOf, minionArt } from '../art/expFoes';
+import { deathOf, expGuardianArt, minionArt } from '../art/expFoes';
 import type { FoeArt } from '../art/foes';
 import type { Unit } from '../core/fight';
-import type { BossFight, ExpWeather, GameState } from '../core/model';
+import type { BossFight, ExpWeather, GameState, Heading } from '../core/model';
 import { BOSSES, type BossKind } from '../data/bosses';
 import { foeDef } from '../data/enemigos';
 import { PLACE_INFO } from '../data/places';
 import type { Lugar, MarchNow } from '../world/visor/marcha';
-import { alpha, type PixelBuffer } from '../art/pixel';
+import { alpha, PixelBuffer } from '../art/pixel';
 import { hourAt, replayNow, visorHour } from './expedition';
 import { foeFrame, foesOf } from '../world/visor/gente';
 import type { MinionKind } from '../data/rivales';
@@ -271,4 +271,22 @@ export function artesExp(game: GameState, f: BossFight): (u: Pick<Unit, 'kind'>)
         : all[Math.min(i++, main - 1)];
     return art ?? bossFoeArt('bestia');
   };
+}
+
+/** Un guardián de las expediciones, en guardia y quieto. */
+export const guardianQuieto = (h: Heading, n: number): PixelBuffer =>
+  foeFrame(expGuardianArt(h, n), 'idle', 0, 0);
+/** Y solo su cabeza, para los emblemas. */
+export function guardianCara(h: Heading, n: number): PixelBuffer {
+  const art = expGuardianArt(h, n);
+  const img = foeFrame(art, 'idle', 0, 0);
+  const r = recorteCara(img, art.big);
+  if (!r) return img;
+  const b = new PixelBuffer(r.w, r.h);
+  for (let y = 0; y < r.h; y++)
+    for (let x = 0; x < r.w; x++) {
+      const c = img.get(r.x + x, r.y + y);
+      if (c) b.set(x, y, c);
+    }
+  return b;
 }

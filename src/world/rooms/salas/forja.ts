@@ -29,6 +29,7 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { mandil, pintura, toldo } from './telas';
 import { web } from './piezas';
 
 const BRICK = [P.plum, P.rust, P.brick, P.amber] as const;
@@ -356,6 +357,15 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
     if (s.kind === 'mid' && s.i === 1 && room.level >= 2)
       b.blit(blades(room.level), bx(s.x0 + 26) - 12, 14);
   }
+  // Pintada: un toldo de cuero sobre la fragua (y el horno) y los mandiles colgados.
+  const c = pintura(room);
+  if (c)
+    for (const s of stretchesOf(room, w)) {
+      if (s.kind === 'left') toldo(b, 0, bx(s.x1) - 3, 9, c);
+      else if (s.kind === 'mid' && s.i === 2) toldo(b, bx(s.x0) + 5, bx(s.x0) + 45, 13, c);
+      else if (s.kind === 'mid') mandil(b, bx(s.x1) - 12, 20, c);
+      else if (bx(s.x1) - bx(s.x0) >= 12) mandil(b, bx(s.x0) + 7, 20, c);
+    }
   // Sin ventana, en su sitio: la herradura, unas tenazas cruzadas o un escudo sin pintar.
   cells.forEach((c, j) => {
     if (c.glass) return;

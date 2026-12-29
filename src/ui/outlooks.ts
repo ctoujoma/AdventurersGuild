@@ -51,6 +51,7 @@ const loDelEncargo = (q: Quest) => [
   q.chain,
   q.guarida,
   q.revancha,
+  q.grande,
 ];
 const claveDe = (s: GameState, q: Quest) => `${casaKey(s)}|${JSON.stringify(loDelEncargo(q))}`;
 

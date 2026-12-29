@@ -162,8 +162,7 @@ sala:
   consejo: "Cada especial avisa con su color. Solo lo para una reacción del mismo color."
   marcador: "{yo} – {el}"
 pelea:
-  # Antes de empezar, con todo: el Poder de los dos equipos.
-  poder: "Tu Poder {yo} · {nombre} {el}"
+  tu_equipo: "Tu equipo"
   cortado: "Se ha cortado. Intentando volver: esperamos {s} s más."
   dejar: "Dejar el duelo"
   empieza: "Elige a quién va cada uno"

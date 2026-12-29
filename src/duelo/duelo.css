@@ -315,7 +315,7 @@
   align-items: center;
 }
 .duelo-quien .portrait-frame {
-  grid-row: span 2;
+  grid-row: 1 / span 3;
 }
 .duelo-quien b {
   align-self: end;
@@ -407,6 +407,10 @@
   min-width: 0;
 }
 .duelo-ficha-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  align-items: center;
   font: var(--t-m) / 1.1 var(--pixel);
 }
 .duelo-ficha-que {
@@ -476,8 +480,12 @@
 }
 .duelo-aviso .duelo-poder {
   margin: 4px 0 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: center;
   font: var(--t-m) / 1.2 var(--pixel);
-  color: var(--gold);
+  color: var(--letra-clara);
 }
 .duelo-aviso b {
   display: block;

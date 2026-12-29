@@ -56,6 +56,10 @@
   --raro: #3d7ccf; /* lo raro de una expedición, y su letra sobre papel */
   --raro-letra: #2a5a9a;
   --coral: #f6757a; /* el sello de baja */
+  /* El Poder de un héroe, de menos a más (`ui/poderTono.ts` hace los tonos de en medio). */
+  --poder-bajo: #ffd84a;
+  --poder-medio: #d5303c;
+  --poder-alto: #7a35b0;
   --guardia: #9a7b46; /* el ámbar apagado de los que hacen guardia */
   /* Letra sobre lo oscuro o el vidrio (es la del cristal): clara, suave, y bien / aviso / mal. */
   --letra-clara: #e9e4f2;
@@ -1863,6 +1867,24 @@ button:focus-visible {
 .herocard-top {
   display: flex;
   gap: 12px;
+  align-items: center;
+}
+/* En la ficha, arriba: que el retrato no se mueva si crece lo de al lado. Encima, sitio para su Poder. */
+.herocard-top.is-ficha {
+  align-items: flex-start;
+  padding-top: 10px;
+}
+.is-ficha > .herocard-id {
+  flex: 0 1 260px;
+  gap: 2px;
+}
+.herocard-linea:empty {
+  display: none;
+}
+.herocard-linea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
   align-items: center;
 }
 
@@ -6773,8 +6795,38 @@ button.crew-alert {
   --pf: var(--gold);
 }
 /* El Poder de un héroe, y el botón que ordena la lista por él. */
-.poder {
-  color: var(--gold);
+.poder-tag {
+  display: inline-block;
+  align-self: start;
+  justify-self: start;
+  padding: 1px 5px;
+  font: var(--t-s) / 1.2 var(--pixel);
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--white);
+  background: color-mix(in srgb, var(--poder-medio) var(--parte), var(--poder-bajo));
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.poder-tag.is-alto {
+  background: color-mix(in srgb, var(--poder-alto) var(--parte), var(--poder-medio));
+}
+/* En la ficha, a caballo del marco del retrato. */
+.con-marca > .poder-tag {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.row-info .poder-tag {
+  margin-right: 6px;
+}
+h2 > .poder-tag {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.poder-tag.is-clara {
+  color: var(--ink);
 }
 .cls-orden {
   margin-right: 6px;
@@ -8435,9 +8487,13 @@ select.crew-free {
     0 0 0 2px var(--gold),
     0 0 10px 2px rgba(255, 228, 120, 0.6);
 }
-.note-new.note-rumor-tag {
-  color: var(--plum);
+.note-new.note-rumor-tag,
+.note-new.note-grande-tag {
+  color: var(--ink);
   background: var(--lemon);
+}
+.note-new.note-humilde-tag {
+  background: var(--leaf);
 }
 
 /* Ficha del héroe: el campo para cambiar el nombre. */

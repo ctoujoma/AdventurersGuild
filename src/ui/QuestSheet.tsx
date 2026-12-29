@@ -9,7 +9,8 @@ import { guaridas, jefeMsg } from '../core/guaridas';
 import { placeName } from '../data/places';
 import { isBeta } from '../core/motor/beta';
 import { conocido } from '../core/bestiary';
-import { Emblema, RetratoJefe } from './Guarida';
+import { CaraRival, Emblema, RetratoJefe } from './Guarida';
+import { rivalMsg } from '../core/grandes';
 import { RejectAsk } from './RejectAsk';
 import { PERKS, partyClasses, tripDays } from '../core/classes';
 import { RISK_LABELS, skill } from '../core/party';
@@ -88,7 +89,8 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
   const members = party.map((h) => memberOf(h, game.fac));
   const est = questEstimate(q, members, game.fac, game.arbol);
   // Con jefe (y Beta), el encargo se decide solo en su pelea: una barra, y no las pruebas.
-  const jefeSolo = isBeta() && !!bossOf(q);
+  const jefe = bossOf(q);
+  const jefeSolo = isBeta() && !!jefe;
   const barras = !jefeSolo
     ? est.rows.map((r) => ({ id: r.skill, nombre: skillName(r.skill), ...r }))
     : [
@@ -215,6 +217,15 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
                     ? t('paneles.questsheet.jefe_aqui')
                     : t('paneles.questsheet.jefe_al_final')}
                 </span>
+              </span>
+            </div>
+          )}
+          {q.grande && jefe && (
+            <div class="qs-jefe">
+              <CaraRival q={q} boss={jefe} />
+              <span>
+                <b>{t('expediciones.pelea.nombre', { enemigos: rivalMsg(q, jefe) })}</b>
+                <span class="row-sub">{t('paneles.questsheet.grande_solo_oro')}</span>
               </span>
             </div>
           )}
