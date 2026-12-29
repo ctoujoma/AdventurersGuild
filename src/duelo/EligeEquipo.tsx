@@ -14,6 +14,7 @@ import type { Hero } from '../core/model';
 import { itemName } from '../data/items';
 import { CLASS_NAMES } from '../data/labels';
 import { t } from '../textos';
+import { EtiquetaPoder } from '../ui/EtiquetaPoder';
 import { PixIcon } from '../ui/PixIcon';
 import { Portrait } from '../ui/Portrait';
 import { TraitChip } from '../ui/TraitChip';
@@ -84,9 +85,7 @@ export function EligeEquipo({
         <span>
           <b>{nombre}</b>
           {nota && <small>{nota}</small>}
-          {suPoder !== undefined && (
-            <small class="poder">{t('ficha.poder.valor', { n: suPoder })}</small>
-          )}
+          {suPoder !== undefined && <EtiquetaPoder n={suPoder} />}
         </span>
       </button>
     </li>
@@ -97,7 +96,7 @@ export function EligeEquipo({
         {t('duelo.sala.tu_equipo')}{' '}
         <small>{t('duelo.sala.cuantos', { n: heroes.length, max: POR_BANDO })}</small>
         {real && heroes.length > 0 && (
-          <small class="poder"> · {t('ficha.poder.valor', { n: poderEquipo(heroes) })}</small>
+          <EtiquetaPoder n={poderEquipo(heroes)} cuantos={heroes.length} />
         )}
       </h2>
       {suyos.length > 0 && (
@@ -144,6 +143,7 @@ export function EligeEquipo({
                       })
                     : CLASS_NAMES[h.cls][h.quien?.sex ?? 'f']}
                 </small>
+                {real && h.ficha?.poder !== undefined && <EtiquetaPoder n={h.ficha.poder} />}
               </div>
               {real && h.ficha ? (
                 <DeVerdad ficha={h.ficha} suyo={suyo} />

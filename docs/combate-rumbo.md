@@ -999,6 +999,9 @@ combate se pierde un 1,4 % (antes, 2,6 %). La pista de riesgo de las expedicione
   tarjeta. En los encargos, no. El número cuenta también los
   críticos, la maestría, las mejoras y el segundo especial (`PODER_MAS`); el tablón no los suma, porque su probabilidad ya está
   ajustada con peleas que los llevan.
+- **Etiqueta de Poder** (`ui/EtiquetaPoder.tsx`, 29 dic): amarillo → rojo → violeta, de 60 a 420 (`ui/poderTono.ts`). Sale donde se
+  compara: elegir equipo de duelo, los del rival, los dos equipos antes de empezar, la lista de héroes (solo el número, delante del
+  nombre) y la ficha, a caballo del marco del retrato. No en encargos ni expediciones (ya dicen su %), ni en los duelos «igualados», ni en la taberna.
 
 **El resto del equipo: decidido (usuario, 25 dic; página «El resto del equipo»).** Medido antes (nivel 8, 700
 peleas): una coraza común +4 iguala a la legendaria (59 %) y las ganzúas no cambian nada, ni las épicas.

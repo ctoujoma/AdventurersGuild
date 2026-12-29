@@ -27,6 +27,7 @@ import {
   type PonMandos,
   type Sitio,
 } from '../ui/MandosEscena';
+import { EtiquetaPoder } from '../ui/EtiquetaPoder';
 import { PixIcon } from '../ui/PixIcon';
 import { Portrait } from '../ui/Portrait';
 import { aCola, actsOf, yaEnCola, type ActView } from '../ui/intenciones';
@@ -326,6 +327,13 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
       ),
     [d],
   );
+  // Con todo, el Poder de cada uno del rival (una versión de antes puede no mandarlo).
+  const poderes = new Map(
+    (p.montada?.real ? p.montada[p.rival].heroes : []).map((h, i) => [
+      `${p.rival}${i}`,
+      h.ficha?.poder,
+    ]),
+  );
   const crew = mios.map((u) => {
     const va = (enPausa && antes[u.id]) || u.target;
     const to = va ? d.unit(va) : undefined;
@@ -374,6 +382,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
               u={u}
               escena={escena}
               marcas={marcas.get(u.id)}
+              poder={poderes.get(u.id)}
               mios={mios}
               onToca={() => toca(u.id)}
             />
@@ -437,10 +446,14 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
             <b>{Math.ceil(p.previa)}</b>
             {p.montada?.real && (
               <p class="duelo-poder">
-                {t('duelo.pelea.poder', {
-                  yo: poderEquipo(p.montada[p.yo].heroes),
-                  el: poderEquipo(p.montada[p.rival].heroes),
-                  nombre: p.otro,
+                {([p.yo, p.rival] as const).map((b) => {
+                  const hs = p.montada![b].heroes;
+                  return (
+                    <span key={b}>
+                      {b === p.yo ? t('duelo.pelea.tu_equipo') : p.otro}{' '}
+                      <EtiquetaPoder n={poderEquipo(hs)} cuantos={hs.length} />
+                    </span>
+                  );
                 })}
               </p>
             )}
@@ -491,12 +504,15 @@ function Rival({
   u,
   escena,
   marcas,
+  poder,
   mios,
   onToca,
 }: {
   u: Unit;
   escena: DueloEnVisor;
   marcas?: Aspecto;
+  /** Con todo: su Poder. */
+  poder?: number;
   mios: Unit[];
   onToca: () => void;
 }) {
@@ -514,7 +530,9 @@ function Rival({
       >
         <Portrait look={escena.lookDe(u.id)} marks={marcas} scale={1} alive={alive(u)} />
         <span class="duelo-ficha-info">
-          <span class="duelo-ficha-nombre">{corto(u)}</span>
+          <span class="duelo-ficha-nombre">
+            {corto(u)} {poder !== undefined && <EtiquetaPoder n={poder} />}
+          </span>
           <Life hp={u.hp / u.max} foe />
           <span class="duelo-ficha-que">
             <PixIcon id={ATK_ICON[a]} color={colorEspecial(a)} size={12} />
