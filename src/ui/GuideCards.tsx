@@ -1,29 +1,25 @@
 import { useRef, useState } from 'preact/hooks';
-import { GUIDE_IDS, GUIDES, type GuideCard, type GuideId } from '../data/guides';
+import { GUIDES, type GuideCard, type GuideId } from '../data/guides';
 import { t } from '../textos';
 import { Icon } from './icons';
 
 interface Props {
   onClose: () => void;
-  /** Abrir directamente esta guía (desde un aviso de novedades). */
-  start?: GuideId;
+  guide: GuideId;
 }
 
 /**
- * Ajustes › «Repetir tutoriales»: tarjetas que se pasan con los botones o deslizando, cada una
- * con su captura, un marco que late y una flecha sobre lo que hay que tocar, y el texto abajo.
- * Con una sola guía se abre directa; con varias, se elige primero.
+ * Una guía: tarjetas que se pasan con los botones o deslizando, cada una con su captura, un marco
+ * que late y una flecha sobre lo que hay que tocar, y el texto abajo. Se abre desde la guía del
+ * gremio (`GuiaGremio.tsx`) o desde un aviso de novedades.
  */
-export function GuideCards({ onClose, start }: Props) {
-  const [guide, setGuide] = useState<GuideId | null>(
-    start ?? (GUIDE_IDS.length === 1 ? GUIDE_IDS[0]! : null),
-  );
+export function GuideCards({ guide, onClose }: Props) {
   const [i, setI] = useState(0);
-  const cards = guide ? GUIDES[guide] : [];
-  const c = cards[i];
+  const cards: readonly GuideCard[] = GUIDES[guide];
+  const c = cards[i]!;
   const go = (n: number) => setI(Math.max(0, Math.min(cards.length - 1, n)));
-  const name = guide ? t(`guias.${guide}.nombre`) : '';
-  const title = c ? t(`guias.${guide}.${c.key}.titulo`) : '';
+  const name = t(`guias.${guide}.nombre`);
+  const title = t(`guias.${guide}.${c.key}.titulo`);
   return (
     <div class="card-backdrop guide-backdrop" onClick={onClose}>
       <article
@@ -33,49 +29,36 @@ export function GuideCards({ onClose, start }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <header class="guide-head">
-          <b>{name ? t('guias.ui.titulo', { guia: name }) : t('guias.ui.elige')}</b>
+          <b>{t('guias.ui.titulo', { guia: name })}</b>
           <button class="btn-icon" aria-label={t('guias.ui.cerrar')} onClick={onClose}>
             <Icon name="close" size={14} />
           </button>
         </header>
-        {!guide && (
-          <div class="guide-pick">
-            {GUIDE_IDS.map((g) => (
-              <button key={g} class="btn btn-wood" onClick={() => (setGuide(g), setI(0))}>
-                {t(`guias.${g}.nombre`)}
-              </button>
+        <GuideShot
+          card={c}
+          alt={t('guias.ui.captura', { paso: title })}
+          onSwipe={(d) => go(i + d)}
+        />
+        <h4 class="guide-title">
+          <small>{t('guias.ui.paso', { n: i + 1, de: cards.length })}</small> {title}
+        </h4>
+        <p class="guide-text">{t(`guias.${guide}.${c.key}.texto`)}</p>
+        <footer class="guide-foot">
+          <button class="btn btn-wood" disabled={i === 0} onClick={() => go(i - 1)}>
+            {t('guias.ui.antes')}
+          </button>
+          <span class="guide-dots" aria-hidden="true">
+            {cards.map((_, k) => (
+              <i key={k} class={k === i ? 'on' : ''} />
             ))}
-          </div>
-        )}
-        {c && (
-          <>
-            <GuideShot
-              card={c}
-              alt={t('guias.ui.captura', { paso: title })}
-              onSwipe={(d) => go(i + d)}
-            />
-            <h4 class="guide-title">
-              <small>{t('guias.ui.paso', { n: i + 1, de: cards.length })}</small> {title}
-            </h4>
-            <p class="guide-text">{t(`guias.${guide}.${c.key}.texto`)}</p>
-            <footer class="guide-foot">
-              <button class="btn btn-wood" disabled={i === 0} onClick={() => go(i - 1)}>
-                {t('guias.ui.antes')}
-              </button>
-              <span class="guide-dots" aria-hidden="true">
-                {cards.map((_, k) => (
-                  <i key={k} class={k === i ? 'on' : ''} />
-                ))}
-              </span>
-              <button
-                class="btn btn-gold"
-                onClick={() => (i === cards.length - 1 ? onClose() : go(i + 1))}
-              >
-                {i === cards.length - 1 ? t('guias.ui.hecho') : t('guias.ui.sigue')}
-              </button>
-            </footer>
-          </>
-        )}
+          </span>
+          <button
+            class="btn btn-gold"
+            onClick={() => (i === cards.length - 1 ? onClose() : go(i + 1))}
+          >
+            {i === cards.length - 1 ? t('guias.ui.hecho') : t('guias.ui.sigue')}
+          </button>
+        </footer>
       </article>
     </div>
   );

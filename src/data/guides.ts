@@ -1,8 +1,10 @@
 /**
- * Guías de Ajustes › «Repetir tutoriales»: tarjetas con una captura fija del juego, el marco de
+ * Las guías de la «Guía del gremio» (`ui/GuiaGremio.tsx`): tarjetas con una captura fija del juego, el marco de
  * lo que hay que tocar y su texto (`src/textos/<idioma>/guias.yaml`). Las capturas y los marcos
  * los saca `tools/shots/guia.mjs` jugando el tutorial; si cambia la escena, se vuelven a sacar.
- * Para una guía nueva (expediciones), sus capturas, sus marcos y una entrada en `GUIDES`.
+ * Las de «Los primeros días» y «El día a día», `tools/shots/guia-nuevos.mjs`.
+ * Para una guía nueva: sus tarjetas en `GUIDES`, sus textos (con `nombre` y `lema`) y su sitio en
+ * `GUIDE_GROUPS`; si es de algo que solo sale con Beta, también en `GUIDES_BETA`.
  */
 import marcos from '../assets/guia/marcos.json';
 import o1 from '../assets/guia/obras-1.jpg';
@@ -29,6 +31,39 @@ import e7 from '../assets/guia/exp-7.jpg';
 import e8 from '../assets/guia/exp-8.jpg';
 import e9 from '../assets/guia/exp-9.jpg';
 import e10 from '../assets/guia/exp-10.jpg';
+import casa from '../assets/guia/nuevo-casa.jpg';
+import caja from '../assets/guia/nuevo-caja.jpg';
+import tablon from '../assets/guia/nuevo-tablon.jpg';
+import grupo from '../assets/guia/nuevo-grupo.jpg';
+import informe from '../assets/guia/nuevo-informe.jpg';
+import barra from '../assets/guia/nuevo-barra.jpg';
+import tareas from '../assets/guia/nuevo-tareas.jpg';
+import cena from '../assets/guia/nuevo-cena.jpg';
+import pago from '../assets/guia/nuevo-pago.jpg';
+import cama from '../assets/guia/nuevo-cama.jpg';
+import equipo from '../assets/guia/nuevo-equipo.jpg';
+import ratas from '../assets/guia/nuevo-ratas.jpg';
+import rumor from '../assets/guia/nuevo-rumor.jpg';
+import moral from '../assets/guia/nuevo-moral.jpg';
+import objetivos from '../assets/guia/nuevo-objetivos.jpg';
+import hilosTaller from '../assets/novedades/hilos-taller.jpg';
+import templadoMejorar from '../assets/novedades/templado-mejorar.jpg';
+import templadoSubir from '../assets/novedades/templado-subir.jpg';
+import templadoLeyenda from '../assets/novedades/templado-leyenda.jpg';
+import templadoSobra from '../assets/novedades/templado-sobra.jpg';
+import habilidadesLinea from '../assets/novedades/habilidades-linea.jpg';
+import habilidadesRanura from '../assets/novedades/habilidades-ranura.jpg';
+import habilidadesTelon from '../assets/novedades/habilidades-telon.jpg';
+import roblePlantas from '../assets/novedades/roble-plantas.jpg';
+import robleCronista from '../assets/novedades/roble-cronista.jpg';
+import robleInvestigar from '../assets/novedades/roble-investigar.jpg';
+import palomarRuina from '../assets/novedades/palomar-ruina.jpg';
+import palomarRepara from '../assets/novedades/palomar-repara.jpg';
+import palomarNidos from '../assets/novedades/palomar-nidos.jpg';
+import gacetaNoticias from '../assets/novedades/gaceta-noticias.jpg';
+import visitasIr from '../assets/novedades/visitas-ir.jpg';
+import visitasFirma from '../assets/novedades/visitas-firma.jpg';
+import palomarPostigos from '../assets/novedades/palomar-postigos.jpg';
 
 export interface GuideCard {
   /** La captura (recorte de 420 × 360 del móvil). */
@@ -46,7 +81,30 @@ const card = (img: string, shot: string, key: string): GuideCard => ({
   key,
 });
 
+/** Una tarjeta sin marco (las imágenes de los avisos de novedades). */
+const foto = (img: string, key: string): GuideCard => ({ img, box: [0, 0, 0, 0], key });
+
 export const GUIDES = {
+  primeros: [
+    card(casa, 'nuevo-casa', 'casa'),
+    card(caja, 'nuevo-caja', 'caja'),
+    card(tablon, 'nuevo-tablon', 'tablon'),
+    card(grupo, 'nuevo-grupo', 'grupo'),
+    card(informe, 'nuevo-informe', 'informe'),
+    card(barra, 'nuevo-barra', 'barra'),
+    card(tareas, 'nuevo-tareas', 'tareas'),
+    card(cena, 'nuevo-cena', 'cena'),
+    card(pago, 'nuevo-pago', 'pago'),
+  ],
+  diario: [
+    card(cama, 'nuevo-cama', 'cama'),
+    card(equipo, 'nuevo-equipo', 'equipo'),
+    card(ratas, 'nuevo-ratas', 'ratas'),
+    card(rumor, 'nuevo-rumor', 'rumor'),
+    card(moral, 'nuevo-moral', 'moral'),
+    card(objetivos, 'nuevo-objetivos', 'objetivos'),
+    card(o1, 'obras-1', 'obras'),
+  ],
   obras: [
     card(o1, 'obras-1', 'abrir'),
     card(o2, 'obras-2', 'solar'),
@@ -75,7 +133,37 @@ export const GUIDES = {
     card(e9, 'exp-9', 'volver'),
     card(e10, 'exp-10', 'mochila'),
   ],
+  talleres: [
+    foto(hilosTaller, 'fabricar'),
+    foto(templadoMejorar, 'mejorar'),
+    foto(templadoSubir, 'subir'),
+    foto(templadoLeyenda, 'leyenda'),
+    foto(templadoSobra, 'sobra'),
+  ],
+  habilidades: [
+    foto(habilidadesLinea, 'linea'),
+    foto(habilidadesRanura, 'ranura'),
+    foto(habilidadesTelon, 'rama'),
+    foto(roblePlantas, 'roble'),
+    foto(robleCronista, 'cronista'),
+    foto(robleInvestigar, 'investigar'),
+  ],
+  palomar: [
+    foto(palomarRuina, 'torre'),
+    foto(palomarRepara, 'repara'),
+    foto(palomarNidos, 'nidos'),
+    foto(gacetaNoticias, 'gaceta'),
+    foto(visitasIr, 'visita'),
+    foto(visitasFirma, 'firma'),
+    foto(palomarPostigos, 'postigos'),
+  ],
 } satisfies Record<string, readonly GuideCard[]>;
 
 export type GuideId = keyof typeof GUIDES;
-export const GUIDE_IDS = Object.keys(GUIDES) as GuideId[];
+/** El orden y los apartados de la lista (`guias.grupo.<clave>`). */
+export const GUIDE_GROUPS: readonly { key: string; guides: readonly GuideId[] }[] = [
+  { key: 'empezar', guides: ['primeros', 'diario'] },
+  { key: 'despues', guides: ['obras', 'expediciones', 'talleres', 'habilidades', 'palomar'] },
+];
+/** Las de lo que solo está con Beta. */
+export const GUIDES_BETA: readonly GuideId[] = ['talleres', 'habilidades', 'palomar'];

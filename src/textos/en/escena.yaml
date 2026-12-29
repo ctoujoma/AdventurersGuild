@@ -41,6 +41,7 @@ roomscene:
   quien_esta_fuera: "Who's out"
   nivel: "{nombre} · level {nivel}"
   matas_del_patio: "yard shrubs"
+  rota: "{nombre} (broken)"
   en_obras: "{nombre} (under construction)"
   sin_levantar: "{nombre} (not built yet)"
 crowd:

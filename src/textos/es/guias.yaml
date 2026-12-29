@@ -1,5 +1,8 @@
-# Guías de Ajustes › «Repetir tutoriales»: tarjetas con una captura y lo que hay que hacer.
+# La guía del gremio (ui/GuiaGremio.tsx) y sus guías: tarjetas con una captura y lo que hay que hacer.
 ui:
+  nombre: "Guía del gremio"
+  corto: "Guía"
+  recuerda: "Si algo se te olvida, la guía está en el Gremio."
   titulo: "Guía · {guia}"
   cerrar: "Cerrar la guía"
   antes: "‹ Antes"
@@ -8,9 +11,107 @@ ui:
   paso: "{n}/{de}"
   # Texto alternativo de la captura.
   captura: "Captura del juego: {paso}"
-  elige: "¿Qué quieres repasar?"
+grupo:
+  empezar: "Para empezar"
+  despues: "Más adelante"
+  releer: "Para releer"
+novedades:
+  nombre: "Novedades"
+  lema: "Lo que ha ido cambiando"
+  cuantas: "{n} sin leer"
+  leido: "Leído"
+  sin_leer: "Sin leer"
+glosario:
+  nombre: "Qué es cada cosa"
+  lema: "Las palabras del juego, una a una"
+notas:
+  nombre: "Notas de Fausto"
+  lema: "Lo que dejó escrito, para curiosos"
+  leida: "Leída"
+  sin_leer: "Sin leer"
+  apagadas: "Has apagado las notas. {n, plural, one {Queda # por salir} other {Quedan # por salir}}."
+  no_quedan: "Has apagado las notas, y ya no queda ninguna por salir."
+  volver: "Volver a recibirlas"
+  por_salir: "{n, plural, one {Queda # nota por salir} other {Quedan # notas por salir}}: aparecen jugando, cuando les toca."
+  carta: "La carta"
+  titulos:
+    tablon: "El tablón"
+    noche: "Los que se van"
+    carta: "Los informes"
+    barra: "La barra"
+    pago: "El primer pago"
+    gremio: "Arreglar la casa"
+    trabajo: "Los que trabajan aquí"
+    moral: "La moral"
+    equipo: "El equipo"
+    trofeo: "Los trofeos"
+    obras: "Las obras"
+    plano: "El borrador"
+    excavar: "Excavar"
+    servicio: "Gente del pueblo"
+    visitas: "Los visitantes"
+    comida: "La cena"
+    entreno: "Entrenar"
+    tesoro: "La cámara del tesoro"
+    migas: "Migas"
+    cronista: "El cronista"
+primeros:
+  nombre: "Los primeros días"
+  lema: "Salas, encargos, contratar, el pago"
+  casa:
+    titulo: "Tu taberna, por dentro"
+    texto: "Cada hueco es una sala, y cada sala hace lo suyo. Arrastra para verla entera y toca una sala para saber qué hace."
+  caja:
+    titulo: "De dónde sale el oro"
+    texto: "Los visitantes del salón dejan monedas: cuando salga la bolsa, tócala. Los encargos pagan más, pero ocupan a tus héroes unos días."
+  tablon:
+    titulo: "Elige un encargo"
+    texto: "En el tablón, cada nota dice lo que paga, cuántos días dura, cuántos héroes pide y el riesgo que corren."
+  grupo:
+    titulo: "Manda a quien sepa hacerlo"
+    texto: "Toca a los héroes y mira cómo cambia el riesgo. «Sugerir» elige por ti."
+  informe:
+    titulo: "Lee el informe"
+    texto: "Cuando el grupo vuelve, su informe te espera en la campana de arriba: cómo ha ido y qué traen."
+  barra:
+    titulo: "Contrata a más héroes"
+    texto: "En «Héroes», pestaña «Barra», está quien busca trabajo. La prima se paga una vez; el sueldo, cada semana. Cada uno necesita una cama."
+  tareas:
+    titulo: "Cada trabajador, en su sala"
+    texto: "La cocinera, el camarero y el cervecero rinden más en lo suyo. Cámbialos en «Tareas», o cógelos con el dedo y suéltalos en otra sala. Los héroes que están en casa también ayudan."
+  cena:
+    titulo: "Que no falte la cena"
+    texto: "La cocina hace raciones y la bodega, cerveza. De ahí comen los visitantes y los de casa. Quien se acuesta sin cenar se levanta de mal humor."
+  pago:
+    titulo: "El pago a Merlo"
+    texto: "Cada siete días tocan la deuda y los sueldos. El calendario de arriba dice cuándo y cuánto. Si no te llega, puedes vender algo del arcón."
+diario:
+  nombre: "El día a día"
+  lema: "Heridos, equipo, incidentes, moral"
+  cama:
+    titulo: "Cura a los heridos"
+    texto: "Se curan solos con los días. En la enfermería, arreglada y con alguien que la atienda, van mucho más deprisa."
+  equipo:
+    titulo: "Dales equipo"
+    texto: "Lo que traen los grupos se lo pones desde la ficha del héroe: arma, cuerpo y complemento. Si el héroe muere, se pierde con él."
+  ratas:
+    titulo: "Atiende lo que pasa"
+    texto: "Ratas, goteras, peleas… Sale un aviso sobre la sala: tócalo antes de que se acabe el tiempo."
+  rumor:
+    titulo: "Escucha los rumores"
+    texto: "Si en el salón brilla «¿Qué se oye?», tócalo. De los rumores salen encargos."
+  moral:
+    titulo: "Cuida su moral"
+    texto: "Baja con los viajes y los fracasos, y sube descansando en casa. Con la moral muy baja rinden menos y pueden irse."
+  objetivos:
+    titulo: "Si no sabes qué hacer"
+    texto: "En «Gremio» hay siempre tres objetivos con premio. Y en la taberna, el consejo de abajo te dice lo más útil ahora."
+  obras:
+    titulo: "Después de la deuda"
+    texto: "Con Merlo pagado se abren las obras: ampliar, mover y construir salas. Tienen su propia guía."
 obras:
   nombre: "Obras"
+  lema: "Ampliar, mover y excavar"
   abrir:
     titulo: "Abre el modo obras"
     texto: "Toca el martillo, a la derecha. Todo lo que hagas es un borrador: ves cómo queda y cuánto cuesta, y nada se paga hasta el final."
@@ -36,8 +137,8 @@ obras:
     titulo: "Salas en el aire"
     texto: "Si quitas lo que sostenía una sala, sale en rojo. Tócala: muévela a otro sitio o guárdala en el cajón antes de pagar."
   excavar:
-    titulo: "Excava hacia abajo"
-    texto: "Bajo tierra no hay solares: hay roca. Toca un hueco de roca para excavarlo. Cuanto más hondo, más caro."
+    titulo: "Excava hacia abajo y a los lados"
+    texto: "Bajo tierra no hay solares: hay roca. Toca un hueco para excavarlo: bajo la casa, uno más a cada lado y, con el patio trasero comprado, bajo el jardín. Cuanto más hondo, más caro."
   construir:
     titulo: "Construye una sala nueva"
     texto: "Abajo, la tira con las salas que puedes hacer (el icono de la esquina dice cuál es). Tócala y elige dónde, o arrástrala hacia arriba hasta la escena. Las únicas que ya tienes salen en gris."
@@ -55,9 +156,10 @@ obras:
     texto: "Al volver a tocar el martillo, el borrador sigue ahí con todas sus obras. Paga cuando tengas el oro."
 expediciones:
   nombre: "Expediciones"
+  lema: "Elegir rumbo, raciones, volver"
   abrir:
     titulo: "Abre una expedición"
-    texto: "En el mapa, «Nueva expedición». Se abren con el primer veterano; la sala de mapas dice cuántos pueden ir a la vez."
+    texto: "En el mapa, «Nueva». Se abren con el primer veterano; la sala de mapas dice cuántos pueden ir a la vez."
   rumbo:
     titulo: "Elige el rumbo"
     texto: "Cada rumbo trae lo suyo y tiene su peligro. Los siguientes se abren tras ir lejos en el anterior."
@@ -85,3 +187,66 @@ expediciones:
   mochila:
     titulo: "La mochila"
     texto: "Al llegar, lo que traen, uno a uno; y en su informe, el diario entero y las peleas para verlas."
+talleres:
+  nombre: "Talleres y Templar"
+  lema: "Fabricar armas, mejorarlas, desmontar"
+  fabricar:
+    titulo: "Elige qué fabricar"
+    texto: "En el taller, «Crear» tiene una fila por arma. Toca un modelo para ver quién lo usa y qué puede salir. Los que salen «sin saber» se aprenden desmontando uno o como premio."
+  mejorar:
+    titulo: "Mejora un arma"
+    texto: "Cuanto mejor es un arma, más mejoras admite: una la común y cuatro la épica. Se turnan: una de golpe y la siguiente de lo suyo, sea vida, crítico o Mente."
+  subir:
+    titulo: "De común a épica"
+    texto: "Cuando un arma no admite más mejoras, sube de calidad sin perderlas. Con otra igual sale barato; sin ella, hace falta cristal."
+  leyenda:
+    titulo: "Legendarias a +5"
+    texto: "Funde una legendaria repetida en la que ya tienes y llegará a +5. O desmóntala y saca un buen montón de cristal."
+  sobra:
+    titulo: "Lo que sobra, sirve"
+    texto: "Todas las armas se desmontan. Vender da más oro; desmontar da material para mejorar las demás."
+habilidades:
+  nombre: "Habilidades y El Roble"
+  lema: "Ranuras, ramas e investigar"
+  linea:
+    titulo: "Lo que lleva a la pelea"
+    texto: "Lo dice la línea «En la pelea» de la ficha de cada héroe. Tócala para abrir sus habilidades."
+  ranura:
+    titulo: "Primero la ranura"
+    texto: "Arriba, sus ranuras: especial, reacción y, al nivel 15, un segundo especial. Toca una y debajo sale lo que cabe en ella; toca una habilidad y la lleva."
+  rama:
+    titulo: "Su rama, al nivel 5"
+    texto: "Cada clase tiene dos ramas. Al nivel 5 el héroe elige una, y la puede cambiar siempre que no esté en una pelea."
+  roble:
+    titulo: "Arregla El Roble"
+    texto: "Es la casa en ruinas a la derecha del gremio. Con la deuda pagada se arregla en el modo obras, como cualquier sala. Cada nivel deja investigar habilidades de más nivel."
+  cronista:
+    titulo: "Falta un cronista"
+    texto: "Sin él, El Roble no investiga nada. Al arreglarlo llega una carta: hay que ir a buscar a fray Ovidio."
+  investigar:
+    titulo: "Investiga"
+    texto: "Toca El Roble, elige una habilidad, págala y ponla en la cola. Se investigan de una en una, y lo investigado vale para todos los héroes de esa clase."
+palomar:
+  nombre: "El Palomar y las visitas"
+  lema: "Amigos, duelos y gaceta"
+  torre:
+    titulo: "Una torre detrás de la taberna"
+    texto: "Es El Palomar: desde ahí juegas con tus amigos. Está en ruinas; tócala para ver qué le falta."
+  repara:
+    titulo: "Repárala y hazla crecer"
+    texto: "Hacen falta cuatro héroes de nivel 15 y 2500 de oro. Cada mejora le suma una planta."
+  nidos:
+    titulo: "Un nido por amigo"
+    texto: "Si el nido está encendido, tu amigo está jugando. Tócalo para retarle a un duelo."
+  gaceta:
+    titulo: "La gaceta"
+    texto: "Con la primera mejora, un cuervo trae las noticias de tus amigos: jefes, asaltos, ascensos… Toca «¡Salud!» para brindar por una. De ti no se cuenta nada hasta que tocas «Contar lo mío»."
+  visita:
+    titulo: "Visita a tus amigos"
+    texto: "Toca el nido de un amigo y elige qué héroe va. Si tu amigo no está, verás su taberna como la dejó. La tuya se para mientras."
+  firma:
+    titulo: "Deja propina y firma"
+    texto: "Hace falta que los dos tengáis El Palomar a nivel 2. La propina sale de tu bolsillo; en el libro de visitas eliges una frase. Una de cada al día por amigo."
+  postigos:
+    titulo: "Tú decides cuándo"
+    texto: "Echa los postigos y te quedas sin conexión, sin perder a tus amigos: nadie entra en tu taberna."

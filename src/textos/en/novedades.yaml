@@ -405,3 +405,14 @@ visitas:
   cesta:
     titulo: "And your friends visit yours"
     texto: "Whatever they leave comes up in the pulley basket: tap it. They can see your tavern whether you're there or not, but never your gold or materials. Close the shutters and nobody gets in."
+guia:
+  nombre: "Guild guide"
+  donde:
+    titulo: "Everything the game explains, in one place"
+    texto: "In the Guild, tap “Guide”. It's also in the gear menu and in Settings."
+  lista:
+    titulo: "Go over any tutorial"
+    texto: "The first days, day to day, building and expeditions, step by step. Going over them changes nothing in your game."
+  notas:
+    titulo: "What you've read and what's left"
+    texto: "It also keeps what's new and Fausto's notes, with the unread ones marked. If you turned the notes off, you can start getting them again there."

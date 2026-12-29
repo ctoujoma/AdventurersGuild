@@ -27,6 +27,8 @@ describe('visitar a un amigo, por el lado de la partida', () => {
       ).heroes[0]!.morale;
     expect(con(40)).toBe(40 + VISITA_MORAL);
     expect(con(99)).toBe(100);
+    // (Un veterano puede tener más: no se le quita.)
+    expect(con(115)).toBe(115);
   });
 
   it('la propina sale de su bolsillo: solo las de siempre, y si las tiene', () => {

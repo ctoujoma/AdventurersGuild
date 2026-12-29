@@ -406,3 +406,14 @@ visitas:
   cesta:
     titulo: "Y tus amigos vienen a la tuya"
     texto: "Lo que te dejen sube en la cesta de la polea: tócala. Ven tu taberna, estés o no, pero no tu oro ni tus materiales. Si echas los postigos, no entra nadie."
+guia:
+  nombre: "Guía del gremio"
+  donde:
+    titulo: "Todo lo que explica el juego, junto"
+    texto: "En el Gremio, toca «Guía». También está en el engranaje y en Ajustes."
+  lista:
+    titulo: "Repasa cualquier tutorial"
+    texto: "Los primeros días, el día a día, las obras y las expediciones, paso a paso. Repasarlos no cambia nada de tu partida."
+  notas:
+    titulo: "Lo leído y lo que te falta"
+    texto: "También guarda las novedades y las notas de Fausto, con lo que aún no has leído marcado. Si apagaste las notas, ahí puedes volver a recibirlas."

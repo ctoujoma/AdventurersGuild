@@ -272,6 +272,52 @@ export const cosas = () => {
       ['wwwwwwww', 'wkkkkkkw', 'wwwwwwww', 'wkkwkkkw', 'wkkwkkmw', 'wkkwkkkw', 'mmmmmmmm'],
       c,
     ),
+    /** Los regalos, colgando de la paloma: el barril de una ronda y lo demás, con su lazo. */
+    barril: sprite(
+      [
+        '....t....',
+        '...t.t...',
+        '.bbbbbbb.',
+        '.kkkkkkk.',
+        'btotototb',
+        'btotototb',
+        'kkkkkkkkk',
+        'btotototb',
+        '.kkkkkkk.',
+        '.bbbbbbb.',
+      ],
+      { ...c, b: P.bark, o: P.clay },
+    ),
+    paquete: sprite(
+      [
+        '....t....',
+        '...t.t...',
+        '..R...R..',
+        '...RRR...',
+        'kwwwRwwwk',
+        'kssRRRssk',
+        'ksssRsssk',
+        'kRRRRRRRk',
+        'ksssRsssk',
+        'kkkkkkkkk',
+      ],
+      c,
+    ),
+    tumbado: sprite(
+      [
+        '...kkkkk...',
+        '.kkststskk.',
+        '.kstststsk.',
+        'kststststsk',
+        'kstsYYYstsk',
+        'kstssYsstsk',
+        'kststststsk',
+        '.kstststsk.',
+        '.kkststskk.',
+        '...kkkkk...',
+      ],
+      { ...c, Y: P.gold },
+    ),
     pluma: sprite(['..w', '.wm', 'mw.', 'k..'], c),
   };
 };

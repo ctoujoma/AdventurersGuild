@@ -115,7 +115,7 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
   curado de su grupo. Se apunta en cada duelo acabado, desde cualquier nivel; de los de antes solo hay ganados y perdidos.
 - **Los nombres** (28 de diciembre): dos palabras para todo. **Duelo en directo**, jugáis los dos; **Practicar**, juegas
   contra el juego (el muñeco de paja o el grupo de un amigo). Las plantas se llaman como sus pestañas (Amigos, Noticias,
-  Grupo y Visitas) y «echar los postigos» es «Desconectarme». En el código y en los apuntes de aquí siguen `nidos`,
+  Grupo y Cesta) y «echar los postigos» es «Desconectarme». En el código y en los apuntes de aquí siguen `nidos`,
   `posta`, `mesa`, `envios` y `postigos`.
 
 Lo que hay que saber para tocar la torre:
@@ -155,11 +155,50 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 - **La hoja del amigo** crece con cada cosa nueva: regalar, prestar, asaltar y más estadísticas.
 
-**Más adelante, por este orden**
+**La lista** (usuario, 29 de diciembre: recordarla en cada entrega e ir tachando):
 
-1. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
-2. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
-   desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
+- [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
+- [ ] **Expedición con un amigo:** lo siguiente (usuario). Tres héroes de cada uno, por turnos; se reparte a partes iguales.
+  Por decidir en la página [«Expedición con un amigo: decisiones»](https://claude.ai/artifact/29yA7T6B2JEx2yzg7ezhds)
+  (privada; código en `tools/palomar/juntos/`, con el `pagina.js` de `tools/palomar/visitas/`). Comprobado al hacer los
+  bocetos: seis héroes ya andan, acampan y pelean en el visor, cada uno con su botón.
+- [ ] **Héroe prestado:** para un encargo; no puede morir.
+- [x] **Caravanas** (mandarle materiales): dentro de los regalos.
+- [ ] **Asaltar su taberna:** hoy el motor solo da órdenes a quien defiende (F5 del combate).
+- [ ] **Duelo rápido con desconocidos:** cuando haya más gente.
+- [ ] **La paloma, píxel a píxel.**
+- [ ] **Probar con dos móviles** (el usuario): visita con gestos, duelo, practicar y los regalos.
+- [ ] **Cifras de los BOT,** con un mes entero de gente de verdad.
+- [ ] **Meta del mes entre todos los amigos**, con el jefe de la comarca. **Aparcada** (usuario, 29 de diciembre): con 5 o
+  6 testers no luce; se retoma cuando haya más gente. Página:
+  [«El jefe del mes: decisiones»](https://claude.ai/artifact/NVvuXnCmVZty7Mvepg3tLj) (privada; código en
+  `tools/palomar/mes/`, con el `pagina.js` de `tools/palomar/visitas/`). Al retomarla:
+  - Contestado: una cuadrilla de 2 a 12, y un jefe distinto cada mes, el mismo para todos, quizá con otro color para que
+    no parezca el de siempre.
+  - **Si se ve gigante desde casa, tiene que ser gigante en la pelea**, o no se entiende. Pide otro encuadre y otro
+    dibujo.
+  - De fondo todo el mes **puede cansar**: mejor solo a ratos.
+  - Se probó en la escena con una lámina entre la del cielo (`skyCanvas`) y la 3D, y se puede hacer.
+- Torneos y apuestas, en la Arena (otra sala).
+
+**Los regalos, hechos** (29 de diciembre): **uno al día por amigo**, esté o no, desde el nivel 2.
+
+- En la hoja del amigo, un bloque: se elige qué y se manda. Sale de casa cuando el puente dice que lo tiene. Se ve a la
+  paloma de uno (o a Migas) irse con él colgando: un barril o un paquete.
+  - **Una ronda:** 10 jarras de la bodega. Al servirla, +3 de moral a los que estén en casa y todos a la barra. Una por
+    día de juego (`PalomarState.ronda`): con cuarenta amigos, las demás esperan.
+  - **Materiales** (usuario: «con algún límite»): un lote de uno solo, de lo que se tenga. 10 de hierro, cuero o tela, 5
+    de hierbas o madera, 3 de cristal (`REGALO_LOTE`: unas 100–125 monedas).
+  - **Una pieza del arcón** (usuario: «incluso algún equipamiento/arma»): la que no lleve nadie, con su calidad y sus
+    mejoras, **hasta épica** (`REGALO_CALIDAD`). Las legendarias no. Como se pierde, se pregunta antes.
+- Al otro le sube en la cesta y lo abre cuando quiera. Si no le cabe (almacén o arcón), **espera ahí: ni se vende ni se
+  pierde**. A quien lo mandó le llega que ya lo tiene.
+- La pestaña «Visitas» es ahora **«Cesta»**: también llegan cosas de quien no ha venido.
+- Por el puente, solo claves y cifras (`Regalo` en `puente/visitas.ts`): la pieza se vuelve a montar allí, y lo que no
+  exista o pase del límite no entra. A un juego de antes no se le manda y se le guarda (`regalos` en `soy`). Reglas en
+  `core/regalo.ts`; pantallas, `ui/Regalo.tsx` y `ui/Envios.tsx`.
+- La moral que dan la ronda y las visitas no baja a quien ya pasa de 100 (un veterano bien alojado). Otros sitios del
+  juego (sucesos, vestidos…) sí le recortan a 100: por mirar, fuera del Palomar.
 
 **Practicar contra su grupo, hecho** (28 de diciembre; página de propuestas:
 https://claude.ai/artifact/Xn8EKmKYRibdTVEmVsjkFD, código en `tools/palomar/ausente/`). Lo que eligió el usuario:
@@ -214,7 +253,7 @@ Cómo está hecho:
 | `puerta` · `tocar`    | Desde la hoja del amigo. Al tocar una sala, su nivel y el de la tuya; un héroe, nombre y nivel     |
 | `propina` · `libro`   | 10, 25 o 50 de tu bolsillo, llega entera; firma con una frase hecha. Una de cada al día por amigo  |
 | `aviso` · `invitar`   | Si está, lo ve en el momento y puede invitar a una jarra de su bodega; si no, al volver, en la cesta |
-| `polea` · `nivel`     | La cesta sube llena y abre «Visitas». Visitar, con el nivel 1; propina, libro y polea, con el 2      |
+| `polea` · `nivel`     | La cesta sube llena y abre «Cesta». Visitar, con el nivel 1; propina, libro y polea, con el 2      |
 
 - **La copia** (`ui/retrato.ts`): lo que pide la escena, sin oro, materiales ni nada más; 4–7 KB comprimida. El juego la
   sube al puente al tener la torre abierta, y otra vez cuando cambia; con quien está, se pide la de ese momento. El puente
