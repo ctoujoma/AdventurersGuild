@@ -2,7 +2,7 @@
  * La partida: estado inicial, acciones del jugador (reducer puro) y avance de día.
  * `reduce(state, action)` nunca muta el estado que recibe: copia y devuelve uno nuevo.
  */
-import { clasesDe, faltanHilos, pasaAHilos } from './hilos';
+import { faltanHilos, pasaAHilos } from './hilos';
 import { chapas, hermanos, responde, secuela } from './gestas';
 import { earn, spill, vaultNews } from './vault';
 import { pastDusk, stepQueues, takeQueue, takeTill } from './collect';
@@ -81,7 +81,6 @@ import {
   QUEST_LOG_KEEP,
   START_FOOD,
   chapelRest,
-  rangoEncargos,
   rankIndex,
   restCap,
   restMorale,
@@ -158,7 +157,16 @@ import { advanceChain, bossOf, fightRoster, offerChain } from './chains';
 import { advanceCronista, esDelCronista, faltaCronista, offerCronista } from './cronista';
 import { recuerdaHistorias } from './recordatorio';
 import { choose, maybeEvent, scaredClients, stepThreat } from './events';
-import { generateHero, generateQuest, homeFight, homePower } from './generate';
+import { generateHero } from './generate';
+import {
+  cuentaEnTablon,
+  encargo,
+  escenaGuardian,
+  nuevoEncargo,
+  ponHumilde,
+  rivalKey,
+  rivalMsg,
+} from './grandes';
 import {
   SAVE_VERSION,
   type AssaultOutcome,
@@ -750,7 +758,7 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     w.room = freeRoomFor(s, w.trade)?.id;
     s.workers.push(w);
   }
-  for (let i = 0; i < START.quests; i++) s.quests.push(quest(s, rng));
+  for (let i = 0; i < START.quests; i++) s.quests.push(encargo(s, rng));
   if (opts.tutorial) {
     s.quests[0] = easyQuest(s.quests[0]!, rng, s.heroes);
     s.tutorial = { step: 0, quest: s.quests[0].id };
@@ -773,20 +781,6 @@ function hero(s: GameState, rng: Rng, cls?: Hero['cls']): Hero {
     cls,
     usedNames: [...s.heroes, ...s.candidates].map((h) => h.name),
   });
-}
-
-function quest(s: GameState, rng: Rng): Quest {
-  return generateQuest(
-    rng,
-    `q${s.uid++}`,
-    rangoEncargos(s.rep),
-    `i${s.uid++}`,
-    s.mode === 'libre',
-    undefined,
-    homePower(s.heroes, s.fac),
-    homeFight(s.heroes, s.fac),
-    clasesDe(s),
-  );
 }
 
 // ---------- Acciones ----------
@@ -1849,19 +1843,20 @@ function settleMission(
       won: r.outcome !== 'Fracaso' && r.outcome !== 'Desastre',
       heroes: roster,
       sim: setup ? { setup, orders: orders ?? [] } : undefined,
+      ...escenaGuardian(m.quest, s.clock),
     };
     if (setup && !orders) r.fight.sim!.auto = true;
     // Vista en directo con el motor nuevo (Beta): a qué hora (el visor la repite a esa hora, J5).
     if (setup && orders && (setup.engine ?? 1) >= 2) r.fight.clock = s.clock ?? 0;
     if (r.fight.won) {
       bump(s, 'bosses');
-      defeated(s, `jefe:${boss}`);
+      defeated(s, rivalKey(m.quest, boss));
       descansa(s, m.quest);
       if (m.quest.guarida) {
         botinGuarida(s, rng, m.quest, r);
         premioRevancha(s, m.quest, r);
       }
-    } else beatenBy(s, `jefe:${boss}`);
+    } else beatenBy(s, rivalKey(m.quest, boss));
   }
   // La pelea de un encargo sin jefe (jugada al empezar): también se puede ver desde el informe.
   if (!boss && m.fight)
@@ -1934,7 +1929,7 @@ export function tickMissions(s: GameState): { next: GameState; news: DawnEvent[]
       news.push({
         t: msg('partida.aviso.jefe', {
           titulo: m.quest.title,
-          jefe: msg(`jefes.jefes.${boss}.corto`),
+          jefe: rivalMsg(m.quest, boss),
         }),
         k: 'warn',
       });
@@ -2539,14 +2534,13 @@ export function endDay(state: GameState, away = false): GameState {
   s.quests = s.quests.filter((q) => q.expires > 0);
   let fresh = 0;
   while (
-    s.quests.filter(
-      (q) => !q.chain && !q.rescue && !q.rumor && !q.urgent && !q.caravan && !q.guarida,
-    ).length <
+    s.quests.filter(cuentaEnTablon).length <
     BOARD_SIZE(s.fac.tab, s.fac.mapas) + (s.fac.torre >= 2 ? 1 : 0) - scaredClients(s)
   ) {
-    s.quests.push(quest(s, rng));
+    s.quests.push(nuevoEncargo(s, rng));
     fresh++;
   }
+  if (ponHumilde(s, rng)) fresh++;
   if (fresh) events.push({ t: msg('partida.noche.nuevos', { n: fresh }) });
 
   // Candidatos: entre los visitantes viene algún aventurero (más cuanta más gente).

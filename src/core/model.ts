@@ -299,6 +299,13 @@ export interface Quest {
   urgent?: boolean;
   /** Recuperar lo robado a una caravana asaltada: mejor pagado, con fama de más (no cuenta para el tablón). */
   caravan?: boolean;
+  /**
+   * Un gran encargo (`core/grandes.ts`): más duro y mucho mejor pagado. Puede ser contra un jefe ya
+   * vencido o un guardián de las expediciones (su clave), que aquí solo dan oro.
+   */
+  grande?: { boss?: BossKind; guardian?: string };
+  /** Sencillo, para los más flojos de la casa (`core/grandes.ts`; no cuenta para el tablón). */
+  humilde?: boolean;
 }
 
 /** Un rumor en la barra: se oye un rato y, si se toca a tiempo, abre un encargo especial. */

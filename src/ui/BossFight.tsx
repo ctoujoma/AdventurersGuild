@@ -11,7 +11,7 @@ import { engineFor, type CombatRun } from '../core/motor';
 import { isBeta } from '../core/motor/beta';
 import { alive } from '../core/fight';
 import { foeDef, phaseMarks, tipoDe } from '../data/enemigos';
-import type { BossFight as Fight, GameState } from '../core/model';
+import type { BossFight as Fight, GameState, Quest } from '../core/model';
 import { BOSSES, type BossKind } from '../data/bosses';
 import { placeName } from '../data/places';
 import {
@@ -52,9 +52,11 @@ import {
   dollOf,
   caraJefe,
   fichaBarra,
+  guardianQuieto,
   recorteCara,
 } from './jefeVisor';
-import type { MinionKind } from '../data/rivales';
+import { guardianDe, type MinionKind } from '../data/rivales';
+import { rivalMsg } from '../core/grandes';
 import { sonidoPelea } from './sonPelea';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
@@ -1440,13 +1442,13 @@ interface CallProps {
 }
 
 /** El jefe con el que han dado, en su aviso (el mismo dibujo que en la pelea), sin aire alrededor. */
-function BossPicture({ boss }: { boss: BossKind }) {
-  const buf = useMemo(() => trim(bossStill(boss)), [boss]);
+function BossPicture({ boss, buf: otro }: { boss: BossKind; buf?: PixelBuffer }) {
+  const buf = useMemo(() => trim(otro ?? bossStill(boss)), [boss, otro]);
   // A escala entera: los pequeños, más grandes; los enormes, que no se coman la tarjeta.
   const scale = Math.max(1, Math.min(3, Math.floor(Math.min(240 / buf.w, 150 / buf.h))));
   return (
     <div class="bosscall-art">
-      <BufferImage buf={buf} scale={scale} label={BOSSES[boss].name} />
+      <BufferImage buf={buf} scale={scale} label={otro ? '' : BOSSES[boss].name} />
     </div>
   );
 }
@@ -1491,6 +1493,7 @@ export function BossCall({ fight, who, live, onWatch, onLater }: CallProps) {
 
 interface WaitProps {
   boss: BossKind;
+  quest: Quest;
   place: string;
   who: string;
   many: boolean;
@@ -1500,8 +1503,8 @@ interface WaitProps {
 }
 
 /** Con el juego abierto: un grupo ha llegado ante su jefe y espera a que el jugador diga. */
-export function BossWait({ boss, place, who, many, onWatch, onAuto, onLater }: WaitProps) {
-  const b = BOSSES[boss];
+export function BossWait({ boss, quest, place, who, many, onWatch, onAuto, onLater }: WaitProps) {
+  const g = guardianDe(quest.grande?.guardian ?? '');
   return (
     <div class="card-backdrop">
       <article
@@ -1513,12 +1516,12 @@ export function BossWait({ boss, place, who, many, onWatch, onAuto, onLater }: W
           <span class="eyebrow">
             {t('paneles.bossfight.ahora_mismo_en', { lugar: placeName(place) })}
           </span>
-          <BossPicture boss={boss} />
+          <BossPicture boss={boss} buf={g ? guardianQuieto(g.heading, g.n) : undefined} />
           <p class="event-text">
             {t('paneles.bossfight.con_esperan_a_que', {
               quien: who,
               varios: many,
-              short: b.short,
+              short: tx(rivalMsg(quest, boss)),
             })}
           </p>
           <div class="event-options">

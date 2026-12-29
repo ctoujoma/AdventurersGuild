@@ -7,7 +7,7 @@ import { CLIENT_IDS, SHADY_IDS, TEMPLATES, TWISTS } from '../data/quests';
 import { PLACES, placeMsg } from '../data/places';
 import { msg } from '../textos';
 import { FIRST_NAMES, QUOTES, SURNAMES } from '../data/names';
-import { BOARD_TIERS, FREE_PAY, PELEA_MEDIDA, REWARD_PER_POINT } from './balance';
+import { BOARD_TIERS, pagaLibre, PELEA_MEDIDA, REWARD_PER_POINT } from './balance';
 import type { Danger, Facilities, Hero, Item, Quest, QuestType, Sex } from './model';
 import { ARMAS_DE } from './armas';
 import { engineNuevo, isBeta } from './motor/beta';
@@ -296,7 +296,7 @@ export function generateQuest(
     Math.round(
       (sum *
         REWARD_PER_POINT *
-        (free ? FREE_PAY : 1 - 0.08 * rank) *
+        (free ? pagaLibre(escalon) : 1 - 0.08 * rank) *
         (1 + 0.22 * danger) *
         (0.85 + 0.12 * days)) /
         5,

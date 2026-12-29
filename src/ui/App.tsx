@@ -84,6 +84,7 @@ import { cheat, testFight } from '../core/cheats';
 import { BossCall, BossFight, BossWait } from './BossFight';
 import { bossOf, fightRoster } from '../core/chains';
 import { visitable, visitaDe } from '../core/guaridas';
+import { escenaGuardian } from '../core/grandes';
 import { missionCombat } from '../core/combat';
 import { Dawn } from './Dawn';
 import { DayBar } from './DayBar';
@@ -840,6 +841,7 @@ export function App() {
           won: false,
           heroes: fightRoster(party),
           sim: { setup: missionCombat(s, m, boss), orders: [] },
+          ...escenaGuardian(m.quest, s.clock),
         },
         dawn: false,
         play: id,
@@ -3772,6 +3774,7 @@ export function App() {
       {waitMission && bossOf(waitMission.quest) && !busy && (
         <BossWait
           boss={bossOf(waitMission.quest)!}
+          quest={waitMission.quest}
           place={waitMission.quest.place}
           who={listNames(
             waitMission.heroIds.map((id) => game.heroes.find((h) => h.id === id)?.name ?? '?'),

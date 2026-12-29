@@ -178,7 +178,10 @@ export function questMarch(now: JourneyNow, hour: number): MarchNow {
     weather: 'claro',
     day: Math.floor(now.t * j.days) + 1,
     event: hiding ? { kind: 'jefe' } : digging ? { kind: 'cofre' } : undefined,
-    jefe: j.boss && bossOn ? { kind: j.boss, down: !!outcome && !bad } : undefined,
+    jefe:
+      j.boss && bossOn
+        ? { kind: j.boss, down: !!outcome && !bad, guardian: j.guardian }
+        : undefined,
     // Lo suyo, el carro de la escolta hasta el sitio y el botín a la espalda al volver si fue bien.
     work: working && !(j.fight && now.t >= j.fight.from) && !bossOn,
     cart: j.type === 'Escoltar' && !homeward,

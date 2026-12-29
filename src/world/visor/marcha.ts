@@ -91,7 +91,7 @@ export interface MarchNow {
    */
   fightU?: number;
   /** Un jefe de los encargos al otro lado: en pie mirando o, ya vencido, caído. */
-  jefe?: { kind: BossKind; down: boolean };
+  jefe?: { kind: BossKind; down: boolean; guardian?: string };
   /** Parados haciendo lo suyo: a ratos trabajan con su arma (los encargos, en la faena). */
   work?: boolean;
   /** El carro de la escolta, detrás del grupo. */
