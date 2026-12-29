@@ -1478,7 +1478,12 @@ button:focus-visible {
   text-overflow: ellipsis;
 }
 /* Solo el icono (la sala, en El Palomar): lo justo, y el sitio para las demás. */
-.seg.is-mudo {
+/* En la ficha de sala, cada pestaña según su palabra: «Templar 105» necesita más que «Sala». */
+.room-tabs .seg {
+  flex: 1 1 auto;
+}
+.seg.is-mudo,
+.room-tabs .seg.is-mudo {
   flex: 0 0 48px;
 }
 /* Con cinco pestañas o más, el icono encima de la palabra (al lado no cabe). */
