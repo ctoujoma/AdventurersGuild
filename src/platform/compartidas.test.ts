@@ -189,6 +189,30 @@ describe('expedición con amigos, en el puente', () => {
     expect(vuelve.de('juntosNo')).toBeUndefined();
   });
 
+  it('con tres: se espera a todos, corre deprisa si están todos y cada voto llega a los demás', async () => {
+    const { entra, con, ana, leo } = await dos();
+    const eva = await con('Eva', EVA, [ANA]);
+    await ana.invita('x', LEO, parte(2));
+    // (Aún no se puede invitar a dos desde el juego: se añade aquí a la tercera.)
+    const d = entra.datos(ANA).get('juntos:x') as { gente: object[] };
+    d.gente.push({ id: EVA, nombre: '', n: 0, partida: '', parte: '', aqui: false });
+    entra.datos(EVA).set('juntos', [{ id: 'x', en: ANA }]);
+    await leo.si(parte(2));
+    expect(ana.va().va).toBe(false);
+    await eva.si(parte(2));
+    for (const x of [ana, leo, eva]) {
+      expect(x.va()).toMatchObject({ va: true, vivo: true });
+      expect(x.va().gente.map((g) => g.n)).toEqual([2, 2, 2]);
+    }
+    await leo.vota('cruzar');
+    await eva.vota('rodear');
+    const votos = { [LEO]: 'cruzar', [EVA]: 'rodear' };
+    for (const x of [ana, leo, eva]) expect(x.va().votaciones[0]!.votos).toEqual(votos);
+    await eva.soy_(false);
+    expect(ana.va().vivo).toBe(false);
+    expect(leo.va().vivo).toBe(false);
+  });
+
   it('nadie más entra, ni invita quien no es amigo', async () => {
     const { entra, con, ana } = await va();
     const eva = await con('Eva', EVA, [ANA]);

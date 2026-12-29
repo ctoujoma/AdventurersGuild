@@ -189,7 +189,11 @@ decidió el usuario:
   verdad), y se dice.
 - **Encuentros y decisiones:** se avisa a quien esté; si están varios, votan, y si empatan, al azar.
 - **Seis héroes entre todos**, los que cada uno quiera o pueda. Mientras tanto están fuera, como en cualquier otra.
-- Todo está preparado para tres amigos o más (`gente` es una lista); las pantallas invitan a uno.
+- **Con tres o más:** hoy el juego solo deja invitar a uno. El viaje, el reloj, los votos y el reparto ya valen para tres
+  (con pruebas). Falta:
+  - Invitar a varios: el mensaje `juntosInvita` lleva un solo amigo, y la hoja elige uno.
+  - Decidir qué pasa si uno no contesta o dice que no: ahora se espera a todos, y un «no» cancela el viaje entero.
+  - Los textos que dicen «los dos», y ver las pantallas con tres.
 
 Lo que propuse y no se ha discutido: vuelven heridos pero **no muere nadie**; a partes iguales, y una pieza para cada uno
 si cae el guardián; se invita con la torre a nivel 3 y al otro le basta el 1.

@@ -210,6 +210,34 @@ describe('expedición con amigos', () => {
     expect(recogen(s, 'x', v, 0, 2, news)).toEqual([]);
   });
 
+  it('vale para tres tabernas: salen, votan y cada una recoge su tercio', () => {
+    const casas = ['ana', 'bea', 'leo'].map((x) => casa(x, 2));
+    const v0 = sale(
+      'tres',
+      'sierra',
+      8,
+      casas.map((s) => aporta(s, ids(s))),
+    );
+    expect(v0.e.heroIds).toEqual(['0.h1', '0.h2', '1.h1', '1.h2', '2.h1', '2.h2']);
+    // Volver: con dos de tres no basta mientras falte uno; con los tres, la mayoría.
+    const v1 = avanza(v0, 3 * HOUR).v;
+    const seg = 3 * HOUR;
+    const pide = (votos: Record<string, string>) =>
+      avanza(v1, seg, [{ clave: 'volver', desde: seg, votos }], ['a', 'b', 'c']).v.e.turn?.why;
+    expect(pide({ a: 'si', b: 'si' })).toBeUndefined();
+    expect(pide({ a: 'si', b: 'no', c: 'si' })).toBe('jugador');
+    expect(pide({ a: 'si', b: 'no', c: 'no' })).toBeUndefined();
+    const v = entero(leeViaje(escribeViaje(v0))!);
+    expect(v.e.llego).toBe(true);
+    casas.forEach((s, puesto) => {
+      parten(s, { id: 'x', heading: 'sierra', heroIds: ids(s), raciones: 16, con: 'Ana, Leo' });
+      const oro = s.gold;
+      expect(recogen(s, 'x', v, puesto, 3, [])).toEqual(ids(s));
+      expect(s.gold - oro).toBeGreaterThanOrEqual(Math.ceil(v.e.bag.gold / 3));
+      expect(s.heroes.some((h) => h.status === 'mision' || h.status === 'muerto')).toBe(false);
+    });
+  });
+
   it('si no llegan a salir, vuelven con sus raciones', () => {
     const s = casa('ana');
     const comida = s.food;
