@@ -17,8 +17,12 @@ import {
   at,
   bx,
   candle,
+  hangOnWall,
+  spins,
+  TURNS,
   cellsOf,
   row,
+  swings,
   sconceOn,
   stretchesOf,
   wallLight,
@@ -27,7 +31,7 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
-import { candleOn, web } from './piezas';
+import { candleOn, earthOn, web } from './piezas';
 import { cloth, tintOf, type Cloth } from './tintes';
 
 // ---------- Sala de armas ----------
@@ -139,16 +143,20 @@ function weights(level: number): PixelBuffer {
   });
 }
 
-/** Saco de golpear colgado de su horca de madera (de pie, contra la pared). */
-function punchBag(): PixelBuffer {
+/** La horca de madera del saco de golpear (de pie, contra la pared). */
+function bagPost(): PixelBuffer {
   return Prop.piece(11, 36, (p) => {
-    // Poste, brazo y pie.
     p.rect(8, 1, 2, 33, W[3]!);
     p.vline(8, 1, 33, W[4]!);
     p.rect(2, 1, 8, 2, W[4]!);
     p.hline(2, 1, 8, W[5]!);
     p.rect(4, 33, 7, 3, W[2]!);
-    // Cuerda y saco.
+  });
+}
+
+/** El saco con su cuerda, en el mismo lienzo que su horca: cuelga de ella y se mueve aparte. */
+function punchBag(): PixelBuffer {
+  return Prop.piece(11, 36, (p) => {
     p.vline(4, 3, 4, P.tan);
     p.rect(1, 7, 6, 18, P.umber);
     p.vline(1, 7, 18, P.cocoa);
@@ -317,7 +325,7 @@ function armasThings(room: Room, w: number): Thing[] {
         ...row(s, [
           [dummy(lvl), WALL],
           [stickRack(lvl), WALL],
-        ]),
+        ]).map((x, i) => (i === 0 ? swings(x, { kind: 'golpe', foot: true }) : x)),
       );
     else if (s.kind === 'mid' && s.i === 1)
       t.push(
@@ -333,7 +341,11 @@ function armasThings(room: Room, w: number): Thing[] {
           [logLift(), WALL - 2],
         ]),
       );
-    else if (lvl >= 2) t.push(at(punchBag(), Math.min(s.x0 + 8, w - 8), WALL));
+    else if (lvl >= 2) {
+      const x = Math.min(s.x0 + 8, w - 8);
+      t.push(at(bagPost(), x, WALL));
+      t.push(swings(at(punchBag(), x, WALL - 0.3), { kind: 'golpe', hook: 3 }));
+    }
   }
   const cells = cellsOf(room, w);
   cells.forEach((c, j) => t.push(at(j === 1 ? pressBench() : weights(lvl), c.win, WALL)));
@@ -492,7 +504,12 @@ function tiroWall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }:
   if (bx(last.x1) - winR >= 10) bowPeg(b, winR + 1, 14, room.level);
   // Desde el nivel 2, un aplique a la izquierda de la primera ventana (encima de las dianas).
   if (room.level >= 2) sconceOn(b, bx(cells[0]!.win - WIN_HALF) - 8, 18);
-  for (const c of cells) if (!c.glass) b.blit(Prop.dartboard(), bx(c.win) - 7, 14);
+  for (const c of cells)
+    if (!c.glass) {
+      const img = Prop.dartboard();
+      b.blit(img, bx(c.win) - 7, 14);
+      hangOnWall({ img, x: bx(c.win) - 7, y: 14, board: true });
+    }
 }
 
 function tiroFloor(b: PixelBuffer, room: Room): void {
@@ -725,15 +742,12 @@ function readingDesk(level: number): PixelBuffer {
 }
 
 /** Bola del mundo en su pie (nivel 3) o una pila de libros en el suelo. */
-function globe(): PixelBuffer {
+function globe(turn = 0): PixelBuffer {
   return Prop.piece(10, 24, (p) => {
     p.rect(2, 22, 6, 2, W[3]!);
     p.vline(5, 12, 10, W[3]!);
     p.ellipse(5, 7, 4.8, 4.8, P.gold);
-    p.ellipse(5, 7, 4, 4, P.ocean);
-    p.rect(3, 4, 3, 3, P.leaf);
-    p.rect(6, 8, 2, 2, P.leaf);
-    p.set(2, 8, P.lime);
+    earthOn(p, 5, 7, 4, turn / TURNS);
   });
 }
 
@@ -920,7 +934,11 @@ function bibliotecaThings(room: Room, w: number): Thing[] {
           [sideTable(), WALL - 3, candle(16)],
         ]),
       );
-    else t.push(at(lvl >= 3 ? globe() : bookPile(), Math.min(s.x0 + 8, w - 7.5), WALL - 2));
+    else {
+      const x = Math.min(s.x0 + 8, w - 7.5);
+      if (lvl >= 3) t.push(spins(at(globe(), x, WALL - 2), globe, 13));
+      else t.push(at(bookPile(), x, WALL - 2));
+    }
   }
   cellsOf(room, w).forEach((c, j) =>
     t.push(

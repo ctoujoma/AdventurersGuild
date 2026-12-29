@@ -3,7 +3,7 @@
  * segundos. Si se toca a tiempo, sale un encargo especial con mejor paga y botín bueno o
  * legendario; si no, se pierde y no pasa nada. Los textos están en `data/rumors.ts`.
  */
-import { GEAR } from '../data/items';
+import { botin, clasesDe } from './hilos';
 import { placeMsg } from '../data/places';
 import { RUMORS } from '../data/rumors';
 import {
@@ -15,9 +15,9 @@ import {
   RUMOR_MIN_PAY,
   RUMOR_PAY,
   RUMOR_SECS,
-  rankIndex,
+  rangoEncargos,
 } from './balance';
-import { generateQuest, homePower } from './generate';
+import { generateQuest, homeFight, homePower } from './generate';
 import type { ChipKind, GameState, Quest } from './model';
 import { Rng } from './rng';
 import { active } from './rooms';
@@ -52,17 +52,28 @@ export function stepRumors(s: GameState, from: number, to: number): void {
 
 /** El encargo que sale de un rumor: en el sitio del que se habla, mejor pagado y con botín. */
 export function rumorQuest(s: GameState, rng: Rng, text: Txt): Quest {
-  const rank = rankIndex(s.rep);
+  const rank = rangoEncargos(s.rep);
   // Que no se llame igual que otro del tablón.
   const taken = new Set(s.quests.map((x) => idText(x.title)));
-  const power = homePower(s.heroes);
+  const power = homePower(s.heroes, s.fac);
+  const fight = homeFight(s.heroes, s.fac);
   const make = () =>
-    generateQuest(rng, `q${s.uid++}`, rank, `i${s.uid++}`, s.mode === 'libre', undefined, power);
+    generateQuest(
+      rng,
+      `q${s.uid++}`,
+      rank,
+      `i${s.uid++}`,
+      s.mode === 'libre',
+      undefined,
+      power,
+      fight,
+      clasesDe(s),
+    );
   let q = make();
   for (let i = 0; i < 8 && taken.has(idText(q.title)); i++) q = make();
   // Un raro, o (a veces) un épico o un legendario.
   const rarity = rng.chance(RUMOR_LEGEND) ? (rng.chance(0.5) ? 4 : 3) : 2;
-  const base = rng.pick(GEAR.filter((g) => g.rarity === rarity));
+  const base = botin(rng, rarity, clasesDe(s));
   return {
     ...q,
     text: msg('rumores.encargo', {
@@ -72,7 +83,10 @@ export function rumorQuest(s: GameState, rng: Rng, text: Txt): Quest {
           : msg(text.k, { lugar: placeMsg(q.place) }),
       texto: q.text,
     }),
-    reward: Math.max(RUMOR_MIN_PAY * (1 + rank), Math.round((q.reward * RUMOR_PAY) / 5) * 5),
+    reward: Math.max(
+      RUMOR_MIN_PAY * (1 + Math.min(4, Math.floor(rank))),
+      Math.round((q.reward * RUMOR_PAY) / 5) * 5,
+    ),
     danger: Math.max(1, q.danger) as Quest['danger'],
     expires: 2,
     item: {

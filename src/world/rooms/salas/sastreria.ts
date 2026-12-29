@@ -5,6 +5,7 @@
  * vapor. En la pared, el estante de los rollos de tela de colores (los tintes) y, colgadas del
  * techo, telas tendidas a secar. Más nivel, más telas y, en el 3, el espejo de cuerpo entero.
  */
+import type { SwingSpec } from '../balanceo';
 import { P } from '../../../art/palette';
 import { PixelBuffer } from '../../../art/pixel';
 import type { Room } from '../../../core/model';
@@ -21,6 +22,7 @@ import {
   cellsOf,
   emits,
   hung,
+  swings,
   stretchesOf,
   task,
   thick,
@@ -160,6 +162,8 @@ function dyeTub(c: Cloth): PixelBuffer {
     p.set(15, 6, c[0]);
   });
 }
+
+const LINEN: SwingSpec = { kind: 'tela', deep: true };
 
 /**
  * Telas tendidas a secar en una cuerda, colgada del techo por los extremos (`n` telas, de los
@@ -338,10 +342,18 @@ function things(room: Room, w: number): Thing[] {
   let fit = DUMMY_X + 12;
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left') {
-      t.push(task(thick(at(dummy(lvl, c), DUMMY_X, FREE + 2), 4, 'madera'), 'maniqui'));
+      t.push(
+        task(
+          swings(thick(at(dummy(lvl, c), DUMMY_X, FREE + 2), 4, 'madera'), {
+            kind: 'golpe',
+            foot: true,
+          }),
+          'maniqui',
+        ),
+      );
       t.push(task(thick(at(cuttingTable(lvl, c), TABLE_X, FREE), 9, 'madera'), 'corte'));
       // Las telas tendidas, de pared a pared del tramo, por encima de las cabezas.
-      t.push(hung(line(Math.min(3, lvl + 1), 34, 0), DUMMY_X + 16, MID + 6, 2));
+      t.push(swings(hung(line(Math.min(3, lvl + 1), 34, 0), DUMMY_X + 16, MID + 6, 2), LINEN));
     } else if (s.kind === 'mid') {
       const mx = (s.x0 + s.x1) / 2;
       if (s.i === 1 && lvl >= 2) {
@@ -351,7 +363,7 @@ function things(room: Room, w: number): Thing[] {
         t.push(task(thick(at(cuttingTable(lvl, RAMPS[2]!), mx - 18, FREE), 9, 'madera'), 'corte'));
       } else {
         t.push(task(thick(at(cuttingTable(lvl, RAMPS[s.i + 2]!), mx, FREE), 9, 'madera'), 'corte'));
-        t.push(hung(line(3, 40, s.i), mx, MID + 6, 2));
+        t.push(swings(hung(line(3, 40, s.i), mx, MID + 6, 2), LINEN));
       }
     } else if (lvl >= 3 && cells.length === 1) {
       // En la pequeña, el espejo va en el rincón de la derecha.

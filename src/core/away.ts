@@ -65,7 +65,8 @@ export function catchUp(state: GameState, realSeconds: number): Away {
   const days: AwayDay[] = [];
   let waiting: number | undefined;
   const dusk = DUSK * DAY_SECONDS;
-  while (left > 0 && !s.over) {
+  // (Si la noche se lleva lo que había para pagar, `short`: el día ya no corre hasta contestar.)
+  while (left > 0 && !s.over && !s.short) {
     const clock = s.clock ?? 0;
     // La víspera de un pago se llega a la tarde y, si no hay con qué pagar, se espera al jugador.
     const due = dueTonight(s);

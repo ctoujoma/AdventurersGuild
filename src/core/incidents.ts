@@ -34,10 +34,10 @@ import {
   WORK_END,
   THIEF_HP,
   THIEF_HP_RANK,
-  rankIndex,
+  rangoTope,
 } from './balance';
 import { clockDuel, type FightEvent } from './fight';
-import { heroUnit } from './ficha';
+import { descubreGafe, heroUnit } from './ficha';
 import { engineNuevo } from './motor/beta';
 import type {
   Building,
@@ -80,7 +80,7 @@ export function tellDawn(s: GameState, n: DawnEvent): void {
 /** Lo que cuesta pagar un incidente (sube con el rango). */
 export function incidentCost(s: GameState, inc: Incident): number {
   const d = INCIDENTS[inc.kind];
-  return (d.cost ?? 0) + INCIDENT_RANK_COST * rankIndex(s.rep);
+  return (d.cost ?? 0) + INCIDENT_RANK_COST * rangoTope(s.rep);
 }
 
 /** Incidente de una sala, si hay. */
@@ -317,11 +317,13 @@ const DUEL_HP_MIN = 0.05;
 
 /**
  * Lo que le han quitado al héroe las cuchilladas del ladrón, en su vida (gane o pierda; no le
- * mata: como poco le deja grave, en cama). Muta.
+ * mata: como poco le deja grave, en cama), y si es un gafe oculto, se descubre. Muta.
  */
 export function duelHurt(s: GameState, d: Duel): void {
   const h = s.heroes.find((x) => x.id === d.who);
   if (!h || (h.status !== 'ok' && h.status !== 'herido')) return;
+  // El gafe oculto se descubre tras su primera pelea (con Beta, T2.4): se ve en su ficha.
+  descubreGafe([h], engineNuevo());
   const dealt = d.hits.filter((x) => x.by === 'l').reduce((a, x) => a + x.amount, 0);
   if (dealt <= 0) return;
   setHp(h, Math.max(DUEL_HP_MIN, hpOf(h) - dealt / Math.max(1, d.hp.h)));
@@ -443,8 +445,12 @@ export function thiefDuel(s: GameState, who: string, seed: string, at: number): 
   const h = s.heroes.find((x) => x.id === who && x.status === 'ok');
   if (!h) return null;
   const engine = engineNuevo();
-  const u = heroUnit({ ...equip([h], s.fac)[0]!, id: h.id, name: h.name }, { fac: s.fac }, engine);
-  const rank = rankIndex(s.rep);
+  const u = heroUnit(
+    { ...equip([h], s.fac)[0]!, id: h.id, name: h.name },
+    { fac: s.fac, arbol: s.arbol },
+    engine,
+  );
+  const rank = rangoTope(s.rep);
   const hp = THIEF_HP + THIEF_HP_RANK * rank;
   const every = 1.1;
   const thief = {
@@ -480,7 +486,7 @@ function lose(s: GameState, inc: Incident): IncidentNews {
   let n = 0;
   if (l.gold) n = Math.min(s.gold, l.gold);
   if (l.goldShare) n = Math.floor(s.gold * l.goldShare);
-  if (l.goldTop) n = Math.min(n, l.goldTop * (1 + rankIndex(s.rep)));
+  if (l.goldTop) n = Math.min(n, l.goldTop * (1 + rangoTope(s.rep)));
   s.gold -= n;
   if (l.food) s.food = Math.max(0, s.food - (n = Math.min(s.food, l.food)));
   if (l.beer) s.beer = Math.max(0, s.beer - (n = Math.min(s.beer, l.beer)));

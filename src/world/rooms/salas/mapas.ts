@@ -17,6 +17,8 @@ import {
   at,
   bx,
   candle,
+  spins,
+  TURNS,
   cellsOf,
   lampOver,
   markWall,
@@ -27,7 +29,7 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
-import { candleOn, web } from './piezas';
+import { candleOn, earthOn, web } from './piezas';
 
 // ---------- Piezas ----------
 
@@ -129,14 +131,12 @@ function telescope(): PixelBuffer {
 }
 
 /** Bola del mundo pequeña en su pie. */
-function smallGlobe(): PixelBuffer {
+function smallGlobe(turn = 0): PixelBuffer {
   return Prop.piece(10, 16, (p) => {
     p.rect(2, 14, 6, 2, W[3]!);
     p.vline(5, 10, 4, W[3]!);
     p.ellipse(5, 5.5, 4.8, 4.8, P.gold);
-    p.ellipse(5, 5.5, 4, 4, P.ocean);
-    p.rect(3, 3, 3, 3, P.leaf);
-    p.set(7, 7, P.leaf);
+    earthOn(p, 5, 5.5, 4, turn / TURNS);
   });
 }
 
@@ -200,18 +200,14 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
 }
 
 /** Bola del mundo grande, de pie, con su meridiano de latón. */
-function floorGlobe(): PixelBuffer {
+function floorGlobe(turn = 0): PixelBuffer {
   return Prop.piece(20, 32, (p) => {
     p.rect(5, 29, 10, 3, W[3]!);
     p.vline(10, 20, 9, W[3]!);
     p.line(4, 28, 10, 22, W[3]!);
     p.line(16, 28, 10, 22, W[3]!);
     p.ellipse(10, 10, 9, 9, P.gold);
-    p.ellipse(10, 10, 8, 8, P.ocean);
-    p.ellipse(9, 9, 5, 5, P.sky);
-    p.rect(5, 5, 5, 4, P.leaf);
-    p.rect(11, 11, 4, 4, P.leaf);
-    p.set(7, 13, P.lime);
+    earthOn(p, 10, 10, 8, turn / TURNS);
     p.ellipse(10, 10, 9, 9, (x, y, d) => (d > 0.8 ? P.gold : p.get(x, y)));
   });
 }
@@ -286,7 +282,7 @@ function things(room: Room, w: number): Thing[] {
         ...row(s, [
           [scrollRack(lvl), WALL],
           [floorGlobe(), WALL],
-        ]),
+        ]).map((x, i) => (i === 1 ? spins(x, floorGlobe, 20) : x)),
       );
     else if (s.kind === 'mid')
       t.push(...row(s, [[sandTable(lvl), WALL - 2]]).map((x) => ({ ...x, act: 'mapa' as const })));
@@ -296,7 +292,8 @@ function things(room: Room, w: number): Thing[] {
       const c = cells.at(-1)!;
       const edge = c.win + worldW(under[cells.length - 1]!, WALL) / 2;
       const rx = Math.min(Math.max(s.x0 + 8, edge + worldW(img, WALL) / 2 + 1), w - 8.5);
-      t.push(at(img, rx, WALL));
+      const thing = at(img, rx, WALL);
+      t.push(lvl >= 3 ? thing : spins(thing, smallGlobe, 11));
     }
   }
   cells.forEach((c, j) => {

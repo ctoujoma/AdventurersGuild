@@ -1,0 +1,278 @@
+{
+  "p-bestia-esc": {
+    "t": "esc",
+    "k": 5,
+    "w": 256,
+    "h": 108,
+    "feet": 87,
+    "centro": 131,
+    "hueco": [112, 150],
+    "who": {
+      "Quiteria": {
+        "x": 88,
+        "feet": 82,
+        "top": 60,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      },
+      "Bruno": {
+        "x": 62,
+        "feet": 84,
+        "top": 62,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      },
+      "Telmo": {
+        "x": 106,
+        "feet": 87,
+        "top": 65,
+        "half": 6,
+        "line": 0,
+        "side": "h"
+      },
+      "bestia": {
+        "x": 175,
+        "feet": 87,
+        "top": 53,
+        "half": 27,
+        "line": 0,
+        "side": "e"
+      },
+      "Casilda": {
+        "x": 75,
+        "feet": 91,
+        "top": 69,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      }
+    },
+    "W": 1280,
+    "H": 536,
+    "lineas": {
+      "h0": 106,
+      "h1": 77.5
+    }
+  },
+  "p-bestia-mov": {
+    "t": "mov",
+    "k": 3,
+    "w": 140,
+    "h": 196,
+    "feet": 149,
+    "centro": 65,
+    "hueco": [54, 76],
+    "who": {
+      "Quiteria": {
+        "x": 40,
+        "feet": 144,
+        "top": 122,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      },
+      "Bruno": {
+        "x": 19,
+        "feet": 146,
+        "top": 124,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      },
+      "Telmo": {
+        "x": 48,
+        "feet": 149,
+        "top": 127,
+        "half": 6,
+        "line": 0,
+        "side": "h"
+      },
+      "bestia": {
+        "x": 101,
+        "feet": 149,
+        "top": 115,
+        "half": 27,
+        "line": 0,
+        "side": "e"
+      },
+      "Casilda": {
+        "x": 30,
+        "feet": 153,
+        "top": 131,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      }
+    },
+    "W": 420,
+    "H": 586,
+    "lineas": {
+      "h0": 48,
+      "h1": 31.5
+    }
+  },
+  "p-reina-esc": {
+    "t": "esc",
+    "k": 5,
+    "w": 256,
+    "h": 99,
+    "feet": 79,
+    "centro": 100,
+    "hueco": [81, 119],
+    "who": {
+      "Quiteria": {
+        "x": 57,
+        "feet": 74,
+        "top": 52,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      },
+      "esq0": {
+        "x": 131,
+        "feet": 75,
+        "top": 40,
+        "half": 11,
+        "line": 0,
+        "side": "e"
+      },
+      "Bruno": {
+        "x": 31,
+        "feet": 76,
+        "top": 54,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      },
+      "reina": {
+        "x": 208,
+        "feet": 76,
+        "top": 12,
+        "half": 29,
+        "line": 1,
+        "side": "e"
+      },
+      "esq2": {
+        "x": 159,
+        "feet": 78,
+        "top": 43,
+        "half": 11,
+        "line": 0,
+        "side": "e"
+      },
+      "Telmo": {
+        "x": 75,
+        "feet": 79,
+        "top": 57,
+        "half": 6,
+        "line": 0,
+        "side": "h"
+      },
+      "Casilda": {
+        "x": 44,
+        "feet": 83,
+        "top": 61,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      },
+      "esq1": {
+        "x": 145,
+        "feet": 83,
+        "top": 48,
+        "half": 11,
+        "line": 0,
+        "side": "e"
+      }
+    },
+    "W": 1280,
+    "H": 494,
+    "lineas": {
+      "h0": 75,
+      "h1": 46.5
+    }
+  },
+  "p-reina-mov": {
+    "t": "mov",
+    "k": 2,
+    "w": 210,
+    "h": 243,
+    "feet": 185,
+    "centro": 71,
+    "hueco": [60, 82],
+    "who": {
+      "Quiteria": {
+        "x": 46,
+        "feet": 180,
+        "top": 158,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      },
+      "esq0": {
+        "x": 94,
+        "feet": 181,
+        "top": 146,
+        "half": 11,
+        "line": 0,
+        "side": "e"
+      },
+      "Bruno": {
+        "x": 25,
+        "feet": 182,
+        "top": 160,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      },
+      "reina": {
+        "x": 168,
+        "feet": 182,
+        "top": 118,
+        "half": 29,
+        "line": 1,
+        "side": "e"
+      },
+      "esq2": {
+        "x": 122,
+        "feet": 184,
+        "top": 149,
+        "half": 11,
+        "line": 0,
+        "side": "e"
+      },
+      "Telmo": {
+        "x": 54,
+        "feet": 185,
+        "top": 163,
+        "half": 6,
+        "line": 0,
+        "side": "h"
+      },
+      "Casilda": {
+        "x": 36,
+        "feet": 189,
+        "top": 167,
+        "half": 6,
+        "line": 1,
+        "side": "h"
+      },
+      "esq1": {
+        "x": 108,
+        "feet": 189,
+        "top": 154,
+        "half": 11,
+        "line": 0,
+        "side": "e"
+      }
+    },
+    "W": 420,
+    "H": 486,
+    "lineas": {
+      "h0": 54,
+      "h1": 37.5
+    }
+  }
+}

@@ -1,0 +1,65 @@
+titulo: "The Region Gazette"
+numero: "Issue {n} · {fecha}"
+antes: "Previous issue"
+luego: "Next issue"
+vacia: "No news yet. Coal brings the gazette at dawn, once a day at most."
+sin_amigos: "The gazette tells what goes on in your friends' taverns. Add someone in the “Friends” tab."
+amanecer: "Coal has left the gazette at the Pigeon Post."
+lee: "Read the gazette"
+falta:
+  que: "The big news from your friends, once a day. But someone has to bring it, and pigeons can't read."
+  trae: "Bring in Coal"
+  por: "Bring in Coal, the raven, for {coste} coins"
+  pobre: "You're {n, plural, one {# coin} other {# coins}} short."
+tuyo:
+  titulo: "And your news?"
+  que: "If you like, your friends will read the biggest news from your tavern: bosses, raids, ranks, legendary pieces, expeditions, stories, duels, cups and fallen heroes (only their class, never the name). You can toast theirs too: others see how many toasts each story has; only its owner sees who raised them. This also shows you on the friends' board."
+  si: "Share my news"
+  deja: "Stop sharing my news"
+  leen: "What they read about you"
+  nada: "Nothing big this week. Bring down a boss, see off a gang or come back from a long expedition."
+salud: "Cheers!"
+brinda: "Toast the news from {casa}{n, plural, =0 {} one { (# toast so far)} other { (# toasts so far)}}"
+brindado: "You've raised a toast{n, plural, =0 {} one {} other { ({n} in total)}}"
+van: "{n, plural, =0 {No toasts yet} one {# toast} other {# toasts}}"
+brindis: "{quienes} raised a toast to {por}. Cheers!"
+por:
+  copa: "your {mes} cup"
+  historia: "the end of “{historia}”"
+  jefe: "that business with {jefe}"
+  rango: "your guild, now {rango}"
+  legendario: "your legendary piece"
+  caido: "the one who didn't come back"
+  duelos: "your {n} duels without a loss"
+  asalto: "you seeing off {banda}"
+  expedicion: "the ones who came back after {n} days away"
+una_banda: "a gang of bandits"
+hechos:
+  copa:
+    - "The {copa, select, oro {gold} plata {silver} other {bronze}} cup for {mes} goes to {casa}'s place. They've already asked for a hammer and a nail."
+    - "There's a new cup at {casa}'s place: {copa, select, oro {gold} plata {silver} other {bronze}}, for {mes}. They're asking whether you can drink from it."
+  historia:
+    - "They've reached the end of “{historia}” at {casa}'s place. At the bar it's already told with twice as many enemies."
+    - "“{historia}” is over: {casa}'s guild closed it. The minstrels request permission to exaggerate."
+  jefe:
+    - "They've brought down {jefe} at {casa}'s place. No statement was given."
+    - "{casa}'s guild has beaten {jefe}. They're looking for a wall to hang the souvenir."
+    - "Bad news for {jefe}: they ran into {casa}'s lot."
+  rango:
+    - "{casa}'s guild is now {rango}. At the bar they say the shine is all elbow grease."
+    - "A promotion at {casa}'s place: the guild is now {rango}. The sign, for now, hangs as crooked as ever."
+  legendario:
+    - "There's {pieza, select, arma {a legendary weapon} armadura {legendary armour} amuleto {a legendary amulet} other {a legendary tool}} at {casa}'s place. Everyone who walks in gets shown it, asked or not."
+    - "At {casa}'s place {pieza, select, arma {a legendary weapon} armadura {legendary armour} amuleto {a legendary amulet} other {a legendary tool}} has turned up. They've already added another padlock."
+  caido:
+    - "At {casa}'s place they drink to {clase, select, guerrero {a warrior} picaro {a rogue} mago {a mage} clerigo {a cleric} other {a ranger}} who didn't come back. On the house, for once."
+    - "There's an empty chair at {casa}'s place. It belonged to {clase, select, guerrero {a warrior} picaro {a rogue} mago {a mage} clerigo {a cleric} other {a ranger}}. Nobody sits in it."
+  duelos:
+    - "{n} duels in a row without a loss at {casa}'s place. Their rivals want the floor inspected."
+    - "That's {n} duels and nobody has beaten {casa}'s guild. Volunteers welcome."
+  asalto:
+    - "At {casa}'s place they've seen off {banda}. In through the door, out through the window."
+    - "Raid on {casa}'s tavern: {banda} won't be trying that again."
+  expedicion:
+    - "{casa}'s lot are back after {n} days away. Nobody had watered their plants."
+    - "Home at last at {casa}'s place: {n} days on the road and a single complaint, the boots."

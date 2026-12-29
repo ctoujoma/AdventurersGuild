@@ -8,6 +8,8 @@ import { MARISMAS, MARISMAS_RAMPS } from './capas-marismas';
 import { RUINAS, RUINAS_RAMPS } from './capas-ruinas';
 import { SIERRA, SIERRA_RAMPS } from './capas-sierra';
 import { RAMPS, type Ramps } from './tonos';
+import { QUEMADO, QUEMADO_BIOMA_RAMPS } from './lugares';
+import type { Lugar } from './marcha';
 
 export type BiomaId = 'bosque' | 'sierra' | 'marismas' | 'ruinas';
 
@@ -28,3 +30,12 @@ export const biomaIdOf = (t: Terrain): BiomaId =>
   t === 'monte' ? 'sierra' : t === 'pantano' ? 'marismas' : t === 'ruina' ? 'ruinas' : 'bosque';
 
 export const biomaOf = (t: Terrain): Bioma => BIOMAS[biomaIdOf(t)];
+
+const QUEMADO_BIO: Bioma = { id: 'sierra', paisaje: QUEMADO, ramps: QUEMADO_BIOMA_RAMPS };
+
+/**
+ * El bioma de lo que se ve: el del terreno o, en la pelea de un jefe con su sitio (`m.lugar`, con
+ * Beta), el pinar quemado en vez de la sierra.
+ */
+export const biomaDe = (m: { terrain: Terrain; lugar?: Lugar }): Bioma =>
+  m.lugar === 'quemado' ? QUEMADO_BIO : biomaOf(m.terrain);

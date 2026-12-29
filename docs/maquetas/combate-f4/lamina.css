@@ -1,0 +1,568 @@
+/* Maquetas de F4: lo nuevo, inyectado encima del juego de verdad (`captura.mjs`). Usa los tokens
+ * y las piezas del juego (`btn`, `qs-sub`, `tiny`, `eyebrow`…); aquí solo lo que no existe. */
+
+/* ——— Comunes ——— */
+.fight-cartel,
+.notebook,
+.notebook-mini,
+.hint-toast {
+  display: none !important;
+}
+/* Números blancos (se explican en el README). */
+.f4-n {
+  position: fixed;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  font: 700 13px/1 var(--pixel);
+  color: var(--ink);
+  background: var(--white);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 2px 0 2px var(--ink);
+  pointer-events: none;
+}
+.f4-ic {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  image-rendering: pixelated;
+}
+.f4-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  font: var(--t-s) / 1.3 var(--body);
+  color: var(--letra-clara);
+  background: var(--fondo-oscuro-2);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.f4-chip.is-aviso {
+  color: var(--ink);
+  background: var(--letra-aviso);
+}
+.f4-chip.is-mal {
+  background: var(--mal);
+}
+.f4-chip.is-info {
+  background: var(--info);
+}
+.f4-chip.is-bien {
+  background: var(--bien);
+}
+/* El dedo o el ratón que arrastra. */
+.f4-mano {
+  position: fixed;
+  z-index: 9000;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 var(--ink));
+}
+
+/* ——— (a) La formación en la hoja de la expedición ——— */
+.f4-form {
+  margin: 4px 0 12px;
+}
+.f4-form .qs-sub small {
+  margin-left: 6px;
+  font: var(--t-s) var(--body);
+  color: var(--letra-suave);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.f4-campo {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  padding: 8px;
+  background: var(--fondo-oscuro);
+  border: 2px solid var(--fondo-oscuro-2);
+  border-radius: 4px;
+}
+.f4-col {
+  display: grid;
+  grid-template-rows: auto repeat(4, minmax(46px, auto));
+  gap: 4px;
+}
+.f4-col-t {
+  font: var(--t-s) / 1 var(--pixel);
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.f4-col-t small {
+  display: block;
+  margin-top: 3px;
+  font: var(--t-s) / 1.1 var(--body);
+  color: var(--letra-suave);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.f4-hueco {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 3px;
+  min-width: 0;
+  background: var(--navy);
+  border: 2px solid var(--slate);
+  border-radius: 3px;
+}
+.f4-hueco.is-vacio {
+  justify-content: center;
+  background: transparent;
+  border: 2px dashed var(--slate);
+  color: var(--letra-suave);
+  font: var(--t-s) var(--body);
+}
+.f4-hueco.is-origen {
+  opacity: 0.35;
+}
+.f4-hueco.is-destino {
+  justify-content: flex-start;
+  padding-left: 10px;
+  border: 2px dashed var(--gold);
+  background: rgb(254 174 52 / 0.12);
+  box-shadow: 0 0 0 3px rgb(254 174 52 / 0.25);
+  color: var(--gold);
+}
+.f4-hueco.is-fijo {
+  border-color: var(--guardia);
+}
+.f4-hueco img {
+  width: 30px;
+  height: 36px;
+  image-rendering: pixelated;
+  flex: none;
+}
+.f4-hueco-b {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+.f4-hueco-b b {
+  font: var(--t-m) / 1 var(--pixel);
+  color: var(--letra-clara);
+}
+.f4-hueco-b small {
+  font: var(--t-s) / 1.1 var(--body);
+  color: var(--letra-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.f4-hueco-b small.is-ida {
+  color: var(--letra-aviso);
+}
+.f4-hueco-b small.is-fijo {
+  color: var(--mist);
+}
+.f4-candado {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+.f4-enemigo {
+  display: grid;
+  place-items: center;
+  writing-mode: vertical-rl;
+  font: var(--t-s) / 1 var(--pixel);
+  color: var(--letra-mal);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-left: 2px dashed var(--wine);
+  padding-left: 6px;
+}
+.f4-fantasma {
+  position: fixed;
+  z-index: 8000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 3px;
+  background: var(--slate);
+  border: 2px solid var(--gold);
+  border-radius: 3px;
+  transform: rotate(-4deg);
+  box-shadow: 0 6px 0 var(--sombra-fuerte);
+  pointer-events: none;
+}
+.f4-fantasma img {
+  width: 30px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+.f4-fantasma b {
+  font: var(--t-m) / 1 var(--pixel);
+  color: var(--letra-clara);
+}
+.f4-globo {
+  position: fixed;
+  z-index: 8500;
+  max-width: 250px;
+  padding: 6px 9px;
+  font: var(--t-s) / 1.35 var(--body);
+  color: var(--letra-clara);
+  background: var(--ink);
+  border: 2px solid var(--gold);
+  border-radius: 4px;
+  box-shadow: 0 3px 0 var(--sombra-fuerte);
+  pointer-events: none;
+}
+.f4-globo b {
+  color: var(--gold);
+}
+.f4-globo .is-mal {
+  color: var(--letra-mal);
+}
+.f4-globo .is-bien {
+  color: var(--letra-bien);
+}
+.f4-leyenda {
+  margin: 8px 0 0;
+  font: var(--t-s) / 1.4 var(--body);
+  color: var(--letra-suave);
+}
+.f4-leyenda b {
+  color: var(--letra-clara);
+  font-weight: 600;
+}
+.f4-form-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ——— (b) La pausa del principio y (c) la cámara, sobre la escena ——— */
+.f4-escena {
+  transform: none !important;
+  object-fit: cover;
+  object-position: 50% 100%;
+  image-rendering: pixelated;
+}
+.f4-escena.is-pausa {
+  filter: saturate(0.75) brightness(0.85);
+}
+.f4-capa {
+  position: fixed;
+  z-index: 50;
+  overflow: hidden;
+  pointer-events: none;
+}
+.f4-capa svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.f4-fila-t {
+  position: absolute;
+  transform: translate(-50%, 0);
+  padding: 2px 7px;
+  font: var(--t-s) / 1 var(--pixel);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 2px;
+  box-shadow: 0 2px 0 var(--ink);
+  white-space: nowrap;
+}
+.f4-fila-t.is-detras {
+  background: var(--mist);
+}
+.f4-pausa {
+  position: fixed;
+  z-index: 60;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  padding: 10px 14px;
+  text-align: center;
+  background: var(--velo-fuerte);
+  border: 2px solid var(--gold);
+  border-radius: 4px;
+  box-shadow: 0 4px 0 var(--sombra-fuerte);
+}
+.f4-pausa b {
+  display: block;
+  font: var(--t-l) / 1.2 var(--pixel);
+  color: var(--gold);
+  letter-spacing: 0.06em;
+}
+.f4-pausa p {
+  margin: 4px 0 0;
+  font: var(--t-m) / 1.35 var(--body);
+  color: var(--letra-clara);
+}
+.fctl.is-f4 > :not(.f4-listo, .f4-cuenta) {
+  display: none !important;
+}
+.f4-cuenta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--t-m) / 1 var(--pixel);
+  color: var(--letra-clara);
+  white-space: nowrap;
+}
+.f4-cuenta .train-bar,
+.f4-barra {
+  position: relative;
+  display: inline-block;
+  width: 70px;
+  height: 6px;
+  background: var(--fondo-oscuro-2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.f4-barra i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--gold);
+}
+.btn.f4-listo {
+  min-width: 140px;
+}
+.f4-tc-fila {
+  z-index: 5;
+  background: var(--gold) !important;
+  color: var(--ink) !important;
+}
+.f4-tc-fila.is-detras {
+  background: var(--mist) !important;
+}
+.f4-tc-fila.is-cambia {
+  background: var(--lime) !important;
+}
+
+/* ——— (c) La cámara ——— */
+.f4-zoom {
+  position: fixed;
+  z-index: 40;
+  overflow: hidden;
+}
+.f4-zoom img {
+  position: absolute;
+  image-rendering: pixelated;
+  transform-origin: 0 0;
+}
+.f4-camara {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.f4-camara .f4-chip {
+  font-family: var(--pixel);
+}
+.f4-pista {
+  position: fixed;
+  z-index: 70;
+  padding: 5px 10px;
+  font: var(--t-s) / 1.3 var(--body);
+  color: var(--letra-clara);
+  background: var(--velo-fuerte);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.f4-marco {
+  position: fixed;
+  z-index: 45;
+  border: 2px dashed var(--white);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* ——— (d) Qué se juega ——— */
+.f4-importante {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.exp-option.f4-jugar {
+  border-color: var(--gold);
+}
+.f4-set-nuevo {
+  height: auto !important;
+  flex-shrink: 0 !important;
+  margin-top: 14px !important;
+  padding: 4px 0 6px;
+  outline: 2px dashed var(--gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.f4-set-nuevo small {
+  display: block;
+  font: var(--t-s) / 1.35 var(--body);
+  color: var(--letra-suave);
+}
+
+/* ——— (e) En la pelea: lo que lleva y sus tácticas (ficha del héroe) ——— */
+.f4-seg-pelea {
+  margin-top: 6px;
+}
+.f4-abanico {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.f4-hab {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  min-height: 86px;
+  padding: 8px 6px 6px;
+  text-align: center;
+  background: var(--navy);
+  border: 2px solid var(--slate);
+  border-radius: 3px;
+}
+.f4-hab.is-puesta {
+  border-color: var(--c, var(--gold));
+  box-shadow: inset 0 0 0 1px var(--c, var(--gold));
+  background: color-mix(in srgb, var(--c, var(--gold)) 14%, var(--navy));
+}
+.f4-hab.is-cerrada {
+  border-style: dashed;
+  opacity: 0.7;
+}
+.f4-hab b {
+  font: var(--t-m) / 1.1 var(--pixel);
+  color: var(--letra-clara);
+}
+.f4-hab small {
+  font: var(--t-s) / 1.25 var(--body);
+  color: var(--letra-suave);
+}
+.f4-hab .f4-check {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+}
+.f4-hab-txt {
+  margin: 0 0 12px;
+  padding: 6px 8px;
+  font: var(--t-s) / 1.4 var(--body);
+  color: var(--letra-clara);
+  border-left: 3px solid var(--c, var(--gold));
+  background: var(--fondo-oscuro);
+}
+.f4-reglas {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.f4-regla {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--navy);
+  border: 2px solid var(--slate);
+  border-radius: 3px;
+}
+.f4-regla.is-tocada {
+  border-color: var(--gold);
+}
+.f4-regla-n {
+  font: var(--t-m) / 1 var(--pixel);
+  color: var(--letra-suave);
+  text-align: center;
+}
+.f4-regla-f {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font: var(--t-m) / 1.3 var(--body);
+  color: var(--letra-clara);
+}
+.f4-sel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  font: var(--t-m) / 1.3 var(--body);
+  color: var(--letra-clara);
+  background: var(--fondo-oscuro-2);
+  border: 1px solid var(--steel);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.f4-sel::after {
+  content: '▾';
+  font-size: 10px;
+  color: var(--letra-suave);
+}
+.f4-sel.is-abierto {
+  border-color: var(--gold);
+}
+.f4-sel.is-acc {
+  color: var(--ink);
+  background: var(--c, var(--gold));
+  border-color: var(--c, var(--gold));
+  font-weight: 600;
+}
+.f4-sel.is-acc::after {
+  color: var(--ink);
+}
+.f4-regla-x {
+  display: flex;
+  gap: 4px;
+  color: var(--letra-suave);
+  font: var(--t-l) / 1 var(--pixel);
+}
+.f4-menu {
+  grid-column: 1 / -1;
+  display: grid;
+  padding: 4px;
+  background: var(--ink);
+  border: 2px solid var(--gold);
+  border-radius: 4px;
+  box-shadow: 0 4px 0 var(--sombra-fuerte);
+}
+.f4-menu span {
+  padding: 6px 8px;
+  font: var(--t-m) / 1.3 var(--body);
+  color: var(--letra-clara);
+  border-radius: 2px;
+}
+.f4-menu span.is-on {
+  background: var(--fondo-oscuro-2);
+}
+.f4-menu span small {
+  display: block;
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.f4-tac-pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (max-width: 500px) {
+  .f4-hueco-b small {
+    white-space: normal;
+  }
+}

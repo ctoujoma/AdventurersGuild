@@ -10,6 +10,7 @@ export type WeaponId =
   | 'espada'
   | 'daga'
   | 'baston'
+  | 'varita'
   | 'maza'
   | 'arco'
   | 'garrote'
@@ -118,6 +119,8 @@ export const WEAPONS: Record<WeaponId, Weapon> = {
     2,
     10,
   ),
+  // Provisional (la pide `docs/encargos/arte-armas.md`): la gema del báculo en un palo corto.
+  varita: grid(['.c.', 'cCc', '.c.', '.b.', '.b.', '.b.', '.B.'], 1, 5),
   maza: grid(
     ['.SmS.', 'SmWmS', 'SSmSS', '.SSS.', '..b..', '..b..', '..b..', '..b..', '..o..'],
     2,

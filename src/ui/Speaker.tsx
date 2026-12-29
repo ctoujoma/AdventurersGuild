@@ -112,16 +112,19 @@ export function Typed({
   voice,
   render = (s) => s,
   class: cls = '',
+  still = STILL,
 }: {
   text: string;
   voice?: number;
   render?: (s: string) => ComponentChildren;
   class?: string;
+  /** Entero de golpe (sin escribirse). */
+  still?: boolean;
 }) {
-  const [n, setN] = useState(STILL ? text.length : 0);
+  const [n, setN] = useState(still ? text.length : 0);
   const at = useRef(0);
   useEffect(() => {
-    if (STILL) return setN(text.length);
+    if (still) return setN(text.length);
     at.current = 0;
     setN(0);
     const id = window.setInterval(() => {

@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { GameState } from '../core/model';
 import { payReady, type TutorialSkip, type TutorialStep } from '../core/tutorial';
 import { Icon } from './icons';
+import { RejectAsk } from './RejectAsk';
 import { faustoLook, moodOf, Speaker, Typed, VOICE } from './Speaker';
 import { t } from '../textos';
 
@@ -12,6 +13,8 @@ interface Props {
   ready: boolean;
   /** La nota va arriba si lo que hay que tocar está abajo. */
   up: boolean;
+  /** Abajo, encima de la barra de obras (y la escena encuadra lo señalado por encima). */
+  docked?: boolean;
   /** Lo que hay que tocar está tapado: antes, cerrar lo que hay abierto. */
   closing?: boolean;
   onOk: () => void;
@@ -19,6 +22,9 @@ interface Props {
   onSkipTime: (to: TutorialSkip) => void;
   onSkipAll: () => void;
 }
+
+/** Pantalla baja (móvil pequeño o tumbado): la nota ocupa mucho de ella. */
+const SHORT = typeof matchMedia === 'function' && matchMedia('(max-height: 700px)').matches;
 
 const LABEL: Record<'seguir' | TutorialSkip, string> = {
   seguir: t('pantallas.tutorialnote.seguir'),
@@ -42,6 +48,7 @@ export function TutorialNote({
   step,
   ready,
   up,
+  docked,
   closing,
   onOk,
   onSkipTime,
@@ -95,7 +102,7 @@ export function TutorialNote({
   return (
     <aside
       key={step.id}
-      class={`notebook has-speaker ${up ? 'up' : ''}`}
+      class={`notebook has-speaker ${up ? 'up' : ''} ${docked ? 'is-docked' : ''}`}
       role="status"
       aria-label={t('pantallas.tutorialnote.cuaderno_de_fausto')}
     >
@@ -108,7 +115,8 @@ export function TutorialNote({
       <span class="notebook-head">
         <Icon name="libro" size={12} /> {t('pantallas.tutorialnote.del_cuaderno_de_fausto')}
       </span>
-      <Typed text={text} voice={VOICE.fausto} render={marked} />
+      {/* En pantallas bajas, entera de golpe: el hueco del texto no se queda vacío. */}
+      <Typed text={text} voice={VOICE.fausto} render={marked} still={SHORT || undefined} />
       {closing && (
         <p class="notebook-close">
           <Icon name="close" size={12} /> {t('pantallas.tutorialnote.antes_cierra_lo_que')}
@@ -129,9 +137,13 @@ export function TutorialNote({
         )}
         {action}
         {step.id !== 'fin' && step.id !== 'o-fin' && (
-          <button class="notebook-skip" onClick={onSkipAll}>
-            {t('pantallas.tutorialnote.ya_se_jugar')}
-          </button>
+          <RejectAsk
+            clase="notebook-skip"
+            boton={t('pantallas.tutorialnote.ya_se_jugar')}
+            pregunta={t('pantallas.tutorialnote.saltar_pregunta')}
+            si={t('pantallas.tutorialnote.saltar_si')}
+            onReject={onSkipAll}
+          />
         )}
       </div>
     </aside>

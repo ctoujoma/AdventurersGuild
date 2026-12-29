@@ -4,9 +4,10 @@
  * cuando está por reparar). Cada sala va en su fichero de esta carpeta y se registra en
  * `index.ts`.
  */
+import type { SwingSpec } from '../balanceo';
 import type { Mat } from '../volume';
 import { P, R } from '../../../art/palette';
-import { PixelBuffer } from '../../../art/pixel';
+import { PixelBuffer, rgba } from '../../../art/pixel';
 import * as Prop from '../../props';
 import type { Room } from '../../../core/model';
 import type { SalonLook } from '../salon';
@@ -65,6 +66,12 @@ export interface Thing {
   poi?: PoiKind;
   /** En sombra (debajo de la galería del salón): su luz de fondo, por esto. */
   dim?: number;
+  /** Se mueve al tocarlo (ver `balanceo.ts`). */
+  swing?: SwingSpec;
+  /** Hace algo al tocar esa zona de su dibujo (x0, y0, x1, y1 en sus píxeles). */
+  touch?: { react: React; at: [number, number, number, number] };
+  /** Otros dibujos de lo mismo (igual de grandes): la bola a medio girar, la vela apagada. */
+  frames?: PixelBuffer[];
 }
 
 /**
@@ -125,6 +132,38 @@ export interface WallAct {
 const wallActs: WallAct[] = [];
 export const markWall = (a: WallAct) => void wallActs.push(a);
 export const takeWallActs = (): WallAct[] => wallActs.splice(0);
+
+/** Lo que hace al tocarlo algo que no se balancea: soltar chispas, sonar o salpicar. */
+export type React =
+  | 'fuego'
+  | 'laud'
+  | 'agua'
+  /** Un caldero o una cuba que borbotea; `vapor`, lo que solo echa vapor. */
+  | 'hierve'
+  | 'vapor'
+  /** Un barril: suena a hueco y gotea. */
+  | 'barril'
+  /** Una vela: se apaga y se enciende. */
+  | 'vela'
+  /** Una bola del mundo: gira. */
+  | 'globo'
+  /** La diana: se le clava un dardo. */
+  | 'diana';
+
+/**
+ * Las telas que cuelgan de la pared del fondo (pendones y tapices), en sus píxeles: las coloca
+ * quien pinta la pared y la escena las pone delante de ella, para que se muevan al tocarlas.
+ */
+export interface WallCloth {
+  img: PixelBuffer;
+  x: number;
+  y: number;
+  /** Una diana: ya va pintada en la pared; solo se dice dónde está, para tirarle dardos. */
+  board?: boolean;
+}
+const wallCloths: WallCloth[] = [];
+export const hangOnWall = (c: WallCloth) => void wallCloths.push(c);
+export const takeWallCloths = (): WallCloth[] => wallCloths.splice(0);
 
 /** Filas de la textura del suelo (va a media resolución en profundidad). */
 export const FLOOR_D = DEPTH / 2;
@@ -435,7 +474,60 @@ export const hung = (img: PixelBuffer, x: number, z: number, y = 0, light?: Glow
   y,
   hang: true,
   light,
+  swing: light ? { kind: 'lampara' } : { kind: 'cuelga', deep: true },
 });
+
+/** Un barril que gotea al tocarlo. */
+export const leaky = (t: Thing): Thing => ({
+  ...t,
+  touch: { react: 'barril', at: [0, 0, t.img.w, t.img.h] },
+});
+
+/** Una bola del mundo que gira: `draw` la pinta en cada postura (0 a `TURNS` − 1). */
+export const TURNS = 12;
+export function spins(t: Thing, draw: (turn: number) => PixelBuffer, ball: number): Thing {
+  const frames = Array.from({ length: TURNS - 1 }, (_, i) => draw(i + 1));
+  return { ...t, frames, touch: { react: 'globo', at: [0, 0, t.img.w, ball] } };
+}
+
+/**
+ * Un mueble con velas (`candleOn` o la de las mesas del salón) se puede apagar: busca las llamas en
+ * su dibujo (amarillo sobre cera blanca) y prepara el mismo sin ellas, solo con la mecha.
+ */
+export function snuffable(t: Thing): Thing {
+  // (Con luz de vela: el oro también tiene amarillo sobre blanco.)
+  if (t.light?.color !== CANDLE || t.light.flames || t.swing || t.touch) return t;
+  const { img } = t;
+  const [flame, side, wax, black] = [P.lemon, P.gold, P.white, P.black].map(rgba);
+  const at: [number, number][] = [];
+  for (let y = 0; y < img.h - 1; y++)
+    for (let x = 0; x < img.w; x++)
+      if (img.get(x, y) === flame && img.get(x, y + 1) === wax) at.push([x, y]);
+  if (!at.length) return t;
+  const off = img.clone();
+  for (const [x, y] of at) {
+    const wide = img.get(x + 1, y) === side ? 2 : 1;
+    // Lo que era llama queda de contorno de la cera; el contorno de la llama se quita.
+    for (let i = 0; i < wide; i++) {
+      off.set(x + i, y, P.black);
+      if (img.get(x + i, y - 1) === black) off.clear(x + i, y - 1);
+    }
+    for (const i of [-1, wide]) if (img.get(x + i, y) === black) off.clear(x + i, y);
+  }
+  const xs = at.map(([x]) => x);
+  const ys = at.map(([, y]) => y);
+  return {
+    ...t,
+    frames: [off],
+    touch: {
+      react: 'vela',
+      at: [Math.min(...xs) - 3, Math.min(...ys) - 3, Math.max(...xs) + 5, Math.max(...ys) + 7],
+    },
+  };
+}
+
+/** Un mueble que se mueve al tocarlo. */
+export const swings = (t: Thing, swing: SwingSpec): Thing => ({ ...t, swing });
 
 /**
  * Un tramo de pared entre ventanas (en x del interior, en el mundo): el de la izquierda (hasta

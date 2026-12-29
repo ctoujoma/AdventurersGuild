@@ -14,6 +14,8 @@ await build({
   outfile,
   logLevel: 'warning',
   plugins: [textosEsbuild],
+  // Las herramientas no enseñan imágenes: les basta con que se puedan importar.
+  loader: { '.webp': 'empty' },
 });
 try {
   execFileSync('node', [outfile, ...args], { stdio: 'inherit' });

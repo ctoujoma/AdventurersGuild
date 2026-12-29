@@ -22,6 +22,7 @@ import { sastreria } from './sastreria';
 import { pintor } from './pintor';
 import { almacen } from './almacen';
 
+/** (El Roble no está aquí: su casa, de tres plantas y con su tejado, se pinta aparte, en `../roble/`.) */
 export const ART: Partial<Record<RoomType, RoomArt>> = {
   recibidor,
   cocina,

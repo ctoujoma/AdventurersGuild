@@ -9,8 +9,12 @@ export type GameScene = RoomScene;
 
 interface Props {
   model: SceneModel;
+  /** De quién es la taberna que se ve: si cambia, se pasa a la otra de golpe. */
+  casa?: string;
   onReady: (scene: GameScene) => void;
   onHotspot: (id: string, label: string, at: Point) => void;
+  /** Un toque donde no hay nada (el cielo, la tierra). */
+  onEmpty?: () => void;
   onHero: (id: string, at: Point) => void;
   onHover: (label: string | null, at: Point | null) => void;
   /** Arrastrar a alguien a una sala (solo en la vista de salas). */
@@ -20,7 +24,7 @@ interface Props {
   onArrive?: (id: string, room: string) => void;
   onThiefIn?: (id: string) => void;
   onRoomDrag?: (id: string) => void;
-  onRoomDrop?: () => void;
+  onRoomDrop?: (at?: { x: number; y: number }) => void;
   paused?: boolean;
 }
 
@@ -48,6 +52,7 @@ export function SceneView(props: Props) {
   useEffect(() => {
     const callbacks: SceneCallbacks = {
       onHotspot: (id, label, at) => handlers.current.onHotspot(id, label, at),
+      onEmpty: () => handlers.current.onEmpty?.(),
       onHero: (id, at) => handlers.current.onHero(id, at),
       onHover: (label, at) => handlers.current.onHover(label, at),
       canDrag: (id) => handlers.current.canDrag?.(id) ?? false,
@@ -56,7 +61,7 @@ export function SceneView(props: Props) {
       onArrive: (id, room) => handlers.current.onArrive?.(id, room),
       onThiefIn: (id) => handlers.current.onThiefIn?.(id),
       onRoomDrag: (id) => handlers.current.onRoomDrag?.(id),
-      onRoomDrop: () => handlers.current.onRoomDrop?.(),
+      onRoomDrop: (at) => handlers.current.onRoomDrop?.(at),
       onSound: (name, vol) => audio.play(name, vol),
       onFrame: (p) => audio.listen(p),
       onWeather: (w) => audio.weather(w),
@@ -93,9 +98,13 @@ export function SceneView(props: Props) {
     // La escena se crea una sola vez.
   }, []);
 
+  const { casa } = props;
+  const deQuien = useRef(casa);
   useEffect(() => {
-    scene.current?.setModel(model);
-  }, [model]);
+    if (deQuien.current === casa) scene.current?.setModel(model);
+    else scene.current?.muda(model);
+    deQuien.current = casa;
+  }, [model, casa]);
 
   useEffect(() => {
     if (!scene.current) return;

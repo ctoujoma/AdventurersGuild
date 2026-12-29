@@ -169,6 +169,8 @@ rangos:
   hierro: "iron"
   plata: "silver"
   oro: "gold"
+  platino: "platinum"
+  mitril: "mithril"
   leyenda: "legend"
 habilidades:
   Combate: "Combat"

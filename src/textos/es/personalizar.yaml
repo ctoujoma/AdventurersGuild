@@ -53,7 +53,7 @@ adornos:
     desc: "+2 de moral por noche; con el bardo tocando en el salón, trae 8 monedas más."
   tapices:
     nombre: "Tapices con el escudo"
-    desc: "+1 de reputación cada 14 días: la taberna luce."
+    desc: "+1 de fama cada 14 días: la taberna luce."
   barril:
     nombre: "Barril de cerveza especial"
     desc: "+1 de moral por noche y +2 monedas al día."

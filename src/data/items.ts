@@ -108,6 +108,7 @@ export const GEAR: readonly GearBase[] = [
   {
     name: msg('objetos.equipo.vara_de_avellano.nombre'),
     desc: msg('objetos.equipo.vara_de_avellano.desc'),
+    arma: 'baculo',
     value: 32,
     kind: 'arma',
     rarity: 1,
@@ -225,6 +226,7 @@ export const GEAR: readonly GearBase[] = [
   {
     name: msg('objetos.equipo.baculo_de_ceniza.nombre'),
     desc: msg('objetos.equipo.baculo_de_ceniza.desc'),
+    arma: 'baculo',
     value: 85,
     kind: 'arma',
     rarity: 3,

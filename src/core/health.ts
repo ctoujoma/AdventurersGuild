@@ -6,7 +6,8 @@
  * un catre de la enfermería, aunque tenga más vida). A 0, la baja (`resolve.ts`).
  * Se recupera hora a hora en casa (más deprisa en un catre de la enfermería con quien la atienda).
  */
-import { HP_DAY, HP_GRAVE, HP_LIGHT, LIGHT_WORK_MIN } from './balance';
+import { HP_DAY, HP_DAY_BETA, HP_GRAVE, HP_LIGHT, LIGHT_WORK_MIN } from './balance';
+import { engineNuevo } from './motor/beta';
 import type { GameState, Hero } from './model';
 import { msg, type Msg } from '../textos';
 
@@ -74,7 +75,7 @@ export const hurt = (h: Hero, amount: number) => setHp(h, hpOf(h) - amount);
 export const hpFromBedDays = (days: number) => Math.max(0.03, HP_GRAVE - 0.04 * Math.max(0, days));
 
 /** Lo que se recupera por día de juego con este ritmo (×1, en su cama). */
-export const regenPerDay = (rate: number) => HP_DAY * rate;
+export const regenPerDay = (rate: number) => (engineNuevo() >= 2 ? HP_DAY_BETA : HP_DAY) * rate;
 
 /** Los héroes que se curan en casa (en pie o en cama; no los de fuera). */
 export const atHome = (h: Hero) => h.status === 'ok' || h.status === 'herido';

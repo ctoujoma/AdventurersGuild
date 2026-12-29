@@ -45,6 +45,24 @@ export function climaOf(
   }
 }
 
+/**
+ * La tormenta con la que llega un guardián (`rival.tormenta`), la de su rumbo: en el bosque,
+ * aguacero con relámpagos; en la sierra, ventisca; en las marismas, niebla cerrada bajo nubes
+ * negras; en las ruinas, arena tan densa que apaga la luz. Solo se ve.
+ */
+export function climaTormenta(heading: string | undefined): Clima {
+  switch (heading) {
+    case 'sierra':
+      return { rain: 0, fog: 0.45, cloud: 1, snow: 1, wind: 1, storm: 1 };
+    case 'marismas':
+      return { rain: 0.25, fog: 0.85, cloud: 1, storm: 0.7, wind: 0.2 };
+    case 'ruinas':
+      return { rain: 0, fog: 0.3, cloud: 1, storm: 1, dust: 0.8, ash: 0.6, wind: 1 };
+    default:
+      return { rain: 1, fog: 0.35, cloud: 1, storm: 1, wind: 0.5 };
+  }
+}
+
 interface Drop {
   x: number;
   y: number;

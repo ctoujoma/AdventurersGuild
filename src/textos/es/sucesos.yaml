@@ -60,9 +60,9 @@ lobos:
   texto: "Unos aldeanos piden ayuda: los lobos bajan cada noche al redil. No tienen con qué pagar."
   opciones:
     - etiqueta: "Ayudar gratis"
-      pista: "+6 reputación, algún riesgo"
+      pista: "+6 fama, algún riesgo"
     - etiqueta: "Negarse"
-      pista: "−2 reputación"
+      pista: "−2 fama"
   mordisco: "{heroe} ahuyenta a los lobos, pero vuelve con un mordisco: dos días en cama. En el pueblo hablan bien del gremio."
   ayuda: "{heroe} ahuyenta a los lobos. En el pueblo hablan bien del gremio."
   no: "Los aldeanos se van cabizbajos. Se correrá la voz."

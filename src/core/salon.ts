@@ -83,6 +83,12 @@ export const noisyBeds = (b: Building) =>
       besides(b, r, 'salon'),
   );
 
+/**
+ * Los trofeos que pueden ir a la pared del salón. Los grandes de los jefes se quedan guardados hasta
+ * que haya decoración por salas (usuario, 25 dic).
+ */
+export const enPared = (s: Pick<GameState, 'trophies'>) => s.trophies.filter((t) => !t.jefe);
+
 /** Atractivo: el salón (nivel y altura), su decoración, la fachada y los trofeos de la pared. */
 export function appeal(s: GameState): number {
   const r = salonOf(s.building);
@@ -93,7 +99,7 @@ export function appeal(s: GameState): number {
     (r.h > 1 ? 2 : 0) +
     (c?.decor ?? []).reduce((a, id) => a + DECOR[id].appeal, 0) +
     (c?.facade ?? []).reduce((a, id) => a + FACADE[id].appeal, 0) +
-    Math.min(s.trophies.length, TROPHY_SLOTS) * TROPHY_APPEAL
+    Math.min(enPared(s).length, TROPHY_SLOTS) * TROPHY_APPEAL
   );
 }
 

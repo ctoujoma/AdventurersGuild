@@ -16,17 +16,30 @@
  *   npm run combate -- --motor 1            con el motor v1 (el de Beta apagada); sin la opción,
  *                                           el en uso (`ENGINE`, el de Beta)
  *   npm run combate -- --comparar antes.json despues.json [--umbral 3] [--md]
+ *   npm run combate -- --modo fichas        la dificultad de cada ficha de enemigo (T3.1)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { generateHero, homePower } from '../src/core/generate';
+import { generateHero, generateQuest, homeFight, homePower } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
-import { foeUnits, heroUnit, setupCombat, templeRoll, type CombatSetup } from '../src/core/combat';
+import {
+  foeUnits,
+  heroUnit,
+  packUnits,
+  setupCombat,
+  templeRoll,
+  type CombatSetup,
+  type Unit,
+} from '../src/core/combat';
 import { newGame } from '../src/core/game';
 import { assaultSetup, simulate } from '../src/core/assault';
-import { battleSetup } from '../src/core/expedition';
+import { EXP_FOE_COUNT, battleSetup } from '../src/core/expedition';
 import { thiefDuel } from '../src/core/incidents';
-import { equip, MAIN_ATTR } from '../src/core/resolve';
+import { equip, MAIN_ATTR, resolveMission } from '../src/core/resolve';
+import { planFights, rollPlan } from '../src/core/pruebas';
+import { questBattle } from '../src/core/questFight';
+import { emptyStats } from '../src/core/feats';
 import { estimate, type ClassId } from '../src/core/party';
+import { leVale } from '../src/core/armas';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import {
   ATTR_MAX,
@@ -34,23 +47,38 @@ import {
   EXP_BOSS_MULT,
   EXP_DOWN_DEATH,
   EXP_FALL_DEATH,
-  EXP_GUARDIAN2_MULT,
-  EXP_GUARDIAN_MULT,
   FIGHT_DEATH,
+  PELEA_MEDIDA,
   RAID_DEATH,
   RAID_FALL_DEATH,
   RANKS,
   deathOdds,
 } from '../src/core/balance';
 import { ENGINE, engineFor, engineOf, replayCombat } from '../src/core/motor';
+import { sabeV2 } from './jugador';
 import { isBeta, setBeta } from '../src/core/motor/beta';
-import { GEAR } from '../src/data/items';
+import { catalogo } from '../src/core/hilos';
 import { TEMPLATES } from '../src/data/quests';
-import { expFoes, hasGuardian2 } from '../src/data/rivales';
-import type { BossKind } from '../src/data/bosses';
-import type { Expedition, GameState, Heading, Hero, Item, QuestType } from '../src/core/model';
+import { allRivals, expFoes } from '../src/data/rivales';
+import { guardianMult } from '../src/core/expedition';
+import { BOSSES, type BossKind } from '../src/data/bosses';
+import { FOES, type FoeDef } from '../src/data/enemigos';
+import type {
+  Expedition,
+  GameState,
+  Heading,
+  Hero,
+  Item,
+  Mission,
+  Quest,
+  QuestType,
+} from '../src/core/model';
 
-declare const process: { argv: string[]; exit(code: number): never };
+declare const process: {
+  argv: string[];
+  env: Record<string, string | undefined>;
+  exit(code: number): never;
+};
 
 // ---------- Opciones ----------
 
@@ -88,6 +116,7 @@ const MODOS = [
   'ladron',
   'encargo',
   'bajas',
+  'fichas',
 ] as const;
 type Modo = (typeof MODOS)[number];
 
@@ -164,10 +193,11 @@ const rarezaDe = (lvl: number) => (lvl >= 10 ? 2 : lvl >= 5 ? 1 : 0);
 /** El equipo de su nivel: en cada ranura, lo que más le vale a su clase (`gearValueFor`). */
 function kitOf(cls: ClassId, lvl: number): Gear {
   const out: Gear = {};
-  GEAR.forEach((g, i) => {
+  catalogo().forEach((g, i) => {
     const slot = slotOf(g);
     if (!slot || (g.rarity ?? 0) > rarezaDe(lvl)) return;
     const it: Item = { id: `kit-${i}`, ...g };
+    if (!leVale(cls, it)) return;
     const now = out[slot];
     const v = gearValueFor(it, cls);
     const w = now ? gearValueFor(now, cls) : -1;
@@ -198,6 +228,7 @@ const ia = (set: CombatSetup) => replayCombat(set).won;
  */
 function sabe(set: CombatSetup): boolean {
   const c = engineFor(set).combat(set, [], false);
+  if (c.choices) return sabeV2(c);
   while (!c.result) {
     const first = c.heroes().find((h) => h.hp > 0);
     if (first) c.order({ who: first.id, kind: 'cover' });
@@ -311,13 +342,15 @@ function tablon(
 /** Lo difícil que es el encargo frente a «a su medida» (el eje del tablón). */
 const TIERS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5];
 
-type Pelea = 'camino' | 'grande' | 'guardian' | 'guardian2';
+type Pelea = 'camino' | 'grande' | 'guardian' | 'guardian2' | 'guardian3';
 const PELEA: Record<Pelea, string> = {
   camino: 'camino',
   grande: 'grande',
   guardian: 'guardián',
   guardian2: 'guardián 2',
+  guardian3: 'guardián 3',
 };
+const GUARD: Partial<Record<Pelea, number>> = { guardian: 0, guardian2: 1, guardian3: 2 };
 const RUMBOS: readonly Heading[] = ['bosque', 'sierra', 'marismas', 'ruinas'];
 
 /**
@@ -339,7 +372,6 @@ function expedicion(
   let n = 0;
   for (let k = 0; k < N; k++) {
     const heading = rumbo ?? RUMBOS[k % RUMBOS.length]!;
-    if (pelea === 'guardian2' && !hasGuardian2(heading)) continue;
     const rng = new Rng(`exp-${heading}-${pelea}-${k}`);
     const s = { ...BASE, heroes: grupo(t, k, lvl, kit) } as GameState;
     const e = {
@@ -349,20 +381,10 @@ function expedicion(
       seed: `exp-${k}`,
       hours: k,
     } as Expedition;
-    const guardian = pelea === 'guardian' || pelea === 'guardian2';
-    const foe = guardian
-      ? pelea === 'guardian2'
-        ? 1
-        : 0
-      : rng.pick(expFoes(heading, pelea === 'grande'));
-    const mult =
-      pelea === 'grande'
-        ? EXP_BOSS_MULT
-        : pelea === 'guardian'
-          ? EXP_GUARDIAN_MULT
-          : pelea === 'guardian2'
-            ? EXP_GUARDIAN2_MULT
-            : 1;
+    const g = GUARD[pelea];
+    const guardian = g !== undefined;
+    const foe = guardian ? g : rng.pick(expFoes(heading, pelea === 'grande'));
+    const mult = pelea === 'grande' ? EXP_BOSS_MULT : guardian ? guardianMult(g) : 1;
     if (replayCombat(battleSetup(s, e, dist, foe, mult, guardian, rng.next())).won) w++;
     n++;
   }
@@ -374,7 +396,7 @@ const DIST = rango(1, 14, 1);
 function asalto(
   clases: readonly ClassId[],
   guards: number,
-  post: 'puerta' | 'tesoro',
+  post: 'puerta' | 'tesoro' | 'balcon',
   str: number,
   N: number,
   lvl: number,
@@ -394,12 +416,16 @@ function asalto(
     s.day = 20;
     s.heroes = clases.map((c, j) => {
       const h = hero(c, k * 5 + j, lvl, kit, tope);
-      if (j < guards) {
+      // (Al del balcón, que tiene que pegar de lejos, se le suma: `guards` son los de la puerta.)
+      const arriba = post === 'balcon' && c === 'mago';
+      if (j < guards || arriba) {
         h.guard = true;
         if (post === 'tesoro') h.post = 'tesoro';
+        if (arriba) h.post = 'balcon';
       }
       return h;
     });
+    if (post === 'balcon') s.building.rooms.find((x) => x.type === 'recibidor')!.h = 2;
     const rng = new Rng(r);
     const res = simulate(assaultSetup(s, str, rng), rng);
     if (res.grade ? res.grade === 'repelido' : !res.escaped) held++;
@@ -464,11 +490,174 @@ function encargo(
   }
   return Math.round((100 * p) / (N * tipos.length));
 }
+/**
+ * El tablón de los encargos con el motor (T4.2, con Beta): encargos de tres de cada tipo a la medida
+ * del trío (`homePower`, y la pelea con `homeFight` × `PELEA_MEDIDA`; el principal a `veces × 3 ×` eso y los otros
+ * dos a 0,55 y 0,45 de él, como `generateQuest` sin su azar), resueltos de verdad: las pruebas del
+ * camino (`rollPlan`), la pelea del motor (`questBattle`) y el resultado (`resolveMission`). Cuenta
+ * cuántos salen bien (éxito o brillante) y cuántos no salen mal (también el parcial), de media
+ * entre los seis tipos y los N grupos. Con `antes`, lo mismo con la tirada de la v1 (Beta apagada:
+ * la probabilidad exacta de que salgan todos los desafíos, `estimate`, con su `homePower`).
+ */
+function encargoTablon(
+  t: readonly ClassId[],
+  tier: number,
+  N: number,
+  lvl: number,
+  kit: boolean,
+  antes: boolean,
+): { bien: number; noMal: number } {
+  const tipos = Object.keys(TEMPLATES) as QuestType[];
+  let bien = 0;
+  let noMal = 0;
+  let n = 0;
+  for (let k = 0; k < N; k++) {
+    const hs = grupo(t, k, lvl, kit);
+    const hp = conMotor(antes ? 1 : MOTOR, () => homePower(hs, BASE.fac))!;
+    const hf = antes ? undefined : homeFight(hs, BASE.fac);
+    for (const ty of tipos) {
+      const rng = new Rng(`et-${k}-${ty}`);
+      const g = generateQuest(rng, `q-${k}-${ty}`, 1, `i-${k}`, false, ty, hp);
+      const tpl = TEMPLATES[ty];
+      const main = (sk: string) =>
+        Math.round(tier * 3 * (sk === 'Combate' && hf !== undefined ? hf * PELEA_MEDIDA : hp));
+      const quest: Quest = {
+        ...g,
+        challenges: [
+          { skill: tpl.main, diff: Math.max(4, main(tpl.main)) },
+          { skill: tpl.extra[0]!, diff: Math.max(3, Math.round(main(tpl.extra[0]!) * 0.55)) },
+          { skill: tpl.extra[1]!, diff: Math.max(3, Math.round(main(tpl.extra[1]!) * 0.45)) },
+        ],
+        slots: 3,
+        days: 1,
+        twist: undefined,
+        danger: Math.max(0, Math.min(3, Math.round(2 / 1.5 + (tier - 1) * 3))) as Quest['danger'],
+      };
+      n++;
+      if (antes) {
+        const p = conMotor(1, () => estimate(quest.challenges, equip(hs, BASE.fac)).total);
+        bien += p;
+        continue;
+      }
+      const heroes = structuredClone(hs);
+      const m: Mission = {
+        id: `m-${nombre(t)}-${lvl}-${kit ? 1 : 0}-${k}-${ty}`,
+        quest,
+        heroIds: heroes.map((h) => h.id),
+        daysLeft: 1,
+      };
+      const s = {
+        ...BASE,
+        heroes,
+        missions: [m],
+        quests: [],
+        reports: [],
+        inventory: [],
+        trophies: [],
+        fallen: [],
+        explored: [],
+        stats: emptyStats(),
+      } as GameState;
+      m.plan = rollPlan(s, m);
+      const fight = planFights(quest, m.plan) ? replayCombat(questBattle(s, m).setup) : undefined;
+      const r = resolveMission(s, m, new Rng(`er-${k}-${ty}`), fight);
+      if (r.outcome === 'Éxito' || r.outcome === 'Éxito brillante') bien++;
+      if (r.outcome !== 'Fracaso' && r.outcome !== 'Desastre') noMal++;
+    }
+  }
+  return { bien: pct(bien, n), noMal: pct(noMal, n) };
+}
+
 const DIF_ENCARGO: Record<number, number[]> = {
   1: rango(4, 31, 3),
   5: rango(8, 53, 5),
   10: rango(16, 70, 6),
 };
+
+/**
+ * La dificultad de una ficha de enemigo (T3.1): dónde se pelea con ella y su ficha «de antes» (lo
+ * que hacían todos hasta T3.1: el golpe y, los jefes y los de las expediciones, el golpe a todos).
+ * Jefes de historia, con `foeUnits` (3 desafíos); los de las expediciones y los guardianes, con
+ * `packUnits` (tantos como se dibujan; sin esbirros); esbirros y bandidos, en grupos de tres.
+ */
+interface Ficha {
+  id: string;
+  donde: string;
+  /** Sus unidades a esa dificultad (y temple). */
+  foes: (diff: number, roll: number) => Unit[];
+  antes: FoeDef;
+}
+function fichas(): Ficha[] {
+  const out: Ficha[] = [];
+  const golpeATodos = (d: FoeDef, first?: number): FoeDef => ({
+    kin: d.kin,
+    vida: 1,
+    golpe: 1,
+    moves: [{ id: 'barrido', ...(first ? { first } : {}) }],
+    prefer: 'delante',
+  });
+  const solo = (d: FoeDef): FoeDef => ({
+    kin: d.kin,
+    vida: 1,
+    golpe: 1,
+    moves: [],
+    prefer: 'delante',
+  });
+  const F = FOES as Record<string, FoeDef>;
+  for (const b of Object.keys(BOSSES) as BossKind[])
+    out.push({
+      id: b,
+      donde: 'jefe',
+      foes: (x, r) => foeUnits(b, x, 3, r),
+      antes: { ...golpeATodos(F[b]!), vida: BOSSES[b].minions ? 0.65 : 1 },
+    });
+  for (const { heading, i, guardian, rival } of allRivals())
+    out.push({
+      id: rival.foe,
+      donde: guardian ? `guardián · ${heading}` : `expedición · ${heading}`,
+      foes: (x) =>
+        packUnits(rival.engine, x, guardian ? 1 : (EXP_FOE_COUNT[heading][i] ?? 1), 0, rival),
+      antes: golpeATodos(F[rival.foe]!),
+    });
+  for (const id of Object.keys(F)) {
+    if (out.some((f) => f.id === id)) continue;
+    const bandido = F[id]!.kin === 'gente';
+    out.push({
+      id,
+      donde: bandido ? 'bandido · tres' : 'esbirro · tres',
+      foes: (x) => packUnits('bestia', x, 3, 0, { foe: id as keyof typeof FOES }),
+      antes: id === 'cabecilla' ? golpeATodos(F[id]!, 5) : solo(F[id]!),
+    });
+  }
+  return out;
+}
+const FICHAS = fichas();
+/** La rejilla de las fichas: la de los jefes de nivel 5. */
+const DIF_FICHA = rango(4, 48, 4);
+
+/** Lo que gana un trío de referencia de nivel 5, sin equipo y sin tocar, contra una ficha. */
+function ficha(f: Ficha, antes: boolean, diff: number, N: number): number {
+  const F = FOES as Record<string, FoeDef>;
+  const keep = F[f.id]!;
+  if (antes) F[f.id] = f.antes;
+  try {
+    let w = 0;
+    for (const t of REF)
+      for (let k = 0; k < N; k++) {
+        const seed = `f-${k}`;
+        const set = setupCombat(
+          seed,
+          'bestia',
+          unidades(grupo(t, k, 5, false)),
+          f.foes(diff, templeRoll(seed)),
+        );
+        if (ia(set)) w++;
+      }
+    return pct(w, N * REF.length);
+  } finally {
+    F[f.id] = keep;
+  }
+}
 
 // ---------- Las tablas ----------
 
@@ -672,14 +861,36 @@ function defs(): Def[] {
       n: N,
       xs: DIST,
       filas: RUMBOS.flatMap((r) =>
-        (['camino', 'grande', 'guardian', 'guardian2'] as Pelea[])
-          .filter((p) => p !== 'guardian2' || hasGuardian2(r))
-          .flatMap((p) =>
-            REF.map((t) => ({
-              clave: `${r} · ${PELEA[p]} · ${nombre(t)}`,
-              y: (x: number) => expedicion(t, r, p, x, N, 5, false),
-            })),
-          ),
+        (['camino', 'grande', 'guardian', 'guardian2', 'guardian3'] as Pelea[]).flatMap((p) =>
+          REF.map((t) => ({
+            clave: `${r} · ${PELEA[p]} · ${nombre(t)}`,
+            y: (x: number) => expedicion(t, r, p, x, N, 5, false),
+          })),
+        ),
+      ),
+    });
+  }
+  // Los tres guardianes, en su ventana, con héroes altos y equipados (media de los tríos de
+  // referencia): `NV` (por defecto 10 y 15).
+  {
+    const N = nOf(40);
+    const nvs = (process.env.NV ?? '10,15').split(',').map(Number);
+    out.push({
+      id: 'expedicion-guardianes',
+      modo: 'expedicion',
+      titulo: 'Expedición · los tres guardianes, tríos de referencia con equipo, IA (media)',
+      eje: 'lejanía (días)',
+      unidad: '%',
+      n: N,
+      xs: [4, 5, 6, 9, 10, 12, 15, 16, 17, 20],
+      filas: RUMBOS.flatMap((r) =>
+        (['guardian', 'guardian2', 'guardian3'] as Pelea[]).flatMap((p) =>
+          nvs.map((lvl) => ({
+            clave: `${r} · ${PELEA[p]} · nv${lvl}`,
+            y: (x: number) =>
+              REF.reduce((a, t) => a + expedicion(t, r, p, x, N, lvl, true), 0) / REF.length,
+          })),
+        ),
       ),
     });
   }
@@ -687,13 +898,26 @@ function defs(): Def[] {
   // en la cámara; por nivel y equipo con 0 y 2 en la puerta.
   {
     const N = nOf(40);
-    const casos: { clave: string; g: number; p: 'puerta' | 'tesoro'; lvl: number; kit: boolean }[] =
-      [];
+    const casos: {
+      clave: string;
+      g: number;
+      p: 'puerta' | 'tesoro' | 'balcon';
+      lvl: number;
+      kit: boolean;
+    }[] = [];
     for (const g of [0, 1, 2])
       casos.push({
         clave: `${g} en la puerta · nv5 · sin equipo`,
         g,
         p: 'puerta',
+        lvl: 5,
+        kit: false,
+      });
+    for (const g of [0, 2])
+      casos.push({
+        clave: `${g} en la puerta y el mago en el balcón · nv5 · sin equipo`,
+        g,
+        p: 'balcon',
         lvl: 5,
         kit: false,
       });
@@ -915,6 +1139,73 @@ function defs(): Def[] {
       ),
     });
   }
+  // Las fichas de los enemigos (T3.1): cada una, ahora y con la de antes, solo con el motor nuevo.
+  if (MOTOR >= 2) {
+    const N = nOf(40);
+    out.push({
+      id: 'fichas',
+      modo: 'fichas',
+      titulo:
+        'Fichas de enemigo · los 3 tríos de referencia de nivel 5, sin equipo, IA (ahora y con la ficha de antes de T3.1)',
+      eje: 'dificultad',
+      unidad: '%',
+      n: N * REF.length,
+      xs: DIF_FICHA,
+      filas: FICHAS.flatMap((f) =>
+        [false, true].map((antes) => ({
+          clave: `${f.id} · ${f.donde} · ${antes ? 'antes' : 'ahora'}`,
+          y: (x: number) => ficha(f, antes, x, N),
+        })),
+      ),
+    });
+  }
+  // Encargo con el motor (T4.2, con Beta): el tablón de los encargos de verdad, frente a la
+  // tirada de antes en los mismos encargos.
+  if (MOTOR >= 2) {
+    const N = nOf(12);
+    out.push({
+      id: 'encargo-tablon',
+      modo: 'encargo',
+      titulo:
+        'Encargo con el motor · a la medida de cada trío (3 desafíos, los 6 tipos): media de los 35 tríos',
+      eje: 'veces «a su medida» (0,75 fácil · 1 a su medida · 1,3 difícil)',
+      unidad: '%',
+      n: N * TRIOS.length * 6,
+      xs: TIERS,
+      filas: NIVELES.flatMap((lvl) =>
+        EQUIPO.flatMap((kit) =>
+          (
+            [
+              ['sale bien', false, 'bien'],
+              ['no sale mal', false, 'noMal'],
+              ['tirada de antes', true, 'bien'],
+            ] as const
+          ).map(([txt, antes, k]) => ({
+            clave: `nv${lvl} · ${eqTxt(kit)} · ${txt}`,
+            y: (x: number) =>
+              Math.round(
+                TRIOS.reduce((a, t) => a + encargoTablon(t, x, N, lvl, kit, antes)[k], 0) /
+                  TRIOS.length,
+              ),
+          })),
+        ),
+      ),
+    });
+    const N5 = nOf(30);
+    out.push({
+      id: 'encargo-tablon-nv5',
+      modo: 'encargo',
+      titulo: 'Encargo con el motor · a la medida de cada trío, nivel 5, sin equipo (sale bien)',
+      eje: 'veces «a su medida»',
+      unidad: '%',
+      n: N5 * 6,
+      xs: TIERS,
+      filas: TRIOS.map((t) => ({
+        clave: nombre(t),
+        y: (x: number) => encargoTablon(t, x, N5, 5, false, false).bien,
+      })),
+    });
+  }
   // Encargo: hoy, la tirada (probabilidad exacta, de media).
   for (const lvl of NIVELES) {
     const N = nOf(40);
@@ -1105,6 +1396,36 @@ function comprueba(tablas: Tabla[]): void {
     console.log('(con --rapido o --n salen otras peleas: no tienen por qué cuadrar)');
 }
 
+/**
+ * La dificultad de cada ficha: dónde gana la mitad de las veces el trío de referencia, ahora y con
+ * la ficha de antes, y el ajuste que la dejaría como antes (lo que multiplicar su vida y su golpe:
+ * menos de 1, la ficha es más difícil que antes). Así se calibra sola una ficha nueva.
+ */
+function resumenFichas(tablas: Tabla[]): void {
+  const t = tablas.find((x) => x.id === 'fichas');
+  if (!t) return;
+  const rows: string[][] = [];
+  for (let i = 0; i + 1 < t.filas.length; i += 2) {
+    const [ahora, antes] = [t.filas[i]!, t.filas[i + 1]!];
+    const [id, donde] = ahora.clave.split(' · ');
+    const a = Number(cruce(t.xs, ahora.ys, 50));
+    const b = Number(cruce(t.xs, antes.ys, 50));
+    const ok = Number.isFinite(a) && Number.isFinite(b);
+    // Jefes: vida y golpe crecen con dificultad + 13 y + 10; los demás, con + 3 y + 0.
+    const off = donde === 'jefe' ? 11.5 : 1.5;
+    rows.push([
+      id!,
+      ahora.clave.split(' · ').slice(1, -1).join(' · '),
+      cruce(t.xs, antes.ys, 50),
+      cruce(t.xs, ahora.ys, 50),
+      ok ? (a - b).toFixed(1) : '',
+      ok ? ((a + off) / (b + off)).toFixed(2) : '',
+    ]);
+  }
+  console.log(`\n${MD ? '### ' : '== '}Fichas: dificultad al 50 % y ajuste${MD ? '' : ' =='}\n`);
+  console.log(tablaTxt(['ficha', 'dónde', 'antes', 'ahora', 'Δ', 'ajuste'], rows));
+}
+
 /** Diferencias por fila entre dos salidas en JSON (antes y después de un cambio de reglas). */
 function compara(fa: string, fb: string): void {
   const a = JSON.parse(readFileSync(fa, 'utf8')) as Salida;
@@ -1218,6 +1539,7 @@ if (flag('--comparar')) {
     else imprime(t);
   }
   comprueba(tablas);
+  resumenFichas(tablas);
   const out = opt('--json');
   if (out) {
     const s: Salida = { version: 1, rapido: RAPIDO, motor: MOTOR, tablas };

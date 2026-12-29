@@ -74,19 +74,18 @@ function obras(s: GameState, st: string, w: WorksSpots | undefined): Focus | nul
       return { targets: [T('martillo')] };
     case 'o-solar':
       return { targets: [...spot(w, (a) => a.type === 'buyPlot'), T('cerrar')] };
-    case 'o-mudar': {
-      const r = id('cocina');
+    case 'o-salon':
+      return grow('salon');
+    case 'o-cajon': {
+      // La cocina, en el cajón: se coge de ahí (tocándola o arrastrándola) y se suelta en el solar.
+      const r = v.building.stash?.find((x) => x.type === 'cocina')?.id ?? '';
       if (w?.moving === r)
         return {
           targets: spot(w, (a) => a.type === 'move' && a.col === plot && a.floor === 0),
           scene: true,
         };
-      // Con la cocina elegida vale «Mover» o cogerla con el dedo.
-      if (w?.selected === r) return { targets: [T('mover')], also: [`sala:${r}`] };
-      return { targets: [`sala:${r}`, T('cerrar')] };
+      return { targets: [T('cajon-cocina'), T('cerrar')] };
     }
-    case 'o-salon':
-      return grow('salon');
     case 'o-excavar':
       return {
         targets: [

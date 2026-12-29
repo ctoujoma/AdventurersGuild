@@ -27,6 +27,10 @@ export function paceLabel(p: number): string {
 export const UI_STYLES = ['cristal', 'madera'] as const;
 export type UiStyle = (typeof UI_STYLES)[number];
 
+/** Lo más que se puede elegir de fotogramas por segundo. */
+export const FPS = [60, 30] as const;
+export type Fps = (typeof FPS)[number];
+
 /** Ajustes del jugador: se guardan en este navegador, aparte de la partida. */
 export interface Settings {
   /** Estilo de la interfaz (por defecto, cristal: el que están probando los testers). */
@@ -49,8 +53,15 @@ export interface Settings {
   tips: boolean;
   /** Vibración en los momentos con peso (si el móvil la tiene). */
   vibrate: boolean;
-  /** Pocas luces en la escena (solo las más cercanas al centro), para móviles lentos. */
-  fewLights: boolean;
+  /**
+   * Modo rendimiento, para móviles lentos: menos luces, relieve sencillo, menos resolución de lejos
+   * y al mover la cámara, y paneles sin desenfoque (antes era solo «Pocas luces» y se guardaba como `fewLights`).
+   */
+  ligero: boolean;
+  /** Ya se le ha propuesto al ver que iba lento (`platform/vigia.ts`): no se insiste. */
+  ligeroVisto: boolean;
+  /** Fotogramas por segundo como mucho: en las pantallas de 90 o 120 Hz, ir más allá solo gasta. */
+  fps: Fps;
   /**
    * Luz con ambiente: las salas con menos luz de fondo y los fuegos, faroles y velas más
    * fuertes (charcos de luz). Sin marcar, la luz de siempre.
@@ -77,6 +88,20 @@ export interface Settings {
   /** Beta: el combate nuevo, en pruebas (botón de la esquina del título; ver `core/motor/beta.ts`). */
   beta: boolean;
   /**
+   * «Auto» en las peleas (con Beta; el usuario, 12 y 23 de diciembre): la IA usa los especiales y
+   * las reacciones (con el abanico), sin pausas de tutorial ni cámara lenta; sin él, solo a mano, y
+   * tocar un botón lo apaga (orden `auto` del motor, `core/fight.ts`). Encendido de serie. El botón
+   * va en la pelea (T3.3); aquí se recuerda la elección.
+   */
+  auto: boolean;
+  /** Versión de «Auto» con que se guardó (`AUTO_V`): al subirla, se enciende a todos una vez. */
+  autoV: number;
+  /**
+   * «Avisar de todas las peleas de las expediciones» (con Beta, T4.3; Ajustes › Lectura): sin él,
+   * solo avisan las importantes (guardianes, grandes y emboscadas grandes). Ver `core/expedition.ts`.
+   */
+  avisaPeleas: boolean;
+  /**
    * Idioma de los textos (`src/textos/<idioma>`); sin él, español. Lo lee `src/textos` al
    * arrancar: cambiarlo recarga la página. El selector sale cuando haya más de un idioma.
    */
@@ -86,6 +111,11 @@ export interface Settings {
 const KEY = 'jarro:ajustes';
 /** Sube esto para volver a encender la luz con ambiente a todos una vez (8 de noviembre: 1). */
 export const MOOD_LIGHT_V = 1;
+/**
+ * Sube esto para volver a encender «Auto» a todos una vez (23 de diciembre: 1, porque sin él los
+ * especiales y las reacciones ya solo salen a mano).
+ */
+export const AUTO_V = 1;
 export const DEFAULT_SETTINGS: Settings = {
   style: 'cristal',
   music: 1,
@@ -98,7 +128,9 @@ export const DEFAULT_SETTINGS: Settings = {
   dawnAll: false,
   tips: true,
   vibrate: true,
-  fewLights: false,
+  ligero: false,
+  ligeroVisto: false,
+  fps: 60,
   moodLight: true,
   moodLightV: MOOD_LIGHT_V,
   weather: 'normal',
@@ -107,6 +139,9 @@ export const DEFAULT_SETTINGS: Settings = {
   tester: false,
   perf: false,
   beta: false,
+  auto: true,
+  autoV: AUTO_V,
+  avisaPeleas: false,
 };
 
 const clamp01 = (v: unknown, d: number) =>
@@ -127,7 +162,9 @@ export function parseSettings(raw: unknown): Settings {
     dawnAll: r.dawnAll === true,
     tips: r.tips !== false,
     vibrate: r.vibrate !== false,
-    fewLights: r.fewLights === true,
+    ligero: (r.ligero ?? (r as { fewLights?: unknown }).fewLights) === true,
+    ligeroVisto: r.ligeroVisto === true,
+    fps: r.fps === 30 ? 30 : 60,
     moodLight: r.moodLight !== false || r.moodLightV !== MOOD_LIGHT_V,
     moodLightV: MOOD_LIGHT_V,
     weather: r.weather === 'clear' ? 'clear' : 'normal',
@@ -136,6 +173,9 @@ export function parseSettings(raw: unknown): Settings {
     tester: r.tester === true,
     perf: r.perf === true,
     beta: r.beta === true,
+    auto: r.auto !== false || r.autoV !== AUTO_V,
+    autoV: AUTO_V,
+    avisaPeleas: r.avisaPeleas === true,
     ...(typeof r.lang === 'string' && /^[a-z]{2}(-[A-Z]{2})?$/.test(r.lang)
       ? { lang: r.lang }
       : {}),
@@ -163,4 +203,5 @@ export function applyLook(s: Settings): void {
   const html = document.documentElement;
   html.classList.toggle('text-grande', s.bigText);
   html.classList.toggle('calma', s.calm);
+  html.classList.toggle('ligero', s.ligero);
 }

@@ -33,6 +33,29 @@ tocar y «sabe» unos 14 puntos más (tabla `tablon`, nueva). Las bajas de jefe 
 (`FIGHT_DEATH`, `RAID_FALL_DEATH` reajustadas); la expedición, con `EXP_FALL_DEATH` = 1,1. Sin Beta,
 nada cambia. Lo que cambia, en el PR de T2.2.
 
+**Enemigos en datos (T3.1, CB3).** Desde T3.1 cada enemigo es una ficha (`FoeDef`,
+`src/data/enemigos.ts`) con movimientos del repertorio (`src/core/movimientos.ts`: golpe, tiro, carga,
+barrido, conjuro, cura, invocar, barrera, veneno, agarre, huir con botín y furia), que avisan con su
+intención (`FightUnit.intent`) antes de soltarlos. Los jefes llevan una fase a media vida y los
+bandidos van por tipos (cabecilla, matón, arquero y ganzúa). Cada ficha está calibrada para pedir lo
+mismo que antes (modo `fichas`, abajo), así que las curvas apenas se mueven: la pelea de referencia
+(ahogado, dificultad 22, nivel 5, sin equipo, IA) pasa de 28–69 % a 36–67 % y la rampa media por
+nivel de 9,1 / 13,3 / 18,8 a 9,2 / 13,8 / 19,3. «Sabe» rinde algo menos que antes contra los jefes
+(cubrirse solo para los barridos, que ahora son menos): lo devuelven las respuestas de T3.2. Solo con
+Beta; sin Beta, nada cambia.
+
+**Clases en tres capas (T3.2, CB4, CB6, CB7, CB9).** Desde T3.2 cada clase tiene pasiva, ataque y
+respuesta (`src/core/clases.ts`): Guerrero (Aguanta, Provocar, Interponerse), Pícaro (Esquiva,
+Puñalada, Esquivar), Mago (Área, Bola de fuego, Escudo arcano), Clérigo (Cura, Curar, Purificar) y
+Explorador (De lejos, Andanada, Tiro certero). Cada respuesta para las intenciones de su color; bien
+puesta, rompe la intención, aturde al enemigo y deja un contragolpe crítico en el siguiente golpe del
+héroe. Sin rombo de crítico ni «¡Cubríos!»; la IA responde a veces y tarde. Sin tocar, la pelea de
+referencia (dificultad 22) pasa de 36–67 % a 39–69 % (media 51,6 → 51,3) y la rampa por nivel de
+9,2 / 13,8 / 19,3 a 9,1 / 13,5 / 19,7; las bajas, iguales. «Sabe» (que ahora responde) gana a
+dificultad 22 un 62,7 % de media (antes de T3.1, 59,6; con T3.1, 59,2), con mucha diferencia en los
+grupos mixtos (G+C+M contra cada jefe: 77,5 → 87,5; P+M+C: 65,5 → 78,3) y menos en tres guerreros
+(79,5 → 65,2: sin mago no hay respuesta al golpe a todos). Solo con Beta; sin Beta, nada cambia.
+
 ## Cómo se usa
 
 ```
@@ -45,6 +68,7 @@ npm run combate -- --md                      # en Markdown (para el PR)
 npm run combate -- --json despues.json       # además, en JSON
 npm run combate -- --motor 1                 # con la v1 (Beta apagada); sin la opción, el motor en uso
 npm run combate -- --comparar docs/combate-cifras.json despues.json --umbral 3 --md
+npm run combate -- --modo fichas             # la dificultad de cada ficha de enemigo (~30 s)
 ```
 
 `npm run sim` y `npm run calib` juegan como Beta apagada (la v1, igual que antes de T1.1); con
@@ -69,7 +93,10 @@ Compara siempre salidas con las mismas opciones (`--rapido` o no): con otro núm
   hasta nivel 4, bueno hasta 9, raro a nivel 10. Sin armería.
 - **Jugadores:** «IA» (sin tocar, `runCombat`); «sabe» (el `smart` de `tools/calib.ts`: se cubre,
   coge los críticos, cura a tiempo, provoca, bola con varios, puñalada y andanada en cuanto puede);
-  «1 crítico» (toca el primer crítico y nada más: el fallo de la IA del §1.3). Solo en los jefes:
+  «1 crítico» (toca el primer crítico y nada más: el fallo de la IA del §1.3). Desde T3.2, con el
+  motor nuevo, «sabe» es el de `tools/jugador.ts` (responde a tiempo a cada intención que para,
+  corta con la Puñalada, rompe barreras con la Bola, purifica y levanta) y «1 crítico» ya no toca
+  nada (no hay rombo): da lo mismo que la IA. Solo en los jefes:
   expediciones y ladrón no se mandan, y el asalto se mide sin órdenes.
 - **Columnas de cada curva:** `85 %`, `50 %` y `20 %` son dónde cruza la curva esa cifra
   (interpolada; `<x` o `>x` si no la cruza en la rejilla) y **rampa** = de 85 % a 20 %. Una rampa
@@ -86,6 +113,7 @@ Compara siempre salidas con las mismas opciones (`--rapido` o no): con otro núm
 | Ladrón (`ladron`) | `thiefDuel`, cada clase sola | rango (0 cobre … 4 leyenda) | 200 |
 | Encargo (`encargo-nv1/5/10`) | Hoy no pelea el motor: la **tirada** (`estimate`, con equipo) de un encargo de tres de cada tipo (principal a la dificultad del eje, los otros dos a 0,55 y 0,45), media de los 6 tipos; probabilidad exacta, 40 grupos | dificultad principal | — |
 | Auditoría (`auditoria-*`) | Las peleas exactas de la auditoría del 5 de diciembre (`tools/medir-combate.ts`), para comprobar | — | 300 / 40 / 60 |
+| Fichas (`fichas`, desde T3.1) | Cada ficha de enemigo (`FOES`) donde pelea: los jefes con `foeUnits` (3 desafíos); los de las expediciones y los guardianes con `packUnits` (tantos como se dibujan, sin esbirros); esbirros y bandidos, de tres en tres. Contra los 3 tríos de referencia de nivel 5, sin equipo, IA; cada una, ahora y con su ficha «de antes» (el golpe y, los jefes y los de expedición, el golpe a todos). Solo con el motor nuevo | dificultad | 40 por trío |
 | Bajas (`bajas`) | Las bajas esperadas con la regla de antes y con el sobredaño (CB5), en las mismas peleas: jefe (35 tríos en la rejilla de su nivel, la de antes de T2.2, v1 y v2), expedición (35 tríos, graves), asalto (rejilla de arriba, v1 y v2) | nivel | 30 / 10 / 20 |
 
 Ruido: con 100 peleas, una cifra suelta baila unos ±10 puntos; el punto del 50 % es mucho más
@@ -184,6 +212,61 @@ antes: a dificultad 22 (la mediana gana el 48 %) el peor trío gana el 28 % y el
 26: del 10 al 93 %; v1, a 22: del 1 al 100 %). El equipo suma unos 7 puntos (21,9 → 28,8; con la curva
 más plana es lo mismo en fuerza que los 4–6 de T2.1) y «sabe», 0,8–4,5 (media 2,4; menos los
 magos, que ya tiran bien sus hechizos). Nivel 1 y 10: rampa media 9,1 y 18,8 (antes 3,8 y 6,6).
+
+## Fichas de enemigo (T3.1)
+
+Un enemigo nuevo se calibra solo: se escribe su ficha y `npm run combate -- --modo fichas` da dónde
+gana la mitad de las veces el trío de referencia (**ahora**) frente a la misma pelea con la ficha de
+antes de T3.1 (**antes**), y el **ajuste**: lo que multiplicar su `vida` y su `golpe` para que pida
+lo mismo que antes (menos de 1, la ficha es más difícil). Así se calibraron todas (|Δ| ≤ 0,5 salvo
+las bandas). Los bandidos se calibran en el asalto (tablas `asalto-*`), que es donde pelean: de tres en
+tres en la arena salen más duros (el matón y el arquero), y las bandas de las expediciones
+(contrabandistas, saqueadores) lo compensan con su `vida` y su `golpe`.
+
+| ficha | dónde | antes | ahora | Δ | ajuste |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| bestia | jefe | 22.5 | 22.3 | -0.2 | 0.99 |
+| ahogado | jefe | 21.5 | 21.5 | 0.0 | 1.00 |
+| sierpe | jefe | 22.5 | 22.7 | 0.2 | 1.01 |
+| jabali | jefe | 22.5 | 22.2 | -0.3 | 0.99 |
+| reina | jefe | 16.6 | 17.0 | 0.4 | 1.01 |
+| dragona | jefe | 22.5 | 22.6 | 0.1 | 1.00 |
+| lobos | expedición · bosque | 28.6 | 28.6 | 0.0 | 1.00 |
+| jabali_monte | expedición · bosque | 29.6 | 30.0 | 0.4 | 1.01 |
+| oso | expedición · bosque | 29.6 | 29.8 | 0.2 | 1.01 |
+| lobo_enorme | expedición · bosque | 29.6 | 29.5 | -0.1 | 1.00 |
+| trol | expedición · bosque | 29.6 | 29.7 | 0.1 | 1.00 |
+| viejo_colmillo | guardián · bosque | 29.6 | 30.0 | 0.4 | 1.01 |
+| viejo_jabali | guardián · bosque | 29.6 | 30.0 | 0.4 | 1.01 |
+| lobos_grises | expedición · sierra | 28.6 | 28.6 | 0.0 | 1.00 |
+| trasgos | expedición · sierra | 28.6 | 28.2 | -0.4 | 0.99 |
+| oso_pardo | expedición · sierra | 29.6 | 29.8 | 0.2 | 1.01 |
+| gigante | expedición · sierra | 29.6 | 30.1 | 0.5 | 1.02 |
+| sierpe_blanca | guardián · sierra | 29.6 | 30.0 | 0.4 | 1.01 |
+| sanguijuelas | expedición · marismas | 28.6 | 28.3 | -0.3 | 0.99 |
+| ahogado_suelto | expedición · marismas | 29.6 | 29.8 | 0.2 | 1.01 |
+| contrabandistas | expedición · marismas | 28.6 | 28.7 | 0.1 | 1.00 |
+| culebra | expedición · marismas | 29.6 | 29.8 | 0.2 | 1.01 |
+| ahogado_gigante | expedición · marismas | 29.6 | 29.6 | 0.0 | 1.00 |
+| trol_pantano | expedición · marismas | 29.6 | 29.7 | 0.1 | 1.00 |
+| reina_juncal | guardián · marismas | 29.6 | 29.8 | 0.2 | 1.01 |
+| rey_ahogado | guardián · marismas | 29.6 | 29.6 | 0.0 | 1.00 |
+| esqueletos | expedición · ruinas | 28.6 | 28.5 | -0.1 | 1.00 |
+| saqueadores | expedición · ruinas | 28.6 | 29.2 | 0.6 | 1.02 |
+| ratas | expedición · ruinas | 28.6 | 28.5 | -0.1 | 1.00 |
+| golem | expedición · ruinas | 29.6 | 29.7 | 0.1 | 1.00 |
+| dragona_ceniza | guardián · ruinas | 29.6 | 29.7 | 0.1 | 1.00 |
+| esbirro_lobo | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_lobo_gris | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_jabato | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_trasgo | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_sanguijuela | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_ahogado | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_esqueleto | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| maton | bandido · tres | 31.6 | 28.3 | -3.3 | 0.90 |
+| arquero | bandido · tres | 31.6 | 27.0 | -4.6 | 0.86 |
+| ganzua | bandido · tres | 31.6 | 33.3 | 1.7 | 1.05 |
+| cabecilla | bandido · tres | 25.7 | 24.8 | -0.9 | 0.97 |
 
 ## Cada jefe (nivel 5, sin equipo)
 
@@ -538,6 +621,89 @@ tirada tiene techo: cada desafío como mucho 95 %, así que un encargo de tres n
 
 Al revés que en los jefes, en la tirada tres guerreros son el peor trío: cuenta la habilidad de cada
 desafío (Trampas, Arcano…), no la pelea. Es la incoherencia de CB1.
+
+### Tablón con el motor (T4.2, con Beta)
+
+`npm run combate -- --beta --modo encargo --tabla encargo-tablon`: encargos de los 6 tipos «a su
+medida» de cada trío (pruebas del camino con `homePower` de los oficios; la pelea con `homeFight` ×
+`PELEA_MEDIDA`), resueltos de verdad (pruebas, pelea del motor e informe). «Sale bien»: éxito o
+brillante; «tirada de antes»: la probabilidad de la v1 de que salgan los tres desafíos.
+
+Con `PELEA_MEDIDA` 0,92 (#361) y con 0,57 y las pruebas del recalibrado (abajo), `--motor 2`:
+
+| a su medida (×1) | nv1 | nv5 | nv10 |
+| --- | ---: | ---: | ---: |
+| sale bien, sin equipo | 50 → 61 | 56 → 70 | 58 → 72 |
+| sale bien, con equipo | 49 → 60 | 54 → 68 | 57 → 72 |
+| no sale mal (sin / con equipo) | 82 / 81 → 100 / 100 | 80 / 81 → 100 / 100 | 82 / 83 → 100 / 100 |
+| tirada de antes (sin / con equipo) | 36 / 43 | 46 / 60 | 48 / 61 |
+
+Rampa (sin equipo, nv5): ×0,75 → 88 → 86 %, ×1 → 56 → 70 %, ×1,3 → 20 → 46 %.
+
+## Recalibrado con Beta (dos filas, #360, y el motor en los encargos, #361)
+
+Con las dos filas y el motor en los encargos, el juego con Beta quedó mucho más duro que antes. La
+causa: los héroes vuelven heridos de las peleas, pierden más encargos (perder la pelea es fracaso)
+y salen menos brillantes (menos fama, menos rango, menos encargos y oro). Lo que se tocó, todo con
+Beta (sin Beta, `npm run sim`, `npm run calib` y `npm run combate -- --motor 1` salen idénticos):
+
+- **La escala de los enemigos con dos filas** (`FOE_TUNE_V2`, `data/enemigos.ts`): jefes de 0,79 a
+  0,76, esbirros de 1 a 0,962, manadas (expediciones y encargos) de 1,02 a 0,97; el ahogado (vida
+  0,65 → 0,62, golpe 0,955), la reina (vida 0,663 → 0,61, golpe 1,02 → 0,94) y la dragona (0,99).
+- **Lo que se traen a casa y la curación**: `QUEST_FIGHT_WEAR` 0,5 → 0,25; en casa se curan el
+  doble con Beta (`HP_DAY_BETA` 0,2, frente a `HP_DAY` 0,1).
+- **Las cifras a ojo de #361** (`PRUEBA`): trampa 0,15 → 0,1 de vida, cansancio 0,1 → 0,05, Arcano
+  3 → 2 de defensa, les pillan 0,6 → 0,4, alarma 0,25 → 0,15, emboscada del viaje por peligro
+  0,02/0,06/0,12/0,2 → 0,005/0,015/0,03/0,05; brillante sin mínimo de vida (0,6 → 0: basta con que
+  nadie caiga).
+- **La pelea de los encargos**: `PELEA_MEDIDA` 0,92 → 0,57 (lo que más pesa).
+
+`npm run sim -- --beta`, estrategia normal (≥ 55 %), 100 partidas; antes = `main` sin #360 ni #361:
+
+| | antes | `main` | ahora | ahora frente a antes |
+| --- | ---: | ---: | ---: | ---: |
+| misiones por partida | 137,8 | 75,9 | 151,5 | +10 % |
+| oro final medio | 1818 | 319 | 1477 | −19 % |
+| oro al final del modo libre | 29 828 | 4773 | 30 828 | +3 % |
+| reputación final | 1220 | 406 | 1263 | +4 % |
+| brillantes | 71 % | 27 % | 66 % | −5 puntos |
+| salen mal (fácil / difícil) | 3,5 / 3,4 % | 10,0 / 23,7 % | 4,4 / 8,3 % | +0,9 / +4,9 puntos |
+| muertos cada 100 encargos (fácil / difícil) | 0,1 / 1,5 | 0,2 / 3,2 | 0,1 / 0,9 | |
+| desaparecidos cada 100 (fácil / difícil) | 0,1 / 3,2 | 0,4 / 6,8 | 0,1 / 2,1 | |
+| muertos por partida | 1,48 | 1,48 | 1,01 | −32 % |
+| expediciones por partida | 5,0 | 5,8 | 5,0 | |
+| vida al salir de un encargo | 81 % | | 87 % | |
+
+El oro final de la partida (con la cámara llena) baila mucho entre tandas de 100 (con
+`PELEA_MEDIDA` 0,55 salió 1868); el del modo libre es más estable. Los fallos de lo difícil no
+bajan del 7–8 % con cifras: con la tirada de antes, perder la pelea solo era fracaso si fallaban
+todas las pruebas; con esa regla (medida aparte) salen 2,4 / 5,6 %. Va como duda en el PR.
+
+`npm run combate` (con Beta), dificultad al 50 % (IA, sin equipo, media de los tríos): antes →
+`main` → ahora.
+
+| | antes | `main` | ahora |
+| --- | ---: | ---: | ---: |
+| bestia | 24,75 | 23,40 | 24,76 |
+| ahogado | 23,52 | 21,39 | 23,79 |
+| dragona | 25,39 | 23,29 | 25,17 |
+| jabalí | 24,45 | 23,05 | 24,56 |
+| reina | 19,49 | 16,50 | 19,12 |
+| sierpe | 25,56 | 24,15 | 25,74 |
+| expedición, nv5 | 6,40 | 5,97 | 6,44 |
+
+(«Sabe» queda unos 5 % por encima de antes: las dos filas premian colocar bien.)
+
+`npm run calib -- 100 --beta`, «sin tocar» frente a la estimación del tablón («antes» en calib):
+
+| jefe | antes de #360 | `main` | ahora (estimación) |
+| --- | ---: | ---: | ---: |
+| bestia | 62 % | 42 % | 69 % (79 %) |
+| ahogado | 86 % | 34 % (4 grupos) | 89 % (85 %) |
+| sierpe | 82 % | 100 % (1 grupo) | 89 % (82 %) |
+| jabalí | 84 % | — | 84 % (84 %) |
+| reina | 73 % (3 grupos) | — | 64 % (88 %; 5 grupos) |
+| dragona | 100 % (1 grupo) | — | 100 % (1 grupo) |
 
 ## Dudas y notas
 

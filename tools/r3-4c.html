@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3 4c: reacciones de colores y el «parado»</title>
+    <meta
+      name="claude:search"
+      content="Propuesta para el combate de un juego de gremio en pixel art: las 25 reacciones de los héroes por colores, cómo se usan, el botón de reacción y el momento «¡Parado!». Cada pregunta y cada carta se aprueba, se cambia con una nota o se quita, y las respuestas se copian para pegarlas en el chat."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --sky1: #3b2f63;
+        --sky2: #c9789a;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      .band {
+        padding: clamp(22px, 4vw, 48px) max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      header {
+        background: linear-gradient(180deg, var(--sky1), var(--sky2));
+        color: #fff;
+      }
+      header h1 {
+        font-size: clamp(26px, 4vw, 42px);
+      }
+      header p {
+        max-width: 70ch;
+        margin: 0.6em 0 0;
+        color: #f3e9f2;
+      }
+      .mesa {
+        margin-top: 18px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 14px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+        color: #f1ece2;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 6px 8px;
+        text-align: center;
+        border-bottom: 1px solid #3d355a;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .filtros button {
+        background: rgba(0, 0, 0, 0.28);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 5px;
+        padding: 8px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .filtros button[aria-pressed='true'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .color {
+        margin-top: 28px;
+      }
+      .color h2 {
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .color h2 i {
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .color > p {
+        margin: 0.4em 0 0;
+        color: var(--soft);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .cols h3 {
+        font:
+          700 15px 'Alegreya Sans',
+          sans-serif;
+        margin: 0 0 6px;
+        color: var(--soft);
+      }
+      .c {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 5px solid var(--col);
+        border-radius: 6px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .c b {
+        font-size: 18px;
+      }
+      .c .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 6px;
+      }
+      .c .meta span {
+        font-size: 14px;
+        background: light-dark(#efe7d8, #2e2840);
+        border-radius: 4px;
+        padding: 1px 7px;
+      }
+      .c p {
+        margin: 0.2em 0;
+        font-size: 16px;
+      }
+      .c .x {
+        color: var(--soft);
+      }
+      .c .x strong {
+        color: var(--ink);
+      }
+      .acc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .acc button {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: inherit;
+        border-radius: 5px;
+        padding: 6px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .acc button[aria-pressed='true'][data-v='ok'] {
+        background: #3fae5a;
+        color: #fff;
+        border-color: #3fae5a;
+      }
+      .acc button[aria-pressed='true'][data-v='cambia'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .acc button[aria-pressed='true'][data-v='fuera'] {
+        background: #e0443a;
+        color: #fff;
+        border-color: #e0443a;
+      }
+      textarea {
+        width: 100%;
+        font:
+          16px/1.4 'Alegreya Sans',
+          sans-serif;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 8px;
+        min-height: 44px;
+      }
+      .hide {
+        display: none;
+      }
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .nota {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 18px;
+      }
+      .nota li {
+        margin: 0.2em 0;
+      }
+      .out {
+        position: sticky;
+        bottom: 0;
+        background: var(--card);
+        border-top: 2px solid var(--acc);
+        padding: 12px max(5vw, 16px);
+      }
+      .out .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .out button {
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 6px;
+        padding: 12px 18px;
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      #estado {
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .c img {
+        display: block;
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        border-radius: 4px;
+        margin: 6px 0 8px;
+        background: #1a1630;
+      }
+      .opc {
+        font-family: Silkscreen, monospace;
+        font-size: 14px;
+        color: var(--acc);
+      }
+      .fila {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .fila figure {
+        margin: 0;
+      }
+      .fila figcaption {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .c img.anim {
+        background: #1a1630;
+      }
+      .mock {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+        gap: 12px;
+        margin-top: 10px;
+      }
+      .heroe {
+        background: #2a2340;
+        color: #f1ece2;
+        border-radius: 6px;
+        padding: 10px;
+      }
+      .heroe .t {
+        font-size: 13px;
+        color: #b8b0c6;
+        margin-bottom: 6px;
+      }
+      .heroe .nom {
+        font-family: Silkscreen, monospace;
+        font-size: 14px;
+      }
+      .vida {
+        height: 7px;
+        background: #3d355a;
+        border-radius: 2px;
+        margin: 5px 0 8px;
+      }
+      .vida i {
+        display: block;
+        height: 100%;
+        width: 72%;
+        background: #63c74d;
+        border-radius: 2px;
+      }
+      .bts {
+        display: flex;
+        gap: 6px;
+      }
+      .bt {
+        flex: 1;
+        position: relative;
+        border: 2px solid #4a4166;
+        background: #1d1830;
+        color: #f1ece2;
+        border-radius: 5px;
+        padding: 6px 6px 6px 12px;
+        font-size: 13px;
+        line-height: 1.2;
+        overflow: hidden;
+        min-height: 44px;
+      }
+      .bt::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 6px;
+        background: var(--col, #4a4166);
+      }
+      .bt.apagado {
+        opacity: 0.55;
+      }
+      .bt.vivo {
+        border-color: var(--col);
+        box-shadow: 0 0 0 2px var(--col);
+        animation: late 0.6s ease-in-out infinite alternate;
+      }
+      .bt .rec {
+        position: absolute;
+        left: 6px;
+        right: 0;
+        bottom: 0;
+        height: 4px;
+        background: #3d355a;
+      }
+      .bt .rec i {
+        display: block;
+        height: 100%;
+        width: 40%;
+        background: #b8b0c6;
+      }
+      @keyframes late {
+        to {
+          box-shadow: 0 0 0 5px var(--col);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bt.vivo {
+          animation: none;
+        }
+      }
+      .tabla {
+        margin-top: 10px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 10px;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <div class="wrap">
+        <h1>R3, parte 4c: reacciones de colores y el «parado»</h1>
+        <p>
+          Los especiales ya avisan (4b). Ahora, las reacciones: cada una tiene un color y para el
+          especial enemigo de ese mismo color. Abajo hay diez preguntas sobre cómo funciona, la
+          maqueta del botón y una carta por cada una de las 25 reacciones, con su extra y sus
+          cifras. Todo va con Beta, y las cifras se ajustan después, en R3b.
+        </p>
+      </div>
+    </header>
+    <main class="band" id="lista">
+      <div class="wrap">
+        <section class="color">
+          <h2>Cómo funciona</h2>
+          <div class="cols" id="generales"></div>
+        </section>
+        <section class="color">
+          <h2>El botón (maqueta)</h2>
+          <p>
+            Es el botón de reacción de la carta del héroe, abajo en la pelea, con una franja de su
+            color a la izquierda. Tiene tres estados:
+          </p>
+          <div class="mock">
+            <div class="heroe">
+              <div class="t">Sin aviso de su color: apagado, pero se puede pulsar</div>
+              <div class="nom">Brena</div>
+              <div class="vida"><i></i></div>
+              <div class="bts">
+                <div class="bt">Embestida<br />lista</div>
+                <div class="bt apagado" style="--col: #e43b44">Interponerse<br />rojo</div>
+              </div>
+            </div>
+            <div class="heroe">
+              <div class="t">Un enemigo avisa en rojo: se enciende y late</div>
+              <div class="nom">Brena</div>
+              <div class="vida"><i></i></div>
+              <div class="bts">
+                <div class="bt">Embestida<br />lista</div>
+                <div class="bt vivo" style="--col: #e43b44">Interponerse<br />¡ahora!</div>
+              </div>
+            </div>
+            <div class="heroe">
+              <div class="t">Ya usada: en recarga (la barra de abajo)</div>
+              <div class="nom">Brena</div>
+              <div class="vida"><i></i></div>
+              <div class="bts">
+                <div class="bt">Embestida<br />lista</div>
+                <div class="bt apagado" style="--col: #e43b44">
+                  Interponerse<br />5 s
+                  <div class="rec"><i></i></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="mockAcc" style="margin-top: 12px"></div>
+        </section>
+        <section class="color">
+          <h2>El «¡Parado!» (ya hecho en la galería)</h2>
+          <p>
+            Es el efecto del Campo de pruebas, pestaña Efectos («El parado (la reacción buena)»),
+            pintado con el color de la reacción. Aquí se ven los seis colores:
+          </p>
+          <div class="fila" id="parados"></div>
+        </section>
+        <div id="cartas"></div>
+      </div>
+    </main>
+    <div class="out">
+      <div class="wrap">
+        <span id="estado"></span><button id="copiar" type="button">Copiar respuestas</button>
+      </div>
+    </div>
+    <script>
+      {
+        const COL = {
+          rojo: { n: 'Rojo', c: '#e43b44', d: 'golpe a uno, cuerpo a cuerpo (la carga)' },
+          naranja: { n: 'Naranja', c: '#f77622', d: 'a uno, a distancia (el tiro y el conjuro)' },
+          azul: { n: 'Azul', c: '#0099db', d: 'a varios (el barrido)' },
+          verde: { n: 'Verde', c: '#63c74d', d: 'daño que dura (el veneno)' },
+          morado: { n: 'Morado', c: '#9b5fc0', d: 'te inmoviliza (el agarre)' },
+          amarillo: {
+            n: 'Amarillo',
+            c: '#fee761',
+            d: 'hacia los suyos (curarse, invocar, la barrera)',
+          },
+        };
+        const CL = {
+          guerrero: 'Guerrero',
+          picaro: 'Pícaro',
+          mago: 'Mago',
+          clerigo: 'Clérigo',
+          explorador: 'Explorador',
+        };
+        const QUIEN = {
+          el: 'solo si va contra él',
+          grupo: 'por cualquiera del grupo',
+          contra: 'contra el que se prepara',
+        };
+        const G = [
+          {
+            id: 'q1',
+            n: '1. Los colores de los movimientos enemigos',
+            h: 'Los que aprobaste en 2b, aplicados a los de hoy: carga, rojo · tiro y conjuro, naranja · barrido, azul · veneno, verde · agarre, morado · cura, invocar y barrera, amarillo · furia, negro (nada la para, se aguanta) · huir con botín, sin color (regla del ladrón) · golpe normal, sin aviso. Cambian de familia el conjuro (ya no se «corta»), la barrera (ya no es de área) y el agarre (ya no es «a uno»).',
+          },
+          {
+            id: 'q2',
+            n: '2. Lo que pasa siempre al parar',
+            h: 'Hoy, al parar, el enemigo queda aturdido 1,5 s y el héroe gana un contraataque (su siguiente golpe ×1,8). Propuesta: al parar, el enemigo no suelta el especial, vuelve a su recarga y se tambalea 0,5 s. El aturdido y el contraataque de hoy se quitan, porque ahora cada reacción trae su extra (y algunas ya aturden: Arremeter, Romper). Si se quedaran, todas tendrían doble premio.',
+          },
+          {
+            id: 'q3',
+            n: '3. Quién puede parar qué',
+            h: 'Propuesta: las de apartarse solo valen si el golpe va contra él (Esquivar, Paso atrás, Rodar, Parpadeo, Atrapar al vuelo, Aguantar, Romper ataduras, Escapista). Las de cubrir valen por cualquiera del grupo (Interponerse, Escudo de fe, Desviar, las azules, Purificar, Antídoto, Hierbas, Contrahechizo, Liberar). Las amarillas van contra el que se prepara. Cada carta lo dice.',
+          },
+          {
+            id: 'q4',
+            n: '4. Pulsar en falso',
+            h: 'Es el detalle de la regla 3 que quedaba por confirmar. Propuesta: si se pulsa sin un aviso de su color al que pueda llegar, se gasta y entra en recarga entera, y sale un «¡Fallo!» gris pequeño. Sin aviso, el botón se ve apagado, pero se puede pulsar igual.',
+          },
+          {
+            id: 'q5',
+            n: '5. Lo que hacen hoy sin aviso',
+            h: 'Hoy, sin nada que parar, Esquivar anula el siguiente golpe, Tiro certero dispara y marca, y Purificar quita el veneno o, si no hay, levanta a un caído (una vez por pelea). Propuesta: solo se quedan las verdes, que quitan lo verde que ya tenga el grupo (veneno, sangre, fuego), así no se pierden. Levantar a un caído se va a los árboles (4d). Esquivar y Tiro certero sin aviso cuentan como pulsar en falso.',
+          },
+          {
+            id: 'q6',
+            n: '6. Ataques que también paran',
+            h: 'Hoy la Puñalada corta conjuros, curas e invocaciones, y la Bola de fuego rompe la barrera. Propuesta: se quedan, ya con colores: la Puñalada para lo amarillo, la Bola rompe la barrera, y las dos sacan su «¡Parado!». Si no, se quitan y solo paran las reacciones.',
+          },
+          {
+            id: 'q7',
+            n: '7. Dónde salen',
+            h: 'Propuesta: las 15 de hoy, con su color, en la partida (con Beta). Cada clase ya tiene tres colores distintos: guerrero rojo, azul y amarillo · pícaro rojo, amarillo y verde · mago azul, naranja y morado · clérigo verde, azul y rojo · explorador amarillo, naranja y verde. Las 10 nuevas, solo en el Campo de pruebas hasta los árboles (4d), igual que los especiales nuevos.',
+          },
+          {
+            id: 'q8',
+            n: '8. El momento «¡Parado!»',
+            h: 'Propuesta: el efecto de la galería (ver las animaciones), en el color de la reacción. Además, la pelea se congela 0,12 s (hit-stop), la pantalla tiembla un poco y sale un sonido propio. No hay cámara lenta. Si la reacción llega tarde, no sale nada: el golpe entra.',
+          },
+          {
+            id: 'q9',
+            n: '9. La IA de los héroes',
+            h: 'Propuesta: igual que hoy, «a veces y tarde», pero mirando el color, para que reaccionar a mano siga valiendo la pena. El abanico «Alerta» (que reaccionen mejor solos) llega con los árboles (4d).',
+          },
+          {
+            id: 'q10',
+            n: '10. Enemigos que cortan los avisos de los héroes',
+            h: 'En 4b dije que llegaría en 4c. Propuesta: en 4c no se hace nada nuevo, porque un enemigo que aturde o agarra ya les corta el aviso (eso entró en 4b). Las reacciones propias de los enemigos van con los movimientos nuevos de 2b (R4).',
+          },
+        ];
+        // q: quién; e: recarga (s); hoy: lo que hace hoy (si ya está).
+        const R = [
+          {
+            id: 'interponerse',
+            col: 'rojo',
+            cl: 'guerrero',
+            n: 'Interponerse',
+            q: 'grupo',
+            e: 8,
+            hoy: 'para «a uno» y se lleva el 30 % del golpe',
+            x: 'Se pone delante y no recibe nada. Devuelve al que pegó la mitad de ese golpe.',
+          },
+          {
+            id: 'esquivar',
+            col: 'rojo',
+            cl: 'picaro',
+            n: 'Esquivar',
+            q: 'el',
+            e: 8,
+            hoy: 'para «a uno» contra él',
+            x: 'Contraataca al instante con un crítico (×2 de su golpe).',
+          },
+          {
+            id: 'escudo_fe',
+            col: 'rojo',
+            cl: 'clerigo',
+            n: 'Escudo de fe',
+            q: 'grupo',
+            e: 8,
+            hoy: 'como Interponerse',
+            x: 'Un escudo de luz para el golpe, que además cura al protegido un 10 % de su vida.',
+          },
+          {
+            id: 'paso_atras',
+            col: 'rojo',
+            cl: 'explorador',
+            n: 'Paso atrás',
+            q: 'el',
+            e: 8,
+            x: 'Retrocede a tiempo y su siguiente disparo es crítico (×2), si lo hace en los 5 s siguientes.',
+          },
+          {
+            id: 'desviar',
+            col: 'naranja',
+            cl: 'guerrero',
+            n: 'Desviar',
+            q: 'grupo',
+            e: 9,
+            x: 'Para el proyectil con el escudo, y también el siguiente tiro de ese enemigo si llega en los 8 s siguientes.',
+          },
+          {
+            id: 'rodar',
+            col: 'naranja',
+            cl: 'explorador',
+            n: 'Rodar',
+            q: 'el',
+            e: 8,
+            hoy: 'como Esquivar',
+            x: 'Rueda fuera del tiro y le quita a su especial la mitad de su recarga.',
+          },
+          {
+            id: 'parpadeo',
+            col: 'naranja',
+            cl: 'mago',
+            n: 'Parpadeo',
+            q: 'el',
+            e: 8,
+            hoy: 'como Esquivar',
+            x: 'Desaparece un paso y el tiro sigue de largo hasta otro enemigo, que se lo come entero.',
+          },
+          {
+            id: 'al_vuelo',
+            col: 'naranja',
+            cl: 'picaro',
+            n: 'Atrapar al vuelo',
+            q: 'el',
+            e: 9,
+            x: 'Coge el cuchillo o la flecha en el aire y se lo devuelve al que lo lanzó, con todo su daño.',
+          },
+          {
+            id: 'muro',
+            col: 'azul',
+            cl: 'guerrero',
+            n: 'Muro',
+            q: 'grupo',
+            e: 10,
+            hoy: 'como Escudo arcano',
+            x: 'Planta el escudo delante del grupo y provoca: los golpes de ese enemigo van a él durante 4 s.',
+          },
+          {
+            id: 'escudo_arcano',
+            col: 'azul',
+            cl: 'mago',
+            n: 'Escudo arcano',
+            q: 'grupo',
+            e: 10,
+            hoy: 'para «área» y deja pasar el 30 %',
+            x: 'Una cúpula sobre el grupo que lo para entero. Por cada héroe al que iba a dar, quita 1 s a la recarga de su especial.',
+          },
+          {
+            id: 'egida',
+            col: 'azul',
+            cl: 'clerigo',
+            n: 'Égida',
+            q: 'grupo',
+            e: 10,
+            hoy: 'como Escudo arcano',
+            x: 'Una luz que cubre a todos y cura a cada uno un 8 % de su vida.',
+          },
+          {
+            id: 'cuerpo_tierra',
+            col: 'azul',
+            cl: 'explorador',
+            n: '¡Cuerpo a tierra!',
+            q: 'grupo',
+            e: 10,
+            x: 'Avisa a tiempo y el grupo esquiva un 20 % más durante 4 s.',
+          },
+          {
+            id: 'purificar',
+            col: 'verde',
+            cl: 'clerigo',
+            n: 'Purificar',
+            q: 'grupo',
+            e: 12,
+            hoy: 'quita el veneno o levanta a un caído',
+            x: 'Para el verde y, además, quita lo verde que ya tenga el grupo y cura lo que había hecho.',
+          },
+          {
+            id: 'antidoto',
+            col: 'verde',
+            cl: 'picaro',
+            n: 'Antídoto',
+            q: 'grupo',
+            e: 12,
+            hoy: 'como Purificar, sin levantar',
+            x: 'Lanza un frasco al que iba a recibirlo, que queda inmune a lo verde durante 8 s.',
+          },
+          {
+            id: 'hierbas',
+            col: 'verde',
+            cl: 'explorador',
+            n: 'Hierbas',
+            q: 'grupo',
+            e: 12,
+            hoy: 'como Antídoto',
+            x: 'Un emplasto que regenera un 3 % de vida por segundo durante 5 s (un 15 % en total).',
+          },
+          {
+            id: 'sudor_frio',
+            col: 'verde',
+            cl: 'guerrero',
+            n: 'Aguantar',
+            q: 'el',
+            e: 12,
+            x: 'Se lo sacude a fuerza de aguante y se enfurece: pega un 30 % más durante 6 s.',
+          },
+          {
+            id: 'romper',
+            col: 'morado',
+            cl: 'guerrero',
+            n: 'Romper ataduras',
+            q: 'el',
+            e: 10,
+            x: 'Se suelta a la fuerza y deja aturdido 2 s al que lo agarraba.',
+          },
+          {
+            id: 'contrahechizo',
+            col: 'morado',
+            cl: 'mago',
+            n: 'Contrahechizo',
+            q: 'grupo',
+            e: 10,
+            hoy: 'corta conjuros, curas e invocaciones',
+            x: 'Deshace el hechizo o el hielo y se lo devuelve: el que lo lanzó queda inmovilizado lo que iba a durar (3 s como mucho).',
+          },
+          {
+            id: 'escapista',
+            col: 'morado',
+            cl: 'picaro',
+            n: 'Escapista',
+            q: 'el',
+            e: 10,
+            x: 'Se escurre del agarre o de la trampa y queda oculto 3 s: nadie le apunta.',
+          },
+          {
+            id: 'liberar',
+            col: 'morado',
+            cl: 'clerigo',
+            n: 'Liberar',
+            q: 'grupo',
+            e: 12,
+            x: 'Una plegaria que lo suelta y además lo protege de lo morado durante 8 s.',
+          },
+          {
+            id: 'arremeter',
+            col: 'amarillo',
+            cl: 'guerrero',
+            n: 'Arremeter',
+            q: 'contra',
+            e: 9,
+            hoy: 'como Tiro certero',
+            x: 'Carga contra el que se prepara y lo deja aturdido 2 s.',
+          },
+          {
+            id: 'tiro_certero',
+            col: 'amarillo',
+            cl: 'explorador',
+            n: 'Tiro certero',
+            q: 'contra',
+            e: 9,
+            hoy: 'corta y además pega ×1,2 y marca',
+            x: 'Lo interrumpe de un tiro (×1,2 de su golpe) y lo marca: recibe un 25 % más durante 6 s.',
+          },
+          {
+            id: 'disipar',
+            col: 'amarillo',
+            cl: 'mago',
+            n: 'Disipar',
+            q: 'contra',
+            e: 10,
+            x: 'Deshace la cura o la mejora antes de que entre, y le quita también las que ya tenía (barrera, bendiciones).',
+          },
+          {
+            id: 'silencio',
+            col: 'amarillo',
+            cl: 'clerigo',
+            n: 'Silencio',
+            q: 'contra',
+            e: 12,
+            x: 'Una palabra sagrada que corta su plegaria: no puede usar nada amarillo durante 8 s.',
+          },
+          {
+            id: 'zancadilla',
+            col: 'amarillo',
+            cl: 'picaro',
+            n: 'Zancadilla',
+            q: 'contra',
+            e: 9,
+            hoy: 'como Tiro certero',
+            x: 'Lo hace tropezar y le roba vida: le quita ×1 de su golpe y el pícaro se lo cura.',
+          },
+        ];
+        const key = 'r3-4c-v1';
+        let st = {};
+        try {
+          st = JSON.parse(localStorage.getItem(key) || '{}');
+        } catch (e) {}
+        const save = () => {
+          try {
+            localStorage.setItem(key, JSON.stringify(st));
+          } catch (e) {}
+        };
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        const acc = (id) => `<div class="acc">
+            <button type="button" data-id="${id}" data-v="ok">vale</button>
+            <button type="button" data-id="${id}" data-v="cambia">cambiar</button>
+            <button type="button" data-id="${id}" data-v="fuera">fuera</button>
+          </div>
+          <textarea id="n-${id}" aria-label="Nota" placeholder="Nota (opcional)"></textarea>`;
+        document.getElementById('generales').innerHTML = G.map(
+          (g) =>
+            `<div class="c" style="--col:var(--acc)"><b>${esc(g.n)}</b><p>${esc(g.h)}</p>${acc(g.id)}</div>`,
+        ).join('');
+        document.getElementById('mockAcc').innerHTML =
+          `<div class="c" style="--col:var(--acc)"><b>El botón</b><p>Propuesta: la franja de color siempre visible y, durante el aviso de su color, el botón late. Si la reacción es «solo si va contra él», solo se enciende cuando va contra ese héroe.</p>${acc('boton')}</div>`;
+        document.getElementById('parados').innerHTML = Object.keys(COL)
+          .map(
+            (k) =>
+              `<figure><img class="anim" src="parado/${k}.webp" alt="Animación del ¡Parado! en ${COL[k].n.toLowerCase()}" loading="lazy" width="519" height="192" style="width:100%;height:auto;image-rendering:pixelated;border-radius:4px" /><figcaption>${COL[k].n}</figcaption></figure>`,
+          )
+          .join('');
+        const carta = (r) => `<div class="c" style="--col:${COL[r.col].c}">
+            <b>${esc(r.n)}</b>
+            <div class="meta"><span>${CL[r.cl]}</span><span>${r.hoy ? 'ya está' : 'nueva'}</span><span>${QUIEN[r.q]}</span><span>recarga ${r.e} s</span></div>
+            <p class="x"><strong>Extra:</strong> ${esc(r.x)}</p>
+            ${r.hoy ? `<p class="x"><strong>Hoy:</strong> ${esc(r.hoy)}.</p>` : ''}
+            ${acc(r.id)}
+          </div>`;
+        document.getElementById('cartas').innerHTML = Object.keys(COL)
+          .map(
+            (k) =>
+              `<section class="color"><h2><i style="background:${COL[k].c}"></i>${COL[k].n}</h2><p>Para lo que es ${esc(COL[k].d)}.</p><div class="cols">${R.filter(
+                (r) => r.col === k,
+              )
+                .map(carta)
+                .join('')}</div></section>`,
+          )
+          .join('');
+        const todos = [
+          ...G.map((g) => ({ id: g.id, n: g.n })),
+          { id: 'boton', n: 'El botón' },
+          ...R.map((r) => ({ id: r.id, n: r.n })),
+        ];
+        const L = { ok: 'vale', cambia: 'cambiar', fuera: 'fuera' };
+        const pinta = () => {
+          document
+            .querySelectorAll('.acc button')
+            .forEach((b) =>
+              b.setAttribute(
+                'aria-pressed',
+                st[b.dataset.id]?.v === b.dataset.v ? 'true' : 'false',
+              ),
+            );
+          document.getElementById('estado').textContent =
+            `Marcadas ${todos.filter((p) => st[p.id]?.v).length} de ${todos.length}.`;
+          save();
+        };
+        document.querySelectorAll('textarea').forEach((a) => {
+          const id = a.id.slice(2);
+          a.value = st[id]?.nota || '';
+          a.addEventListener('input', () => {
+            st[id] = { ...st[id], nota: a.value };
+            save();
+          });
+        });
+        document.getElementById('lista').addEventListener('click', (e) => {
+          const b = e.target.closest('.acc button');
+          if (!b) return;
+          st[b.dataset.id] = { ...st[b.dataset.id], v: b.dataset.v };
+          pinta();
+        });
+        const texto = () =>
+          'R3 4c:\n' +
+          todos
+            .map((p) => {
+              const s = st[p.id] || {};
+              return `${p.n}: ${s.v ? L[s.v] : 'sin marcar'}${s.nota?.trim() ? ` · nota: ${s.nota.trim()}` : ''}`;
+            })
+            .join('\n');
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const t = texto();
+          try {
+            await navigator.clipboard.writeText(t);
+            document.getElementById('estado').textContent = 'Copiado. Pégalo en el chat.';
+          } catch (e) {
+            document.getElementById('estado').textContent =
+              'No se pudo copiar: selecciona el texto de abajo.';
+            let q = document.getElementById('crudo');
+            if (!q) {
+              q = document.createElement('pre');
+              q.id = 'crudo';
+              q.style.whiteSpace = 'pre-wrap';
+              document.getElementById('lista').append(q);
+            }
+            q.textContent = t;
+          }
+        });
+        addEventListener('claude:export', (e) =>
+          e.detail.setRows(
+            '#lista',
+            todos.map((p) => {
+              const r = R.find((x) => x.id === p.id);
+              return {
+                Nombre: p.n,
+                Clase: r ? CL[r.cl] : '',
+                Color: r ? COL[r.col].n : '',
+                Propuesta: r ? r.x : (G.find((g) => g.id === p.id)?.h ?? 'Maqueta del botón'),
+                Respuesta: L[st[p.id]?.v] || '',
+                Nota: st[p.id]?.nota || '',
+              };
+            }),
+          ),
+        );
+        pinta();
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Armas: la interfaz</title>
+    <meta
+      name="claude:search"
+      content="Maqueta de la interfaz de las armas de un juego de gremio en pixel art: aviso de héroe sin arma, ficha, equipar, habilidades y pelea. Se eligen opciones y se copian las respuestas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --rojo: #e43b44;
+        --verde: #3e8948;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3.2vw, 26px);
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 22px 0 8px;
+      }
+      section {
+        padding: clamp(20px, 4vw, 44px) max(5vw, 16px);
+        border-top: 1px solid var(--line);
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .lead {
+        max-width: 70ch;
+        color: var(--soft);
+      }
+      ul.hoy {
+        max-width: 80ch;
+        padding-left: 20px;
+      }
+      ul.hoy li {
+        margin: 6px 0;
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+        gap: 14px;
+        margin-top: 10px;
+      }
+      label.op {
+        display: block;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        cursor: pointer;
+      }
+      label.op:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 2px var(--acc);
+      }
+      label.op input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--acc);
+        vertical-align: -4px;
+        margin-right: 6px;
+      }
+      .op p {
+        margin: 8px 0 0;
+        color: var(--soft);
+        font-size: 16px;
+      }
+      .rec {
+        font:
+          11px Silkscreen,
+          monospace;
+        color: var(--acc);
+        margin-left: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 16px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 9px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font:
+          12px Silkscreen,
+          monospace;
+        color: var(--soft);
+      }
+      td.n {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      .si {
+        color: var(--verde);
+        font-weight: 700;
+      }
+      .no {
+        color: var(--rojo);
+        font-weight: 700;
+      }
+      .vids {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: 14px;
+        margin: 12px 0;
+      }
+      figure {
+        margin: 0;
+      }
+      .vids img {
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        border: 3px solid #0e0c14;
+        display: block;
+      }
+      figcaption {
+        font-size: 15px;
+        color: var(--soft);
+        margin-top: 4px;
+      }
+      .ej {
+        background: var(--card);
+        border-left: 4px solid var(--acc);
+        padding: 10px 14px;
+        margin: 12px 0;
+        max-width: 80ch;
+      }
+      .tri {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font:
+          13px Silkscreen,
+          monospace;
+        margin: 10px 0;
+      }
+      .tri span {
+        background: var(--card);
+        border: 2px solid var(--line);
+        padding: 6px 10px;
+        border-radius: 4px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 64px;
+        font: inherit;
+        font-size: 16px;
+        padding: 10px;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--ink);
+        margin-top: 12px;
+      }
+      .fin {
+        background: var(--card);
+      }
+      button {
+        font:
+          14px Silkscreen,
+          monospace;
+        padding: 12px 18px;
+        min-height: 44px;
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 12px;
+        font-size: 14px;
+      }
+      @media (max-width: 600px) {
+        table {
+          font-size: 14px;
+        }
+      }
+      select {
+        font: inherit;
+        font-size: 16px;
+        min-height: 44px;
+        max-width: 100%;
+        background: var(--card);
+        color: var(--ink);
+        border: 2px solid var(--line);
+        border-radius: 4px;
+      }
+      td input[type='checkbox'] {
+        width: 24px;
+        height: 24px;
+        accent-color: var(--acc);
+      }
+      .op img,
+      .ver img {
+        width: 100%;
+        height: auto;
+        display: block;
+        margin-top: 10px;
+        border: 2px solid #0e0c14;
+      }
+      .ver {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+        gap: 14px;
+        margin: 12px 0;
+      }
+      .nuevo {
+        color: var(--acc);
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <section style="border: 0">
+      <div class="wrap">
+        <h1>Armas: la interfaz</h1>
+        <p class="lead">
+          Son pantallas del juego de verdad, en el móvil, con lo nuevo puesto encima. Los dibujos de
+          maza y báculo son los que ya llevan en la mano, de prestado: los iconos buenos los hará el
+          agente de arte. Todo, solo con Beta.
+        </p>
+        <h3>Los tres tipos</h3>
+        <p class="lead">
+          Cada tipo tiene su icono y su color, iguales en todas las pantallas: pesada en naranja,
+          ligera en verde y mágica en morado. Pesada gana a ligera, ligera a mágica y mágica a
+          pesada.
+        </p>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>1. Héroe sin arma</h2>
+        <p class="lead">
+          Bruno no lleva arma. El mismo aviso saldría en la lista de héroes, al elegir grupo para un
+          encargo o una expedición y en su ficha.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="aviso" id="aviso-a" value="Junto al nombre" /><b
+              >Junto al nombre</b
+            >
+            <p>Al lado del icono del cofre.</p>
+            <img
+              src="lista-a.webp"
+              alt="Aviso rojo junto al nombre de Bruno"
+              loading="lazy" /></label
+          ><label class="op"
+            ><input type="radio" name="aviso" id="aviso-b" value="En la esquina del retrato" /><b
+              >En la esquina del retrato</b
+            ><span class="rec">mi propuesta</span>
+            <p>Vale igual en cualquier sitio donde salga su cara.</p>
+            <img
+              src="lista-b.webp"
+              alt="Aviso rojo en la esquina del retrato de Bruno"
+              loading="lazy" /></label
+          ><label class="op"
+            ><input type="radio" name="aviso" id="aviso-c" value="Etiqueta «Sin arma»" /><b
+              >Etiqueta «Sin arma»</b
+            >
+            <p>Se entiende sin saber el icono, pero ocupa más y no cabe en los sitios pequeños.</p>
+            <img src="lista-c.webp" alt="Etiqueta Sin arma a la derecha de Bruno" loading="lazy"
+          /></label>
+        </div>
+        <textarea
+          id="nota-aviso"
+          aria-label="Nota: Héroe sin arma"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>2. El arma en la ficha</h2>
+        <p class="lead">
+          La casilla del arma dice su tipo y desde dónde se pelea. «Golpe» y «Ritmo», debajo, ya
+          cuentan el arma.
+        </p>
+        <div class="ver">
+          <figure>
+            <img src="ficha-serie.webp" alt="Con la maza de serie" loading="lazy" />
+            <figcaption>Con la maza de serie</figcaption>
+          </figure>
+          <figure>
+            <img src="ficha-baculo.webp" alt="Con un báculo del arcón" loading="lazy" />
+            <figcaption>Con un báculo del arcón</figcaption>
+          </figure>
+          <figure>
+            <img src="ficha-sin.webp" alt="Sin arma: puede volver a coger la suya" loading="lazy" />
+            <figcaption>Sin arma: puede volver a coger la suya</figcaption>
+          </figure>
+        </div>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="ficha" id="ficha-s" value="Así está bien" /><b
+              >Así está bien</b
+            ><span class="rec">mi propuesta</span>
+            <p>Como en las capturas.</p></label
+          ><label class="op"
+            ><input type="radio" name="ficha" id="ficha-c" value="Cambiar algo" /><b
+              >Cambiar algo</b
+            >
+            <p>Dilo en la nota.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-ficha"
+          aria-label="Nota: El arma en la ficha"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>3. Los segundos entre golpes</h2>
+        <p class="lead">
+          Hoy la ficha de Casilda dice que pega cada 1,5 s, pero en la pelea, contada con el reloj,
+          son casi 3. Pasa desde que se hizo la pelea más lenta.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="ritmo" id="ritmo-r" value="Segundos de verdad" /><b
+              >Segundos de verdad</b
+            ><span class="rec">mi propuesta</span>
+            <p>La ficha dice lo que se ve en la pelea. Las capturas de arriba ya van así.</p></label
+          ><label class="op"
+            ><input type="radio" name="ritmo" id="ritmo-h" value="Como hoy" /><b>Como hoy</b>
+            <p>La cifra sigue siendo más baja que la real.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-ritmo"
+          aria-label="Nota: Los segundos entre golpes"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>4. Elegir arma</h2>
+        <p class="lead">
+          Al tocar una se ve qué cambia: tipo, dónde pelea, cuánto pega y a qué habilidad le va. Si
+          el arma es a dos manos y lleva escudo, avisa de que vuelve al arcón. La pregunta es qué se
+          hace con las armas de otras clases.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="arcon" id="arcon-o" value="No salen" /><b>No salen</b
+            ><span class="rec">mi propuesta</span>
+            <p>Solo las que puede llevar, y una línea dice cuántas más hay.</p>
+            <img
+              src="arma-a.webp"
+              alt="Ventana de arma con dos armas de clérigo"
+              loading="lazy" /></label
+          ><label class="op"
+            ><input type="radio" name="arcon" id="arcon-g" value="Salen en gris" /><b
+              >Salen en gris</b
+            >
+            <p>Se ven todas, con quién las usa. Con muchas armas, la lista se alarga.</p>
+            <img
+              src="arma-b.webp"
+              alt="Ventana de arma con las de otras clases en gris"
+              loading="lazy"
+          /></label>
+        </div>
+        <textarea
+          id="nota-arcon"
+          aria-label="Nota: Elegir arma"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>5. Cómo se llama el arma de serie</h2>
+        <p class="lead">La que trae cada uno al llegar. No se vende ni ocupa sitio en el arcón.</p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="nombre" id="nombre-a" value="De aprendiz" /><b>De aprendiz</b
+            ><span class="rec">mi propuesta</span>
+            <p>Maza de aprendiz, Báculo de aprendiz, Arco de aprendiz…</p></label
+          ><label class="op"
+            ><input type="radio" name="nombre" id="nombre-v" value="Vieja" /><b>Vieja</b>
+            <p>Maza vieja, Báculo viejo, Arco viejo…</p></label
+          ><label class="op"
+            ><input type="radio" name="nombre" id="nombre-s" value="Suya" /><b>Suya</b>
+            <p>Su maza, su báculo, su arco…</p></label
+          >
+        </div>
+        <textarea
+          id="nota-nombre"
+          aria-label="Nota: Cómo se llama el arma de serie"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>6. Las habilidades que van con el arma</h2>
+        <p class="lead">
+          Curar va con el báculo. En cada opción, la primera captura es con el báculo puesto y la
+          segunda, sin él.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="hab" id="hab-t" value="Una línea de texto" /><b
+              >Una línea de texto</b
+            >
+            <p>Dice qué da y qué arma hace falta.</p>
+            <img
+              src="hab-a1.webp"
+              alt="Con báculo: recarga un 20 por ciento antes"
+              loading="lazy" /><img
+              src="hab-a2.webp"
+              alt="Sin báculo: en gris"
+              loading="lazy" /></label
+          ><label class="op"
+            ><input type="radio" name="hab" id="hab-i" value="Un icono en la esquina" /><b
+              >Un icono en la esquina</b
+            >
+            <p>El arma en pequeño: amarilla si la lleva, gris si no.</p>
+            <img src="hab-b1.webp" alt="Icono del báculo encendido" loading="lazy" /><img
+              src="hab-b2.webp"
+              alt="Icono del báculo en gris"
+              loading="lazy" /></label
+          ><label class="op"
+            ><input type="radio" name="hab" id="hab-d" value="Las dos cosas" /><b>Las dos cosas</b
+            ><span class="rec">mi propuesta</span>
+            <p>
+              El icono en todas y la línea solo en la que tienes abierta. Así la lista no crece.
+            </p></label
+          >
+        </div>
+        <textarea
+          id="nota-hab"
+          aria-label="Nota: Las habilidades que van con el arma"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>7. La ventaja en la pelea</h2>
+        <p class="lead">
+          La Bestia es ligera. Greta, con maza, pega más (▲); Nuño, con báculo, pega menos (▼); los
+          otros dos, igual.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="pelea" id="pelea-i" value="Iconos" /><b>Iconos</b>
+            <p>
+              El tipo del enemigo junto a su nombre y el de cada héroe en su retrato, con la flecha
+              si gana o pierde.
+            </p>
+            <img src="pelea-a.webp" alt="Pelea con iconos de tipo" loading="lazy" /></label
+          ><label class="op"
+            ><input type="radio" name="pelea" id="pelea-n" value="Números" /><b>Números</b>
+            <p>El golpe con ventaja sale verde y más grande; con desventaja, gris y pequeño.</p>
+            <img src="pelea-b.webp" alt="Pelea con números de ventaja" loading="lazy" /></label
+          ><label class="op"
+            ><input type="radio" name="pelea" id="pelea-l" value="Las dos cosas" /><b
+              >Las dos cosas</b
+            ><span class="rec">mi propuesta</span>
+            <p>Los iconos lo explican y los números lo confirman.</p>
+            <img src="pelea-c.webp" alt="Pelea con iconos y números" loading="lazy"
+          /></label>
+        </div>
+        <textarea
+          id="nota-pelea"
+          aria-label="Nota: La ventaja en la pelea"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Lo que ya estaba decidido</h2>
+        <p class="lead">
+          Solo para que lo veas: con báculo o arco, los escudos salen en gris con «Sin mano libre».
+        </p>
+        <div class="ver" style="max-width: 420px">
+          <figure>
+            <img src="cuerpo.webp" alt="El escudo, en gris" loading="lazy" />
+            <figcaption>El escudo, en gris</figcaption>
+          </figure>
+        </div>
+        <p class="lead">
+          En la pelea, cada uno llevará en la mano el arma que tiene puesta, y el clérigo con maza
+          saltará, pegará y volverá a pie. Las armas que hoy lleva alguien de otra clase volverán al
+          arcón, con un aviso.
+        </p>
+        <textarea
+          id="nota-resto"
+          aria-label="Nota sobre lo ya decidido"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section class="fin">
+      <div class="wrap">
+        <h2>Tus respuestas</h2>
+        <button id="copiar" type="button">Copiar respuestas</button>
+        <span id="estado" role="status"></span>
+        <pre id="texto"></pre>
+      </div>
+    </section>
+    <script>
+      {
+        const $ = (i) => document.getElementById(i);
+        const Q = [
+          [1, 'aviso', 'Héroe sin arma'],
+          [2, 'ficha', 'El arma en la ficha'],
+          [3, 'ritmo', 'Los segundos entre golpes'],
+          [4, 'arcon', 'Elegir arma'],
+          [5, 'nombre', 'Cómo se llama el arma de serie'],
+          [6, 'hab', 'Las habilidades que van con el arma'],
+          [7, 'pelea', 'La ventaja en la pelea'],
+        ];
+        const texto = () => {
+          const out = ['Armas, la interfaz: respuestas'];
+          for (const [n, q, t] of Q) {
+            out.push(
+              `${n}. ${t}: ${document.querySelector(`input[name="${q}"]:checked`)?.value ?? '(sin elegir)'}.`,
+            );
+            const v = $('nota-' + q).value.trim();
+            if (v) out.push(`   Nota: ${v}`);
+          }
+          const r = $('nota-resto').value.trim();
+          if (r) out.push('Lo ya decidido: ' + r);
+          return out.join('\n');
+        };
+        const pinta = () => ($('texto').textContent = texto());
+        document.addEventListener('input', pinta);
+        document.addEventListener('change', pinta);
+        pinta();
+        $('copiar').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(texto());
+            $('estado').textContent = 'Copiado.';
+          } catch {
+            $('estado').textContent = 'No se pudo copiar: selecciona el texto de abajo.';
+          }
+        });
+      }
+    </script>
+    <script type="module">
+      const h = self.claude?.hot,
+        $ = (i) => document.getElementById(i),
+        v = (e) => (/checkbox|radio/.test(e.type) ? e.checked : e.value),
+        was = {},
+        t = {},
+        L = new Promise((r) => addEventListener('DOMContentLoaded', r)).then(() =>
+          document.querySelectorAll('input,textarea,select').forEach((e) => {
+            if (
+              /^[cr]|-o/.test(e.type) ||
+              !/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(
+                [
+                  '',
+                  e.type,
+                  e.id,
+                  e.name,
+                  e.autocomplete,
+                  e.ariaLabel,
+                  e.placeholder,
+                  e.labels?.[0]?.textContent,
+                  '',
+                ]
+                  .join()
+                  .replace(/[A-Z]+/g, (c) => ' ' + c),
+              )
+            )
+              was[e.id] = v(e);
+          }),
+        );
+      let n = 0;
+      for (const x of ['keydown', 'pointerdown'])
+        addEventListener(x, (e) => e.isTrusted && (n = 0), true);
+      addEventListener(
+        'input',
+        (e) => {
+          t[e.target.id] = 1;
+          h?.snapshot(() => ({
+            _: Object.keys(t)
+              .filter((i) => i in was && $(i))
+              .map((i) => [i, was[i], v($(i))]),
+            n: n + 1,
+          }));
+        },
+        true,
+      );
+      h?.ready(async (d) => {
+        await L;
+        if ((n = d.n | 0) < 9)
+          d._?.forEach(([i, a, b]) => {
+            const e = $(i),
+              c = e && v(e);
+            if (e && was[i] === a && c !== b)
+              if (b === !!b) e.click();
+              else if (((e.value = b), e.value !== b)) e.value = c;
+              else
+                for (const x of ['input', 'change'])
+                  e.dispatchEvent(new Event(x, { bubbles: true }));
+          });
+      });
+    </script>
+  </body>
+</html>

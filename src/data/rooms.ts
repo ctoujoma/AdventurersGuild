@@ -28,7 +28,8 @@ export type RoomType =
   | 'sastreria'
   | 'alquimia'
   | 'pintor'
-  | 'almacen';
+  | 'almacen'
+  | 'roble';
 
 /** Dónde puede ir: en la planta baja, encima de otra sala (la torre) o en cualquier planta. */
 export type RoomPlace = 'baja' | 'tejado' | 'libre';
@@ -42,7 +43,10 @@ export interface RoomDef {
   /** Plantas de alto como máximo: solo el salón llega a 2. */
   maxH: number;
   place: RoomPlace;
-  /** Solo puede haber una. */
+  /**
+   * Solo se puede construir una (las partidas que ya tienen dos, de antes, las conservan). Las
+   * demás se repiten: dan sitio (camas, catres, despensa…) o más plazas de entrenar.
+   */
   unique?: boolean;
   /** No se puede destruir (sí mover). */
   keep?: boolean;
@@ -59,7 +63,8 @@ export const ROOMS: Record<RoomType, RoomDef> = {
     name: t('salas.salas.recibidor.nombre'),
     desc: t('salas.salas.recibidor.desc'),
     maxW: 1,
-    maxH: 1,
+    // A dos alturas: con la pasarela de la escalera al balcón del patio (ver `pasarela.ts`).
+    maxH: 2,
     place: 'baja',
     unique: true,
     keep: true,
@@ -82,6 +87,7 @@ export const ROOMS: Record<RoomType, RoomDef> = {
     maxW: 3,
     maxH: 1,
     place: 'libre',
+    unique: true,
   },
   bodega: {
     name: t('salas.salas.bodega.nombre'),
@@ -89,6 +95,7 @@ export const ROOMS: Record<RoomType, RoomDef> = {
     maxW: 3,
     maxH: 1,
     place: 'libre',
+    unique: true,
   },
   tesoro: {
     name: t('salas.salas.tesoro.nombre'),
@@ -158,7 +165,6 @@ export const ROOMS: Record<RoomType, RoomDef> = {
     maxW: 3,
     maxH: 1,
     place: 'libre',
-    unique: true,
     fac: 'vet',
   },
   torre: {
@@ -235,6 +241,21 @@ export const ROOMS: Record<RoomType, RoomDef> = {
     maxW: 3,
     maxH: 1,
     place: 'libre',
+  },
+  // El Roble, la sala del árbol (`core/roble.ts`): con Beta está siempre, en ruinas desde el
+  // principio, en su solar propio (`ROBLE_COL`), de 3 huecos y 3 plantas. No se mueve ni se
+  // destruye, ni se amplía: al mejorarla se arregla una planta más.
+  roble: {
+    name: t('salas.salas.roble.nombre'),
+    desc: t('salas.salas.roble.desc'),
+    maxW: 3,
+    maxH: 3,
+    place: 'baja',
+    unique: true,
+    keep: true,
+    fixed: true,
+    // Sus 3 × 3 huecos no encarecen: el coste es el de `ROBLE_COST`.
+    base: 9,
   },
 };
 

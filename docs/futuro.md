@@ -42,6 +42,10 @@ revisión crítica y propuestas, **sin decidir**: el usuario elige qué entra y 
 - Escaleras que solo ocupan sitio donde llegan (ver «Mejoras de futuro» en
   [`salas/README.md`](salas/README.md)).
 - Al arrastrar una sala en obras, alejar la cámara para que se vean sus sitios.
+- **Guía de obras con animaciones (usuario, 20 de diciembre):** en vez de capturas fijas, bucles cortos
+  solo para los gestos (arrastrar una sala al cajón, arrastrar una tarjeta a la escena, pulsación larga);
+  el resto, fijas. WebP animado (o vídeo en bucle) grabado con Playwright y ffmpeg desde las mismas
+  partidas de `tools/shots`.
 - Armería sin reparar: se ve oscura y sus arcones se distinguen poco.
 - Ideas aprobadas sin hacer:
   - botones «?» de ayuda;
@@ -307,6 +311,18 @@ con un rebote y, llena, tiembla; y cada icono que llega suena un poco más agudo
   Hecho ya: el aliento de los dragones (`art/aliento.ts`, en el visor y en las historias).
 - **Ahogado grande:** ya calcado y sin uso (`ahogadoGrandeArt`); el usuario propone que sea un jefe
   de las marismas. Lo decide y engancha el agente de expediciones (`data/rivales.ts`).
+- **Varios guardianes posibles por rumbo** (usuario, 12 de diciembre): hoy cada rumbo tiene un
+  guardián fijo y, en algunos, un segundo más lejos (`GUARDIANS` en `data/rivales.ts`). La idea es
+  que haya más de un guardián posible en cada rumbo, para que no siempre salga el mismo. Con
+  T3.1 cada uno ya tiene su ficha y sus movimientos (`data/enemigos.ts`); falta arte y decidir cómo
+  se elige (al azar, por distancia, por estación…). Junto con el tope de invocar que sube cuanto
+  más lejos de la taberna (J6 de las maquetas de T3.4). Del agente de expediciones.
+- **Ideas del combate para más adelante** (usuario, 14 de diciembre, maquetas de F4):
+  - guardar formaciones con nombre;
+  - en Android, una notificación cuando se calcule que llega el encuentro con el jefe;
+  - una sala del gremio donde aprender ataques y respuestas nuevos;
+  - un tutorial de combate que se pueda abrir cuando se quiera (diapositivas con capturas, marcas y
+    texto).
 
 ## Trofeos en las salas (idea del usuario, 8 de diciembre)
 
@@ -317,3 +333,8 @@ recibidor, un ídolo en la capilla…), elegir dónde va cada uno y que cada sal
 (Atractivo en las que ve la clientela, moral en los dormitorios, algo propio en la capilla o la
 torre). A pensar: cuántos caben por sala (¿por hueco y nivel, como el arcón?), si se ven dibujados
 en la escena y cómo se cambian de sitio.
+
+## Más equipo y más modelos (usuario, 25 de diciembre)
+
+El equipo que no es arma sale con dos modelos por pieza (`data/piezas.ts`). Más adelante, hacer más: un tercer
+modelo por pieza, como las armas, y piezas nuevas. El sistema los admite sin rehacer nada.

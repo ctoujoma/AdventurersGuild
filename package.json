@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && npm run duelo",
+    "duelo": "vite build --config vite.duelo.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint .",
@@ -17,10 +18,17 @@
     "oro": "node tools/textos/esbuild.mjs tools/oro.ts oro",
     "calib": "node tools/textos/esbuild.mjs tools/calib.ts calib",
     "combate": "node tools/textos/esbuild.mjs tools/combate.ts combate",
+    "fondo": "node tools/textos/esbuild.mjs tools/fondo.ts fondo && python3 tools/fondo.py",
+    "ritmo": "node tools/textos/esbuild.mjs tools/ritmo.ts ritmo",
     "textos:sacar": "node tools/textos/tabla.mjs sacar",
     "textos:meter": "node tools/textos/tabla.mjs meter",
     "textos:sin-tx": "node tools/textos/sin-tx.mjs",
     "textos:falso": "node tools/textos/falso.mjs",
+    "armas": "node tools/textos/esbuild.mjs tools/armas.ts armas",
+    "hilos": "node tools/textos/esbuild.mjs tools/hilos.ts hilos",
+    "rasgos": "node tools/textos/esbuild.mjs tools/rasgos.ts rasgos",
+    "escena": "node tools/textos/esbuild.mjs tools/escena-referencia.ts escena",
+    "poder": "node tools/textos/esbuild.mjs tools/poder.ts poder",
     "auditoria": "node tools/textos/esbuild.mjs tools/auditoria-oro.ts auditoria"
   },
   "dependencies": {

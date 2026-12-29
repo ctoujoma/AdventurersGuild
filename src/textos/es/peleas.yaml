@@ -4,7 +4,7 @@ habilidades:
     texto: "Atrae los golpes hacia sí unos segundos y aguanta más."
   punalada:
     nombre: "Puñalada"
-    texto: "Un golpe por la espalda: el triple de daño."
+    texto: "Un golpe por la espalda: el triple de daño, y crítico si pega a otro."
   bola:
     nombre: "Bola de fuego"
     texto: "Quema a todos los enemigos a la vez."
@@ -14,4 +14,532 @@ habilidades:
   andanada:
     nombre: "Andanada"
     texto: "Dos flechas seguidas al mismo blanco."
+  escudazo:
+    nombre: "Embestida"
+    texto: "Carga con el hombro y aturde un momento; con escudo, más."
+  tajo:
+    nombre: "Tajo amplio"
+    texto: "Un tajo a todos los que tiene delante."
+  hoja_veneno:
+    nombre: "Hoja envenenada"
+    texto: "Un corte que envenena."
+  golpe_bajo:
+    nombre: "Golpe bajo"
+    texto: "Un golpe doble que marca al enemigo."
+  rayo:
+    nombre: "Rayo"
+    texto: "Un rayo fuerte contra uno; si lo tumba, salta a otro."
+  barrera:
+    nombre: "Barrera"
+    texto: "Una barrera para el más tocado de los suyos."
+  bendicion:
+    nombre: "Bendición"
+    texto: "Cura un poco a todo el grupo y le da algo de defensa."
+  castigo:
+    nombre: "Castigo"
+    texto: "Un golpe sagrado que aturde; pega más a los no muertos."
+  lluvia:
+    nombre: "Lluvia de flechas"
+    texto: "Flechas sobre todos los enemigos."
+  trampa:
+    nombre: "Trampa"
+    texto: "Deja una trampa entre las dos líneas: el primero que salte, cargue o pase a por los de atrás cae en ella y se queda clavado. No se recarga hasta entonces."
+  golpe_brutal:
+    nombre: "Golpe brutal"
+    texto: "Carga despacio un golpe enorme contra su blanco."
+  desgarro:
+    nombre: "Desgarro"
+    texto: "Un tajo que hace sangrar; si el herido sale de su línea, sangra el doble."
+  cuchillo:
+    nombre: "Cuchillo arrojadizo"
+    texto: "Un cuchillo al de más atrás, esté en la línea que esté."
+  plaga:
+    nombre: "Nube tóxica"
+    texto: "Una nube que envenena a todos los enemigos."
+  escarcha:
+    nombre: "Escarcha"
+    texto: "Poco daño, pero lo congela; un crítico o un especial lo rompe."
+  lanza_luz:
+    nombre: "Lanza de luz"
+    texto: "Una lanza de luz a cualquier línea; a los no muertos, además, los ciega."
+  luz_sagrada:
+    nombre: "Luz sagrada"
+    texto: "Luz sobre todos los enemigos: les hace poco y fallan más un rato."
+  atadura:
+    nombre: "Atadura sagrada"
+    texto: "Sin daño: lo deja inmóvil un buen rato, también a los jefes."
+  disparo_apuntado:
+    nombre: "Disparo apuntado"
+    texto: "Un disparo fuerte a cualquier línea que no falla."
+  flecha_fuego:
+    nombre: "Flecha incendiaria"
+    texto: "Una flecha que deja ardiendo a su blanco."
+  grito:
+    nombre: "Silbido de caza"
+    texto: "Marca a su blanco: todo el grupo le pega más un rato."
+  danza:
+    nombre: "Danza de hojas"
+    texto: "Salta a la segunda línea, hiere a todos los de allí y vuelve."
+  levantar:
+    nombre: "Levantar"
+    texto: "Levanta a un compañero caído con un cuarto de su vida."
 esbirro: "Esbirro"
+bloque_hielo: "Hielo"
+# El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
+esbirros:
+  lobo: "Lobo"
+  lobo_gris: "Lobo gris"
+  jabato: "Jabato"
+  trasgo: "Trasgo"
+  sanguijuela: "Sanguijuela"
+  ahogado: "Ahogado"
+  esqueleto: "Esqueleto"
+# Los que van en grupo, uno a uno, en la misma barra.
+sueltos:
+  lobos: "Lobo"
+  lobos_grises: "Lobo gris"
+  trasgos: "Trasgo"
+  sanguijuelas: "Sanguijuela"
+  esqueletos: "Esqueleto"
+  ratas: "Rata"
+  lobo_acechador: "Acechador"
+  lobo_gris_acechador: "Acechador"
+  trasgo_cuchillero: "Cuchillero"
+  degollador: "Degollador"
+
+# Los movimientos de los enemigos (T3.1, `core/movimientos.ts`): el nombre del icono de intención y
+# una frase para la leyenda «Qué para qué» (T3.3). Las respuestas que los paran son de T3.2.
+movimientos:
+  golpe:
+    nombre: "Golpe"
+    texto: "Su golpe de siempre, a su ritmo y sin avisar."
+  tiro:
+    nombre: "Tiro"
+    texto: "Apunta al que esté más tocado y le dispara."
+  carga:
+    nombre: "Carga"
+    texto: "Se lanza contra uno de los de delante y le pega fuerte."
+  salto:
+    nombre: "Salto"
+    texto: "Salta por encima de los de delante y se queda pegando a uno de los de atrás. Una Trampa puesta lo caza."
+  tunel:
+    nombre: "Bajo tierra"
+    texto: "Se mete bajo tierra y sale debajo de uno, de los de atrás si los hay. Mientras, no le alcanza nadie. Rojo."
+  barrido:
+    nombre: "Barrido"
+    texto: "Un golpe a todos a la vez. Azul: lo para una reacción azul."
+  conjuro:
+    nombre: "Conjuro"
+    texto: "Un conjuro contra uno. Naranja: se esquiva o se cubre como un tiro."
+  cura:
+    nombre: "Cura"
+    texto: "Cura al suyo que esté peor. Amarillo: se interrumpe antes de que la acabe."
+  invocar:
+    nombre: "Invocar"
+    texto: "Levanta a uno de los suyos que haya caído o, si no hay, trae uno nuevo. Amarillo: se interrumpe."
+  barrera:
+    nombre: "Barrera"
+    texto: "Se cubre con una barrera que se come los golpes un rato."
+  veneno:
+    nombre: "Veneno"
+    texto: "Envenena a uno: le va quitando vida unos segundos."
+  agarre:
+    nombre: "Agarre"
+    texto: "Agarra a uno: le pega y no le deja hacer nada un rato."
+  huir:
+    nombre: "Huir con botín"
+    texto: "Se escabulle con lo que lleva encima."
+  furia:
+    nombre: "Furia"
+    texto: "Malherido, se enfurece: pega más fuerte y más deprisa."
+  pisoton:
+    nombre: "Pisotón"
+    texto: "Pisa el suelo: aturde a los de delante. Morado."
+  maldicion:
+    nombre: "Maldición"
+    texto: "Maldice a uno: pierde el especial que cargaba y no puede usar otro durante un rato. Morado."
+  desgarro:
+    nombre: "Desgarro"
+    texto: "Un zarpazo a uno que lo deja sangrando. Verde."
+  espalda:
+    nombre: "Salto a la espalda"
+    texto: "Salta por encima de los de delante, golpea dos veces a uno de atrás y vuelve. Rojo."
+  calla:
+    nombre: "¡Silencio!"
+    texto: "Un mazazo que los deja a todos sin especiales durante 4 segundos. Azul."
+  remolino:
+    nombre: "Remolino"
+    texto: "Arrastra a los de atrás hasta la primera línea, al alcance de todos. Morado."
+  engulle:
+    nombre: "Engullir"
+    texto: "Se traga a uno y lo muerde por dentro. Lo escupe cuando le hacéis bastante daño. Rojo."
+  piara:
+    nombre: "La piara"
+    texto: "Tres jabatos en llamas cruzan el campo y golpean a todos. Rojo."
+  hilos:
+    nombre: "Los hilos"
+    texto: "Maneja a uno como a un títere: golpea a los suyos. Morado."
+  hielo:
+    nombre: "Bloque de hielo"
+    texto: "Encierra a uno en hielo. Los demás tienen que romperlo a golpes. Morado."
+
+# El nombre propio de un movimiento en la ficha de un enemigo (el aliento de la dragona es un
+# barrido): sale en el icono de intención en vez del nombre del movimiento.
+movimientos_propios:
+  aliento: "Aliento de fuego"
+  lluvia_ceniza: "Lluvia de ceniza"
+  aliento_helado: "Aliento helado"
+  granizo: "Granizo"
+  lamento: "Lamento"
+  embestida: "Embestida"
+  embestida_larga: "Arrollar"
+  zarpazo: "Zarpazo"
+  abrazo: "Abrazo de oso"
+  dentellada: "Dentellada"
+  ola: "Ola negra"
+  muda: "Muda la piel"
+  regenera: "Se regenera"
+  venda: "Se venda"
+  pedrada: "Pedrada"
+  flecha: "Flecha"
+  flecha_encendida: "Flecha encendida"
+  mordisco: "Mordisco"
+  piel_piedra: "Piel de piedra"
+  levanta: "Levanta a los suyos"
+
+# El rótulo al pasar un jefe de fase (a media vida).
+fases:
+  enfurecida: "¡Se enfurece!"
+  al_fondo: "¡Llama a los del fondo!"
+  muda: "¡Muda la piel!"
+  ceniza: "¡Escarba la ceniza!"
+  cripta: "¡Despierta la cripta!"
+  lluvia: "¡Llueve ceniza!"
+  ventisca: "¡Ventisca!"
+  silencio: "¡Exige silencio!"
+
+# Los tipos de bandido (asaltos y expediciones).
+bandidos:
+  maton: "Matón"
+  arquero: "Arquero"
+  ganzua: "Ganzúa"
+  degollador: "Degollador"
+  cabecilla: "Cabecilla"
+
+# Las clases en tres capas (T3.2, `core/clases.ts`; con Beta): la pasiva, el ataque (las
+# `habilidades` de arriba; aquí, lo que hacen desde T3.2) y la respuesta, con los nombres de U5.
+# Las ramas de cada árbol (4d, `core/arboles.ts`): las subclases.
+ramas:
+  muralla:
+    nombre: "Muralla"
+    lema: "Aguanta y cubre al grupo"
+  rompedor:
+    nombre: "Rompedor"
+    lema: "Abre las filas y hace sangrar"
+  sombra:
+    nombre: "Sombra"
+    lema: "Golpea desde donde no le ven"
+  ponzona:
+    nombre: "Ponzoña"
+    lema: "Envenena y aguanta el veneno"
+  elementos:
+    nombre: "Elementos"
+    lema: "Hace daño de todas las formas"
+  arcano:
+    nombre: "Arcano"
+    lema: "Frena, protege y deshace"
+  sanador:
+    nombre: "Sanador"
+    lema: "Cura y cubre a los suyos"
+  inquisidor:
+    nombre: "Inquisidor"
+    lema: "Castiga y ata"
+  arquero:
+    nombre: "Arquero"
+    lema: "Dispara más lejos y más fuerte"
+  trampero:
+    nombre: "Trampero"
+    lema: "Prepara el terreno y lo aguanta"
+# Las maestrías de arma (`core/maestrias.ts`): el manejo y el efecto de cada una.
+maestrias:
+  manejo:
+    nombre: "Manejo: {arma}"
+    texto: "Con {arma}, sus golpes normales pegan un 10 % más y salen un 10 % más seguidos."
+  contraataque:
+    nombre: "Contraataque"
+    texto: "Con espada, devuelve cada tercer golpe cuerpo a cuerpo que recibe, un 30 % más fuerte que uno suyo."
+  aturde:
+    nombre: "Golpe que aturde"
+    texto: "Con maza, cada cuarto golpe aturde al enemigo {s} s."
+  rompe:
+    nombre: "Rompeguardias"
+    texto: "Con espada, cada tercer golpe deja al enemigo sin defensa {s} s."
+  sangra:
+    nombre: "Herida abierta"
+    texto: "Con hacha, cada tercer golpe deja sangrando al enemigo {s} s. La armadura no lo frena."
+  doble:
+    nombre: "Segundo puñal"
+    texto: "Lleva un puñal en cada mano: cada tercer golpe, el otro da uno más, algo más flojo."
+  veneno:
+    nombre: "Puñal envenenado"
+    texto: "Lleva un puñal en cada mano: cada tercer golpe, el otro deja veneno {s} s."
+  brasa:
+    nombre: "Brasas"
+    texto: "Con báculo, cada tercer golpe deja al enemigo ardiendo {s} s."
+  rebote:
+    nombre: "Rebote"
+    texto: "Con varita, cada tercer disparo salta a otro enemigo. Si solo hay uno, le da otra vez con la mitad."
+  cura:
+    nombre: "Báculo que cura"
+    texto: "Con báculo, cada cuarto golpe cura un poco al compañero más herido."
+  deslumbra:
+    nombre: "Destello"
+    texto: "Con báculo, cada cuarto golpe deslumbra al enemigo {s} s: falla más."
+  medido:
+    nombre: "Tiro medido"
+    texto: "Con arco, el primer tiro es crítico y, después, uno de cada cuatro."
+  marca:
+    nombre: "Presa marcada"
+    texto: "Con arco, cada cuarto tiro marca al enemigo {s} s: recibe más daño de todos."
+pasivas:
+  aguanta:
+    nombre: "Aguanta"
+    texto: "Se quita algo de cada golpe que recibe."
+  esquiva:
+    nombre: "Esquiva"
+    texto: "Esquiva más golpes que nadie."
+  area:
+    nombre: "Área"
+    texto: "Su golpe salpica a los demás enemigos que tiene delante."
+  cura:
+    nombre: "Cura con más peso"
+    texto: "Sus curas valen más."
+  lejos:
+    nombre: "De lejos"
+    texto: "Pega desde atrás: le buscan menos y su golpe no falla."
+ataques:
+  provocar: "Atrae los golpes hacia sí durante {s} s y aguanta más."
+  punalada: "Un golpe por la espalda: el triple de daño, y crítico seguro si el blanco está pegando a otro. Remata al que está tocado y para lo amarillo."
+  bola: "Da a todos los enemigos a la vez, los deja ardiendo {s} s y rompe la barrera."
+  curar: "Cura al que esté peor del grupo."
+  andanada: "Dos flechas seguidas al mismo blanco."
+  escudazo: "Golpe y medio a su blanco, que queda aturdido {s} s ({escudo} s si lleva escudo)."
+  tajo: "Algo menos que su golpe a todos los de la primera línea enemiga."
+  hoja_veneno: "Su golpe y, además, veneno: golpe y medio en {s} s, sin defensa."
+  golpe_bajo: "El doble de daño y lo marca: el marcado recibe más durante {s} s."
+  rayo: "Casi el triple de daño contra uno; si lo tumba, salta a otro con la mitad."
+  barrera: "Al más tocado de los suyos, una barrera que se come una cuarta parte de su vida en daño ({s} s)."
+  bendicion: "Cura un poco a todos los suyos a la vez y les da algo de defensa durante {s} s."
+  castigo: "El doble de daño y lo deja aturdido {s} s; a los no muertos les pega más."
+  lluvia: "Algo menos que su golpe a todos los enemigos que tiene delante."
+  trampa: "Poco daño, pero caza al que salta, carga o va a por los de atrás antes de que llegue y lo deja clavado {s} s."
+  golpe_brutal: "Más del triple de daño a uno, con un aviso lento."
+  desgarro: "Daño normal y sangra el doble de su golpe en {s} s; fuera de su línea, más deprisa."
+  cuchillo: "Más de una vez y media de daño al de más atrás."
+  plaga: "Envenena a todos los enemigos: un golpe suyo a cada uno en {s} s."
+  escarcha: "Poco daño y lo congela {s} s, hasta que le dan un crítico o un especial."
+  lanza_luz: "El doble de daño a uno; a los no muertos, además, los ciega {s} s."
+  luz_sagrada: "Medio golpe a todos y fallan más durante {s} s."
+  atadura: "Sin daño: inmóvil {s} s, también los jefes."
+  disparo_apuntado: "Más del doble de daño a uno, a cualquier línea, sin fallo."
+  flecha_fuego: "Daño normal y quema una vez y media su golpe en {s} s."
+  grito: "Sin daño: lo marca y todos le pegan más durante {s} s."
+  danza: "Casi un golpe a cada uno de la segunda línea (o a todos, si no la hay)."
+  levantar: "Levanta al primer compañero caído con un cuarto de su vida. Aviso lento."
+respuestas:
+  interponerse:
+    nombre: "Interponerse"
+    texto: "Rojo, por cualquiera del grupo: se pone delante del golpe y devuelve la mitad al que pegó."
+  esquivar:
+    nombre: "Esquivar"
+    texto: "Rojo, solo si va contra él: se aparta y contraataca con un crítico."
+  escudo_fe:
+    nombre: "Escudo de fe"
+    texto: "Rojo, por cualquiera del grupo: un escudo de luz para el golpe, que además cura un poco al protegido."
+  paso_atras:
+    nombre: "Paso atrás"
+    texto: "Rojo, solo si va contra él: retrocede a tiempo y su siguiente disparo, si sale en {s} s, es crítico."
+  desviar:
+    nombre: "Desviar"
+    texto: "Naranja, por cualquiera del grupo: para el proyectil con el escudo, y también el siguiente tiro de ese enemigo si llega en {s} s."
+  rodar:
+    nombre: "Rodar"
+    texto: "Naranja, solo si va contra él: rueda fuera del tiro y recarga de golpe la mitad de su especial."
+  parpadeo:
+    nombre: "Parpadeo"
+    texto: "Naranja, solo si va contra ella: desaparece un paso y el tiro da a otro enemigo."
+  al_vuelo:
+    nombre: "Atrapar al vuelo"
+    texto: "Naranja, solo si va contra él: coge el cuchillo o la flecha en el aire y se lo devuelve al que lo lanzó."
+  muro:
+    nombre: "Muro de escudos"
+    texto: "Azul: planta el escudo delante del grupo y provoca: los golpes de ese enemigo van a él durante {s} s."
+  escudo_arcano:
+    nombre: "Escudo arcano"
+    texto: "Azul: una cúpula sobre el grupo; lo que para recarga su especial."
+  egida:
+    nombre: "Égida"
+    texto: "Azul: una luz que cubre a todos y les cura un poco."
+  cuerpo_tierra:
+    nombre: "¡Cuerpo a tierra!"
+    texto: "Azul: avisa a tiempo y el grupo esquiva más durante {s} s."
+  purificar:
+    nombre: "Purificar"
+    texto: "Verde, por cualquiera del grupo: lo para, quita lo verde (veneno, sangre, fuego) y cura lo que había hecho. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
+  antidoto:
+    nombre: "Antídoto"
+    texto: "Verde, por cualquiera del grupo: un frasco que lo deja inmune a lo verde {s} s. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
+  hierbas:
+    nombre: "Hierbas"
+    texto: "Verde, por cualquiera del grupo: un emplasto que regenera vida durante {s} s. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
+  sudor_frio:
+    nombre: "Aguantar"
+    texto: "Verde, solo si va contra él: se lo sacude y se enfurece (pega más durante {s} s). Sin aviso, quita al grupo el veneno, la sangre y el fuego."
+  romper:
+    nombre: "Romper ataduras"
+    texto: "Morado, solo si va contra él: se suelta a la fuerza y aturde {s} s al que lo agarraba."
+  contrahechizo:
+    nombre: "Contrahechizo"
+    texto: "Morado, por cualquiera del grupo: deshace el hechizo o el agarre y se lo devuelve (lo deja inmovilizado hasta {s} s)."
+  escapista:
+    nombre: "Escapista"
+    texto: "Morado, solo si va contra él: se escurre y queda oculto {s} s (nadie le apunta)."
+  liberar:
+    nombre: "Liberar"
+    texto: "Morado, por cualquiera del grupo: lo suelta y lo protege de lo morado {s} s."
+  arremeter:
+    nombre: "Arremeter"
+    texto: "Amarillo, contra el que se prepara (si lo alcanza): carga contra él y lo deja aturdido {s} s."
+  tiro_certero:
+    nombre: "Tiro certero"
+    texto: "Amarillo, contra el que se prepara: lo interrumpe de un tiro y lo marca (recibe más durante {s} s). También para al que huye con el botín."
+  disipar:
+    nombre: "Disipar"
+    texto: "Amarillo, contra el que se prepara: deshace la cura o la mejora y le quita también la barrera que tenía."
+  silencio:
+    nombre: "Silencio"
+    texto: "Amarillo, contra el que se prepara: corta su plegaria y no puede usar nada amarillo en {s} s."
+  zancadilla:
+    nombre: "Zancadilla"
+    texto: "Amarillo, contra el que se prepara: salta hasta él, lo hace tropezar y le roba vida."
+  muro_llamas:
+    nombre: "Muro de llamas"
+    texto: "Rojo, por el grupo: para la carga y el que cargaba se quema un golpe suyo en {s} s."
+# Lo que dice la pelea de las respuestas (para la interfaz de T3.3).
+respuesta:
+  contraataque: "Contraataque"
+  no_puede:
+    recarga: "Recargando"
+    puesta: "Trampa puesta"
+    agarrado: "Agarrado"
+    aturdido: "Aturdido"
+    maldito: "Maldito"
+    huye: "Huyendo"
+    nadie: "Nadie delante"
+    nada: "Nada que parar"
+# El interruptor «Auto» de la pelea (aprobado por el usuario el 12 de diciembre) y la marca de lo
+# que lanza la IA.
+auto:
+  nombre: "Auto"
+  texto: "Los héroes usan solos sus especiales y reacciones, sin pausas ni cámara lenta. Sin «Auto», los usas tú. Tocar cualquier botón lo apaga."
+  marca: "Auto"
+# Quién manda en la pelea (en la esquina de la escena) y «Repetición» (junto a los mandos).
+manda:
+  auto: "Auto: pelean solos"
+  auto_toca: "Toca para mandar tú"
+  tu: "Mandas tú"
+  repeticion: "Repetición"
+  repeticion_mira: "Ya está resuelta: solo se mira"
+# Los botones de las tarjetas y la chapa de fase (T3.3).
+intencion:
+  # La chapa del jefe que ha pasado de fase.
+  fase: "fase {n}"
+  # Botón apagado: no tiene a nadie a su alcance.
+  no_llega: "No llega"
+  # Segundos de recarga en un botón.
+  recarga: "{s} s"
+  # La tarjeta del héroe con el contraataque listo.
+  critico: "crítico"
+  # El botón que para algo ya, listo: «¡ahora!».
+  ahora: "¡ahora!"
+  # Encima del botón de la reacción cuando puede parar el aviso (R4: más visible).
+  para: "¡Para!"
+# Tocar a un héroe (CB6): cámara lenta y una línea con qué hacer.
+elegido:
+  lenta: "Cámara lenta ×0,3 · toca fuera para seguir"
+# Los nombres de las familias de intención (la ficha del héroe: lo que para cada botón).
+leyenda:
+  familias:
+    rojo:
+      nombre: "Rojo (a uno, cuerpo a cuerpo)"
+    naranja:
+      nombre: "Naranja (a uno, a distancia)"
+    azul:
+      nombre: "Azul (a varios)"
+    verde:
+      nombre: "Verde (daño que dura)"
+    morado:
+      nombre: "Morado (inmoviliza)"
+    amarillo:
+      nombre: "Amarillo (hacia los suyos)"
+    negro:
+      nombre: "Negro (imparable)"
+    botin:
+      nombre: "Huir con botín"
+# Las notas de Fausto en la pelea (hoy, la pista de la cámara).
+nota:
+  entendido: "Entendido"
+# En la ficha del héroe (con Beta): sus dos botones de la pelea. {familias}: las familias de
+# intención que para («a uno», «se corta y huir con botín»), en minúscula.
+# Por quién va una reacción (4d): el icono de la esquina de su recuadro.
+quien:
+  el: "Solo por él"
+  grupo: "Por el grupo"
+  contra: "Contra el que prepara"
+kit:
+  titulo: "En la pelea"
+# La pausa al empezar una pelea en directo con más de un enemigo (T4.4; R1): marcar a quién ataca
+# primero; empieza con «¡Listo!» o al acabar la cuenta. {s}: los segundos que quedan.
+pausa:
+  titulo: "Elige a quién atacar"
+  texto: "Toca a un héroe y luego a un enemigo para que vaya a por él primero. La pelea empieza cuando pulses «¡Listo!»; si no, en {s} s."
+  listo: "¡Listo!"
+  cuenta: "{s} s"
+  cuenta_aria: "La pelea empieza en {s} segundos"
+# La cámara de la pelea (T4.4, láminas c1 y c2): de serie encuadra a todos; zoom a mano.
+camara:
+  # {n}: el aumento ahora (×8).
+  a_mano: "×{n} · a mano"
+  automatica: "Cámara automática"
+  automatica_aria: "Volver a la cámara automática (encuadra a todos)"
+  # La pista de la primera pelea, con la nota de Fausto.
+  pista_titulo: "La cámara"
+  pista_raton: "Con la *rueda del ratón* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
+  pista_dedos: "Con *dos dedos* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
+# Los mandos en la escena: la vida de cada uno y el aviso (para lectores de pantalla) y, en la ficha, lo que ya se puede usar.
+mandos:
+  vida: "{nombre}, vida {n} %"
+  parar: "{nombre}: pararlo"
+  lista: "lista"
+# En cola (T4.5): la habilidad tocada mientras recarga sale sola en cuanto esté lista.
+cola:
+  marca: "En cola"
+# La flecha de marcar blanco (4d): el blanco de un cuerpo a cuerpo que no llega (pega al de delante).
+blanco:
+  tapado: "tapado"
+# Las armas (Beta): su tipo (el triángulo) y su nombre en una frase.
+armas:
+  tipo:
+    pesada: "Pesada"
+    ligera: "Ligera"
+    magica: "Mágica"
+  nombre:
+    espada: "espada"
+    punal: "puñal"
+    hacha: "hacha"
+    maza: "maza"
+    arco: "arco"
+    baculo: "báculo"
+    varita: "varita"
+    punos: "puños"
+    escudo: "escudo"

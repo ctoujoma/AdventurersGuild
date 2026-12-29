@@ -67,6 +67,9 @@ salas:
   almacen:
     nombre: "Almacén"
     desc: "Guarda los materiales que traen los encargos: más con cada nivel y cada hueco."
+  roble:
+    nombre: "El Roble"
+    desc: "Un roble antiguo dentro de una casa en ruinas: investiga las habilidades del árbol de cada clase."
 efecto:
   taller_0: "No crea nada"
   taller: "{sitios, plural, one {# sitio} other {# sitios}} (lo de más, en cola), {n, plural, one {# trabajo} other {# trabajos}} a la vez, al {ritmo} % de ritmo; sale: {calidad}; al desmontar, {receta} % de sacar la receta"
@@ -99,6 +102,8 @@ efecto:
   pintor: "{n, plural, one {# pintor} other {# pintores}} a la vez, al {ritmo} % de ritmo"
   almacen_0: "No guarda nada"
   almacen: "Caben {n} más de cada material{delicado, select, si {, y lo delicado (hierbas, madera buena y cristal)} other { básico}}"
+  roble_0: "En ruinas: no investiga"
+  roble: "Investiga hasta las habilidades de nivel {nivel}{rapido, select, 0 {} other {, un {rapido} % más rápido}}"
 # Cada sala con su artículo, para frases cortas («En la cocina»).
 con_articulo:
   recibidor: "el recibidor"
@@ -123,3 +128,4 @@ con_articulo:
   alquimia: "el taller de alquimia"
   pintor: "el taller del pintor"
   almacen: "el almacén"
+  roble: "El Roble"

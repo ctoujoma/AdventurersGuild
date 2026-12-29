@@ -8,7 +8,10 @@
  * pieza), así que lo que cambie T2.2 en la ficha sale aquí solo y las partes siempre suman la cifra.
  */
 import { combatStats, type Ficha, type FichaCtx } from './ficha';
-import { AI_CRIT, CRIT_MULT, DEF_SCALE, MISS } from './fight';
+import { ARMAS_DE, armaDeObjeto, serieDe, type ConArma } from './armas';
+import { PAUSA_GOLPE, RITMO } from './combat';
+import { RESPUESTA } from './clases';
+import { CRIT_MULT, DEF_SCALE, MISS } from './fight';
 import { SLOTS, slotOf, type Gear, type Slot } from './gear';
 import type { Hero, Item, ItemPerk } from './model';
 import { attr, type AttrId, type ClassId, type Member } from './party';
@@ -17,7 +20,7 @@ import { attr, type AttrId, type ClassId, type Member } from './party';
 export const CIFRAS = ['max', 'atk', 'def', 'every', 'dodge', 'crit', 'mind', 'cool'] as const;
 export type Cifra = (typeof CIFRAS)[number];
 
-type Quien = Member & { worn?: Gear };
+type Quien = Member & { worn?: Gear } & ConArma;
 
 /** El héroe con lo que el jugador sabe de él (sin los rasgos ocultos, como las habilidades). */
 export const visible = <T extends Member>(h: T): T => ({
@@ -79,6 +82,8 @@ export function desglose(
     const ef = (a: AttrId) => attr(hv, a);
     const base: Quien = {
       cls: h.cls,
+      serie: serieDe(h),
+      ...(h.sinArma ? { sinArma: true } : {}),
       lvl: 1,
       attrs: { F: desde, D: desde, M: desde },
       traits: [],
@@ -116,18 +121,36 @@ export function desglose(
   return out;
 }
 
-/** Una cifra de la ficha como número (el primer golpe, en segundos). */
-const num = (f: Ficha, c: Cifra): number => f[c] as number;
+/**
+ * Una cifra de la ficha tal como se ve en la pelea (Armas): el golpe, con lo que multiplican el arma
+ * y la clase; el ritmo y el primer golpe, en segundos de verdad (el reloj de la pelea va más lento).
+ */
+export const num = (f: Ficha, c: Cifra): number =>
+  c === 'atk'
+    ? f.atk * f.golpe
+    : c === 'every'
+      ? f.every * f.lento * PAUSA_GOLPE * RITMO
+      : c === 'cool'
+        ? f.cool * RITMO
+        : (f[c] as number);
 
 /** Parte del daño de cada golpe que quita una defensa. */
 export const quitaDe = (def: number) => 1 - DEF_SCALE / (DEF_SCALE + def);
 
 /**
- * Cuánto pega por segundo, de media: el golpe entre el ritmo, sin los fallos y con la ocasión de
- * crítico que la IA coge la mitad de las veces. Para comparar, no para enseñar.
+ * Parte de sus golpes que son críticos de reacción (Esquivar, Paso atrás; 4c), a ojo: el crítico ya
+ * no sale al azar, sube esos golpes (`RESPUESTA.critico` más el crítico de su ficha).
+ */
+export const CONTRA_PARTE = 0.15;
+
+/**
+ * Cuánto pega por segundo, de media: el golpe entre el ritmo, sin los fallos y con sus
+ * contragolpes. Para comparar, no para enseñar.
  */
 export const pegadaDe = (f: Ficha) =>
-  ((f.atk * (1 - MISS)) / f.every) * (1 + f.crit * AI_CRIT * (CRIT_MULT - 1));
+  ((f.atk * f.golpe * (1 - MISS)) / (f.every * f.lento)) *
+  (1 + CONTRA_PARTE * (RESPUESTA.critico - 1 + f.crit)) *
+  (1 + f.azar * (CRIT_MULT - 1));
 
 /** Cuánto aguanta: su vida entre lo que le entra de cada golpe (defensa, bloqueo, fallos y esquiva). */
 export const aguanteDe = (f: Ficha) =>
@@ -171,6 +194,32 @@ export function ventajas(worn: Gear | undefined): { perk: ItemPerk; slot: Slot; 
     const item = worn?.[slot];
     if (item?.perk && slotOf(item) && !out.some((x) => x.perk === item.perk))
       out.push({ perk: item.perk, slot, item });
+  }
+  return out;
+}
+
+/** Una pieza nueva cuyo efecto ya le da otra que lleva (dos del mismo efecto no se suman). */
+export interface Repetido {
+  perk: ItemPerk;
+  /** La pieza nueva. */
+  item: Item;
+  /** La que ya le daba el efecto (en otra ranura). */
+  ya: Item;
+}
+
+/**
+ * Las piezas que entran al pasar de `antes` a `despues` y cuyo efecto ya le da otra pieza de
+ * `despues` (T2.4): uno de cada basta, así que esa pieza no le da su efecto otra vez.
+ */
+export function repetidos(antes: Gear | undefined, despues: Gear | undefined): Repetido[] {
+  const out: Repetido[] = [];
+  for (const slot of SLOTS) {
+    const item = despues?.[slot];
+    if (!item?.perk || antes?.[slot] === item) continue;
+    const ya = SLOTS.filter((s) => s !== slot)
+      .map((s) => despues?.[s])
+      .find((x) => x?.perk === item.perk && !out.some((r) => r.item === x));
+    if (ya) out.push({ perk: item.perk, item, ya });
   }
   return out;
 }
@@ -268,12 +317,36 @@ export function consejoFicha(
  * Lo que da una pieza en la pelea, en su ranura, a quien mejor le va (el arcón no sabe quién se la
  * pondrá): lo que cambia cada cifra de un héroe de nivel 1 con 5 en todo al ponérsela.
  */
-export function piezaDa(it: Item): Partial<Record<Cifra, number>> {
+export function piezaDa(it: Item): Readonly<Partial<Record<Cifra, number>>> {
+  let da = DA.get(it);
+  if (!da) {
+    da = cuentaPieza(it);
+    DA.set(it, da);
+  }
+  return da;
+}
+
+/**
+ * Lo ya contado de cada pieza (no cambia: la partida no toca un objeto, pone otro). Son unas veinte
+ * fichas enteras por pieza, y el arcón las pedía varias veces por casilla.
+ */
+const DA = new WeakMap<Item, Readonly<Partial<Record<Cifra, number>>>>();
+
+function cuentaPieza(it: Item): Partial<Record<Cifra, number>> {
   const slot = slotOf(it);
   const out: Partial<Record<Cifra, number>> = {};
   if (!slot) return out;
+  // Un arma, solo a quien la puede llevar y frente a la misma sin bonos (lo suyo va aparte).
+  const arma = armaDeObjeto(it);
   for (const cls of Object.keys(PAPEL) as ClassId[]) {
-    const ref: Quien = { cls, lvl: 1, attrs: { F: 5, D: 5, M: 5 }, traits: [] };
+    if (arma && !ARMAS_DE[cls].includes(arma)) continue;
+    const ref: Quien = {
+      cls,
+      serie: arma ?? ARMAS_DE[cls][0]!,
+      lvl: 1,
+      attrs: { F: 5, D: 5, M: 5 },
+      traits: [],
+    };
     const sin = combatStats(ref, {});
     const con = combatStats(ref, { [slot]: it });
     for (const c of CIFRAS) {

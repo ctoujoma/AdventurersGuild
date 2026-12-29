@@ -5,6 +5,8 @@
  * salas tienen texto para cada nivel y que mejorar siempre dice algo nuevo.
  */
 import {
+  ROBLE_PLANTA,
+  ROBLE_TOPE,
   ARCON_BASE,
   ARCON_STORE,
   BOARD_SIZE,
@@ -166,6 +168,14 @@ export const ROOM_INFO: Record<RoomType, Effect> = {
     l === 0
       ? t('salas.efecto.almacen_0')
       : t('salas.efecto.almacen', { n: at(STORE_CAP, l) * n, delicado: l >= 2 }),
+  // Hasta qué umbral del árbol investiga y lo que va más rápido cada planta de más.
+  roble: (l) =>
+    l === 0
+      ? t('salas.efecto.roble_0')
+      : t('salas.efecto.roble', {
+          nivel: at(ROBLE_TOPE, l),
+          rapido: Math.round(100 * ROBLE_PLANTA * (l - 1)),
+        }),
 };
 
 /** Lo que da una sala de ese tipo con ese nivel y esos huecos, para «Ahora: …» y «Mejora: …». */

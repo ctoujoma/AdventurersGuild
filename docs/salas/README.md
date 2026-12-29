@@ -55,7 +55,9 @@ en tiempo real; hay trabajadores, visitantes, comida, entrenamiento y asaltos sa
 
 **Obras rehechas** (pedido del usuario antes de seguir con el arte): ver
 [`obras-rework.md`](obras-rework.md), con decisiones y progreso punto a punto, incluidas las
-rondas de pruebas del usuario (apartado 5).
+rondas de pruebas del usuario (apartado 5). **Segunda vuelta** (19 dic: únicas y repetibles,
+el cajón, ampliar empujando, rendimiento): [`obras-auditoria-2.md`](obras-auditoria-2.md), con
+las preguntas pendientes para el usuario.
 
 **Cómo seguir:** (1) arte del resto de salas: hecho, falta el visto bueno del usuario (ver
 [`encargo-arte.md`](encargo-arte.md)); (2) probar con partidas de verdad (los amigos del
@@ -66,7 +68,8 @@ usuario, en GitHub Pages) lo apuntado en «Balance».
 - Ancho de 4 a 7 huecos comprando solares; hasta 4 plantas arriba y 6 abajo (excavando).
 - Patio trasero (con los 7 huecos y el rango de plata): un anexo desde el hueco 10, con un
   jardín de 3 huecos en medio que no se construye y por el que se cruza en la planta baja.
-  Bajo el anexo no se excava. Ver «Patio trasero» en [`../plan.md`](../plan.md).
+  Bajo tierra se excava seguido, de un hueco a la izquierda de la casa a uno a la derecha del
+  último solar, también bajo el jardín y el anexo (`bajoSuelo`); justo debajo del jardín, la primera planta es tierra y no se toca (`bajoJardin`). Ver «Patio trasero» en [`../plan.md`](../plan.md).
 - Al empezar: la taberna del tío con todas las salas en su sitio y muchas rotas. Hasta pagar la
   deuda solo se arregla y se mejora; con el último pago (día 28) el gremio es tuyo y se abren
   las obras de verdad.
@@ -143,7 +146,15 @@ La lista completa de pendientes e ideas (bucle, monetización, amigos, torneos, 
 - **Música** (`audio/music.ts` y `audio.ts`): los temas se barajan sin repetir, cada vez con otro
   arreglo (tono, tempo, instrumento al frente) y a veces con un silencio entre uno y otro; al
   atardecer, mejor los tranquilos (`calm`). Los de la taberna tienen dos partes (`parts`) y
-  suenan AABB, entre uno y dos minutos cada uno.
+  suenan AABB, entre uno y dos minutos cada uno; los largos (`ronda`, `sobremesa`, `brasas`), seis
+  partes, entre tres y cuatro minutos y un instrumento por parte (`voices`). Ninguno vuelve hasta que ha
+  sonado media lista. Es música de fondo para horas: melodías entre sol3 y re5, sin notas al azar,
+  agudos suaves, y toda ganancia de una nota nace a 0 (si no, chasquea).
+  Cada instrumento tiene su sitio en el estéreo (`PAN`) y todo pasa por una reverberación corta de
+  sala (`roomImpulse`). Un cambio de ambiente sin prisa espera al final del compás (`pending`);
+  la pelea, el asalto y la fiesta entran ya. **Remates** (`STINGS`, `audio.sting`): frases de 2–4 s
+  por encima del tema (que baja mientras): derrota, héroe caído, encargo cumplido, sube de nivel y
+  vuelve una expedición; los salen de `stingsOf` en `App.tsx` (lo de la noche, al amanecer).
 - **Fondo:** cinco capas lejanas con su paralaje (`parallaxLayers`: montañas, colinas, bosque
   lejano, hilera y arboleda) y árboles de verdad en el terreno a varias profundidades (`yard` en
   `RoomScene.ts`, con `Prop.pine` y `Prop.oakTree`).

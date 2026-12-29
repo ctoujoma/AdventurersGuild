@@ -4,8 +4,9 @@ import type { Cheat } from '../core/cheats';
 import type { BossKind } from '../data/bosses';
 import { BOSSES } from '../data/bosses';
 import { GLOSSARY } from '../data/glossary';
+import { isBeta } from '../core/motor/beta';
 import { canVibrate } from '../platform/haptics';
-import { UI_STYLES, saveSettings, type Settings } from '../platform/settings';
+import { FPS, UI_STYLES, saveSettings, type Settings } from '../platform/settings';
 import { WEATHER_KINDS, WEATHER_LABEL, type WeatherKind } from '../world/weather';
 import { VERSION } from '../version';
 import { GuideCards } from './GuideCards';
@@ -25,6 +26,8 @@ interface Props {
   weather?: WeatherKind | null;
   onWeather?: (k: WeatherKind | null) => void;
   onLightning?: () => void;
+  /** El Campo de pruebas (con Beta): su pantalla (`ui/CampoPruebas.tsx`). */
+  onCampo?: () => void;
 }
 
 const CHEATS: { kind: Cheat; label: string }[] = [
@@ -40,6 +43,8 @@ const CHEATS: { kind: Cheat; label: string }[] = [
   { kind: 'mensajero', label: t('pantallas.settingsmenu.mensajero_tardio') },
   { kind: 'pesadilla', label: t('pantallas.settingsmenu.pesadilla') },
   { kind: 'gato', label: t('pantallas.settingsmenu.gato_cazador') },
+  { kind: 'arbol', label: t('pantallas.settingsmenu.investigar_arbol') },
+  { kind: 'palomar', label: t('pantallas.settingsmenu.subir_palomar') },
 ];
 
 const SPEEDS: Settings['speed'][] = [1, 1.5, 2];
@@ -54,6 +59,7 @@ export function SettingsMenu({
   weather,
   onWeather,
   onLightning,
+  onCampo,
 }: Props) {
   const set = (patch: Partial<Settings>) => onChange({ ...s, ...patch });
   // Silenciar o no está aquí (en el móvil ya no hay botón arriba).
@@ -200,6 +206,40 @@ export function SettingsMenu({
             />
             <span>{t('pantallas.settingsmenu.carta_del_amanecer_de')}</span>
           </label>
+          {isBeta() && (
+            <label class="set-check">
+              <input
+                type="checkbox"
+                checked={s.auto}
+                onChange={(e) => set({ auto: e.currentTarget.checked })}
+              />
+              <span>{t('pantallas.settingsmenu.peleas_auto')}</span>
+            </label>
+          )}
+          {isBeta() && (
+            <label class="set-check con-hint">
+              <input
+                type="checkbox"
+                checked={s.avisaPeleas}
+                onChange={(e) => set({ avisaPeleas: e.currentTarget.checked })}
+              />
+              <span>
+                {t('pantallas.settingsmenu.avisa_peleas')}
+                <small class="set-hint">{t('pantallas.settingsmenu.avisa_peleas_ayuda')}</small>
+              </span>
+            </label>
+          )}
+          {isBeta() && onCampo && (
+            <div class="set-row">
+              <span>
+                {t('campo.titulo')}
+                <small class="set-hint">{t('campo.abrir_ayuda')}</small>
+              </span>
+              <button class="btn btn-wood" onClick={onCampo}>
+                {t('campo.abrir')}
+              </button>
+            </div>
+          )}
           {canVibrate() && (
             <label class="set-check">
               <input
@@ -277,11 +317,33 @@ export function SettingsMenu({
           <label class="set-check">
             <input
               type="checkbox"
-              checked={s.fewLights}
-              onChange={(e) => set({ fewLights: e.currentTarget.checked })}
+              checked={s.ligero}
+              onChange={(e) => set({ ligero: e.currentTarget.checked })}
             />
-            <span>{t('pantallas.settingsmenu.pocas_luces_solo_las')}</span>
+            <span>{t('pantallas.settingsmenu.modo_rendimiento')}</span>
           </label>
+          <p class="tiny">{t('pantallas.settingsmenu.modo_rendimiento_ayuda')}</p>
+          <div class="set-row">
+            <span>{t('pantallas.settingsmenu.fotogramas')}</span>
+            <div
+              class="set-choices"
+              role="radiogroup"
+              aria-label={t('pantallas.settingsmenu.fotogramas')}
+            >
+              {FPS.map((v) => (
+                <button
+                  key={v}
+                  role="radio"
+                  aria-checked={s.fps === v}
+                  class={`btn btn-wood`}
+                  onClick={() => set({ fps: v })}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p class="tiny">{t('pantallas.settingsmenu.fotogramas_ayuda')}</p>
           {s.tester && (
             <>
               <h4 class="qs-sub">{t('pantallas.settingsmenu.modo_prueba')}</h4>

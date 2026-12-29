@@ -5,6 +5,8 @@
  * día siguiente a mediodía. El revivido vuelve en cama, con la moral por los suelos unos días y
  * con un rasgo para siempre («Vuelto del velo»).
  */
+import { secuela } from './gestas';
+import { engineNuevo } from './motor/beta';
 import { hpFromBedDays } from './health';
 import {
   DAY_SECONDS,
@@ -112,7 +114,8 @@ export function revive(s: GameState, id: string): DawnEvent {
     'owed',
   ] as const)
     delete h[k];
-  if (!h.traits.some((t) => t.id === 'velo')) h.traits.push({ id: 'velo' });
+  if (engineNuevo() >= 2) secuela(s, h, 'velo');
+  else if (!h.traits.some((t) => t.id === 'velo')) h.traits.push({ id: 'velo' });
   h.history.push(msg('forastero.historial', { dia: s.day }));
   if (s.stats) s.stats.revived = (s.stats.revived ?? 0) + 1;
   s.stranger = null;

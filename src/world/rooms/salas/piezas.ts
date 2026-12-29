@@ -70,6 +70,34 @@ export function candleOn(b: PixelBuffer, x: number, base: number, h = 4) {
   b.set(x + 1, base - h - 1, P.gold);
 }
 
+/** Tierras de la bola del mundo: longitud y latitud del centro y lo que ocupan (−1 a 1 de alto). */
+const LANDS = [
+  [-0.45, -0.35, 0.5, 0.32],
+  [0.6, 0.3, 0.42, 0.26],
+  [1.9, -0.2, 0.55, 0.4],
+  [2.9, 0.4, 0.4, 0.25],
+  [-1.9, 0.15, 0.5, 0.45],
+] as const;
+
+/**
+ * Lo que se ve de una bola del mundo de radio `r` girada `turn` vueltas (0 a 1): el mar, con más
+ * luz arriba a la izquierda, y las tierras, que se estrechan hacia los bordes.
+ */
+export function earthOn(b: PixelBuffer, cx: number, cy: number, r: number, turn: number) {
+  b.ellipse(cx, cy, r, r, (x, y) => {
+    const ny = (y + 0.5 - cy) / r;
+    const nx = (x + 0.5 - cx) / r / Math.sqrt(Math.max(0.05, 1 - ny * ny));
+    const lon = Math.asin(Math.max(-1, Math.min(1, nx))) - turn * Math.PI * 2;
+    for (const [l, a, w, h] of LANDS) {
+      const d = Math.atan2(Math.sin(lon - l), Math.cos(lon - l));
+      const k = (d / w) ** 2 + ((ny - a) / h) ** 2;
+      if (k < 1) return k < 0.12 && r > 5 ? P.lime : P.leaf;
+    }
+    const lit = Math.hypot(x + 1.5 - cx, y + 1.5 - cy) < r * 0.62;
+    return lit && r > 5 ? P.sky : P.ocean;
+  });
+}
+
 /** Ristra de ajos o manojo de hierbas colgando de `x, y` (de 5 de ancho y 9 de largo). */
 export function herbs(b: PixelBuffer, x: number, y: number, garlic = false) {
   b.vline(x + 2, y, 2, P.black);

@@ -3,13 +3,15 @@
  * `npx vite preview --port 4173` en marcha):
  *
  *   node tools/shots/guia.mjs [carpeta]   (por defecto, src/assets/guia)
+ *   SOLO=obras node tools/shots/guia.mjs  (solo la guía de obras)
  *
  * Juega el tutorial de obras tocando el foco (`.tut-ring`) y saca la escena sin el foco ni el
- * cuaderno; luego, un borrador que no se puede pagar (guardar y recuperar). Cada captura es un
+ * cuaderno; luego lo que el tutorial no enseña (cambiar con otra, encoger, salas en el aire y la
+ * tira de abajo) y un borrador que no se puede pagar (guardar y recuperar). Cada captura es un
  * recorte de 420 × 360 (a 2×) del móvil de 420 × 860. El marco de lo que hay que tocar en
  * cada una (en % del recorte) queda en `marcos.json`, que lee `src/data/guides.ts`.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const out = process.argv[2] ?? 'src/assets/guia';
@@ -21,8 +23,8 @@ const browser = await chromium.launch({
 let page;
 /** Marco de cada captura, en % del recorte: [x, y, ancho, alto]. */
 const boxes = {};
-/** Abre una partida nueva de pruebas y le aplica `prep` (en la página). */
-async function open(prep) {
+/** Abre una partida nueva de pruebas y le aplica `prep` (en la página, con `arg`). */
+async function open(prep, arg) {
   // Página nueva cada vez: sin la partida guardada de la vuelta anterior.
   await page?.close();
   page = await browser.newPage({
@@ -36,7 +38,7 @@ async function open(prep) {
   await page.goto('http://localhost:4173/#debug');
   await page.waitForFunction(() => window.__game, null, { timeout: 30000 });
   await page.waitForTimeout(2500);
-  await page.evaluate(prep);
+  await page.evaluate(prep, arg);
   await page.waitForTimeout(1500);
 }
 /**
@@ -92,17 +94,17 @@ await open(() => {
 });
 /**
  * Qué captura sale en cada paso del tutorial (por su número), según el foco: el ancho del marco
- * dice si se señala una sala o hueco (ancho) o un botón (estrecho). Nombre y desde dónde se recorta.
+ * dice si se señala una sala (ancha) o su casilla. Nombre y desde dónde se recorta.
  */
 const PICK = [
   { step: 0, name: 'obras-1', y: 100 },
   { step: 1, name: 'obras-2', y: 250 },
-  { step: 2, narrow: true, name: 'obras-3', y: 200 },
-  { step: 3, max: 300, name: 'obras-4', y: 250 },
-  { step: 4, min: 150, name: 'obras-5', y: 260 },
-  // Construir: se señalan las salas de abajo, no el foco del paso.
-  { step: 5, name: 'obras-6', y: 500, box: [6, 640, 408, 125] },
-  { step: 6, name: 'obras-7', y: 500 },
+  // El «+» de la derecha del salón (no el salón entero, que es más ancho).
+  { step: 2, max: 300, name: 'obras-3', y: 250 },
+  // La cocina en el cajón, en el lateral (arriba a la izquierda).
+  { step: 3, name: 'obras-4', y: 40 },
+  { step: 4, min: 100, name: 'obras-8', y: 260 },
+  { step: 6, name: 'obras-10', y: 500 },
 ];
 for (let i = 0; i < 30; i++) {
   const step = await page.evaluate(() => window.__game.get().tutorial?.step);
@@ -119,13 +121,7 @@ for (let i = 0; i < 30; i++) {
   );
   const r = rings[0];
   const pick = r
-    ? PICK.find(
-        (p) =>
-          p.step === step &&
-          (!p.narrow || r.w < 80) &&
-          (!p.max || r.w < p.max) &&
-          (!p.min || r.w > p.min),
-      )
+    ? PICK.find((p) => p.step === step && (!p.max || r.w < p.max) && (!p.min || r.w > p.min))
     : null;
   if (pick) {
     await shot(pick.name, pick.y, pick.box ?? ringBox);
@@ -142,7 +138,103 @@ for (let i = 0; i < 30; i++) {
 }
 if (PICK.length) console.log('Faltan capturas:', PICK.map((p) => p.name).join(', '));
 
-// 2. Un borrador que no se puede pagar: se recupera al abrir las obras y se guarda con la ×.
+// 2. Lo que el tutorial no enseña: mover (cambiar con otra), encoger, salas en el aire y la tira.
+/** Partida libre con el modo obras abierto (y, si se da, un borrador ya apuntado). */
+async function works(draft) {
+  await open((draft) => {
+    const s = structuredClone(window.__game.get());
+    const id = (t) => s.building.rooms.find((r) => r.type === t).id;
+    s.gold = 1000;
+    s.mode = 'libre';
+    s.tips = ['*'];
+    s.dawn = [];
+    delete s.tutorial;
+    if (draft) s.worksDraft = draft.map(({ of, ...a }) => (of ? { ...a, id: id(of) } : a));
+    window.__game.set(s);
+  }, draft ?? null);
+  for (let k = 0; k < 3 && (await page.$('.dawn')); k++) {
+    await page.click('.dawn button');
+    await page.waitForTimeout(800);
+  }
+  await page.click('[data-tut="martillo"]');
+  await page.waitForTimeout(1500);
+}
+/** Toca una sala de la escena (la cámara, antes, encima de ella). */
+async function tapRoom(type, fy = 0.3) {
+  const at = await page.evaluate(
+    ([type, fy]) => {
+      const sc = window.__scene;
+      const r = window.__game.get().building.rooms.find((x) => x.type === type);
+      const w = sc.roomRect(r.id);
+      sc.camera.centerOn(w.x + w.w / 2, w.y + w.h / 2 + 40, false);
+      return { id: r.id, fy };
+    },
+    [type, fy],
+  );
+  await page.waitForTimeout(600);
+  const r = await page.evaluate((id) => window.__scene.roomOnScreen(id), at.id);
+  await page.mouse.click(r.x + r.w / 2, r.y + r.h * fy);
+  await page.waitForTimeout(800);
+}
+/** La casilla marcada cuyo letrero empieza así (la de más arriba), a la vista y su marco. */
+const spotBox = (label) =>
+  page.evaluate((label) => {
+    const sc = window.__scene;
+    const t = (sc.targets ?? [])
+      .filter((x) => x.label.startsWith(label))
+      .sort((a, b) => a.rect.y - b.rect.y)[0];
+    if (!t) return null;
+    sc.camera.centerOn(t.rect.x + t.rect.w / 2, t.rect.y + t.rect.h / 2, false);
+    return t.id;
+  }, label);
+/** Captura con el marco de esa casilla, el recorte centrado en ella. */
+async function shotSpot(name, label) {
+  const id = await spotBox(label);
+  if (!id) return console.log('Sin casilla para', name, label);
+  await page.waitForTimeout(700);
+  const r = await page.evaluate((id) => window.__scene.targetOnScreen(id), id);
+  const y = Math.round(Math.max(0, Math.min(860 - 360, r.y + r.h / 2 - 180)));
+  await shot(name, y, [r.x, r.y, r.w, r.h], false);
+}
+
+// Mover: la capilla, sobre la cocina (del mismo tamaño: se cambian).
+await works();
+await tapRoom('capilla');
+// De paso, el menú de la sala elegida (su fila de botones).
+const menu = await page.$eval('.room-menu', (e) => {
+  const r = e.getBoundingClientRect();
+  return [r.x, r.y, r.width, r.height];
+});
+await shot(
+  'obras-14',
+  Math.round(Math.max(0, Math.min(500, menu[1] + menu[3] / 2 - 180))),
+  menu,
+  false,
+);
+await page.click('[data-tut="mover"]');
+await page.waitForTimeout(800);
+await shotSpot('obras-5', 'Cambiar con cocina');
+
+// Encoger: el salón, ya a dos alturas en el borrador; la franja de arriba.
+await works([{ type: 'extend', of: 'salon', dir: 'up' }]);
+await tapRoom('salon', 0.5);
+await page.locator('.room-menu button', { hasText: 'Encoger' }).click();
+await page.waitForTimeout(800);
+await shotSpot('obras-6', 'Encoger');
+
+// En el aire: sin la sala de mapas, la torre.
+await works([{ type: 'stash', of: 'mapas' }]);
+await shotSpot('obras-7', 'Torre');
+
+// Construir: la tira de abajo.
+await works();
+const strip = await page.$eval('.works-strip', (e) => {
+  const r = e.getBoundingClientRect();
+  return [r.x, r.y, r.width, r.height];
+});
+await shot('obras-9', 500, strip, false);
+
+// 3. Un borrador que no se puede pagar: se recupera al abrir las obras y se guarda con la ×.
 await open(() => {
   const s = structuredClone(window.__game.get());
   const id = (t) => s.building.rooms.find((r) => r.type === t).id;
@@ -154,8 +246,8 @@ await open(() => {
   delete s.tutorial;
   s.worksDraft = [
     { type: 'buyPlot' },
-    { type: 'move', id: id('cocina'), col: c, floor: 0 },
     { type: 'extend', id: id('salon'), dir: 'right' },
+    { type: 'move', id: id('cocina'), col: c, floor: 0 },
     { type: 'dig', col: c, floor: -1 },
     { type: 'extend', id: id('tesoro'), dir: 'right' },
   ];
@@ -174,12 +266,29 @@ const rect = (sel) =>
 const told = page.waitForSelector('.hint-toast.notice', { timeout: 5000 });
 await page.click('[data-tut="martillo"]');
 await told;
-await shot('obras-10', 50, await rect('.hint-toast.notice'), false);
-await shot('obras-8', 500, await rect('.ribbon-exit'), false);
+await shot('obras-13', 50, await rect('.hint-toast.notice'), false);
+await shot('obras-11', 500, await rect('.ribbon-exit'), false);
 await page.waitForTimeout(3500);
 await page.click('.ribbon-exit');
 await page.waitForTimeout(500);
-await shot('obras-9', 500, await rect('.ribbon-keep'), false);
+await shot('obras-12', 500, await rect('.ribbon-keep'), false);
+
+/** Guarda los marcos: con lo que ya hubiera de las otras guías (para rehacer solo una). */
+function saveBoxes() {
+  let old = {};
+  try {
+    old = JSON.parse(readFileSync(`${out}/marcos.json`, 'utf8'));
+  } catch {
+    // Sin marcos de antes.
+  }
+  writeFileSync(`${out}/marcos.json`, JSON.stringify({ ...old, ...boxes }, null, 2) + '\n');
+}
+// Con `SOLO=obras`, solo la guía de obras.
+if (process.env.SOLO === 'obras') {
+  saveBoxes();
+  await browser.close();
+  process.exit(0);
+}
 
 // 3. La guía de expediciones: preparar, salir, seguirlas en el visor y la vuelta.
 /** El rectángulo que junta todo lo que casa con `sel`, en píxeles del móvil. */
@@ -321,5 +430,5 @@ await page
 await page.waitForTimeout(2500);
 await shotAt('exp-10', '.exp-bagpage');
 
-writeFileSync(`${out}/marcos.json`, JSON.stringify(boxes, null, 2) + '\n');
+saveBoxes();
 await browser.close();

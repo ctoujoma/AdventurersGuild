@@ -46,7 +46,7 @@ hazanas:
     texto: "Gain {n} attribute points training"
 premio:
   oro: "{n} gold"
-  rep: "{n} reputation"
+  rep: "{n} fame"
   equipo: "{rareza, minus} gear"
   con_objeto: "{premio} ({objeto})"
 cumplida: "Feat: “{nombre}” {nivel}. Reward: {premio}."

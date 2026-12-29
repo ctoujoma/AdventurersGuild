@@ -1,4 +1,3 @@
-import { createPortal } from 'preact/compat';
 import { MatShelf } from '../mats';
 import { queueOf, readyIn, tillReady } from '../../core/collect';
 import {
@@ -32,18 +31,10 @@ import {
   TRAIN_PER_LEVEL,
 } from '../../core/balance';
 import { raidRoute, routeTime } from '../../core/assault';
-import { defense } from '../../core/raids';
+import { useDefense } from '../useDefense';
 import { doorTime, goldCap, lockTime } from '../../core/vault';
 import type { GameState, Hero, Room } from '../../core/model';
-import {
-  beds,
-  planDemolish,
-  planExtend,
-  roomBeds,
-  upgradeCostOf,
-  worksOpen,
-  type ExtendDir,
-} from '../../core/rooms';
+import { beds, roomBeds, upgradeCostOf } from '../../core/rooms';
 import { FACILITY_INFO } from '../../data/labels';
 import { roomEffect } from '../../data/roomInfo';
 import { ROOMS, TRAINS, type RoomType } from '../../data/rooms';
@@ -51,7 +42,6 @@ import { listNames } from '../../core/text';
 import { hasPosts, isTrainRoom, staffBeds, workerCap } from '../../core/workers';
 import type { ComponentChildren } from 'preact';
 import { help } from '../HoldHelp';
-import { apagado, Why } from '../Why';
 import { Icon, type IconName } from '../icons';
 import { CrewGroup, Face } from './CrewList';
 import { WorkshopInfo, workshopTabs, type WorkTab } from './WorkshopInfo';
@@ -59,12 +49,16 @@ import { DormList } from './DormList';
 import { isWorkshop, potionCap } from '../../core/crafting';
 import { arconStock, potionStock, StockShelf, type Stock } from '../StockShelf';
 import { crewGroups } from '../crew';
-import { GUARD, GUARD_VAULT, type Task } from '../drop';
+import { GUARD, GUARD_BALCON, GUARD_VAULT, type Task } from '../drop';
 import { dawnIn } from '../when';
+import { nodo } from '../../core/arboles';
+import { quedan, robleDe } from '../../core/roble';
+import { nombreNodo } from '../nodos';
+import { PideMejora, TarjetaNivel } from '../TarjetaNivel';
+import { diasTexto, parada } from '../robleVista';
 import { RoomCustom, canCustomize, feastPending } from './RoomCustom';
 import { Tabs, type TabItem } from '../Tabs';
 import { t } from '../../textos';
-import { NO_GOLD } from '../works';
 
 /** A dónde lleva cada sala: los paneles de siempre que tienen que ver con ella. */
 export type RoomLink =
@@ -123,9 +117,6 @@ interface Props {
   roomId: string;
   onUpgrade: (id: string) => void;
   onLink: (to: RoomLink) => void;
-  /** Obras de verdad (ampliar, destruir) y elegir en la escena a dónde mover la sala. */
-  onWork?: (a: Action) => void;
-  onMove?: (id: string) => void;
   /** Cambiar la tarea de alguien (ponerlo en un hueco de la sala o sacarlo). */
   onTask?: (who: string, task: Task) => void;
   /** Abrir la ficha de un héroe. */
@@ -140,6 +131,8 @@ interface Props {
   onDecor?: (id: DecorId, on: boolean) => void;
   /** Montar la fiesta de la comarca (en «Personalizar» del salón). */
   onFeast?: () => void;
+  /** El Roble: abrir su ventana (investigar o, en ruinas, mirar el árbol). */
+  onRoble?: () => void;
   /** Abrir con la ventana de mejorar ya a la vista (desde la tarjeta de la sala, I6). */
   askUpgrade?: boolean;
   /** Abrir en una pestaña del taller («Crear» desde la tarjeta de la sala). */
@@ -404,7 +397,8 @@ function VaultInfo({ game }: { game: GameState }) {
     const r = game.building.rooms.find((x) => x.id === id);
     return r ? ROOMS[r.type].name.toLowerCase() : '';
   });
-  const odds = Math.round(defense(game) * 10);
+  const held = useDefense(game);
+  const odds = held === null ? null : Math.round(held * 10);
   return (
     <>
       <div class="chips">
@@ -420,11 +414,13 @@ function VaultInfo({ game }: { game: GameState }) {
           {t('paneles.room.camino_s', { route_time: routeTime(game.building) })}
         </Fact>
         <Fact
-          info={t('paneles.room.si_asaltaran_esta_noche', {
-            odds,
-          })}
+          info={
+            odds === null
+              ? t('paneles.gremio.defensa_contando_ayuda')
+              : t('paneles.room.si_asaltaran_esta_noche', { odds })
+          }
         >
-          <Icon name="escudo" size={12} /> {odds}/10
+          <Icon name="escudo" size={12} /> {odds ?? '…'}/10
         </Fact>
       </div>
     </>
@@ -641,101 +637,58 @@ function RoomCrew({
 }) {
   const [sel, setSel] = useState<string | null>(null);
   const key = room.type === 'recibidor' ? GUARD : room.type === 'tesoro' ? GUARD_VAULT : room.id;
-  const g = crewGroups(game).find((x) => x.key === key);
+  const groups = crewGroups(game);
+  const g = groups.find((x) => x.key === key);
   if (!g) return null;
+  // El recibidor de dos alturas tiene además el puesto del balcón.
+  const arriba = key === GUARD ? groups.find((x) => x.key === GUARD_BALCON) : undefined;
   const title =
     key === GUARD || key === GUARD_VAULT
       ? t('paneles.room.de_guardia')
       : isTrainRoom(room.type)
         ? t('paneles.room.entrenan_aqui')
         : t('paneles.room.trabajan_aqui');
-  return (
+  const uno = (x: typeof g, titulo: string) => (
     <CrewGroup
+      key={x.key}
       game={game}
-      g={g}
-      title={title}
+      g={x}
+      title={titulo}
       sel={sel}
       setSel={setSel}
       onOpen={onOpen}
       onTask={onTask}
+      rest
     />
+  );
+  return (
+    <>
+      {uno(g, title)}
+      {arriba && uno(arriba, arriba.title)}
+    </>
   );
 }
 
-const DIRS: { dir: ExtendDir; label: string }[] = [
-  { dir: 'left', label: t('paneles.room.ampliar_a_la_izquierda') },
-  { dir: 'right', label: t('paneles.room.ampliar_a_la_derecha') },
-  { dir: 'up', label: t('paneles.room.subir_una_planta') },
-];
-
-/** Ampliar, mover y destruir: lo que se puede hacer con la sala una vez pagada la deuda. */
-function RoomWorks({
-  game,
-  room,
-  onWork,
-  onMove,
-}: {
-  game: GameState;
-  room: Room;
-  onWork: (a: Action) => void;
-  onMove?: (id: string) => void;
-}) {
-  const [sure, setSure] = useState(false);
-  const def = ROOMS[room.type];
-  if (!worksOpen(game)) return <span class="muted">{t('paneles.room.ampliar_mover_o_tirar')}</span>;
-  if (room.works) return null;
-  const grow = DIRS.filter(
-    ({ dir }) => (dir === 'up' ? room.h < def.maxH : room.w < def.maxW) && room.level > 0,
-  ).map((d) => ({ ...d, plan: planExtend(game, room.id, d.dir) }));
-  const open = grow.filter((g) => !('error' in g.plan));
-  // Si falta oro se dice; si no, es que al lado no hay hueco.
-  const growWhy =
-    grow.map((g) => ('error' in g.plan ? g.plan.error : '')).find((e) => e.startsWith(NO_GOLD)) ??
-    t('paneles.room.no_hay_hueco_libre');
-  const demolish = planDemolish(game, room.id);
-  const refund = 'error' in demolish ? 0 : -demolish.cost;
+/** El Roble: por dónde va lo que investiga (o por qué está parado) y el botón de su ventana. */
+function RobleInfo({ game, onRoble }: { game: GameState; onRoble: () => void }) {
+  const para = parada(game);
+  const n = nodo(robleDe(game).cola[0]?.id ?? '');
+  const faltan = quedan(game);
   return (
-    <div class="room-works">
-      {open.map((g) => (
-        <button
-          key={g.dir}
-          class="btn btn-wood"
-          onClick={() => onWork({ type: 'extend', id: room.id, dir: g.dir })}
-        >
-          {g.label} <Icon name="coin" size={10} /> {'cost' in g.plan ? g.plan.cost : ''}
-        </button>
-      ))}
-      {grow.length > 0 && !open.length && (
-        <span class="muted">{t('paneles.room.ampliar', { grow_why: growWhy })}</span>
+    <>
+      {para?.k !== 'ruina' && (
+        <p class="room-state">
+          {para
+            ? t('roble.ventana.falta_cronista')
+            : n && faltan !== null
+              ? t('roble.sala.en_marcha', { nombre: nombreNodo(n), tiempo: diasTexto(faltan) })
+              : t('roble.sala.libre')}
+        </p>
       )}
-      {!def.fixed && onMove && (
-        <button class="btn btn-wood" onClick={() => onMove(room.id)}>
-          {t('paneles.room.mover')}
-        </button>
-      )}
-      {!def.fixed &&
-        (sure ? (
-          <span class="room-sure">
-            <span>
-              {def.keep
-                ? t('paneles.room.quitarla_del_plano_antes')
-                : refund > 0
-                  ? t('paneles.room.tirarla_recuperas_monedas', { refund })
-                  : t('paneles.room.tirarla_no_recuperas_nada')}
-            </span>
-            <button class="btn btn-red" onClick={() => onWork({ type: 'demolish', id: room.id })}>
-              {t('paneles.room.tirar')}
-            </button>
-            <button class="btn btn-wood" onClick={() => setSure(false)}>
-              {t('paneles.room.no')}
-            </button>
-          </span>
-        ) : (
-          <button class="btn btn-wood" onClick={() => setSure(true)}>
-            {t('paneles.room.tirar')}
-          </button>
-        ))}
-    </div>
+      <button class={`btn ${para ? 'btn-wood' : 'btn-gold'}`} onClick={onRoble}>
+        <Icon name="arbol" size={14} /> {t(para ? 'roble.sala.mirar' : 'roble.sala.abrir')}
+      </button>
+    </>
   );
 }
 
@@ -752,8 +705,6 @@ export function RoomPanel({
   roomId,
   onUpgrade,
   onLink,
-  onWork,
-  onMove,
   onTask,
   onOpen,
   onTint,
@@ -761,6 +712,7 @@ export function RoomPanel({
   onPreview,
   onDecor,
   onFeast,
+  onRoble,
   askUpgrade,
   startTab,
 }: Props) {
@@ -802,6 +754,12 @@ export function RoomPanel({
       : room.type === 'torre'
         ? t('paneles.room.levantada')
         : t('paneles.room.arreglada');
+  const verbo = room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar');
+  const askLabel = t('paneles.room.mejorar_por', {
+    arreglar: room.level === 0,
+    sala: def.name,
+    coste: cost ?? 0,
+  });
   const nowText = room.level > 0 ? roomEffect(room.type, room.level, cells) : null;
   const nextText = cost !== null ? roomEffect(room.type, room.level + 1, cells) : null;
   // La línea verde de la tarjeta de nivel: lo que cambia al mejorar (lo dos primero, y cuántos más).
@@ -862,7 +820,11 @@ export function RoomPanel({
     ) : room.type === 'armeria' ? (
       <StockShelf row items={arconStock(game, onLink)} />
     ) : room.level === 0 ? null : room.type === 'almacen' ? (
-      <MatShelf game={game} room={room} />
+      <MatShelf
+        game={game}
+        room={room}
+        onSell={onAct && ((mat, n) => onAct({ type: 'sellMats', mat, n }))}
+      />
     ) : keeps ? (
       <StockShelf items={larderStock(game, room)} />
     ) : room.type === 'alquimia' && workshop ? (
@@ -873,50 +835,20 @@ export function RoomPanel({
       {bar}
       {shelf}
       <p class="room-desc">{def.desc}</p>
-      {/* La tarjeta de nivel: puntos, nivel, mejorar (pequeño) y, en verde, lo que se gana. */}
-      <div class="room-lvl">
-        <div class="room-top">
-          <div class="room-head" {...(info ? help(info.levels[room.level]) : {})}>
-            <span class="pips" aria-label={t('paneles.room.nivel_de', { nivel: room.level, max })}>
-              {Array.from({ length: max }, (_, i) => (
-                <i key={i} class={i < room.level ? 'on' : ''} />
-              ))}
-            </span>
-            <span class="row-sub">
-              <span class="nowrap">
-                {room.level
-                  ? t('paneles.room.nivel_de', { nivel: room.level, max })
-                  : t('paneles.room.sin_arreglar')}
-              </span>
-              {size > 1 && (
-                <>
-                  {' · '}
-                  <span class="nowrap">{t('paneles.room.huecos', { n: size })}</span>
-                </>
-              )}
-            </span>
-          </div>
-          {cost !== null ? (
-            <button
-              // Arreglar es lo que toca con una sala rota (de oro); mejorar, sin prisa (madera).
-              class={`btn ${room.level === 0 && !dayAction ? 'btn-gold' : 'btn-wood'} room-up`}
-              data-tut={`mejorar-${room.type}`}
-              aria-label={t('paneles.room.mejorar_por', {
-                arreglar: room.level === 0,
-                sala: def.name,
-                coste: cost,
-              })}
-              {...apagado(why)}
-              onClick={() => setAsking(room.id)}
-            >
-              <Icon name="mejorar" size={12} />{' '}
-              {room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar')} ·{' '}
-              <Icon name="coin" size={10} /> {cost}
-            </button>
-          ) : (
-            <span class="pill pill-ok room-max">{t('paneles.room.al_maximo')}</span>
-          )}
-        </div>
+      <TarjetaNivel
+        nivel={room.level}
+        max={max}
+        estado={room.level ? undefined : t('paneles.room.sin_arreglar')}
+        extra={size > 1 ? t('paneles.room.huecos', { n: size }) : undefined}
+        ayuda={info ? help(info.levels[room.level]) : undefined}
+        coste={cost}
+        verbo={verbo}
+        oro={room.level === 0 && !dayAction}
+        why={why}
+        label={askLabel}
+        tut={`mejorar-${room.type}`}
+        onMejora={() => setAsking(room.id)}
+      >
         {gains.length > 0 && (
           <p class="room-gain">
             <b>{room.level > 0 ? t('paneles.room.al_nivel', { n: room.level + 1 }) : nextLabel}</b>{' '}
@@ -940,8 +872,7 @@ export function RoomPanel({
             <b>{t('paneles.room.ahora')}</b> {nowText}.
           </p>
         )}
-        {cost !== null && <Why why={why} />}
-      </div>
+      </TarjetaNivel>
       {state && <p class="room-state">{state}</p>}
       {room.type === 'salon' && room.level > 0 && <SalonInfo game={game} onAct={onAct} />}
       {(room.type === 'cocina' || room.type === 'despensa' || room.type === 'bodega') &&
@@ -950,6 +881,7 @@ export function RoomPanel({
       {room.type === 'enfermeria' && room.level > 0 && (
         <InfirmaryInfo game={game} room={room} onOpen={onOpen} onAct={onAct} />
       )}
+      {room.type === 'roble' && onRoble && <RobleInfo game={game} onRoble={onRoble} />}
       {room.type === 'tesoro' && <VaultInfo game={game} />}
       {room.type === 'recibidor' && <DoorInfo game={game} />}
       {(room.type === 'dormitorio' || room.type === 'veteranos') && room.level > 0 && (
@@ -1013,53 +945,27 @@ export function RoomPanel({
           ))}
         </p>
       )}
-      {onWork && <RoomWorks game={game} room={room} onWork={onWork} onMove={onMove} />}
-      {/* Al cuerpo de la página: dentro de la ficha (corta, con su propio recorte) se cortaba y no
-          se veían los botones. */}
-      {asking === room.id &&
-        cost !== null &&
-        nextText &&
-        createPortal(
-          <div class="room-ask-scrim" onClick={() => setAsking(null)}>
-            <div
-              class="room-ask"
-              role="dialog"
-              aria-label={t('paneles.room.mejorar_por', {
-                arreglar: room.level === 0,
-                sala: def.name,
-                coste: cost,
-              })}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h4>
-                {room.level === 0
-                  ? t('paneles.room.arreglar_sala', { sala: def.name })
-                  : t('paneles.room.mejorar_a', { sala: def.name, n: room.level + 1 })}
-              </h4>
-              <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
-              <div class="room-ask-btns">
-                <button class="btn btn-wood" data-tut="cerrar" onClick={() => setAsking(null)}>
-                  {t('paneles.room.cancelar')}
-                </button>
-                <button
-                  class="btn btn-gold"
-                  data-tut={`mejorar-ok-${room.type}`}
-                  {...apagado(why)}
-                  onClick={() => {
-                    setAsking(null);
-                    onUpgrade(room.id);
-                  }}
-                >
-                  <Icon name="mejorar" size={14} />{' '}
-                  {room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar')} ·{' '}
-                  <Icon name="coin" size={10} /> {cost}
-                </button>
-              </div>
-              <Why why={why} class="room-ask-why" />
-            </div>
-          </div>,
-          document.body,
-        )}
+      {asking === room.id && cost !== null && nextText && (
+        <PideMejora
+          titulo={
+            room.level === 0
+              ? t('paneles.room.arreglar_sala', { sala: def.name })
+              : t('paneles.room.mejorar_a', { sala: def.name, n: room.level + 1 })
+          }
+          label={askLabel}
+          coste={cost}
+          verbo={verbo}
+          why={why}
+          tut={`mejorar-ok-${room.type}`}
+          onNo={() => setAsking(null)}
+          onSi={() => {
+            setAsking(null);
+            onUpgrade(room.id);
+          }}
+        >
+          <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
+        </PideMejora>
+      )}
     </>
   );
 }

@@ -15,6 +15,10 @@ import o7 from '../assets/guia/obras-7.jpg';
 import o8 from '../assets/guia/obras-8.jpg';
 import o9 from '../assets/guia/obras-9.jpg';
 import o10 from '../assets/guia/obras-10.jpg';
+import o11 from '../assets/guia/obras-11.jpg';
+import o12 from '../assets/guia/obras-12.jpg';
+import o13 from '../assets/guia/obras-13.jpg';
+import o14 from '../assets/guia/obras-14.jpg';
 import e1 from '../assets/guia/exp-1.jpg';
 import e2 from '../assets/guia/exp-2.jpg';
 import e3 from '../assets/guia/exp-3.jpg';
@@ -46,14 +50,18 @@ export const GUIDES = {
   obras: [
     card(o1, 'obras-1', 'abrir'),
     card(o2, 'obras-2', 'solar'),
-    card(o3, 'obras-3', 'mover'),
-    card(o4, 'obras-4', 'ampliar'),
-    card(o5, 'obras-5', 'excavar'),
-    card(o6, 'obras-6', 'construir'),
-    card(o7, 'obras-7', 'pagar'),
-    card(o8, 'obras-8', 'falta'),
-    card(o9, 'obras-9', 'guardar'),
-    card(o10, 'obras-10', 'seguir'),
+    card(o3, 'obras-3', 'ampliar'),
+    card(o14, 'obras-14', 'sala'),
+    card(o4, 'obras-4', 'cajon'),
+    card(o5, 'obras-5', 'mover'),
+    card(o6, 'obras-6', 'encoger'),
+    card(o7, 'obras-7', 'rojo'),
+    card(o8, 'obras-8', 'excavar'),
+    card(o9, 'obras-9', 'construir'),
+    card(o10, 'obras-10', 'pagar'),
+    card(o11, 'obras-11', 'falta'),
+    card(o12, 'obras-12', 'guardar'),
+    card(o13, 'obras-13', 'seguir'),
   ],
   expediciones: [
     card(e1, 'exp-1', 'abrir'),

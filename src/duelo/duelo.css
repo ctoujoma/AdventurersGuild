@@ -1,0 +1,1526 @@
+/* El duelo en directo (prototipo): la página suelta y su pantalla dentro del juego. Lo demás sale
+   de `styles.css`. */
+.duelo-pantalla {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: var(--ink);
+}
+/* Esperando a quien se ha retado, con la torre a la vista: solo una tarjeta abajo. */
+.duelo-pantalla:empty,
+.duelo-pantalla:has(> .duelo-recado) {
+  background: none;
+}
+.duelo-recado {
+  position: absolute;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid;
+  gap: 10px;
+  width: min(440px, calc(100% - 24px));
+  transform: translateX(-50%);
+}
+.duelo-recado .duelo-codigo {
+  padding: 12px 14px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.duelo-recado p {
+  margin: 0;
+}
+.duelo-recado .btn {
+  flex: 1 1 auto;
+}
+.duelo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  color: var(--letra-clara);
+}
+.duelo > * {
+  flex: none;
+}
+.duelo p {
+  margin: 0;
+}
+.duelo-cab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.duelo-cab h1 {
+  margin: 0;
+  font: 700 30px/1.1 var(--pixel);
+  color: var(--gold);
+}
+.duelo-cab .btn {
+  margin-left: auto;
+}
+.duelo-chapa {
+  padding: 3px 8px;
+  font: 11px var(--silk);
+  text-transform: uppercase;
+  color: var(--letra-suave);
+  box-shadow: 0 0 0 1px var(--filo);
+}
+.duelo-invita {
+  font: 700 22px/1.2 var(--pixel);
+  color: var(--letra-clara);
+}
+.duelo-lema {
+  max-width: 62ch;
+  color: var(--letra-suave);
+}
+.duelo-mal {
+  max-width: 62ch;
+  padding: 8px 10px;
+  color: var(--letra-clara);
+  background: var(--wine);
+}
+.duelo-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
+}
+.duelo input,
+.duelo textarea,
+.duelo select {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  font: 16px var(--body);
+  color: var(--letra-clara);
+  background: #262b44;
+  border: 1px solid var(--filo);
+  border-radius: 0;
+}
+.duelo textarea {
+  font:
+    14px/1.4 ui-monospace,
+    monospace;
+  resize: none;
+  word-break: break-all;
+}
+.duelo-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.duelo-menu li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.duelo-menu .btn {
+  min-height: 52px;
+}
+.duelo-menu small {
+  text-align: center;
+  color: var(--letra-suave);
+}
+.duelo-cerca {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  max-width: 62ch;
+}
+.duelo .duelo-cerca input {
+  flex: none;
+  width: 22px;
+  min-height: 22px;
+  margin: 0;
+}
+.duelo-cerca small {
+  display: block;
+  color: var(--letra-suave);
+}
+.duelo-codigo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+}
+.duelo-codigo h2,
+.duelo-fin h2 {
+  margin: 0;
+  font: 22px/1.2 var(--pixel);
+  color: var(--letra-clara);
+}
+.duelo .duelo-letras {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  padding: 10px 0 10px 0.3em;
+  font: 700 44px/1.1 var(--pixel);
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: #262b44;
+  border: 1px solid var(--filo);
+  user-select: all;
+}
+.duelo-otro {
+  align-self: flex-start;
+}
+.duelo-botones,
+.duelo-listo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.duelo-marcador {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font: 20px var(--pixel);
+}
+.duelo-marcador b {
+  white-space: nowrap;
+  font-size: 28px;
+  color: var(--gold);
+}
+.duelo-marcador small {
+  margin-left: auto;
+  font: 13px var(--body);
+  color: var(--letra-suave);
+}
+.duelo-fin {
+  padding: 12px 14px;
+  background: var(--hueco);
+  box-shadow: inset 4px 0 0 var(--letra-suave);
+}
+.duelo-fin.is-bien {
+  box-shadow: inset 4px 0 0 var(--gold);
+}
+.duelo-fin.is-bien h2 {
+  color: var(--gold);
+}
+.duelo-modo,
+.duelo-elige {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.duelo-elige h2,
+.duelo-elige h3 {
+  margin: 0;
+  font: 22px/1.2 var(--pixel);
+}
+.duelo-elige h2 small {
+  color: var(--gold);
+}
+.duelo-elige h3 {
+  font-size: var(--t-m);
+  color: var(--letra-suave);
+}
+.duelo-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  max-height: 232px;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+.duelo-opcion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 5px 6px;
+  text-align: left;
+  color: var(--letra-clara);
+  background: var(--hueco);
+  box-shadow: 0 0 0 1px var(--filo-suave);
+}
+.duelo-opcion[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--gold) 16%, var(--ink));
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.duelo-opcion:disabled:not([aria-pressed='true']) {
+  opacity: 0.45;
+}
+.duelo-opcion span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.duelo-opcion b {
+  font: var(--t-m) / 1.1 var(--pixel);
+}
+.duelo-opcion small {
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.duelo-trae {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.duelo-trae li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 3px solid var(--c);
+}
+.duelo-lleva,
+.duelo-cifras {
+  font-size: var(--t-s);
+}
+.duelo-lleva {
+  color: var(--letra-suave);
+}
+.duelo-rasgos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.duelo-equipo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.duelo-heroe {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  background: var(--hueco);
+  border: 1px solid var(--filo-suave);
+}
+.duelo-quien {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
+  align-items: center;
+}
+.duelo-quien .portrait-frame {
+  grid-row: span 2;
+}
+.duelo-quien b {
+  align-self: end;
+  font: var(--t-m) / 1.1 var(--pixel);
+}
+.duelo-quien small {
+  align-self: start;
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.duelo-heroe label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 3px solid var(--c);
+}
+.duelo-heroe label > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.duelo-heroe label small {
+  min-height: 3.9em;
+  font-size: var(--t-s);
+  line-height: 1.3;
+  color: var(--letra-suave);
+}
+
+/* Siempre a mano, aunque el equipo no quepa en la pantalla (móvil). */
+.duelo-listo {
+  position: sticky;
+  bottom: -24px;
+  z-index: 1;
+  padding: 10px 0 24px;
+  background: var(--ink);
+}
+
+/* ---------- La pelea ---------- */
+.duelo-pelea {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+.duelo-rival {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+  color: var(--letra-clara);
+  background: var(--vidrio-fuerte);
+}
+.duelo-rival ul {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, minmax(0, 260px));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.duelo-ficha {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 5px 6px 8px;
+  text-align: left;
+  background: var(--hueco);
+  box-shadow: 0 0 0 2px var(--filo-suave);
+}
+.duelo-ficha.is-avisa {
+  background: color-mix(in srgb, var(--c) 22%, var(--ink));
+  box-shadow: 0 0 0 2px var(--c);
+}
+.duelo-ficha.is-down {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.duelo-ficha-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.duelo-ficha-nombre {
+  font: var(--t-m) / 1.1 var(--pixel);
+}
+.duelo-ficha-que {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  font-size: var(--t-s);
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--letra-suave);
+}
+.duelo-ficha.is-avisa .duelo-ficha-que {
+  color: var(--letra-clara);
+}
+.duelo-ficha-que em {
+  font-style: normal;
+  color: var(--gold);
+}
+.duelo-ficha-que .pix-ic {
+  flex: none;
+}
+.duelo-carga {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--c);
+}
+.duelo-datos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.duelo-datos b {
+  font: var(--t-l) / 1.1 var(--pixel);
+  color: var(--letra-clara);
+}
+.duelo-datos .btn {
+  min-height: 28px;
+  margin-top: auto;
+  padding: 0 4px;
+  font-size: var(--t-s);
+}
+.duelo-escena .fight-canvas {
+  position: absolute;
+}
+.duelo-aviso {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: min(92%, 460px);
+  padding: 10px 14px;
+  text-align: center;
+  color: var(--letra-clara);
+  background: var(--vidrio-fuerte);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.duelo-aviso p {
+  margin: 4px 0 0;
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.duelo-aviso b {
+  display: block;
+  font: 34px/1 var(--pixel);
+  color: var(--gold);
+}
+.duelo-abajo {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  margin: 0;
+}
+
+@media (hover: none) {
+  .duelo-teclas {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .duelo-pelea .tc-num {
+    font-size: 10px;
+  }
+  .duelo-rival {
+    flex-direction: column-reverse;
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .duelo-rival ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .duelo-datos {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .duelo-datos .btn {
+    margin: 0 0 0 auto;
+  }
+  .duelo-ficha {
+    /* Con sitio para «a todos»: si creciera al avisar, la escena daría un salto. */
+    min-height: 96px;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .duelo-ficha .portrait-frame {
+    display: none;
+  }
+  .duelo-ficha-que {
+    flex-wrap: wrap;
+    min-height: 2.4em;
+    white-space: normal;
+  }
+}
+
+/* Los amigos. */
+.duelo-amigos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+}
+.duelo-amigos h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--pixel);
+}
+.duelo-amigos ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.duelo-amigos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--filo);
+}
+.duelo-amigos li > span {
+  flex: 1;
+  min-width: 0;
+}
+.duelo-amigos b,
+.duelo-amigos small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.duelo-amigos small {
+  color: var(--letra-suave);
+}
+.duelo-amigos .is-aqui small {
+  color: #63c74d;
+}
+.duelo-reto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  color: var(--letra-clara);
+  background: #262b44;
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.duelo-reto b {
+  flex: 1 1 100%;
+  font: 700 18px/1.2 var(--pixel);
+}
+.duelo-reto.is-flota > span {
+  flex: 1 1 100%;
+}
+.duelo-reto.is-flota {
+  position: fixed;
+  z-index: 60;
+  top: calc(64px + env(safe-area-inset-top));
+  left: 50%;
+  width: min(440px, calc(100% - 24px));
+  box-sizing: border-box;
+  transform: translateX(-50%);
+}
+
+/* El tablón de renombre. */
+.duelo-botones [role='tab'][aria-selected='true'] {
+  color: var(--gold);
+  box-shadow: inset 0 -4px 0 var(--gold);
+}
+.tablon {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 620px;
+}
+.tablon h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--pixel);
+}
+.tablon-mes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font: 700 18px/1.2 var(--pixel);
+}
+.tablon-mes small {
+  font: 15px var(--body);
+  color: var(--letra-suave);
+}
+/* Entre quiénes: dos mitades subrayadas, para que no parezcan las pestañas del panel. */
+.tablon-quienes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--filo);
+}
+.tablon-quienes button {
+  min-height: 40px;
+  font: 700 17px var(--body);
+  color: var(--letra-suave);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.tablon-quienes button[aria-selected='true'] {
+  color: var(--gold);
+  box-shadow: inset 0 -3px 0 var(--gold);
+}
+.tablon-cifras {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.tablon-cifras button {
+  min-height: 40px;
+  padding: 4px;
+  font: 700 15px var(--body);
+  color: var(--letra-suave);
+  background: #262b44;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.tablon-cifras button[aria-checked='true'] {
+  color: var(--letra-clara);
+  border-color: var(--gold);
+}
+.tablon-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tablon-lista li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--filo);
+}
+/* Su fila no se pierde de vista: si cae más abajo, espera al pie del panel. */
+.tablon-lista li.is-yo {
+  position: sticky;
+  bottom: -16px;
+  z-index: 2;
+  background: #262b44;
+}
+.tablon-lista.is-espera {
+  opacity: 0.5;
+}
+.tablon-lista li > span {
+  flex: 1;
+  min-width: 0;
+}
+.tablon-lista li > span b,
+.tablon-lista small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tablon-lista small,
+.tablon-privado small {
+  color: var(--letra-suave);
+}
+.tablon-puesto {
+  flex: none;
+  width: 2ch;
+  text-align: right;
+  font: 700 18px var(--pixel);
+  color: var(--letra-suave);
+}
+.tablon-lista .is-podio .tablon-puesto,
+.tablon-valor,
+.tablon-nombre {
+  color: var(--gold);
+}
+.tablon-lista .is-p2 .tablon-puesto {
+  color: #c0cbdc;
+}
+.tablon-lista .is-p3 .tablon-puesto {
+  color: #d77643;
+}
+.tablon .duelo-botones .btn {
+  flex: 1 1 auto;
+}
+.tablon-notas {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  color: var(--letra-suave);
+}
+.tablon-notas p {
+  margin: 0;
+}
+.tablon-valor {
+  flex: none;
+  font: 700 18px var(--pixel);
+}
+.tablon-escudo {
+  flex: none;
+}
+.tablon-piezas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.tablon-privado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--filo);
+}
+
+/* Los BOT: apagados, sin puesto y con su marca; al tocarlos, su historia. */
+.tablon-lista li.is-bot {
+  padding-block: 1px;
+}
+.tablon-lista .is-bot .tablon-escudo {
+  opacity: 0.8;
+}
+.tablon-lista .is-bot .tablon-valor {
+  color: var(--letra-suave);
+}
+.tablon-bot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--letra-suave);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.tablon-bot i {
+  flex: none;
+  padding: 1px 5px;
+  font: 700 12px var(--pixel);
+  border: 1px solid currentColor;
+}
+.tablon-bot + small {
+  padding-bottom: 6px;
+}
+
+/* Su fila en la Comarca mientras no se muestra: a trazos, donde le tocaría. */
+.tablon-lista li.is-seria {
+  background: var(--ink);
+  outline: 2px dashed var(--gold);
+  outline-offset: -2px;
+}
+.is-seria .btn {
+  margin-top: 6px;
+}
+
+/* El panel de El Palomar (`ui/PalomarPanel.tsx`). */
+.palomar {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.palomar p,
+.palomar h3 {
+  margin: 0;
+}
+.palomar h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font: 700 var(--t-l) / 1.2 var(--pixel);
+}
+.palomar h3 small {
+  font: var(--t-s) var(--body);
+  color: var(--letra-suave);
+}
+.palomar small,
+.palomar-estado {
+  color: var(--letra-suave);
+}
+.palomar section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.palomar select {
+  width: 100%;
+  min-height: 36px;
+  font: 16px var(--body);
+  color: var(--letra-clara);
+  background: #262b44;
+  border: 1px solid var(--filo);
+}
+.palomar-aviso {
+  padding: 8px 10px;
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.palomar-heroes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.palomar-heroes span {
+  display: flex;
+  gap: 4px;
+}
+.palomar-heroes i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  opacity: 0.45;
+  box-shadow: 0 0 0 1px var(--filo);
+}
+.palomar-heroes .is-si {
+  opacity: 1;
+  background: #262b44;
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.palomar-pregunta ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+}
+.palomar-coste {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+.palomar-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.palomar-botones .btn {
+  flex: 1 1 auto;
+}
+/* (Que llene el panel, para que el pie llegue abajo.) */
+.panel-body:has(> .palomar) {
+  flex: 1 1 auto;
+}
+/* Al pie del panel, como la bandeja del tablón: aunque haya muchos nidos, no se va. */
+.palomar-pie {
+  position: sticky;
+  bottom: -16px;
+  z-index: 3;
+  display: grid;
+  gap: 6px;
+  margin: auto -10px -16px;
+  padding: 8px 10px 10px;
+  background: var(--ink);
+  border-top: 1px solid var(--filo);
+}
+.palomar-pie .btn {
+  flex: 1 1 0;
+}
+.palomar-nidos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.palomar-nidos li,
+.palomar-nidos button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.palomar-nidos button {
+  padding: 4px 2px;
+  font: var(--t-s) var(--body);
+  color: var(--letra-suave);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.palomar-nidos .is-aqui {
+  color: var(--letra-clara);
+}
+.palomar-nidos span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palomar-nidos .is-vacio {
+  padding-top: 4px;
+  opacity: 0.6;
+}
+.palomar-nidos .is-mas {
+  color: var(--gold);
+}
+.palomar-nidos i {
+  position: relative;
+  display: block;
+}
+.palomar-nidos i b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 26px/1 var(--pixel);
+}
+.palomar-nidos button:hover span {
+  text-decoration: underline;
+}
+.palomar-fila,
+.palomar-plantas li,
+.palomar-heroe li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.palomar-fila > span,
+.palomar-plantas span,
+.palomar-heroe li > span:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.palomar-fila .btn {
+  flex: none;
+}
+.palomar-plantas,
+.palomar-heroe {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.palomar-plantas b,
+.palomar-plantas small,
+.palomar-heroe b,
+.palomar-heroe small {
+  display: block;
+}
+.palomar-plantas .is-luego {
+  opacity: 0.55;
+}
+/* La hoja de un amigo (ui/HojaAmigo.tsx): un bloque por cosa; lo suyo, a la izquierda, y su botón, a la derecha
+   (todos en la misma columna). */
+.palomar .palomar-bloque {
+  gap: 10px;
+  padding: 12px;
+  background: rgba(58, 68, 102, 0.32);
+  box-shadow: 0 0 0 1px var(--filo);
+}
+.palomar-bloque hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--filo);
+}
+.palomar-lado {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.palomar-lado > small,
+.palomar-lado > .palomar-que {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.palomar-lado > .btn {
+  flex: none;
+  width: 112px;
+  padding-inline: 4px;
+}
+.palomar-caras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* (Los cuatro caben en una fila al lado del botón.) */
+.palomar-caras > * {
+  zoom: 0.8;
+}
+/* (Se sale lo que tiene de borde: su botón sigue en la columna de los demás.) */
+.palomar-nov {
+  margin: 0 -8px;
+  padding: 8px;
+  background: rgba(255, 177, 61, 0.12);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.palomar-nov:not(.palomar-lado) {
+  display: grid;
+  gap: 8px;
+}
+.palomar-nov b,
+.palomar-que > small {
+  display: block;
+}
+.palomar-nov b {
+  color: var(--letra-clara);
+}
+.palomar-quien {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.palomar-quien div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.palomar-quien .tablon-escudo {
+  margin-left: auto;
+}
+.palomar-fila > span > b,
+.palomar-fila > span > small {
+  display: block;
+}
+/* Pintar la paloma: cómo queda, la zona y los colores. */
+.paloma-vista {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.paloma-vista > div {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+.paloma-vista span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.paloma-zonas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.paloma-zonas .btn {
+  flex-direction: column;
+  gap: 4px;
+  padding-inline: 2px;
+}
+.paloma-zonas .btn[aria-pressed='true'] {
+  color: var(--gold);
+}
+.paloma-zonas i {
+  display: block;
+  width: 24px;
+  height: 10px;
+  margin: 0 auto 4px;
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.paloma-tintes {
+  display: grid;
+  grid-template-columns: repeat(6, 44px);
+  justify-content: center;
+  gap: 8px;
+}
+.palomar-quien .is-aqui {
+  color: #63c74d;
+}
+.palomar-cara {
+  flex: none;
+  font: 700 26px/1.1 var(--pixel);
+  color: var(--gold);
+}
+.palomar h3 small::first-letter {
+  text-transform: uppercase;
+}
+.palomar-ult {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.palomar-ult li {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font: var(--t-s) var(--pixel);
+  color: var(--letra-clara);
+  background: #3a4466;
+}
+.palomar-ult .is-gano {
+  background: #265c42;
+}
+.palomar-ult .is-pierdo {
+  background: #a22633;
+}
+.palomar .palomar-de {
+  color: var(--gold);
+}
+.palomar-quita {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding-top: 6px;
+}
+/* Hacerse amigos (ui/AmistadPalomar.tsx). */
+.palomar input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  /* (Con menos de 16 px, el iPhone amplía la página al escribir.) */
+  font: 16px var(--body);
+  color: var(--letra-clara);
+  background: #262b44;
+  border: 1px solid var(--filo);
+}
+.palomar-campo {
+  display: grid;
+  gap: 4px;
+}
+.palomar-caja {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.palomar-pide {
+  display: flex;
+  gap: 8px;
+}
+.palomar-pide input {
+  flex: 1;
+}
+.palomar-pide input:not(:placeholder-shown) {
+  text-transform: uppercase;
+}
+.palomar-pide .btn {
+  flex: none;
+}
+.palomar .palomar-bien {
+  color: #63c74d;
+}
+.palomar-codigo {
+  padding: 8px 0;
+  /* (Con la letra de píxeles, la Z parece un 2 y la B, una G.) */
+  font: 700 clamp(26px, 9vw, 36px) / 1.1 var(--body);
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: var(--gold);
+  background: #262b44;
+  user-select: all;
+}
+/* La gaceta de El Palomar: un papel de verdad (tinta oscura en cualquier estilo). */
+.gaceta {
+  padding: 10px 12px 12px;
+  color: #262b44;
+  background: linear-gradient(#ead4aa, #e4c998);
+  box-shadow:
+    0 0 0 1px #b86f50,
+    3px 3px 0 #0006;
+}
+.gaceta header {
+  text-align: center;
+  border-bottom: 3px double #733e39;
+}
+.palomar .gaceta h3 {
+  justify-content: center;
+  margin: 0;
+  font: 700 22px/1.1 var(--pixel);
+  color: #733e39;
+}
+.gaceta header p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 15px;
+}
+.gaceta header button {
+  min-width: 44px;
+  min-height: 40px;
+  font: 700 24px/1 var(--body);
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.gaceta header button:disabled {
+  visibility: hidden;
+}
+.gaceta ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gaceta li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: start;
+  padding: 10px 0;
+}
+.gaceta li + li {
+  border-top: 1px solid #b86f50;
+}
+.gaceta li p,
+.gaceta footer p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.gaceta li:first-child p {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.gaceta li button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 4px 6px;
+  font: 700 14px/1 var(--body);
+  color: #733e39;
+  background: #fff6;
+  border: 1px solid #b86f50;
+  cursor: pointer;
+}
+.gaceta li button.is-si {
+  color: #262b44;
+  background: #feae34;
+  cursor: default;
+}
+.gaceta footer {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 3px double #733e39;
+}
+.gaceta footer p {
+  font-style: italic;
+}
+.palomar .gaceta-falta {
+  flex-direction: row;
+  gap: 14px;
+  align-items: center;
+}
+.gaceta-falta h3,
+.gaceta-falta p {
+  margin: 0 0 6px;
+}
+.gaceta-carbon {
+  flex: none;
+  padding: 8px;
+  background: #3a4466;
+}
+.gaceta li button b,
+.gaceta-van {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font: 700 16px/1 var(--body);
+}
+.gaceta-van {
+  align-self: start;
+  padding: 5px 8px;
+  color: #262b44;
+  background: #ead4aa;
+  border: 1px solid #b86f50;
+}
+.gaceta-van > :first-child {
+  flex: none;
+}
+.gaceta-mio ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gaceta-mio li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+}
+.gaceta-mio p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+/* De visita en la taberna de un amigo (`ui/Visita.tsx`). */
+/* (Allí, de lo suyo no queda nada a la vista: solo la escena y lo de la visita.) */
+.en-visita .stage > :not(.scene, .visita, .notice, .hovertip) {
+  display: none;
+}
+.visita {
+  display: contents;
+}
+.visita-hud {
+  min-height: 48px;
+  gap: 10px;
+  color: var(--letra-clara);
+}
+.visita-hud > div {
+  flex: 1;
+  min-width: 0;
+}
+.visita-hud b,
+.visita-hud small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.visita-hud b {
+  font: 700 19px/1.15 var(--pixel);
+}
+.visita-hud small {
+  color: var(--letra-suave);
+}
+.visita-hud small i {
+  font-style: normal;
+  color: #7bd66a;
+}
+.visita-hud .btn {
+  flex: none;
+}
+.visita-pie {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+.visita-pie .btn {
+  min-height: 46px;
+  padding: 0 6px;
+}
+.visita-pie .btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* El fundido del viaje. Mientras se viaja, tocar en cualquier parte lo salta. */
+.visita-velo {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--letra-clara);
+  background: transparent;
+  transition: background 0.25s ease-in-out;
+}
+.visita-velo.is-echado {
+  background: var(--ink);
+}
+.visita-velo.is-fuera {
+  pointer-events: none;
+}
+.visita-velo p {
+  margin: 0;
+  text-align: center;
+}
+.visita-salta {
+  position: absolute;
+  inset: 0;
+  background: none;
+  border: 0;
+}
+.visita-no {
+  display: grid;
+  gap: 12px;
+  max-width: 340px;
+  padding: 16px;
+  text-align: center;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.visita-no h3 {
+  margin: 0;
+  font: 700 var(--t-l) / 1.2 var(--pixel);
+  color: var(--gold);
+}
+/* La tarjeta corta, abajo. */
+.visita-carta {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  color: var(--letra-clara);
+  background: rgb(24 20 37 / 95%);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+/* (En la suya, encima de la barra del día y en el sitio de los consejos.) */
+.stage:has(> .daybar) > .visita-carta {
+  bottom: 66px;
+}
+.stage:has(> .visita-carta) > .next-step {
+  visibility: hidden;
+}
+.visita-carta > div {
+  flex: 1;
+  min-width: 0;
+}
+.visita-carta h3 {
+  margin: 0;
+  font: 700 18px/1.2 var(--pixel);
+  color: var(--gold);
+}
+.visita-carta p {
+  margin: 2px 0 0;
+  font-size: var(--t-m);
+}
+.visita-carta .btn-icon {
+  align-self: flex-start;
+}
+.visita-nombre {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  padding: 2px 7px;
+  pointer-events: none;
+  white-space: nowrap;
+  color: var(--letra-clara);
+  font: 700 14px/1.2 var(--pixel);
+  background: rgb(24 20 37 / 90%);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.visita-nombre small {
+  display: block;
+  font: 12px/1.2 var(--body);
+  color: var(--letra-suave);
+}
+.visita-monedas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.visita-monedas .btn {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 70px;
+}
+.visita-monedas b {
+  font: 700 24px/1 var(--pixel);
+}
+.visita-frases {
+  display: grid;
+  gap: 6px;
+}
+.palomar .visita-frases .btn {
+  justify-content: flex-start;
+  min-height: 42px;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  font: 17px/1.2 var(--body);
+}
+/* Lo que han dejado (`ui/Envios.tsx`). */
+.envios {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.envios li {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--filo);
+}
+.envios b,
+.envios li > span > span {
+  display: block;
+}

@@ -1,3 +1,9 @@
+import type { Dibujo } from '../art/items';
+import type { HiloId } from '../data/hilos';
+import type { PiezaId } from '../data/piezas';
+import type { PalomarScene } from '../core/palomar';
+import type { RobleScene } from '../core/roble';
+import type { ArmaId } from '../core/armas';
 import type { Material } from '../core/materials';
 import type { HeroLook, HeroMarks } from '../art/heroes/look';
 import type { Building, Duel, IncidentEnd, ItemIcon, Rarity, Sex, TrophyIcon } from '../core/model';
@@ -20,10 +26,14 @@ export interface SceneHero {
   status: HeroStatus;
   look: HeroLook;
   marks: HeroMarks;
+  /** Con qué va (Beta, `core/armas.ts`): lo que lleva en la mano al pelear y al entrenar. */
+  arma?: ArmaId;
   /** De guardia en el recibidor (la vista de salas lo enseña). */
   guard?: boolean;
   /** De guardia en la cámara del tesoro: patrulla dentro, día y noche. */
   vault?: boolean;
+  /** De guardia en el balcón del recibidor: allí de pie, día y noche. */
+  balcon?: boolean;
   /** De guardia: su nivel y su moral, para cabecear de noche como en el núcleo (`nappers`). */
   sentry?: { lvl: number; morale: number };
   /** El dormitorio (o cuarto del servicio) en el que duerme (id), según `core/beds.ts`. */
@@ -41,6 +51,8 @@ export interface SceneHero {
    * avisa al verle en ella (`onArrive`), y repite el aviso mientras siga esperándole.
    */
   due?: boolean;
+  /** El héroe de un amigo, de visita: se le ve siempre, aunque la casa esté llena. */
+  deVisita?: boolean;
   /** Trabajador: duerme en el dormitorio del servicio o se va a dormir al pueblo. */
   staff?: 'casa' | 'pueblo';
   /** Visitante del salón: entra, se sienta un rato y se va. */
@@ -93,16 +105,27 @@ export interface SceneModel {
   building: Building;
   /** Escudo del gremio (letrero y tapices) y perro guardián. */
   crest: { field: string; dark: string; symbol: string };
+  /** El rango del gremio, para el marco y los remaches del rótulo. */
+  rango?: { rango: number; paso: number };
   dog: boolean;
   /** El cuervo mensajero, posado en el rótulo. */
   raven?: boolean;
   /** Decoración del salón, adornos de la fachada y visitantes de hoy. */
   decor: string[];
   facade?: string[];
+  /** El nombre de la taberna, si se ha puesto el letrero que lo lleva. */
+  name?: string;
   /** Tejado, paredes, rótulo y jardineras de la fachada. */
   look?: FacadeLook;
   /** El jardín de entre el edificio y el anexo (si lo hay: `building.wing`). */
   garden?: GardenLook;
+  /**
+   * El Roble, la sala del árbol (solo con Beta; ver `docs/encargos/arte-roble.md`): su nivel (0, en
+   * ruinas), los orbes por clase, el último investigado y quién trabaja. Sin él, no se pinta.
+   */
+  roble?: RobleScene;
+  /** El Palomar, la torre de detrás de una escalera (solo con Beta). Sin él, no se pinta. */
+  palomar?: PalomarScene;
   /** Tema de color de las telas de cada sala (por id). */
   tints?: Record<string, TintId>;
   visitors?: SceneVisitors;
@@ -184,6 +207,12 @@ export interface SceneCraft {
   room: string;
   /** Lo que sale (o lo que se desmonta). */
   icon: ItemIcon;
+  /** El modelo, si tiene el suyo. */
+  hilo?: HiloId | PiezaId;
+  /** El dibujo de su modelo en la interfaz (también el del resto del equipo). */
+  modelo?: Dibujo;
+  /** Si es una legendaria (se templa), su nombre. */
+  unique?: string;
   rarity: Rarity;
   /** Lo que lleva, de 0 a 1. */
   frac: number;
@@ -225,9 +254,14 @@ export interface GearView {
   rarity: Rarity;
   /** Mejoras del taller (+1 a +3): sus galones en el icono. */
   plus?: number;
+  /** El arma, si tiene dibujo propio (con Beta): su modelo o el nombre de la legendaria. */
+  hilo?: HiloId | PiezaId;
+  unique?: string;
 }
 
 export type SoundName =
+  /** La campana del recibidor. */
+  | 'bell'
   | 'click'
   | 'purr'
   | 'bark'
@@ -236,6 +270,10 @@ export type SoundName =
   | 'sparks'
   | 'lute'
   | 'splash'
+  /** Hojas que se rozan: un árbol, un arbusto o una maceta que se toca. */
+  | 'hojas'
+  /** Un caldero que borbotea. */
+  | 'burbujas'
   | 'creak'
   /** Las cadenas del rótulo, al darle un golpe. */
   | 'chain'
@@ -261,6 +299,8 @@ export interface Point {
 
 export interface SceneCallbacks {
   onHotspot?(id: string, label: string, at: Point): void;
+  /** Un toque donde no hay nada. */
+  onEmpty?(): void;
   onHero?(id: string, at: Point): void;
   onHover?(label: string | null, at: Point | null): void;
   /** Arrastrar a alguien a una sala: si se le puede coger, qué pasaría al soltarlo ahí y soltarlo. */
@@ -274,7 +314,8 @@ export interface SceneCallbacks {
   onThiefIn?(id: string): void;
   /** Modo obras: se empieza a arrastrar la sala elegida (para moverla) y se suelta fuera de sitio. */
   onRoomDrag?(id: string): void;
-  onRoomDrop?(): void;
+  /** Se soltó la sala fuera de una casilla; `at`, el punto de la página (¿sobre el cajón?). */
+  onRoomDrop?(at?: { x: number; y: number }): void;
   onSound?(name: SoundName, volume?: number): void;
   onFrame?(listener: Point): void;
   /**

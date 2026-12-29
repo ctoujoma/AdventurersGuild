@@ -1,0 +1,102 @@
+# The Old Oak, the room that researches the skill tree (core/roble.ts).
+
+nombre: "The Old Oak"
+# The sign on the plots for sale, on the way to The Old Oak (3×5 letters: short, no punctuation).
+se_vende: "For sale"
+error:
+  beta: "The Old Oak is only in Beta."
+  tope: "The Old Oak is fully restored."
+  deuda: "Pay off the debt first."
+  rango: "Level {nivel} of the Old Oak needs the {rango} rank."
+  ruina: "The Old Oak lies in ruins: restore it to research."
+  sin_cronista: "You need a chronicler who understands these things: without one, the Old Oak researches nothing."
+  no_se_puede: "That can't be researched right now."
+  ya_en_cola: "It's already in the queue."
+  planta: "Needs the Old Oak at level {nivel}."
+  cola_llena: "The queue is full."
+  materiales: "Not enough materials."
+aviso:
+  hecho: "The Old Oak has unravelled {habilidad} ({clase, minus}): anyone at level {nivel} can now take it."
+cronista:
+  nombre: "Brother Ovidio"
+  # In the scene (on hover) and in Heroes › Workers, in the Old Oak group.
+  sub_corto: "Chronicler"
+  sub: "Chronicler · Knack {n}"
+  ritmo: "Researches at {pct}% pace."
+  abrir: "Open the Old Oak"
+
+# The research window (ui/RobleVentana.tsx). {n}/{tope}: levels; {nombre}: a skill;
+# {clase}: a class; {tiempo}: "2½ days".
+ventana:
+  nivel: "Lv {n} · up to Lv {tope}"
+  sala: "Room"
+  mejorar: "Upgrade the Old Oak"
+  ruinas: "In ruins"
+  tienes: "What the guild has"
+  cerrar: "Close the Old Oak"
+  cerrar_detalle: "Close the details"
+  ruina: "Restore the Old Oak to research"
+  ruina_sub: "Until then, you can look at the tree."
+  ver_sala: "See the room"
+  falta_cronista: "You need a chronicler who understands these things"
+  # Where the "Rescue the chronicler" story stands. {titulo}: the job.
+  historia:
+    carta: "Without one, the Old Oak researches nothing. A letter from one will arrive at dawn."
+    tablon: "Without one, the Old Oak researches nothing. There's one to rescue: “{titulo}”, on the board."
+    fuera: "Without one, the Old Oak researches nothing. A party has gone for one: “{titulo}”."
+    vuelve: "Without one, the Old Oak researches nothing. The rescue went wrong: it's back on the board in {dias, plural, one {# day} other {# days}}."
+    ver: "Go to the job"
+  investigando: "Researching · {clase}"
+  falta: "Left: {tiempo}"
+  parada: "Stopped"
+  nada: "Nothing under way. Tap a skill in the tree to research it."
+  toca: "Tap a skill to see what it does, what it needs and what it costs."
+  espera: "Queue"
+  espera_nada: "Whatever you queue starts by itself when the one before is done."
+  de: "{n}/{de}"
+  # One in the queue: its class and when it'll be ready.
+  lista_en: "{clase} · ready in {tiempo}"
+  adelanta: "Move up"
+  lista: "Ready in {tiempo}"
+  ayuda: "Helper"
+  ayuda_sub: "a hero at home: +{pct}%"
+  ayuda_no: "{nombre} can't help now: it counts again once they're home and fit."
+  ritmo: "{cronista} researches at {pct}% pace."
+  clases: "Classes"
+  turno: "#{n}"
+  # The beam of each floor of the room, across the tree.
+  planta: "Floor {n} · up to Lv {tope}"
+  visto: "{clase}: seen up to level {n}"
+  nodo: "{nombre}: {estado}"
+  estado:
+    hecho: "researched"
+    curso: "researching"
+    cola: "queued"
+    puede: "can be researched"
+    planta: "needs a higher level of the Old Oak"
+    oculto: "undiscovered"
+    secreto: "needs its scroll"
+    pronto: "coming soon"
+  req:
+    visto: "A level {n} {clase}"
+    pergamino: "Its scroll"
+    planta: "The Old Oak at level {n}"
+  hecho: "Researched: the whole class can take it from level {n}."
+  de_salida: "The whole class has it from the start."
+  pueden: "Can take it right away: {lista}."
+  nadie: "Nobody could take it yet: it needs level {n}."
+  investigar: "Research"
+  poner_en_espera: "Add to queue"
+  quitar: "Take off the queue"
+  dejar: "Stop researching"
+  quitar_seguro: "Sure? Tap again"
+  devuelve_parte: "Already started: you get {pct}% back."
+  devuelve_todo: "You get back everything you paid."
+  medio_dia: "half a day"
+  dias: "{medio, select, si {{n}½ days} other {{n, plural, one {# day} other {# days}}}}"
+# On the room's sheet and card.
+sala:
+  abrir: "Research"
+  mirar: "See the tree"
+  libre: "Nothing under way"
+  en_marcha: "Researching {nombre}: {tiempo} left"

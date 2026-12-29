@@ -185,3 +185,109 @@ recetas:
     good:
       nombre: "Varita de cristal tallado"
       desc: "El cristal, tallado con paciencia: la magia sale limpia."
+  # Los hilos de las armas (Beta; data/hilos.ts).
+  espada_soldado:
+    nombre: "Espada de soldado"
+    one: "una espada de soldado"
+    many: "espadas de soldado"
+    desc: "Sencilla y de fiar. La que llevan los que vuelven."
+  espada_guardia:
+    nombre: "Espada de guardia"
+    one: "una espada de guardia"
+    many: "espadas de guardia"
+    desc: "Ancha de guarda: para quien se queda en la puerta."
+  espada_ropera:
+    nombre: "Espada ropera"
+    one: "una espada ropera"
+    many: "espadas roperas"
+    desc: "Fina y larga. Busca el hueco antes que la fuerza."
+  punal_contrabandista:
+    nombre: "Puñal de contrabandista"
+    one: "un puñal de contrabandista"
+    many: "puñales de contrabandista"
+    desc: "Cabe en una bota y no hace preguntas."
+  punal_estilete:
+    nombre: "Estilete"
+    one: "un estilete"
+    many: "estiletes"
+    desc: "Todo punta. No corta: encuentra."
+  punal_monte:
+    nombre: "Cuchillo de monte"
+    one: "un cuchillo de monte"
+    many: "cuchillos de monte"
+    desc: "Pela, corta leña y, si hace falta, pelea."
+  hacha_guerra:
+    nombre: "Hacha de guerra"
+    one: "un hacha de guerra"
+    many: "hachas de guerra"
+    desc: "No tiene otra utilidad, pero esa la hace muy bien."
+  hacha_lenador:
+    nombre: "Hacha de leñador"
+    one: "un hacha de leñador"
+    many: "hachas de leñador"
+    desc: "Pesa lo suyo. Quien la maneja acaba con buenas espaldas."
+  hacha_verdugo:
+    nombre: "Hacha de verdugo"
+    one: "un hacha de verdugo"
+    many: "hachas de verdugo"
+    desc: "Un golpe y listo. Si acierta."
+  maza_guerra:
+    nombre: "Maza de guerra"
+    one: "una maza de guerra"
+    many: "mazas de guerra"
+    desc: "Las armaduras le dan igual."
+  maza_sacristan:
+    nombre: "Maza de sacristán"
+    one: "una maza de sacristán"
+    many: "mazas de sacristán"
+    desc: "Bendecida dos veces, por si acaso. Cura mejor quien la lleva."
+  maza_peregrino:
+    nombre: "Maza de peregrino"
+    one: "una maza de peregrino"
+    many: "mazas de peregrino"
+    desc: "Ha hecho más camino que muchos caballos."
+  arco_largo:
+    nombre: "Arco largo"
+    one: "un arco largo"
+    many: "arcos largos"
+    desc: "Más alto que quien lo tensa."
+  arco_caza:
+    nombre: "Arco de caza"
+    one: "un arco de caza"
+    many: "arcos de caza"
+    desc: "Una flecha, una liebre. O eso se cuenta."
+  arco_montaraz:
+    nombre: "Arco de montaraz"
+    one: "un arco de montaraz"
+    many: "arcos de montaraz"
+    desc: "Hecho para dormir al raso y despertar entero."
+  baculo_fresno:
+    nombre: "Báculo de fresno"
+    one: "un báculo de fresno"
+    many: "báculos de fresno"
+    desc: "Madera dura. La magia sale con ganas."
+  baculo_cristal:
+    nombre: "Báculo de cristal"
+    one: "un báculo de cristal"
+    many: "báculos de cristal"
+    desc: "El cristal de la punta afina los conjuros."
+  baculo_avellano:
+    nombre: "Vara de avellano"
+    one: "una vara de avellano"
+    many: "varas de avellano"
+    desc: "Flexible y paciente. Sostiene a quien la lleva."
+  varita_serbal:
+    nombre: "Varita de serbal"
+    one: "una varita de serbal"
+    many: "varitas de serbal"
+    desc: "Chispea en cuanto la miran mal."
+  varita_cristal:
+    nombre: "Varita de cristal"
+    one: "una varita de cristal"
+    many: "varitas de cristal"
+    desc: "Frágil solo en apariencia."
+  varita_hueso:
+    nombre: "Varita de hueso"
+    one: "una varita de hueso"
+    many: "varitas de hueso"
+    desc: "Nadie pregunta de qué hueso."

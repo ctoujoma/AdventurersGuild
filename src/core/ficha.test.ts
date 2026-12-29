@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { combatStats, heroUnit, heroUnitV1 } from './ficha';
+import { combatStats, descubreGafe, heroUnit, heroUnitV1 } from './ficha';
 import { generateHero } from './generate';
 import { Rng } from './rng';
 import { equip } from './resolve';
@@ -87,7 +87,10 @@ describe('la ficha de combate (CB2, v2)', () => {
     const h = { ...hero('picaro'), traits: [{ id: 'afortunado' as const }] };
     const luck = item((g) => g.perk === 'luck');
     expect(combatStats(h, {}).luck).toBe(1);
-    expect(combatStats(h, { arma: luck }).luck).toBe(2);
+    // El báculo de ceniza no es de su clase: no cuenta. La hoja de Vadoverde, sí.
+    expect(combatStats(h, { arma: luck }).luck).toBe(1);
+    const hoja = item((g) => g.perk === 'luck' && g.icon === 'espada');
+    expect(combatStats(h, { arma: hoja }).luck).toBe(2);
   });
 
   it('el gafe hace fallar a su grupo, salvo que alguien lleve Amparo', () => {
@@ -120,6 +123,34 @@ describe('la ficha de combate (CB2, v2)', () => {
     }
     const g = hero('guerrero');
     expect(combatStats(g, { cuerpo: coraza }).every).toBe(combatStats(g, {}).every);
+  });
+
+  it('los bonos de Supervivencia de un arma dan vida, no golpe (T2.4)', () => {
+    // La espada de soldado (Combate 1, Supervivencia 1) frente a la oxidada (Combate 1).
+    const soldado = item((g) => g.icon === 'espada' && g.rarity === 1);
+    const oxidada = item((g) => g.icon === 'espada' && g.rarity === 0);
+    for (const cls of ['guerrero', 'picaro'] as const) {
+      const h = hero(cls);
+      const a = combatStats(h, { arma: oxidada });
+      const b = combatStats(h, { arma: soldado });
+      expect(b.atk).toBe(a.atk);
+      expect(b.max).toBe(a.max + 3);
+    }
+  });
+
+  it('el gafe oculto se descubre tras una pelea con el motor nuevo (T2.4)', () => {
+    const mk = () => [
+      { traits: [{ id: 'valiente' as const }, { id: 'gafe' as const, hidden: true }] },
+      { traits: [{ id: 'leal' as const }, { id: 'afortunado' as const, hidden: true }] },
+    ];
+    const v1 = mk();
+    expect(descubreGafe(v1, 1)).toEqual([]);
+    expect(v1[0]!.traits[1]!.hidden).toBe(true);
+    const v2 = mk();
+    expect(descubreGafe(v2, 2)).toEqual([v2[0]]);
+    expect(v2[0]!.traits[1]!.hidden).toBe(false);
+    // Los otros rasgos ocultos, no (esos, al volver de un encargo).
+    expect(v2[1]!.traits[1]!.hidden).toBe(true);
   });
 
   it('un complemento con efecto da también sus bonos (U6)', () => {

@@ -3,9 +3,11 @@
  * escudo, capa) y **complemento** (botas, amuleto, ganzúas). Cada objeto va a la suya según su
  * dibujo; los tesoros no se equipan.
  */
-import { PRICE_KIND, PRICE_TIERS } from './balance';
-import type { Hero, Item, ItemIcon, ItemPerk, Rarity } from './model';
-import { t } from '../textos';
+import { ARMA_MIN, PRICE_KIND, PRICE_TIERS } from './balance';
+import { isBeta } from './motor/beta';
+import type { Hero, Item, ItemIcon, ItemPerk, Marca } from './model';
+import { esModelo } from '../data/piezas';
+import { idText, t } from '../textos';
 import { skillUse, type ClassId, type SkillId } from './party';
 
 export type Slot = 'arma' | 'cuerpo' | 'complemento';
@@ -58,10 +60,25 @@ export function migrateGear(h: Hero & { item?: Item }): void {
   delete h.item;
 }
 
-/** El objeto que se ve en su dibujo, como lo pide la escena (dibujo y rareza). */
-export function shownGear(h: { worn?: Gear }): { icon: ItemIcon; rarity: Rarity } | undefined {
-  const it = gearList(h).find((i) => i.icon);
-  return it?.icon ? { icon: it.icon, rarity: it.rarity ?? 0 } : undefined;
+/**
+ * Lo que lleva puesto, para dibujarlo: una pieza por ranura (los legendarios, por su nombre; con
+ * Beta, cada una con su modelo).
+ */
+export const marcasDe = (h: { worn?: Gear }): Marca[] =>
+  gearList(h).flatMap((i) => {
+    if (!i.icon) return [];
+    const m: Marca = { icon: i.icon, rarity: i.rarity ?? 0 };
+    if (i.rarity === 4) m.unique = idText(i.name);
+    const modelo = i.leyenda ?? i.hilo ?? (i.pieza && esModelo(i.pieza) ? i.pieza : undefined);
+    if (isBeta() && modelo) m.modelo = modelo;
+    return [m];
+  });
+
+/** Lo que se le ve en una pelea: con Beta, todo; sin ella, el primer objeto (dibujo y rareza). */
+export function shownGear(h: { worn?: Gear }): Marca | Marca[] | undefined {
+  const l = marcasDe(h);
+  if (isBeta()) return l.length ? l : undefined;
+  return l[0] && { icon: l[0].icon, rarity: l[0].rarity };
 }
 
 /**
@@ -72,9 +89,18 @@ export function priceOf(it: Item): number {
   const slot = slotOf(it);
   if (!it.kind || it.kind === 'tesoro' || !slot) return it.value;
   const tier = PRICE_TIERS[it.rarity ?? 0] ?? PRICE_TIERS[0]!;
-  const t = Math.max(0, Math.min(1, (gearPower(it) - tier.min) / (tier.max - tier.min)));
-  const raw = (tier.lo + (tier.hi - tier.lo) * t) * (PRICE_KIND[slot] ?? 1);
-  return Math.max(5, Math.round(raw / 5) * 5);
+  // Un arma con hilo da siempre un punto más que las de antes de su calidad: aquí no se cobra, o
+  // fabricar para vender daría dinero sin fin (`docs/economia.md`).
+  // Tampoco se cobra la ventaja de una pieza con modelo: la llevan todas las raras.
+  const modelo = it.pieza && esModelo(it.pieza) && it.perk;
+  const power = gearPower(it) - (it.hilo || modelo ? 1 : 0);
+  // Las piezas nuevas de complemento cuestan lo mismo que las demás de mejorar: se pagan igual.
+  const clase = it.pieza ? 1 : (PRICE_KIND[slot] ?? 1);
+  const t = Math.max(0, Math.min(1, (power - tier.min) / (tier.max - tier.min)));
+  const raw = (tier.lo + (tier.hi - tier.lo) * t) * clase;
+  // La más barata, algo más que lo que se saca desmontándola (`core/templado.ts`).
+  const min = (it.hilo || it.pieza) && isBeta() ? ARMA_MIN : 5;
+  return Math.max(min, Math.round(raw / 5) * 5);
 }
 
 /**

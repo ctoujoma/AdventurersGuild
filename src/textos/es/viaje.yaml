@@ -84,3 +84,17 @@ acampar:
   - "Duermen al raso; {heroe} hace la primera guardia."
 aparece: "Aparece {jefe}."
 aviso: "Mandan aviso: {resultado, minus}.{malo, select, si {} other { Ya vienen.}}"
+# Con Beta (T4.2): las pruebas del camino de un encargo y la emboscada del viaje.
+prueba:
+  Trampas:
+    bien: "Desarman la trampa sin un ruido: nadie los oye llegar."
+    mal: "Algo salta bajo sus pies: una trampa."
+  Arcano:
+    bien: "Descifran las marcas: ya saben a qué se enfrentan."
+    mal: "Las marcas no dicen nada claro; algo protege al enemigo."
+  Supervivencia:
+    bien: "Encuentran el mejor camino y llegan frescos."
+    mal: "Se pierden por el monte y llegan cansados."
+emboscada:
+  vista: "{heroe} huele una emboscada y la esquivan a tiempo."
+  pillados: "¡Emboscada! Les pillan desprevenidos."

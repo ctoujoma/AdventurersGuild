@@ -61,7 +61,7 @@ export function weekOf(s: GameState): CalDay[] {
       go: { trip: m.id },
     });
   for (const q of s.quests)
-    if (!q.chain)
+    if (!q.chain && !q.guarida)
       at(s.day + q.expires - 1)?.items.push({
         icon: 'tablon',
         text: t('barra.calendario.caduca'),

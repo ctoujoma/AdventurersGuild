@@ -31,11 +31,26 @@ export function coverOf(stage: HTMLElement): Cover {
   const H = stage.clientHeight;
   let right = 0;
   let bottom = 0;
+  // El mapa y la expedición en grande tapan todo.
+  let todo = !!stage.querySelector('.panel-full, .exp-big');
+  const works = !!stage.querySelector('.worksbar');
   for (const el of stage.querySelectorAll<HTMLElement>(SHEETS)) {
     const b = boxIn(el, stage);
     if (!b || !b.w || !b.h) continue;
-    if (b.w < W * 0.7 && b.x + b.w >= W - 2) right = Math.max(right, W - b.x);
-    else bottom = Math.max(bottom, H - b.y);
+    // La barra de obras va siempre abajo: centrada con `transform` (que aquí no cuenta), una de más
+    // de media pantalla parecía una columna a la derecha y la vista se iba a un lado.
+    const side = !el.classList.contains('worksbar') && b.w < W * 0.7 && b.x + b.w >= W - 2;
+    if (side) right = Math.max(right, W - b.x);
+    else {
+      bottom = Math.max(bottom, H - b.y);
+      // De lado a lado y casi hasta arriba (en una tableta queda escena a los lados).
+      todo ||= b.w >= W - 2 && H - b.y >= H * 0.97;
+    }
   }
-  return { right: Math.max(0, Math.round(right)), bottom: Math.max(0, Math.round(bottom)) };
+  return {
+    right: Math.max(0, Math.round(right)),
+    bottom: Math.max(0, Math.round(bottom)),
+    works,
+    ...(todo && { todo }),
+  };
 }

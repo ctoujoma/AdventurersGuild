@@ -1,0 +1,19 @@
+# Consejos de la pantalla de carga (ui/loader.ts): cinco al azar, unos segundos cada uno. Cortos
+# (dos o tres líneas en el móvil) y siempre ciertos. Mismo número de entradas en todos los idiomas.
+consejos:
+  - "Mantén pulsado un botón para saber qué hace."
+  - "Los heridos se curan en la enfermería. Los que descansan recuperan la moral."
+  - "Con la moral muy baja, un héroe rinde menos y puede irse una noche cualquiera."
+  - "Si un héroe cae, su equipo se pierde con él."
+  - "La cámara del tesoro tiene fondo: el oro que no cabe se pierde."
+  - "Desde el día 12, una banda puede asaltar la taberna de noche. Deja a alguien de guardia."
+  - "Un consejo de Merlo: paga a tiempo. Otro consejo de Merlo: paga."
+  - "En las expediciones se come cada noche. Sin raciones, dan la vuelta."
+  - "Cuanto más lejos va una expedición, más peligro y mejor botín."
+  - "En obras, todo es un borrador: nada se paga hasta que tocas «Pagar»."
+  - "¿No te llega para las obras? Guarda el borrador y sigue otro día."
+  - "En el almacén, toca un tarro para vender lo que te sobra."
+  - "Un éxito brillante en un encargo peligroso deja un trofeo. Cuélgalo: atrae clientes."
+  - "Un paso de historia olvidado en el tablón revuelve la comarca cada noche."
+  - "Desde el nivel 8, un héroe es veterano. Y lo sabe: pedirá su caché."
+  - "Al gato no lo contrató nadie. Aun así, hace el turno de noche."

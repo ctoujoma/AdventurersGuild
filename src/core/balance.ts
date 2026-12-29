@@ -3,7 +3,7 @@
  * (`npm run sim`) sin tocar la lógica.
  */
 import type { RoomType } from '../data/rooms';
-import type { Facilities, Outcome } from './model';
+import type { Danger, Facilities, Outcome } from './model';
 import type { SkillId } from './party';
 import { type Msg, msg, t } from '../textos';
 
@@ -93,6 +93,8 @@ export const TRAINING_XP = [0, 1, 2] as const;
 export const RAID_XP = 25;
 export const facilityMax = (k: keyof Facilities) => UPGRADE_COST[k].length - 1;
 
+/** El Roble: coste de cada nivel (el 1 es arreglarlo de la ruina; ver `core/roble.ts`). */
+export const ROBLE_COST = [0, 250, 550, 1000];
 /**
  * Salas: coste de cada nivel (índice = nivel nuevo; el 1 es construirla o arreglarla). Las
  * que sustituyen a una instalación de antes cuestan lo mismo que ella.
@@ -120,6 +122,7 @@ export const ROOM_COST: Record<RoomType, readonly number[]> = {
   pintor: [0, 140, 300, 520],
   almacen: [0, 90, 200, 400],
   alquimia: [0, 220, 420, 700],
+  roble: ROBLE_COST,
 };
 export const roomMax = (t: RoomType) => ROOM_COST[t].length - 1;
 /** Mejorar una sala más ancha que la de serie cuesta este recargo por hueco de más. */
@@ -140,13 +143,22 @@ export const PLOT_COST = [150, 250, 400] as const;
 /**
  * El anexo («patio trasero»): un segundo edificio a la derecha, con un jardín en medio en el
  * que no se construye. Se compra con el edificio ya a todo lo ancho, empieza en el hueco
- * `WING_COL` (así el jardín mide `GARDEN_W` huecos) y no se excava bajo él.
+ * `WING_COL` (así el jardín mide `GARDEN_W` huecos) y se excava bajo él
+ * y, desde la segunda planta, bajo el jardín (ver `bajoSuelo`).
  */
 export const GARDEN_W = 3;
 export const WING_COL = MAX_COLS + GARDEN_W;
 /** Huecos del anexo al comprarlo y como mucho (los de más, con solares como los de siempre). */
 export const WING_START = 3;
 export const WING_MAX = 5;
+/**
+ * Su sitio en la cuadrícula: pasado el anexo más ancho, con un patio de `ROBLE_PATIO` huecos en
+ * medio; mide `ROBLE_W` huecos y `ROBLE_H` plantas (cada nivel arregla una: ver `roble.ts`).
+ */
+export const ROBLE_PATIO = 2;
+export const ROBLE_COL = WING_COL + WING_MAX + ROBLE_PATIO;
+export const ROBLE_W = 3;
+export const ROBLE_H = 3;
 /** Rango que pide (índice de `RANKS`: plata) y lo que cuesta. */
 export const WING_RANK = 2;
 export const WING_COST = 1200;
@@ -218,18 +230,106 @@ export const DELIVERIES = 8;
 /** Trofeos: cuántos caben en la pared del salón, el Atractivo de cada uno y la fama al conseguirlos. */
 export const TROPHY_SLOTS = 4;
 export const TROPHY_APPEAL = 2;
-export const TROPHY_REP = 3;
+export const TROPHY_REP = 1;
 /** Días de cama que se recuperan cada noche. */
 export const healRate = (enf: number) => 1 + enf;
 
-/** Rangos del gremio: `id` (y clave de `etiquetas.rangos`), nombre escrito y reputación. */
-export const RANKS: readonly { id: string; name: string; at: number }[] = [
-  ['cobre', 0],
-  ['hierro', 40],
-  ['plata', 100],
-  ['oro', 180],
-  ['leyenda', 300],
-].map(([id, at]) => ({ id: id as string, name: t(`etiquetas.rangos.${id}`), at: at as number }));
+/**
+ * Rangos del gremio (usuario, 25 dic: siete, con tres escalones cada uno): `id` (y clave de
+ * `etiquetas.rangos`), nombre escrito, la fama con la que se entra (`at`, el escalón I) y la de
+ * los tres escalones. Cada escalón pide entre un 30 y un 50 % más que el anterior (28 dic): lo que
+ * se gana al día se triplica en una partida, y con la curva de antes se acababan el día 75.
+ */
+export const RANKS: readonly {
+  id: string;
+  name: string;
+  at: number;
+  pasos: readonly [number, number, number];
+}[] = (
+  [
+    ['cobre', [0, 12, 25]],
+    ['hierro', [35, 55, 80]],
+    ['plata', [110, 160, 220]],
+    ['oro', [300, 410, 550]],
+    ['platino', [720, 950, 1250]],
+    ['mitril', [1650, 2200, 2900]],
+    ['leyenda', [3800, 5000, 6600]],
+  ] as const
+).map(([id, pasos]) => ({ id, name: t(`etiquetas.rangos.${id}`), at: pasos[0], pasos }));
+
+/** La fama con la que se entraba en cada rango hasta el 28 de diciembre (ver `estrenaCurva`). */
+export const RANGOS_ANTES = [0, 40, 100, 180, 300, 650, 1500] as const;
+
+const ULTIMO = RANKS.length * 3 - 1;
+/** Pasada Leyenda III, escalones sin fin (IV, V…): cada uno pide esto más que el anterior. */
+const SIN_FIN = 1.3;
+/** La fama del escalón `n` pasada Leyenda III (1: el IV). */
+function sinFin(n: number): number {
+  const [, dos, tres] = RANKS.at(-1)!.pasos;
+  let at = tres;
+  for (let i = 1; i <= n; i++) at += Math.round(((tres - dos) * SIN_FIN ** i) / 100) * 100;
+  return at;
+}
+
+/** El escalón del gremio, contado desde Cobre I (0). Los rangos van de tres en tres. */
+export function gradoDe(rep: number): number {
+  let g = 0;
+  RANKS.forEach((r, k) => r.pasos.forEach((at, p) => rep >= at && (g = k * 3 + p)));
+  if (g === ULTIMO) while (rep >= sinFin(g - ULTIMO + 1)) g++;
+  return g;
+}
+/** La fama con la que se llega a un escalón. */
+export const gradoAt = (g: number): number =>
+  g > ULTIMO ? sinFin(g - ULTIMO) : RANKS[Math.floor(g / 3)]!.pasos[g % 3]!;
+/** El rango de un escalón (índice de `RANKS`). */
+export const gradoRango = (g: number) => Math.min(RANKS.length - 1, Math.floor(g / 3));
+/** El número del escalón dentro de su rango: 1, 2, 3 (y en el último, 4, 5…). */
+export const gradoPaso = (g: number) => g - gradoRango(g) * 3 + 1;
+/** «II», «IV»… (los escalones se cuentan en romanos). */
+export function romano(n: number): string {
+  let out = '';
+  for (const [v, r] of [
+    [100, 'C'],
+    [90, 'XC'],
+    [50, 'L'],
+    [40, 'XL'],
+    [10, 'X'],
+    [9, 'IX'],
+    [5, 'V'],
+    [4, 'IV'],
+    [1, 'I'],
+  ] as const)
+    while (n >= v) {
+      out += r;
+      n -= v;
+    }
+  return out;
+}
+/** «plata II», para guardarlo en un texto. */
+export const gradoMsg = (g: number): Msg =>
+  msg('rangos.grado', { rango: rankMsg(gradoRango(g)), n: romano(gradoPaso(g)) });
+
+/** Días que descansa un jefe vencido antes de volver a su guarida (`core/guaridas.ts`). */
+export const GUARIDA_DIAS = 10;
+/** Al vencerlo otra vez: la fama (muy poca), los materiales de más y lo que cae una legendaria. */
+export const GUARIDA_FAMA = 1;
+export const GUARIDA_MATS = 4;
+export const GUARIDA_LEYENDA = 0.15;
+
+/** Al estrenar los escalones, la fama de las partidas de antes baja hasta aquí (Platino I). */
+export const FAMA_ESTRENO = RANKS[4]!.at;
+/** La bolsa de oro de los escalones II y III, por rango; pasado Leyenda III, la última. */
+export const BOLSA_GRADO: readonly (readonly [number, number])[] = [
+  [40, 60],
+  [80, 120],
+  [150, 220],
+  [250, 350],
+  [500, 700],
+  [900, 1200],
+  [1500, 2000],
+];
+/** La calidad de las tres piezas a elegir al entrar en un rango (índice de `RANKS`). */
+export const PIEZA_RANGO = [1, 1, 2, 2, 3, 3, 4] as const;
 
 /**
  * El oro de los objetivos de contar, por rango (índice de `RANKS`): a más rango, la caja es más
@@ -264,6 +364,8 @@ export const LEVEL_RANK: Partial<Record<RoomType, Partial<Record<number, number>
   alquimia: { 1: 2, 3: 3 },
   pintor: { 1: 1, 3: 2 },
   almacen: { 3: 2 },
+  // El Roble: hierro, plata y oro (además, tras la deuda: ver `roble.ts`).
+  roble: { 1: 1, 2: 2, 3: 3 },
 };
 /** Rango que pide un nivel de sala (0: ninguno). */
 export const levelRank = (t: RoomType, level: number) => LEVEL_RANK[t]?.[level] ?? 0;
@@ -280,6 +382,18 @@ export function rankIndex(rep: number): number {
   });
   return i;
 }
+
+/**
+ * El rango para lo que crece con él y se ajustó con cinco (asaltos, incidentes, botín…): de Platino
+ * para arriba, como en Platino.
+ */
+const RANGO_TOPE = 4;
+export const rangoTope = (rep: number) => Math.min(RANGO_TOPE, rankIndex(rep));
+/**
+ * El rango con sus tercios, para los encargos: cada escalón los hace más duros y mejor pagados
+ * (`perHero`, en `generate.ts`).
+ */
+export const rangoEncargos = (rep: number) => gradoDe(rep) / 3;
 
 export const BOARD_SIZE = (tab: number, mapas = 0) => 3 + Math.min(2, tab) + mapas;
 /** Cada cuántos días llega un candidato nuevo. */
@@ -301,13 +415,18 @@ export const PAY: Record<Outcome, number> = {
   Fracaso: 0,
   Desastre: 0,
 };
-export const REP: Record<Outcome, number> = {
-  'Éxito brillante': 8,
-  Éxito: 5,
+/** La fama de un encargo: si sale bien, según su peligro (0 a 3); si no, siempre la misma. */
+const REP: Record<Outcome, number | readonly [number, number, number, number]> = {
+  'Éxito brillante': [4, 4, 6, 8],
+  Éxito: [3, 3, 4, 6],
   'Éxito parcial': 1,
   Fracaso: -3,
   Desastre: -6,
 };
+export function famaEncargo(outcome: Outcome, danger: Danger): number {
+  const r = REP[outcome];
+  return typeof r === 'number' ? r : r[danger];
+}
 /**
  * Probabilidad base de herida por héroe según el resultado (un guerrero en el grupo la reduce a la
  * mitad a sus compañeros, `WARRIOR_GUARD`).
@@ -372,6 +491,105 @@ export const RAID_FALL_DEATH = 0.033;
  * jefes v2 (T2.2) para las mismas bajas que sin Beta en la rejilla de `--modo bajas`.
  */
 export const FIGHT_DEATH = [0, 0.025, 0.355, 0.457] as const;
+/**
+ * Los encargos con el motor (T4.2: CB1 y U2; solo con Beta). Un encargo son pruebas del camino
+ * (los desafíos de Trampas, Arcano y Supervivencia, con su tirada de siempre) más la pelea (el de
+ * Combate, con la fuerza que pide; ver `core/poder.ts`). Sin desafío de Combate solo hay pelea si
+ * algo sale mal («les pillaron»). Las pruebas preparan la pelea:
+ *
+ * - Trampas: bien, pegan primero; mal, una trampa (`trampaHp` de vida, el Bloqueo para su parte) o
+ *   la alarma (un enemigo más y `alarma` más de fuerza), mitad y mitad.
+ * - Supervivencia: mal, llegan cansados (`cansadoHp` de vida menos).
+ * - Arcano: bien, descubren el giro (no endurece la pelea); mal, el enemigo empieza protegido
+ *   (`arcanoDef` de defensa), salvo que alguien lleve Amparo.
+ * - Emboscada del viaje (`emboscada`, por peligro): el explorador y la Alerta, cada uno a su vez,
+ *   la ven venir la mitad de las veces (`SCOUT_AMBUSH`); si no, el enemigo pega primero.
+ *
+ * El resultado: si pierden, fracaso (desastre si además les pillaron en una emboscada, como en la
+ * tirada; parcial si lo suyo no era la pelea y la prueba principal salió); si ganan (o no hay
+ * pelea), éxito si salen todas las pruebas y parcial si no; brillante, si además las pruebas eran fáciles (como
+ * en la tirada: de media, más del 80 %) y, si hubo pelea, nadie cae y acaban con más de
+ * `brillanteHp` de vida de media (0: basta con que nadie caiga). La baja, solo de quien cae (CB5):
+ * `QUEST_DEATH` por el peligro, por lo brutal del golpe (`deathOdds`).
+ *
+ * Recalibrado con dos filas (#360) y el motor en los encargos (#361) para que, con Beta, `npm run
+ * sim -- --beta` dé misiones, oro y bajas parecidos a los de antes (`docs/combate-cifras.md`,
+ * «Recalibrado con Beta»): las trampas, el cansancio, Arcano, la alarma, les pillan y la
+ * emboscada del viaje, a menos de lo que se puso a ojo (la emboscada por peligro, a una cuarta parte).
+ */
+export const PRUEBA = {
+  trampaHp: 0.1,
+  cansadoHp: 0.05,
+  arcanoDef: 2,
+  pillados: 0.4,
+  alarma: 0.15,
+  emboscada: [0.005, 0.015, 0.03, 0.05],
+  brillanteHp: 0,
+} as const;
+export const QUEST_DEATH = [0.03, 0.1, 0.25, 0.4] as const;
+/**
+ * El tablón pone la pelea de los encargos (el desafío de Combate, con Beta) a esta parte del poder
+ * de casa (`homeFight`). Con 0,92 «a su medida» se ganaba algo más de la mitad, como contra los
+ * jefes (T2.2), pero el juego quedaba mucho más duro que con la tirada (perder la pelea es
+ * fracaso): a 0,57, el sim con Beta vuelve a las cifras de antes y «a su medida» sale bien el
+ * 65–75 % (`npm run combate -- --motor 2 --tabla encargo-tablon`). R3b (usuario, punto medio): a
+ * 0,76 la pelea normal se gana un 89–95 % con «Auto» (`npm run ritmo`) y el encargo «a su medida»
+ * sale bien un 55–66 %, con un 6–8 % de fracaso por perder la pelea.
+ */
+export const PELEA_MEDIDA = 0.76;
+/**
+ * Con Beta, la fuerza de un jefe de historia: escala con el nivel del grupo y con nada más (usuario,
+ * 25 dic), así que equiparse, las habilidades y el árbol sí marcan diferencia. Por nivel, la que
+ * cuatro héroes con el equipo de su nivel y sin árbol ganan unas ocho de cada diez con «Auto»
+ * (`tools/jefes-medida.ts`); entre medias, en línea recta.
+ */
+export const JEFE_NIVEL: readonly (readonly [nv: number, fuerza: number])[] = [
+  [1, 21],
+  [3, 27],
+  [5, 38],
+  [8, 51],
+  [11, 76],
+  [15, 88],
+];
+/** Lo que aguanta cada uno sobre esa fuerza (los que traen más de lo suyo, menos). */
+export const JEFE_PESO: Readonly<Record<string, number>> = {
+  bestia: 0.92,
+  archivero: 1.08,
+  ahogado: 0.805,
+  sierpe: 0.99,
+  jabali: 0.935,
+  reina: 0.82,
+  dragona: 1.11,
+};
+/**
+ * El nivel mínimo de cada jefe: con héroes de menos, no baja de ahí (algo por debajo del nivel con
+ * que se suele llegar a su historia, `npm run sim`).
+ */
+export const JEFE_NIVEL_MIN: Readonly<Record<string, number>> = {
+  bestia: 2,
+  archivero: 5,
+  ahogado: 8,
+  sierpe: 9,
+  jabali: 10,
+  reina: 11,
+  dragona: 12,
+};
+/**
+ * Y para cuántos está pensada la pelea, vayan los que vayan (usuario, 27 dic): los tres primeros
+ * jefes, en su historia, para tres (el cuarto la hace más fácil); los últimos (`JEFES_DE_CUATRO`)
+ * y todas las revanchas, para cuatro (ir con menos cuesta más). Un encargo sin sitio para cuatro
+ * (los de antes) es siempre de tres.
+ */
+export const JEFE_GRUPO = { 3: 0.66, 4: 0.85 } as const;
+export const JEFES_DE_CUATRO: readonly string[] = ['sierpe', 'jabali', 'reina', 'dragona'];
+/** Con Beta, las plazas del encargo de un jefe de historia (antes, al azar: a veces una sola). */
+export const JEFE_PLAZAS = 4;
+/**
+ * De lo que pierden en la pelea de un encargo, la parte que se traen a casa (el resto se pasa al
+ * recobrar el aliento, como `EXP_FIGHT_WEAR`). Quien cae vuelve grave igual. (Recalibrado: de
+ * 0,5 a 0,25.)
+ */
+export const QUEST_FIGHT_WEAR = 0.25;
 /** Lo que pierde de fama el gremio si se llevan algo o si es un saqueo (asalto por grados). */
 export const RAID_SOME_REP = 1;
 export const RAID_SACK_REP = 3;
@@ -580,6 +798,16 @@ export const BANDIT_EVERY = 1.4;
 export const BANDIT_PER = 6;
 export const BANDIT_MAX = 9;
 /**
+ * Con Beta (usuario, 25 de diciembre: «más fuertes, no más enemigos»), como mucho estos: si por su
+ * fuerza vendrían más, los que vienen se reparten la vida, el golpe y los sacos de los que faltan.
+ */
+export const BANDIT_TOPE = 6;
+/** Hasta esta amenaza vienen las bandas flojas; desde la segunda, las duras (en medio, cualquiera). */
+export const BANDA_CALMA = 40;
+export const BANDA_REVUELTA = 80;
+/** El rango (Oro) desde el que las bandas traen degolladores. */
+export const RANGO_DEGOLLADOR = 3;
+/**
  * El temple de cada banda (T1.1, el escalón de los bandidos): su vida y su golpe, entre
  * 1 − `BANDIT_SPREAD` y 1 + `BANDIT_SPREAD` de lo que da su fuerza, al azar en cada asalto. Antes
  * todas las bandas de una fuerza eran iguales y el aguante caía de golpe (sin guardias, fuerza 36:
@@ -589,9 +817,12 @@ export const BANDIT_SPREAD = 0.25;
 /**
  * Perillas de los bandidos en la v2 (ficha de combate, CB2): lo que multiplica su vida y su golpe,
  * y su defensa (desde la v2 quita una parte de cada golpe). De momento, como en la v1: el asalto
- * de referencia queda casi donde estaba (`npm run combate`); la recalibración es T2.2.
+ * de referencia queda casi donde estaba (`npm run combate`); la recalibración es T2.2. Golpe ×1,06
+ * desde el ritmo nuevo en el asalto (24 dic) y ×0,96 desde las dos líneas (25 dic: los nuestros ya no
+ * rematan a los arqueros de detrás): así aguanta lo mismo que antes (±3 de fuerza). Vida ×0,93 y
+ * golpe ×0,90 desde que los especiales avisan también aquí (28 dic): sin esto, se perdía más.
  */
-export const BANDIT_V2 = { hp: 1, hit: 1, def: 1 };
+export const BANDIT_V2 = { hp: 0.93, hit: 0.9, def: 1 };
 /**
  * El cabecilla (el primero de la banda): más vida y un golpe fuerte a todos los de su sala, con
  * aviso (como el jefe); el primero, a estos segundos de pelea.
@@ -631,17 +862,23 @@ export const HEAL_IN_BED = 1;
 /**
  * La vida (`core/health.ts`): por debajo de `HP_LIGHT`, herido leve; de `HP_GRAVE`, grave (en
  * cama). `HP_DAY`: lo que se recupera por día en casa a ritmo ×1 (su cama). `LIGHT_WORK_MIN`: lo
- * que rinde trabajando el herido leve al borde de grave.
+ * que rinde trabajando el herido leve al borde de grave. Con Beta, `HP_DAY_BETA`: el doble, porque
+ * las peleas del motor (encargos y expediciones) traen más heridas a casa que la tirada.
  */
 export const HP_LIGHT = 0.5;
+/** Quien está de guardia va solo a un catre libre por debajo de esta vida (si no, sigue en su puesto). */
+export const GUARD_COT = 0.7;
 export const HP_GRAVE = 0.2;
 export const HP_DAY = 0.1;
+export const HP_DAY_BETA = 0.2;
 export const LIGHT_WORK_MIN = 0.5;
 /** Noches de trabajo por cada punto de Maña que ya se tiene para subir otro. */
 export const SKILL_XP = 5;
 /** Probabilidad base de que alguien pida trabajo cada día (desde que se paga la deuda) y cuántos esperan. */
 export const SEEKER_CHANCE = 0.2;
 export const MAX_SEEKERS = 3;
+/** Con un anuncio en la barra: cada noche, probabilidad de que venga alguien del oficio pedido. */
+export const AD_CHANCE = 0.5;
 
 // ---------- Salón y visitantes ----------
 /**
@@ -809,6 +1046,18 @@ export const PAINT_SLOTS = [0, 1, 1, 2] as const;
 export const MAT_LOOSE = 10;
 export const STORE_CAP = [0, 15, 30, 50] as const;
 export const MAT_SELL = 3;
+/**
+ * Lo que paga el almacén al vender a mano (`sellMats`): los básicos, los raros (hierbas y madera
+ * buena) y el cristal. Lo que se vende solo por no caber sigue a `MAT_SELL`.
+ */
+export const MAT_PRICE = {
+  hierro: 10,
+  cuero: 10,
+  tela: 10,
+  hierbas: 25,
+  madera: 25,
+  cristal: 40,
+} as const;
 /** Las expediciones se abren con el primer veterano de verdad (el primer héroe a este nivel). */
 export const EXPEDITION_LEVEL = VET_LEVEL;
 /**
@@ -936,19 +1185,34 @@ export const EXP_FOE = 0.85;
 /** Cuánto más o menos fuerte sale cada enemigo (± esta parte). */
 export const EXP_FOE_SPREAD = 0.35;
 /**
- * El guardián: desde `EXP_EVENTS_DEF.guardian.from` días, cada hora con `EXP_GUARDIAN` × (días − 3)
- * de probabilidad (uno por expedición); pelea por `EXP_GUARDIAN_MULT` y espera `EXP_GUARDIAN_WAIT`
- * horas (unos 3 minutos con el juego abierto) a que se mire.
+ * Los tres guardianes de cada rumbo (usuario, 24 de diciembre; `data/rivales.ts`): en qué lejanía
+ * (días) sale cada uno, de `from` a `to` (repartido por la ventana, y seguro al llegar a `to`), uno
+ * tras otro; y lo fuerte que pelea (`mult`, sobre la pelea de esa lejanía). El 1.º, como siempre;
+ * el 2.º pesa al aparecer lo que el 2.º de antes (×1,75) el día 6; el 3.º, lo mismo que el 2.º al
+ * aparecer, para el final de partida: a nivel 15 con equipo, se le gana lo que al 2.º a nivel 10
+ * (un 20–50 %; `npm run combate -- --tabla expedicion-guardianes`).
+ * Esperan `EXP_GUARDIAN_WAIT` horas (unos 3 minutos con el juego abierto) a que se mire.
  */
-export const EXP_GUARDIAN = 0.006;
-export const EXP_GUARDIAN_MULT = 1.6;
+export const EXP_GUARDIANS = [
+  { from: 4, to: 6, mult: 1.6 },
+  { from: 9, to: 10, mult: 1.375 },
+  { from: 15, to: 17, mult: 1.1 },
+] as const;
 export const EXP_GUARDIAN_WAIT = EXP_HOURS;
 /**
- * El segundo guardián (el bosque: el Viejo Jabalí): pasado el primero, desde `EXP_GUARDIAN2_FROM`
- * días, con la misma probabilidad por hora; pelea por `EXP_GUARDIAN2_MULT` y su objeto es mejor.
+ * Pasado el 3.º, si siguen: cada `EXP_GUARDIAN_VUELTA` días vuelve uno de los tres (por orden),
+ * más fuerte (`EXP_GUARDIAN_VUELTA_MULT` por vuelta, sobre su `mult`), con un esbirro más por
+ * vuelta (hasta `EXP_GUARDIAN_VUELTA_MAX`) y más grande en el visor (`GUARDIAN_VUELTA_CRECE`).
  */
-export const EXP_GUARDIAN2_FROM = 6;
-export const EXP_GUARDIAN2_MULT = 1.75;
+export const EXP_GUARDIAN_VUELTA = 4;
+export const EXP_GUARDIAN_VUELTA_MULT = 0.1;
+export const EXP_GUARDIAN_VUELTA_MAX = 4;
+export const GUARDIAN_VUELTA_CRECE = 0.15;
+/**
+ * El cielo se cierra al llegar un guardián (solo se ve; escampa al acabar): siempre con el 3.º (y
+ * sus vueltas) y, con los otros, con esta probabilidad.
+ */
+export const EXP_GUARDIAN_TORMENTA = 0.25;
 /**
  * Un jefe a la vista (B11): cuando la pelea es contra el enemigo grande del rumbo (el último de
  * `expediciones.enemigos.<rumbo>`), con esta probabilidad lo ven de lejos y esperan al jugador (de
@@ -962,6 +1226,18 @@ export const EXP_BOSS_SEEN = 0.7;
 export const EXP_BIG_SHARE = 0.25;
 export const EXP_BOSS_MULT = 1.3;
 export const EXP_ESCAPE_HP = 0.35;
+/**
+ * Qué se juega (T4.3, con Beta): las peleas importantes de las expediciones avisan y esperan
+ * `EXP_FIGHT_WAIT` horas a que digas («Jugar» o «Auto-resolver»; si no, pelean solos). Son el
+ * guardián, los grandes (`big`: si no los ven venir, les salen al paso) y las emboscadas grandes:
+ * una pelea del camino contra los que van en grupo (`Rival.emboscada`, cuántos salen) lo es con
+ * `EXP_EMBOSCADA` de probabilidad, por `EXP_EMBOSCADA_MULT` de fuerza y con `EXP_EMBOSCADA_LOOT`
+ * de botín si ganan. Con el ajuste «Avisar de todas», también avisan las demás.
+ */
+export const EXP_FIGHT_WAIT = 2;
+export const EXP_EMBOSCADA = 0.12;
+export const EXP_EMBOSCADA_MULT = 1.15;
+export const EXP_EMBOSCADA_LOOT = 1.5;
 /** Fardos perdidos que quedan en el mapa a la vez (los más viejos se pierden). */
 export const EXP_BUNDLES_MAX = 6;
 /**
@@ -1030,6 +1306,8 @@ export const BOARD_TIERS: readonly { k: number; w: number }[] = [
 /** Quien está de guardia no duerme: pierde esta moral cada noche (sin bajar de `GUARD_FLOOR`). */
 export const GUARD_DROP = 3;
 export const GUARD_FLOOR = 15;
+/** Por debajo de esta moral, quien está de guardia sale «Cansado» en la lista (toca rotarlo). */
+export const GUARD_TIRED = 55;
 /** Noches en casa sin salir de aventura antes de aburrirse; luego, moral que pierde cada noche. */
 export const BORED_AFTER = 7;
 export const BORED_DROP = 2;
@@ -1050,6 +1328,8 @@ export const PRICE_TIERS: readonly { lo: number; hi: number; min: number; max: n
   { lo: 100, hi: 160, min: 3, max: 6 },
   { lo: 200, hi: 350, min: 4, max: 8 },
 ];
+/** Lo menos que dan por un arma de las nuevas (Beta). */
+export const ARMA_MIN = 15;
 /** Las armas valen un poco más; los complementos, un poco menos. */
 export const PRICE_KIND: Partial<Record<string, number>> = { arma: 1.1, complemento: 0.9 };
 
@@ -1157,3 +1437,59 @@ export const NIGHTMARE_LOSS = 8;
 /** El gato cazador: días entre una caza y otra y raciones que se salvan. */
 export const CAT_NIGHT_EVERY = 4;
 export const CAT_NIGHT_FOOD = 2;
+
+/**
+ * El Roble, la sala del árbol (`core/roble.ts`, `docs/sala-arbol.md`): hasta qué nivel de nodo
+ * investiga cada nivel de la sala (cada uno, una planta más). Coste y rango: `ROBLE_COST` y
+ * `LEVEL_RANK`; su sitio, `ROBLE_COL`.
+ */
+export const ROBLE_TOPE = [0, 8, 12, 15] as const;
+/**
+ * Lo que cuesta investigar un nodo según su nivel (usuario, 23 dic: «como la tabla»): el primer
+ * umbral que lo cubre da oro, días de jornada (con un cronista de Maña 4 en la planta baja) y
+ * materiales. Las maestrías, a mitad de oro y materiales.
+ */
+export const ROBLE_PRECIO: readonly {
+  hasta: number;
+  oro: number;
+  dias: number;
+  hierbas: number;
+  cristal: number;
+}[] = [
+  { hasta: 5, oro: 150, dias: 1, hierbas: 0, cristal: 0 },
+  { hasta: 8, oro: 350, dias: 2, hierbas: 3, cristal: 0 },
+  { hasta: 10, oro: 600, dias: 2, hierbas: 5, cristal: 0 },
+  { hasta: 12, oro: 1000, dias: 3, hierbas: 0, cristal: 2 },
+  { hasta: Infinity, oro: 2000, dias: 4, hierbas: 0, cristal: 4 },
+];
+export const ROBLE_MAESTRIA = 0.5;
+/** Investigaciones en espera, aparte de la que está en marcha (una sola a la vez). */
+export const ROBLE_COLA = 5;
+/** Ritmo: cada punto de Maña del cronista sobre 4, cada planta de más y el héroe que ayuda. */
+export const ROBLE_MANA = 0.1;
+export const ROBLE_PLANTA = 0.25;
+export const ROBLE_AYUDA = 0.05;
+/** Recordatorio de una historia parada: tras cuántos días en el tablón y cada cuántos después. */
+export const RECUERDA_TRAS = 4;
+export const RECUERDA_CADA = 5;
+/** Historias de cliente en marcha a la vez: con una parada, llega otra (usuario, 25 dic). */
+export const HISTORIAS_A_LA_VEZ = 2;
+/** Maña del cronista (6: un 20 % más de ritmo) y días que tarda en volver su historia si sale mal. */
+export const CRONISTA_MANA = 6;
+export const CRONISTA_VUELVE = 2;
+/** Lo que se devuelve al quitar lo que ya se estaba investigando (lo que espera, entero). */
+export const ROBLE_DEVUELVE = 0.5;
+
+/** Desde lo que paga un encargo, el codicioso rinde más (moral al volver y, en la pelea, golpe). */
+export const PAGA_ALTA = 200;
+
+/**
+ * El Palomar, la torre de lo online (`core/palomar.ts`, usuario): repararla y sus dos mejoras; se puede
+ * al tener estos héroes al nivel máximo. Mover la torre es gratis.
+ */
+export const PALOMAR_COSTE = [2500, 1000, 1000] as const;
+/** Lo que se anima el héroe que ha ido de visita a la taberna de un amigo (una vez al día). */
+export const VISITA_MORAL = 5;
+/** Lo que se le puede dejar de propina. */
+export const VISITA_PROPINAS = [10, 25, 50] as const;
+export const PALOMAR_HEROES = 4;

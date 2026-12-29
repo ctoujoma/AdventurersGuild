@@ -5,6 +5,7 @@ import { LifeBar } from './LifeBar';
 import { hpOf } from '../core/health';
 import {
   canDrink,
+  canKeepOn,
   distAt,
   expWeather,
   hoursHome,
@@ -34,10 +35,12 @@ import { SheetGrip } from './SheetGrip';
 interface Props {
   game: GameState;
   exp: Expedition;
+  /** El paso del reloj de la taberna. */
+  reloj: number;
   onClose: () => void;
   onHero: (id: string) => void;
   onBack: () => void;
-  /** Que sigan explorando (solo tras mandarles volver uno mismo). */
+  /** Que sigan explorando (si se puede: `canKeepOn`). */
   onOn: () => void;
   onChoose: (option: string) => void;
   onMute: (on: boolean) => void;
@@ -87,6 +90,7 @@ const saveBig = (on: boolean) => {
 export function ExpeditionView({
   game,
   exp: e,
+  reloj,
   onClose,
   onHero,
   onBack,
@@ -97,7 +101,7 @@ export function ExpeditionView({
   onDrink,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const now = marchNow(game, e);
+  const now = { ...marchNow(game, e), reloj };
   const nowRef = useRef(now);
   nowRef.current = now;
 
@@ -193,6 +197,11 @@ export function ExpeditionView({
   }, [e.log.length]);
 
   const heroes = e.heroIds.map((id) => game.heroes.find((h) => h.id === id)).filter((h) => !!h);
+  // El que se les unió por el camino: va con ellos, aún sin ficha (al volver se decide si se queda).
+  const guest = e.guest;
+  const guestTip = guest
+    ? t('expediciones.expeditionview.nuevo_ayuda', { nombre: guest.name })
+    : '';
   const dist = distAt(e);
   const risk = riskNow(game, e);
   const sky = expWeather(e);
@@ -245,6 +254,15 @@ export function ExpeditionView({
                 <LifeBar hero={h} />
               </button>
             ))}
+            {guest && (
+              <div class="exp-big-member is-guest" title={guestTip}>
+                <span class="pick-name">
+                  {guest.name.split(' ')[0]}{' '}
+                  <span class="exp-guest-tag">{t('expediciones.expeditionview.nuevo')}</span>
+                </span>
+                <LifeBar hero={guest} />
+              </div>
+            )}
           </div>
           <button
             class="btn-icon"
@@ -408,6 +426,22 @@ export function ExpeditionView({
                 )}
               </div>
             ))}
+            {guest && (
+              <div class="exp-member-wrap">
+                <div class="exp-member is-guest" title={guestTip} aria-label={guestTip}>
+                  <span class="exp-guest-tag">{t('expediciones.expeditionview.nuevo')}</span>
+                  <Portrait
+                    look={lookOf(guest)}
+                    marks={marksOf(guest)}
+                    frame={heroFrame(guest)}
+                    scale={1}
+                    alive={false}
+                  />
+                  <span class="pick-name">{guest.name.split(' ')[0]}</span>
+                  <LifeBar hero={guest} />
+                </div>
+              </div>
+            )}
           </div>
           <h4 class="qs-sub" ref={diaryRef}>
             {t('expediciones.expeditionview.diario')}
@@ -427,11 +461,11 @@ export function ExpeditionView({
                 dias: Math.floor(hoursHome(e) / EXP_HOURS),
               })}
             </p>
-            {/* Si la vuelta fue cosa tuya (o un toque sin querer), se puede deshacer. */}
-            {e.turn.why === 'jugador' && distAt(e) > 0 && (
+            {/* Si la vuelta fue cosa tuya, o por un herido que ya se ha recuperado, pueden seguir. */}
+            {canKeepOn(game, e) && (
               <button class="btn btn-wood qs-send" onClick={onOn}>
                 <Icon name="pasos" size={16} />
-                {t('expediciones.expeditionview.seguir')}
+                {t(`expediciones.expeditionview.${e.turn.why === 'herido' ? 'retomar' : 'seguir'}`)}
               </button>
             )}
           </>

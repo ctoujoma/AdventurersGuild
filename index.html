@@ -16,9 +16,93 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="El Jarro Partido" />
     <title>El Jarro Partido</title>
+    <style>
+      /* La carga: sale antes que el juego y la quita `ui/loader.ts`. El fondo, el del logo. La barra
+         solo se mueve con `transform`: así sigue andando aunque el procesador esté ocupado. */
+      #carga {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 20px;
+        background: #000;
+      }
+      #carga svg {
+        width: 96px;
+        height: 96px;
+      }
+      #carga .barra {
+        width: 128px;
+        height: 8px;
+        overflow: hidden;
+        background: #5e3b22;
+      }
+      #carga i {
+        display: block;
+        width: 40px;
+        height: 8px;
+        background: #ece5d3;
+        will-change: transform;
+        animation: carga 1.4s steps(28) infinite;
+      }
+      /* Los consejos, uno encima de otro: se turnan solo con `opacity`, por lo mismo que la barra. */
+      #carga .consejos {
+        display: grid;
+        width: min(300px, 84vw);
+        height: 96px;
+        color: #ece5d3;
+        font:
+          18px/1.35 'Alegreya Sans',
+          sans-serif;
+        text-align: center;
+        text-wrap: balance;
+      }
+      #carga .consejos p {
+        grid-area: 1 / 1;
+        margin: 0;
+        opacity: 0;
+        will-change: opacity;
+        animation: consejo 30s infinite;
+      }
+      @keyframes consejo {
+        1.5%,
+        18.5% {
+          opacity: 1;
+        }
+        20%,
+        100% {
+          opacity: 0;
+        }
+      }
+      @keyframes carga {
+        from {
+          transform: translateX(-40px);
+        }
+        to {
+          transform: translateX(128px);
+        }
+      }
+      @media (orientation: portrait) {
+        #carga {
+          background: radial-gradient(ellipse at 50% 50%, #1c2838 0%, #141c28 45%, #06080c 100%);
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="carga" role="progressbar" aria-label="El Jarro Partido">
+      <svg viewBox="2 3 13 11" shape-rendering="crispEdges" aria-hidden="true">
+        <path fill="#ad7a46" d="M3 4h8v9H3zM11 6h2v1h-2zM13 7h1v3h-1zM11 10h2v1h-2z" />
+        <path fill="#ece5d3" d="M3 4h8v2H3z" />
+        <path fill="#1b1424" d="M6 7h1v2H6zM7 9h1v2H7z" />
+        <path fill="#5e3b22" d="M4 12h6v1H4z" />
+      </svg>
+      <div class="barra"><i></i></div>
+      <div class="consejos"></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

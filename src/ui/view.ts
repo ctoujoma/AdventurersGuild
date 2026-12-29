@@ -1,4 +1,9 @@
 import { messengerSex } from '../core/messenger';
+import { isBeta } from '../core/motor/beta';
+import { armaDe } from '../core/armas';
+import { rangoEscudo } from './rango';
+import { palomarScene } from '../core/palomar';
+import { robleScene } from '../core/roble';
 import { infirmaryPlan, restHours } from '../core/infirmary';
 import { nightCatNow } from '../core/nightCat';
 import { nightmareNow } from '../core/nightmare';
@@ -8,10 +13,11 @@ import { craftState, dressingOf, queuedIds } from '../core/crafting';
 import { paintState, painterAt } from '../core/paint';
 import { RECIPES } from '../data/recipes';
 import { generateLook, type HeroLook, type HeroMarks, type OutfitId } from '../art/heroes/look';
-import type { Facilities, GameState, Hero, Worker } from '../core/model';
+import type { Facilities, GameState, Hero, Item, Worker } from '../core/model';
 import { customOf, gearInStock } from '../core/game';
+import { postOf, type Post } from '../core/guards';
 import { onWay, staffBeds, workerTitle } from '../core/workers';
-import { visitorsOf } from '../core/salon';
+import { enPared, visitorsOf } from '../core/salon';
 import { MORALE_LOW } from '../core/party';
 import { trainState } from '../core/training';
 import { goldCap } from '../core/vault';
@@ -22,11 +28,22 @@ import { gearOf } from '../core/resolve';
 import type { Member } from '../core/party';
 import type { SceneAway, SceneHero, SceneModel } from '../world/scene';
 import { taskLabel } from './crew';
-import { gearList, type Gear } from '../core/gear';
+import { gearList, marcasDe, type Gear } from '../core/gear';
 import type { GearMark } from '../art/heroes/gear';
+import { modeloDe } from './ItemImage';
+import type { HiloId } from '../data/hilos';
+import { esModelo, type PiezaId } from '../data/piezas';
 import { idText, t, tx } from '../textos';
 
 /** Puentes entre el modelo del juego y el arte o la escena. */
+
+/** El dibujo propio de una pieza para la escena (solo con Beta): su modelo o su legendaria. */
+const dibujoPropio = (i: Item): { unique?: string; hilo?: HiloId | PiezaId } => {
+  if (!isBeta()) return {};
+  if (i.leyenda || (i.pieza && !esModelo(i.pieza))) return { unique: idText(i.name) };
+  const hilo = i.hilo ?? (i.pieza as PiezaId | undefined);
+  return hilo ? { hilo } : {};
+};
 
 const looks = new Map<string, HeroLook>();
 export function lookOf(h: Hero): HeroLook {
@@ -37,6 +54,27 @@ export function lookOf(h: Hero): HeroLook {
   }
   // Lo de la sastrería, encima (sin guardarlo en la caché: cambia).
   return h.dress?.dye || h.dress?.garment ? { ...l, ...h.dress } : l;
+}
+
+const dressed = new Map<string, HeroLook>();
+/**
+ * El retrato de quien sale en una pelea guardada (`BossFight.heroes`, sin la ropa): con la de la
+ * sastrería que lleva el héroe de casa, como en la taberna y en la escena. Hecho una vez por
+ * semilla y ropa (las barras de la pelea se repintan diez veces por segundo).
+ */
+export function fighterLook(
+  game: GameState,
+  h: { id: string; seed: string; cls: Hero['cls']; sex: Hero['sex'] },
+): HeroLook {
+  const dress = game.heroes.find((x) => x.id === h.id)?.dress;
+  const key = `${h.seed}:${h.cls}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
+  let l = dressed.get(key);
+  if (!l) {
+    const base = generateLook(h.seed, h.cls, h.sex);
+    l = dress?.dye || dress?.garment ? { ...base, ...dress } : base;
+    dressed.set(key, l);
+  }
+  return l;
 }
 
 /** El traje de cada oficio de taller (los demás, de taberna). */
@@ -70,17 +108,7 @@ export const workerFrame = (w: Pick<Worker, 'trade' | 'village'>) =>
 
 /** Lo que lleva puesto, para el dibujo: una pieza por ranura (los legendarios, por su nombre). */
 export const wornMarks = (h: Pick<Hero, 'worn'>): GearMark[] | undefined => {
-  const l = gearList(h).flatMap((i) =>
-    i.icon
-      ? [
-          {
-            icon: i.icon,
-            rarity: i.rarity ?? 0,
-            unique: i.rarity === 4 ? idText(i.name) : undefined,
-          },
-        ]
-      : [],
-  );
+  const l = marcasDe(h);
   return l.length ? l : undefined;
 };
 
@@ -179,8 +207,12 @@ function awayOf(s: GameState): SceneAway[] {
   });
 }
 
-/** `spot`: con el menú de Héroes abierto, se resalta a todos los héroes que están en casa. */
-export function sceneModel(s: GameState, spot = false): SceneModel {
+/**
+ * `spot`: con el menú de Héroes abierto (`true`), se resalta a todos los héroes que están en casa;
+ * con una sala elegida (su id), a los suyos: quien trabaja o entrena en ella, la guarda (la puerta
+ * en el recibidor, la cámara en el tesoro), duerme en ella o está en uno de sus catres.
+ */
+export function sceneModel(s: GameState, spot: boolean | string = false): SceneModel {
   const heroes: SceneHero[] = [];
   const queued = queuedIds(s);
   // Quien va a arreglar un incidente corre a esa sala.
@@ -193,8 +225,19 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
   const callStaff = asks.includes('alguien') || undefined;
   const plan = sleepPlan(s);
   const cots = infirmaryPlan(s);
+  const spotRoom = typeof spot === 'string' ? s.building.rooms.find((r) => r.id === spot) : null;
+  const inRoom = (id: string, work: string | undefined, guard?: Post) =>
+    !!spotRoom &&
+    (work === spotRoom.id ||
+      plan.get(id) === spotRoom.id ||
+      cots.get(id) === spotRoom.id ||
+      ((guard === 'puerta' || guard === 'balcon') && spotRoom.type === 'recibidor') ||
+      (guard === 'tesoro' && spotRoom.type === 'tesoro'));
   for (const h of s.heroes) {
     if (h.status === 'muerto' || h.status === 'desaparecido') continue;
+    // Mientras lo visten, está en la sastrería.
+    const work = dressingOf(s, h.id)?.room ?? h.job;
+    const mine = h.status !== 'mision' && inRoom(h.id, work, h.guard ? postOf(h) : undefined);
     heroes.push({
       id: h.id,
       name: fullName(h),
@@ -202,22 +245,29 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
       status: h.status,
       look: lookOf(h),
       marks: marksOf(h),
-      guard: !!h.guard && !h.post,
+      ...(isBeta() ? { arma: armaDe(h, h.worn?.arma).arma } : {}),
+      guard: !!h.guard && postOf(h) === 'puerta',
       vault: (h.guard && h.post === 'tesoro') || undefined,
+      balcon: (h.guard && postOf(h) === 'balcon') || undefined,
       sentry: h.guard ? { lvl: h.lvl, morale: h.morale } : undefined,
       dorm: plan.get(h.id),
       cot: cots.get(h.id),
-      // Mientras lo visten, está en la sastrería.
-      work: dressingOf(s, h.id)?.room ?? h.job,
+      work,
       goTo: goTo(h.id),
-      callout: (h.status === 'ok' && callHeroes) || (spot && h.status !== 'mision') || undefined,
+      callout:
+        (h.status === 'ok' && callHeroes) ||
+        (spot === true && h.status !== 'mision') ||
+        mine ||
+        undefined,
       due: h.walk !== undefined || undefined,
       train: trainBar(s, h),
     });
   }
   // Los trabajadores: los que tienen cama en el servicio duermen en casa; los demás, en el pueblo.
   let beds = staffBeds(s.building);
-  for (const w of s.workers)
+  for (const w of s.workers) {
+    // El pintor que está pintando una sala, en ella (y no en su taller).
+    const work = painterAt(s, w.id) ?? w.room;
     heroes.push({
       id: w.id,
       name: workerTitle(w),
@@ -225,14 +275,14 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
       status: 'ok',
       look: workerLook(w),
       marks: {},
-      // El pintor que está pintando una sala, en ella (y no en su taller).
-      work: painterAt(s, w.id) ?? w.room,
+      work,
       goTo: goTo(w.id),
-      callout: callStaff,
+      callout: callStaff || inRoom(w.id, work) || undefined,
       due: w.walk !== undefined || undefined,
       staff: beds-- > 0 ? 'casa' : 'pueblo',
       dorm: plan.get(w.id),
     });
+  }
   for (const h of s.candidates)
     heroes.push({
       id: h.id,
@@ -259,13 +309,17 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
       dark: CREST_COLORS[customOf(s).color].dark,
       symbol: customOf(s).symbol,
     },
+    rango: rangoEscudo(s),
     dog: customOf(s).dog,
     raven: !!customOf(s).raven,
     decor: customOf(s).decor ?? [],
     facade: customOf(s).facade ?? [],
+    name: customOf(s).facade?.includes('letrero') ? customOf(s).name : undefined,
     tints: customOf(s).colors,
     look: customOf(s).look,
     garden: customOf(s).garden,
+    roble: isBeta() ? robleScene(s) : undefined,
+    palomar: isBeta() ? palomarScene(s) : undefined,
     visitors: { day: s.day, kinds: visitorOrder(s) },
     stranger: !!s.stranger,
     messenger:
@@ -280,8 +334,9 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
       icon: i.icon ?? 'espada',
       rarity: i.rarity ?? 0,
       ...(i.plus ? { plus: i.plus } : {}),
+      ...dibujoPropio(i),
     })),
-    trophies: s.trophies.map((t) => t.icon),
+    trophies: enPared(s).map((t) => t.icon),
     vault: Math.min(1, s.gold / goldCap(s)),
     mats: {
       fill: Object.fromEntries(
@@ -316,10 +371,16 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
           id: c.id,
           room: c.room,
           icon: c.item?.icon ?? (c.recipe ? RECIPES[c.recipe].icon : 'capa'),
+          ...(c.item
+            ? dibujoPropio(c.item)
+            : c.recipe && isBeta()
+              ? { hilo: RECIPES[c.recipe].hilo ?? RECIPES[c.recipe].pieza }
+              : {}),
+          ...(isBeta() ? { modelo: modeloDe(c.item ?? (c.recipe ? RECIPES[c.recipe] : {})) } : {}),
           rarity: c.item?.rarity ?? 0,
           frac: st.frac,
           stalled: st.hoursLeft === null,
-          undo: !!c.item && !c.temper,
+          undo: !!c.item && !c.temper && !c.sube,
           potion: c.potion,
           hero: c.dress?.hero,
           walking: st.walking || undefined,

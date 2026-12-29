@@ -124,6 +124,30 @@ describe('enfermería', () => {
     expect(x.heroes[0]!.cot).toBeUndefined();
   });
 
+  it('de guardia va solo a un catre por debajo del 70 %, y vuelve a la guardia al curarse', () => {
+    const { s } = ward('guardia', 1, 1);
+    const h = s.heroes[0]!;
+    h.status = 'ok';
+    h.hp = 0.72;
+    h.guard = true;
+    h.post = 'tesoro';
+    const x = tick({ ...s, clock: 0 }, DAY_SECONDS / 24);
+    expect(x.heroes[0]!.status).toBe('ok');
+    expect(x.heroes[0]!.guard).toBe(true);
+    expect(x.heroes[0]!.cot).toBeUndefined();
+    // Al 65 % ya va: deja la guardia mientras se cura y la retoma con la vida entera.
+    let y = tick(
+      { ...x, heroes: [{ ...x.heroes[0]!, hp: 0.65 }] },
+      (x.clock ?? 0) + DAY_SECONDS / 24,
+    );
+    expect(y.heroes[0]!.cot).toBeDefined();
+    expect(y.heroes[0]!.guard).toBeUndefined();
+    y = { ...y, heroes: [{ ...y.heroes[0]!, hp: 0.999 }] };
+    y = tick(y, DAY_SECONDS);
+    expect(y.heroes[0]!.cot).toBeUndefined();
+    expect(y.heroes[0]!.guard).toBe(true);
+  });
+
   it('a mano: se cambia a quién se cura en un catre y se da el alta', () => {
     const { s, enf } = ward('mano2', 1, 3);
     let x = tick({ ...s, clock: 0 }, DAY_SECONDS / 24);

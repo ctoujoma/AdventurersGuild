@@ -5,7 +5,7 @@
  * los colores de su capa (la misma luz y bruma) y en sus coordenadas (su paralaje).
  */
 import { bayer } from '../../art/pixel';
-import { biomaOf } from './bioma';
+import { biomaDe } from './bioma';
 import type { Capa } from './capas';
 import type { Ctx } from './ctx';
 import { lutOf, pack, unpack } from './luz';
@@ -33,7 +33,7 @@ function lutDe(c: Ctx, capa: Capa): Uint32Array {
   let lut = luts.get(key);
   if (!lut) {
     if (luts.size > 24) luts.clear();
-    lut = lutOf(c.l, capa.depth, biomaOf(c.m.terrain).ramps);
+    lut = lutOf(c.l, capa.depth, biomaDe(c.m).ramps);
     luts.set(key, lut);
   }
   return lut;
@@ -132,7 +132,7 @@ function nieveRas(c: Ctx, k: number): void {
 
 /** Matas de festuca de delante (las pinta el viento, no la tira): se doblan en las ráfagas. */
 export function drawDelanteSierra(c: Ctx): void {
-  if (biomaOf(c.m.terrain).id !== 'sierra') return;
+  if (biomaDe(c.m).id !== 'sierra') return;
   const capa = capaDe(c, 'delante');
   if (!capa) return;
   const { b, e } = c;
@@ -197,7 +197,7 @@ function cumbresDe(capa: Capa): number[] {
 
 /** El viento arranca nieve de las cumbres: un penacho que se va a la izquierda y se deshace. */
 export function drawCumbres(c: Ctx): void {
-  if (biomaOf(c.m.terrain).id !== 'sierra') return;
+  if (biomaDe(c.m).id !== 'sierra') return;
   const { b, e, l, time } = c;
   if (l.night > 0.7) return;
   const k = brisa(c);

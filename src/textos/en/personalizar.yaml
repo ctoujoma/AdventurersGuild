@@ -51,7 +51,7 @@ adornos:
     desc: "+2 morale per night; with the bard playing in the hall, brings 8 more gold."
   tapices:
     nombre: "Crest tapestries"
-    desc: "+1 reputation every 14 days: the tavern looks the part."
+    desc: "+1 fame every 14 days: the tavern looks the part."
   barril:
     nombre: "Special beer barrel"
     desc: "+1 morale per night and +2 gold a day."

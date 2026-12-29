@@ -249,12 +249,26 @@ Respuestas del usuario en la base de esa página, colección `respuestas` (un do
   títulos del panel de detrás). Un día con más de tres cosas no estira la semana: su columna se
   desplaza por dentro (lo de abajo, difuminado) y debajo pone «N más».
 
+## Pasada de calidad de El Roble (24 dic, del usuario)
+
+La ventana de investigar y el árbol de «Habilidades», con relieve y un árbol de verdad: el roble de la
+escena en cristal y un códice en madera. Es la primera ventana con un acabado propio por estilo
+(`.rob-piel`). Detalle en [`sala-arbol.md`](sala-arbol.md), «Pasada de calidad».
+
 ## Lo que queda después
 
 - **Sin hacer de la tanda 4** (el usuario no lo ve claro): V4 (una barra de progreso), V7 (ángulo
   recto y dos sombras).
 - **Aplazado:** estilo S1 (cuero y latón).
 - **Sin hacer de I2:** el momento dibujado en la tarjeta de pelea y el sitio de cada línea.
+
+## La barra, retoques del usuario (28 dic)
+
+- El oro despliega su detalle: tesoro, salarios y cuota (cuándo y si falta), lo ganado y gastado hoy
+  (`core/cuenta.ts`) y lo que espera en la caja. Sin categorías, a propósito: sería sobrecargar.
+- Lo desplegado va por encima de hojas y paneles (`.hud.is-abierta`), de uno en uno, y se cierra al tocar
+  fuera sin cerrar la hoja de debajo (`.hud-scrim`).
+- Tocar la taberna (una sala o el cielo) con un panel abierto lo cierra, salvo en obras y en el tutorial.
 
 ## Hecho antes
 

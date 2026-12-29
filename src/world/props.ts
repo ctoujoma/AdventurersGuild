@@ -1,5 +1,6 @@
 import { Rng } from '../core/rng';
 import { P, R, darker, type Ramp } from '../art/palette';
+import { tinyMask, tinyTextWidth } from '../art/digits';
 import { PixelBuffer, bayer, toHex } from '../art/pixel';
 import { stoneWall } from './paint';
 
@@ -411,6 +412,17 @@ export function lute(): PixelBuffer {
   });
 }
 
+/** Un dardo clavado: la punta, en su esquina de abajo a la izquierda. */
+export function dart(): PixelBuffer {
+  const b = new PixelBuffer(5, 5);
+  b.set(0, 4, P.black);
+  b.set(1, 3, P.white);
+  b.set(2, 2, P.white);
+  b.rect(3, 0, 2, 2, P.leaf);
+  b.set(4, 0, P.lime);
+  return b;
+}
+
 export function dartboard(): PixelBuffer {
   return piece(13, 13, (b) => {
     b.ellipse(6.5, 6.5, 6.5, 6.5, P.black);
@@ -718,7 +730,10 @@ export function armorStand(): PixelBuffer {
 
 // ---------- Exterior ----------
 
-export function well(): PixelBuffer {
+/** Donde empieza el brocal del pozo, desde arriba. */
+export const WELL_RIM = 38;
+/** El pozo; sin `bucket`, para ponerle el cubo aparte (`wellBucket`), que se balancea. */
+export function well(bucket = true): PixelBuffer {
   return piece(40, 54, (b) => {
     // Tejadillo.
     b.poly(
@@ -745,13 +760,20 @@ export function well(): PixelBuffer {
     b.rect(33, 16, 2, 6, P.slate);
     b.rect(34, 21, 4, 2, P.slate);
     // Cuerda y cubo.
+    if (bucket) b.blit(wellBucket(), 0, 0);
+    // Brocal de piedra.
+    stoneWall(b, 2, 38, 36, 16, 'brocal', { bw: 7, bh: 4, moss: 6 });
+    b.hline(2, 38, 36, P.fog);
+  });
+}
+
+/** El cubo del pozo con su cuerda, en el mismo lienzo que `well`. */
+export function wellBucket(): PixelBuffer {
+  return piece(40, 54, (b) => {
     b.vline(20, 21, 9, P.tan);
     b.rect(17, 30, 7, 6, W[4]!);
     b.hline(17, 30, 7, W[5]!);
     b.hline(17, 33, 7, P.slate);
-    // Brocal de piedra.
-    stoneWall(b, 2, 38, 36, 16, 'brocal', { bw: 7, bh: 4, moss: 6 });
-    b.hline(2, 38, 36, P.fog);
   });
 }
 
@@ -814,7 +836,22 @@ export function signBoard(): PixelBuffer {
 }
 
 /** Letrero con el escudo del gremio: campo de color y símbolo pintado. */
-export function crestBoard(field: string, dark: string, symbol: string): PixelBuffer {
+export function crestBoard(
+  field: string,
+  dark: string,
+  symbol: string,
+  rango?: RangoEscudo,
+): PixelBuffer {
+  if (rango)
+    return piece(30, 25, (b) => {
+      b.rect(0, 0, 30, 25, W[4]!);
+      b.rect(1, 1, 28, 23, W[3]!);
+      b.hline(1, 1, 28, W[5]!);
+      for (let y = 6; y < 24; y += 6) b.hline(1, y, 28, W[2]!);
+      b.blit(rankShield(field, dark, symbol, rango), 7, 2);
+      b.rect(3, 2, 2, 2, P.gold);
+      b.rect(25, 2, 2, 2, P.gold);
+    });
   if (symbol === 'jarra' && field === '#a22633') return signBoard();
   return piece(30, 20, (b) => {
     b.rect(0, 0, 30, 20, W[4]!);
@@ -826,12 +863,46 @@ export function crestBoard(field: string, dark: string, symbol: string): PixelBu
   });
 }
 
+/** El brazo de madera del que cuelga el tablero: una viga que sale de la pared, con su tornapunta. */
+export function signBeam(): PixelBuffer {
+  return piece(46, 16, (b) => {
+    // La tornapunta, de la viga a la pared.
+    for (let k = 0; k < 3; k++) b.line(43, 13 - k, 33, 3 - k + 1, k ? W[3]! : W[2]!);
+    // La viga, con su cabeza rematada.
+    b.rect(1, 1, 43, 4, W[3]!);
+    b.hline(1, 1, 43, W[5]!);
+    b.hline(1, 4, 43, W[2]!);
+    b.rect(1, 1, 2, 4, W[4]!);
+    // La placa de hierro en la pared y las argollas de las cadenas.
+    b.rect(43, 0, 2, 15, P.slate);
+    b.set(43, 2, P.fog);
+    b.set(43, 12, P.fog);
+    for (const x of [6, 25]) b.rect(x, 4, 3, 2, P.slate);
+  });
+}
+
+/** Un tablero con las dos cadenas de las que cuelga, para balancearse entero. */
+export function chained(board: PixelBuffer): PixelBuffer {
+  const b = new PixelBuffer(board.w, board.h + 5);
+  for (const x of [5, board.w - 6])
+    for (let y = 0; y < 6; y++) b.set(x, y, y % 2 ? P.fog : P.slate);
+  b.blit(board, 0, 5);
+  return b;
+}
+
 /**
  * Rótulo de hierro: un brazo de forja con su voluta, que sale de la pared (a la derecha), y el
  * escudo en una tabla colgada de dos cadenas.
  */
-export function ironSign(field: string, dark: string, symbol: string): PixelBuffer {
-  return piece(34, 32, (b) => {
+export function ironSign(
+  field: string,
+  dark: string,
+  symbol: string,
+  rango?: RangoEscudo,
+): PixelBuffer {
+  // Con el rango, la tabla es más larga: caben los remaches de debajo.
+  const mas = rango ? 6 : 0;
+  return piece(34, 32 + mas, (b) => {
     // El brazo, con su arandela en la pared y la voluta de debajo.
     b.hline(1, 2, 33, P.slate);
     b.hline(1, 3, 33, P.black);
@@ -844,14 +915,15 @@ export function ironSign(field: string, dark: string, symbol: string): PixelBuff
     // Cadenas.
     for (const x of [6, 26]) for (let y = 4; y < 10; y++) b.set(x, y, y % 2 ? P.fog : P.slate);
     // La tabla con el escudo, de borde dorado y con la punta de abajo en pico.
-    b.rect(3, 10, 27, 18, W[3]!);
-    b.rect(4, 11, 25, 16, W[2]!);
+    b.rect(3, 10, 27, 18 + mas, W[3]!);
+    b.rect(4, 11, 25, 16 + mas, W[2]!);
     b.hline(3, 10, 27, P.gold);
-    b.hline(3, 27, 27, P.gold);
-    b.vline(3, 10, 18, P.gold);
-    b.vline(29, 10, 18, P.gold);
-    for (let k = 0; k < 4; k++) b.hline(9 + k * 2, 28 + k, 15 - k * 4, P.gold);
-    b.blit(shield(field, dark, symbol), 10, 12);
+    b.hline(3, 27 + mas, 27, P.gold);
+    b.vline(3, 10, 18 + mas, P.gold);
+    b.vline(29, 10, 18 + mas, P.gold);
+    for (let k = 0; k < 4; k++) b.hline(9 + k * 2, 28 + mas + k, 15 - k * 4, P.gold);
+    if (rango) b.blit(rankShield(field, dark, symbol, rango), 9, 12);
+    else b.blit(shield(field, dark, symbol), 10, 12);
   });
 }
 
@@ -864,8 +936,9 @@ export function ironSignParts(
   field: string,
   dark: string,
   symbol: string,
+  rango?: RangoEscudo,
 ): { arm: PixelBuffer; board: PixelBuffer; hook: number } {
-  const full = ironSign(field, dark, symbol);
+  const full = ironSign(field, dark, symbol, rango);
   const arm = new PixelBuffer(full.w, full.h);
   const board = new PixelBuffer(full.w, full.h - 4);
   if (full.relief) {
@@ -947,6 +1020,67 @@ export function shield(field: string, dark: string, symbol: string): PixelBuffer
       break;
   }
   return b.crop(8, 3, 14, 14);
+}
+
+/** El metal de cada rango (claro y oscuro), por índice de `RANKS`. */
+export const METAL_RANGO: readonly (readonly [string, string])[] = [
+  ['#b86f50', '#733e39'],
+  ['#8b9bb4', '#3a4466'],
+  ['#c0cbdc', '#5a6988'],
+  ['#feae34', '#be4a2f'],
+  ['#8be9ff', '#124e89'],
+  ['#63c7c0', '#193c3e'],
+  ['#e06fd0', '#68386c'],
+];
+
+/** El rango que enseña el escudo: índice de `RANKS` y escalón (1, 2, 3…). */
+export interface RangoEscudo {
+  rango: number;
+  paso: number;
+}
+
+/**
+ * El escudo con el marco del metal de su rango y, debajo, los remaches del escalón (usuario, 25
+ * dic): 16 × 21, sin contorno. Más de tres escalones, tres remaches.
+ */
+export function rankShield(
+  field: string,
+  dark: string,
+  symbol: string,
+  { rango, paso }: RangoEscudo,
+): PixelBuffer {
+  const [claro, oscuro] = METAL_RANGO[rango] ?? METAL_RANGO[0]!;
+  const s = shield(field, dark, symbol);
+  const dentro = (x: number, y: number) => x >= 0 && y >= 0 && x < s.w && y < s.h && !!s.get(x, y);
+  const b = new PixelBuffer(16, 21);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const [i, j] = [x - 1, y - 1];
+      const junto = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].map(([dx, dy]) => dentro(i + dx!, j + dy!));
+      if (dentro(i, j)) {
+        if (junto.every(Boolean)) continue;
+        b.set(x, y, claro);
+      } else if (junto.some(Boolean)) b.set(x, y, oscuro);
+    }
+  // Lo de dentro, sin su filete (es el marco).
+  for (let y = 0; y < s.h; y++)
+    for (let x = 0; x < s.w; x++) {
+      const c = s.get(x, y);
+      if (c && !b.get(x + 1, y + 1)) b.set(x + 1, y + 1, c);
+    }
+  const n = Math.min(3, Math.max(1, paso));
+  const x0 = 8 - (n * 5 - 1) / 2;
+  for (let k = 0; k < n; k++) {
+    const x = Math.floor(x0 + k * 5);
+    b.rect(x, 17, 4, 4, oscuro);
+    b.rect(x + 1, 18, 2, 2, claro);
+  }
+  return b;
 }
 
 export function bush(seed: string, w = 22, h = 12): PixelBuffer {
@@ -1049,16 +1183,44 @@ export function flowerPot(seed: string): PixelBuffer {
   });
 }
 
-/** Farol de patio en su poste. */
+/**
+ * Farol de camino: un poste fino de hierro con un brazo hacia la derecha, su voluta y, colgando
+ * de él (`roadLantern`), un farol como el de la entrada.
+ */
 export function lampPost(): PixelBuffer {
-  return piece(9, 40, (b) => {
-    b.rect(3, 12, 3, 27, P.slate);
-    b.rect(1, 37, 7, 3, P.navy);
-    b.rect(2, 0, 5, 2, P.slate);
-    b.rect(1, 2, 7, 8, P.navy);
-    b.rect(2, 3, 5, 6, P.gold);
-    b.rect(3, 4, 3, 4, P.lemon);
-    b.rect(1, 10, 7, 2, P.slate);
+  return piece(17, 50, (b) => {
+    // El poste, con luz por la izquierda, su remate y la basa.
+    b.rect(3, 2, 2, 46, P.slate);
+    b.vline(3, 2, 46, P.steel);
+    b.rect(3, 0, 2, 2, P.fog);
+    b.rect(2, 26, 4, 1, P.steel);
+    b.rect(2, 43, 4, 2, P.slate);
+    b.rect(1, 45, 6, 5, P.slate);
+    b.hline(1, 45, 6, P.steel);
+    b.hline(1, 49, 6, P.navy);
+    // El brazo y la voluta que lo sujeta.
+    b.hline(5, 4, 9, P.steel);
+    b.set(14, 3, P.steel);
+    b.line(5, 10, 9, 5, P.slate);
+  });
+}
+
+/**
+ * El farol que cuelga del brazo de `lampPost`, en su mismo lienzo (se balancea aparte, desde
+ * `ROAD_LANTERN_HOOK`): el centro del cristal, a 4 a la derecha del centro y a 35 del suelo.
+ */
+export const ROAD_LANTERN_HOOK = 5;
+export function roadLantern(): PixelBuffer {
+  return piece(17, 50, (b) => {
+    b.set(12, 5, P.fog);
+    b.set(12, 6, P.slate);
+    b.rect(11, 7, 3, 1, P.slate);
+    b.rect(10, 8, 5, 2, P.slate);
+    b.rect(9, 10, 7, 9, P.navy);
+    b.rect(10, 11, 5, 7, P.gold);
+    b.rect(11, 12, 3, 5, P.lemon);
+    b.vline(12, 11, 7, P.slate);
+    b.rect(10, 19, 5, 1, P.slate);
   });
 }
 
@@ -1081,17 +1243,60 @@ export function bunting(len: number, a: string, c: string): PixelBuffer {
   );
 }
 
-/** Letrero largo con el nombre pintado en letras doradas (rayas, de lejos). */
-export function nameBoard(): PixelBuffer {
-  return piece(44, 11, (b) => {
-    b.rect(0, 0, 44, 11, W[2]!);
-    b.rect(1, 1, 42, 9, W[1]!);
-    b.hline(1, 1, 42, W[3]!);
-    for (let x = 5; x < 39; x += 4) {
-      b.rect(x, 4, 3, 3, P.gold);
-      b.set(x + 1, 4, P.lemon);
-    }
-    b.set(2, 5, P.gold);
-    b.set(41, 5, P.gold);
+/** El nombre en una línea o, si es largo, en dos lo más parejas posible (se corta en un espacio). */
+export function signLines(name: string): string[] {
+  const words = name.trim().split(/\s+/);
+  const whole = words.join(' ');
+  if (tinyTextWidth(whole) <= 42 || words.length < 2) return [whole];
+  const wide = (l: string[]) => Math.max(...l.map(tinyTextWidth));
+  return words
+    .slice(1)
+    .map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+    .reduce((a, b) => (wide(b) < wide(a) ? b : a));
+}
+
+/**
+ * Letrero de pie con el nombre de la taberna en letras doradas, en dos partes para que la tabla se
+ * balancee: el marco (dos postes y el travesaño) y lo que cuelga de él (`hang` píxeles por debajo
+ * de arriba): las cadenas y la tabla.
+ */
+export function nameSign(name: string): { frame: PixelBuffer; board: PixelBuffer; hang: number } {
+  const lines = signLines(name);
+  const w = Math.max(40, Math.max(...lines.map(tinyTextWidth)) + 10);
+  // Cada línea, 5 de letra y 3 de aire (ahí va la virgulilla de la eñe).
+  const h = lines.length * 8 + 5;
+  const top = 3;
+  const hang = 5;
+  const board = piece(w, top + h, (b) => {
+    for (const x of [5, w - 6]) for (let y = 0; y < top; y++) b.set(x, y, y % 2 ? P.slate : P.fog);
+    b.rect(0, top, w, h, W[3]!);
+    b.rect(1, top + 1, w - 2, h - 2, W[1]!);
+    b.hline(0, top, w, W[4]!);
+    lines.forEach((line, n) => {
+      const mask = tinyMask(line);
+      const x0 = Math.floor((w - mask.w) / 2);
+      const y0 = top + 4 + n * 8;
+      for (let j = 0; j < 5; j++)
+        for (let i = 0; i < mask.w; i++)
+          if (mask.on(i, j)) b.set(x0 + i, y0 + j, j < 2 ? P.lemon : P.gold);
+      [...line].forEach((ch, i) => {
+        if (/ñ/i.test(ch)) b.hline(x0 + tinyTextWidth(line.slice(0, i)) + 1, y0 - 2, 3, P.lemon);
+      });
+    });
   });
+  // Los postes, a los lados de la tabla (sin rozarla), y 8 de aire por debajo de ella.
+  const fw = w + 12;
+  const fh = hang + top + h + 8;
+  const frame = piece(fw, fh, (b) => {
+    for (const x of [1, fw - 4]) {
+      b.rect(x, 0, 3, fh, W[3]!);
+      b.vline(x, 0, fh, W[4]!);
+      b.vline(x + 2, 0, fh, W[2]!);
+      b.hline(x, 0, 3, W[5]!);
+    }
+    b.rect(0, 2, fw, 3, W[3]!);
+    b.hline(0, 2, fw, W[5]!);
+    b.hline(0, 4, fw, W[2]!);
+  });
+  return { frame, board, hang };
 }

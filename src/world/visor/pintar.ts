@@ -36,6 +36,10 @@ export const luzKey = (l: Luz) =>
 
 const tintCache = new WeakMap<PixelBuffer, { key: string; out: PixelBuffer }>();
 
+const originales = new WeakMap<PixelBuffer, PixelBuffer>();
+/** El dibujo sin teñir de uno que salió de `tinted` (o él mismo). */
+export const sinTenir = (img: PixelBuffer) => originales.get(img) ?? img;
+
 /** El muñeco teñido con la luz de ahora (se calcula una vez por luz). */
 export function tinted(src: PixelBuffer, l: Luz, key: string): PixelBuffer {
   const hit = tintCache.get(src);
@@ -43,6 +47,7 @@ export function tinted(src: PixelBuffer, l: Luz, key: string): PixelBuffer {
   const out = new PixelBuffer(src.w, src.h);
   for (let i = 0; i < src.data.length; i++) out.data[i] = tintColor(src.data[i]!, l);
   tintCache.set(src, { key, out });
+  originales.set(out, src);
   return out;
 }
 

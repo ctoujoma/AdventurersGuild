@@ -9,7 +9,8 @@ import {
   salaries,
   upgradeCost,
 } from '../../core/game';
-import { defense, notoriety } from '../../core/raids';
+import { notoriety } from '../../core/raids';
+import { useDefense } from '../useDefense';
 import type { Facilities, GameState } from '../../core/model';
 import { FACILITY_INFO } from '../../data/labels';
 import { YARD } from '../../data/rooms';
@@ -19,6 +20,8 @@ import { GoalRow } from './LibroPanel';
 import { apagado, Why } from '../Why';
 import { Icon, type IconName } from '../icons';
 import { capBand } from '../../data/raids';
+import { isBeta } from '../../core/motor/beta';
+import { bandKey } from '../../core/bestiary';
 import { t } from '../../textos';
 
 interface Props {
@@ -26,7 +29,8 @@ interface Props {
   focus: keyof Facilities | null;
   onUpgrade: (k: keyof Facilities) => void;
   onLibro: () => void;
-  onBestiario: () => void;
+  /** Abre el bestiario (por la ficha `key`, si se da). */
+  onBestiario: (key?: string) => void;
   onTaberna: () => void;
   /** Pagar a Merlo lo que queda de una vez (abre el modo libre). */
   onPayDebt?: () => void;
@@ -70,9 +74,12 @@ export function GremioPanel({
   const keys = Object.keys(FACILITY_INFO) as (keyof Facilities)[];
   const affordable = keys.filter((k) => upgradeCost(game, k) !== null && !canUpgrade(game, k));
   const next = nextPayment(game);
+  // Con Beta, la banda del chivatazo se toca y abre su ficha del bestiario.
+  const banda = isBeta() && game.raid ? bandKey(game.raid.band) : null;
   const home = game.heroes.filter((h) => h.status === 'ok').length;
   const guards = game.heroes.filter((h) => h.guard).length;
-  const def = Math.round(defense(game) * 10);
+  const odds = useDefense(game);
+  const def = odds === null ? null : Math.round(odds * 10);
   const nights = game.raid ? Math.max(0, game.raid.day - game.day) : 0;
 
   const facility = (k: keyof Facilities) => {
@@ -232,19 +239,31 @@ export function GremioPanel({
       )}
 
       <div class="chips gremio-safe">
-        {game.raid?.warned && (
-          <span class="fact fact-alert" role="status">
-            <Icon name="flag" size={12} /> {capBand(game.raid.band)}: {nightIn(nights)}
-          </span>
-        )}
+        {game.raid?.warned &&
+          (banda ? (
+            <button class="fact fact-alert is-link" onClick={() => onBestiario(banda)}>
+              <Icon name="flag" size={12} /> {capBand(game.raid.band)}: {nightIn(nights)}
+            </button>
+          ) : (
+            <span class="fact fact-alert" role="status">
+              <Icon name="flag" size={12} /> {capBand(game.raid.band)}: {nightIn(nights)}
+            </span>
+          ))}
         {!game.raid?.warned && (game.truce ?? 0) > game.day && (
           <span class="fact">{t('paneles.gremio.tregua_hasta_el_dia', { truce: game.truce })}</span>
         )}
         <span
           class="fact"
-          {...help(t('paneles.gremio.si_asaltaran_esta_noche', { def, home, guards }))}
+          {...help(
+            def === null
+              ? t('paneles.gremio.defensa_contando_ayuda')
+              : t('paneles.gremio.si_asaltaran_esta_noche', { def, home, guards }),
+          )}
         >
-          <Icon name="escudo" size={12} /> {t('paneles.gremio.defensa_10', { def })}
+          <Icon name="escudo" size={12} />{' '}
+          {def === null
+            ? t('paneles.gremio.defensa_contando')
+            : t('paneles.gremio.defensa_10', { def })}
         </span>
         <span class="fact" {...help(t('paneles.gremio.notoriedad_cuanto_mas_famoso'))}>
           <Icon name="star" size={12} />{' '}

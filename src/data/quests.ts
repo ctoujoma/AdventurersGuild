@@ -104,6 +104,7 @@ const CHAIN_CLIENTS = [
   'concejo_carbonera',
   'prior_anselmo',
   'tres_pueblos',
+  'fray_ovidio',
   'gremio',
 ] as const;
 

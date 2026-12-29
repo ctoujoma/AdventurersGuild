@@ -37,4 +37,15 @@ describe('aviso de equipo mejor', () => {
     h.status = 'mision';
     expect(upgradesFor(s, h)).toEqual([]);
   });
+
+  it('se rehace al cambiar el arcón o los héroes', () => {
+    const s = newGame('aviso-equipo');
+    const h = { ...s.heroes[0]!, worn: {} };
+    const con = { ...s, heroes: [h], inventory: [item('e', {})] };
+    expect(upgradesFor(con, h).map((u) => u.item.id)).toEqual(['e']);
+    const mejor = { ...con, inventory: [item('e', {}), item('f', { bonus: { Combate: 5 } })] };
+    expect(upgradesFor(mejor, h).map((u) => u.item.id)).toEqual(['f']);
+    const puesta = { ...h, worn: { arma: item('g', { bonus: { Combate: 9 } }) } };
+    expect(upgradesFor({ ...mejor, heroes: [puesta] }, puesta)).toEqual([]);
+  });
 });

@@ -522,6 +522,7 @@ const BOSS_MOVES: Record<BossKind, Move[]> = {
   jabali: beastMoves(true),
   reina: drownedMoves(true),
   dragona: wyrmMoves(true),
+  archivero: beastMoves(false),
 };
 
 export const MOVES: Record<Style, Move[]> = {
@@ -923,6 +924,7 @@ const KITS: Record<Style, Kit> = {
   jabali: { main: 'garrote', ready: 0, ranged: false, torch: false },
   reina: { main: 'garrote', ready: 0, ranged: false, torch: false },
   dragona: { main: 'garrote', ready: 0, ranged: false, torch: false },
+  archivero: { main: 'garrote', ready: 0, ranged: false, torch: false },
 };
 
 export const BANDIT_TYPES: Style[] = ['bruto', 'navajero', 'arquero', 'incendiario'];
@@ -1376,6 +1378,17 @@ export class Battle {
     f.downAt = this.t;
   }
 
+  /** Se levanta (invocar levanta a un caído de los suyos): vuelve a pelear. */
+  rise(id: string): void {
+    const f = this.bySim(id);
+    if (!f || f.art || f.state !== 'down') return;
+    f.state = 'fight';
+    f.downAt = undefined;
+    f.flash = 0.25;
+    f.tint = P.white;
+    this.hooks.burst('spark', f.x, this.chest(f), 6);
+  }
+
   /** Un golpe de verdad: destello y chispas en quien lo recibe. */
   flashHit(id: string, big: boolean): void {
     const f = this.bySim(id);
@@ -1419,14 +1432,22 @@ export class Battle {
     if (w) this.number(w.id, w.text, { color: w.color, word: true });
     switch (e.kind) {
       case 'hit':
-        this.flashHit(e.to, e.crit);
-        if (e.crit && !isHero(e.to)) this.sound(CRIT_SOUND.name, CRIT_SOUND.volume);
+        this.flashHit(e.to, e.crit || !!e.counter);
+        if ((e.crit || e.counter) && !isHero(e.to)) this.sound(CRIT_SOUND.name, CRIT_SOUND.volume);
+        break;
+      // Desde T3.2 (v2): la respuesta que rompe una intención (lo que se ve, marcas y botones, es T3.3).
+      case 'answer':
+        this.sound('thud', 0.9);
         break;
       case 'heal':
         this.sound('holy', 0.6);
         break;
       case 'down':
         this.down(e.to);
+        break;
+      // T3.3, lo mínimo (los jefes pasan al visor en T3.4): el caído que levanta invocar, en pie.
+      case 'summon':
+        this.rise(e.to);
         break;
       case 'warn':
         this.sound('roar', 0.7);

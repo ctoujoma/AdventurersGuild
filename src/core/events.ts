@@ -3,12 +3,12 @@
  * y los sucesos de la taberna en los que hay que elegir.
  */
 import { hurt } from './health';
-import { GEAR } from '../data/items';
-import { CARAVAN_EXPIRES, CARAVAN_PAY, FEAR_DAYS, QUIET_AFTER, rankIndex } from './balance';
-import { generateQuest, homePower } from './generate';
+import { botin, clasesDe } from './hilos';
+import { CARAVAN_EXPIRES, CARAVAN_PAY, FEAR_DAYS, QUIET_AFTER, rangoEncargos } from './balance';
+import { generateQuest, homeFight, homePower } from './generate';
 import { placeMsg } from '../data/places';
-import { activeChain, chainDef } from './chains';
-import type { DawnEvent, GameState, Hero, PendingEvent, Quest, Rarity } from './model';
+import { chainDef, historiaParada } from './chains';
+import type { DawnEvent, GameState, Hero, PendingEvent, Quest } from './model';
 import type { Rng } from './rng';
 import { type Msg, type Txt, msg, t } from '../textos';
 
@@ -38,9 +38,7 @@ export function stepThreat(
   /** Nadie sale de encargo desde hace días: la comarca se revuelve. */
   idle = false,
 ): void {
-  const cs = activeChain(s);
-  const waiting = cs && s.quests.some((q) => q.chain?.id === cs.id);
-  addThreat(s, waiting ? 2 : idle ? 1 : -1);
+  addThreat(s, historiaParada(s) ? 2 : idle ? 1 : -1);
   const t = threatOf(s);
   if (t >= THREAT_CARAVAN && !s.quests.some((q) => q.caravan) && rng.chance(0.2)) {
     const q = caravanQuest(s, rng);
@@ -65,11 +63,13 @@ export function caravanQuest(s: GameState, rng: Rng): Quest {
   const q = generateQuest(
     rng,
     `q${s.uid++}`,
-    rankIndex(s.rep),
+    rangoEncargos(s.rep),
     `i${s.uid++}`,
     s.mode === 'libre',
     'Recuperar',
-    homePower(s.heroes),
+    homePower(s.heroes, s.fac),
+    homeFight(s.heroes, s.fac),
+    clasesDe(s),
   );
   const carga = msg(`sucesos.caravana.cargas.${rng.int(0, CARGOS - 1)}`);
   return {
@@ -89,8 +89,8 @@ export function caravanQuest(s: GameState, rng: Rng): Quest {
  * que no sale nadie de encargo; si no, baja 1.
  */
 export function threatTrend(s: GameState): { d: number; why: string } {
-  const cs = activeChain(s);
-  if (cs && s.quests.some((q) => q.chain?.id === cs.id))
+  const cs = historiaParada(s);
+  if (cs)
     return { d: 2, why: t('sucesos.amenaza.por_historia', { historia: chainDef(cs.id).name }) };
   if (!s.missions.length && (s.quiet ?? 0) + 1 > QUIET_AFTER)
     return { d: 1, why: t('sucesos.amenaza.por_quietud') };
@@ -135,7 +135,6 @@ const say = (id: string, key: string, p?: Record<string, string | Txt>): Msg =>
   msg(`sucesos.${id}.${key}`, p);
 
 const home = (s: GameState) => s.heroes.filter((h) => h.status === 'ok');
-const gearOf = (rarity: Rarity) => GEAR.filter((g) => g.rarity === rarity);
 
 const EVENTS: readonly EventDef[] = [
   {
@@ -146,11 +145,11 @@ const EVENTS: readonly EventDef[] = [
         apply: (s, rng) => {
           s.gold -= 60;
           if (rng.chance(0.65)) {
-            const g = rng.pick(gearOf(2));
+            const g = botin(rng, 2, clasesDe(s));
             s.inventory.push({ ...g, id: `i${s.uid++}` });
             return say('buhonero', 'bueno', { objeto: g.name });
           }
-          const g = rng.pick(gearOf(0));
+          const g = botin(rng, 0, clasesDe(s));
           s.inventory.push({ ...g, id: `i${s.uid++}` });
           return say('buhonero', 'malo', { objeto: g.name });
         },
@@ -201,7 +200,7 @@ const EVENTS: readonly EventDef[] = [
       {
         apply: (s, rng) => {
           s.gold -= 100;
-          const g = rng.pick(gearOf(rng.chance(0.1) ? 4 : rng.chance(0.2) ? 3 : 2));
+          const g = botin(rng, rng.chance(0.1) ? 4 : rng.chance(0.2) ? 3 : 2, clasesDe(s));
           s.inventory.push({ ...g, id: `i${s.uid++}`, value: Math.max(g.value, 150) });
           return say('noble', 'si', { objeto: g.name });
         },

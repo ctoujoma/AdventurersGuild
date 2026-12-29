@@ -17,13 +17,32 @@ interface Props {
   onNew: () => void;
   onSaves: () => void;
   onSettings: () => void;
+  /** El Campo de pruebas (solo con Beta). */
+  onCampo: () => void;
+  /** Las pruebas del multijugador (solo en el modo prueba): el duelo en directo, sin la torre. */
+  onDuelo?: (() => void) | undefined;
+  /** Con El Palomar reparado: a su panel, y un duelo con el primer amigo que acepte. */
+  onAmigos?: (() => void) | undefined;
+  onRapido?: (() => void) | undefined;
   /** Beta: el combate nuevo, en pruebas (botón de la esquina). */
   beta: boolean;
   onBeta: () => void;
 }
 
 /** Pantalla de título sobre un paisaje de noche (sin la taberna): el rótulo cae con un golpe seco. */
-export function Title({ saved, onContinue, onNew, onSaves, onSettings, beta, onBeta }: Props) {
+export function Title({
+  saved,
+  onContinue,
+  onNew,
+  onSaves,
+  onSettings,
+  onCampo,
+  onDuelo,
+  onAmigos,
+  onRapido,
+  beta,
+  onBeta,
+}: Props) {
   const [confirm, setConfirm] = useState(false);
   const [news, setNews] = useState(() => unseenNews(NEWS, loadSeenNews()));
   // U17: las novedades, en una cinta bajo la versión que se abre al tocar (no encima del logo).
@@ -90,6 +109,16 @@ export function Title({ saved, onContinue, onNew, onSaves, onSettings, beta, onB
               {t('pantallas.title.nueva_partida')}
             </button>
           )}
+          {!confirm && onAmigos && onRapido && (
+            <div class="title-pruebas">
+              <button class="btn btn-wood" onClick={onAmigos}>
+                {t('palomar.menu.amigos')}
+              </button>
+              <button class="btn btn-wood" onClick={onRapido}>
+                {t('palomar.menu.rapido')}
+              </button>
+            </div>
+          )}
           {!confirm && (
             <button class="btn btn-wood" onClick={onSaves}>
               {t('pantallas.title.guardar_y_cargar')}
@@ -99,6 +128,18 @@ export function Title({ saved, onContinue, onNew, onSaves, onSettings, beta, onB
             <button class="btn btn-wood" onClick={onSettings}>
               {t('pantallas.title.ajustes')}
             </button>
+          )}
+          {!confirm && beta && (
+            <div class="title-pruebas">
+              <button class="btn btn-wood" onClick={onCampo} title={t('campo.abrir_ayuda')}>
+                {t('campo.abrir')}
+              </button>
+              {onDuelo && (
+                <button class="btn btn-wood" onClick={onDuelo} title={t('duelo.abrir_ayuda')}>
+                  {t('duelo.abrir')}
+                </button>
+              )}
+            </div>
           )}
         </nav>
       </div>

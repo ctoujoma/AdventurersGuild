@@ -52,10 +52,13 @@ export function skyBuffer(e: Encuadre, l: Luz): PixelBuffer {
   const ov = clamp01(l.clima.cloud * 0.9 + l.clima.rain * 0.4 - 0.1);
   const g = strip(l.night > 0.5 ? GREY_NIGHT : GREY_BANDS, w, h, y1);
   const out = new PixelBuffer(e.w, h);
-  const dust = clamp01(l.clima.dust ?? 0);
-  const dc = pack([l.fogColor[0] * 0.5 + 103, l.fogColor[1] * 0.5 + 76, l.fogColor[2] * 0.5 + 44]);
-  const storm = clamp01(l.clima.storm ?? 0) * 0.75;
-  const sc = pack([46, 44, 58]);
+  const ash = clamp01(l.clima.ash ?? 0);
+  const dust = Math.max(clamp01(l.clima.dust ?? 0), ash);
+  const dc = ash
+    ? pack([l.fogColor[0] * 0.6 + 50, l.fogColor[1] * 0.6 + 47, l.fogColor[2] * 0.6 + 47])
+    : pack([l.fogColor[0] * 0.5 + 103, l.fogColor[1] * 0.5 + 76, l.fogColor[2] * 0.5 + 44]);
+  const storm = Math.max(clamp01(l.clima.storm ?? 0) * 0.75, clamp01(l.clima.sombra ?? 0) * 0.85);
+  const sc = pack(l.night > 0.5 && l.clima.sombra ? [16, 14, 26] : [46, 44, 58]);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < e.w; x++) {
       let c = mixc(a.data[y * w + x]!, b.data[y * w + x]!, l.skyT);
@@ -93,7 +96,14 @@ export function sunAt(e: Encuadre, hour: number, rise = 5.6, set = 19.8) {
 export function drawSun(b: PixelBuffer, e: Encuadre, l: Luz): void {
   const s = sunAt(e, l.hour);
   const c = l.clima;
-  if (c.rain > 0.1 || (c.snow ?? 0) > 0.3 || (c.storm ?? 0) > 0.2 || (c.dust ?? 0) > 0.75) return;
+  if (
+    c.rain > 0.1 ||
+    (c.snow ?? 0) > 0.3 ||
+    (c.storm ?? 0) > 0.2 ||
+    (c.sombra ?? 0) > 0.2 ||
+    (c.dust ?? 0) > 0.75
+  )
+    return;
   // Al salir y al ponerse, el cielo se enciende alrededor (aunque el sol esté tras los montes).
   const u = (l.hour - 5.6) / (19.8 - 5.6);
   const near = Math.max(0, 1 - Math.min(Math.abs(u + 0.02), Math.abs(u - 1.02)) / 0.2);
@@ -146,6 +156,7 @@ function glow(b: PixelBuffer, e: Encuadre, x0: number, y0: number, k: number) {
 
 /** La luna (creciente o llena según el día) y su halo. */
 export function drawMoon(b: PixelBuffer, e: Encuadre, l: Luz, day: number): void {
+  if ((l.clima.sombra ?? 0) > 0.2) return;
   if (l.night <= 0.05) return;
   // De noche, la luna hace su arco de 20 a 6.
   const h = l.hour < 12 ? l.hour + 24 : l.hour;
@@ -310,6 +321,9 @@ export class Nubes {
       const ox = Math.round(((time * 0.6 + travel * 0.02) % 60) - 60);
       blitSky(b, c, ox, 2, e.hor);
     }
+    // Con la oscuridad, las nubes también se ennegrecen.
+    const sombra = Math.round(clamp01(l.clima.sombra ?? 0) * 6) / 6;
+    const negra = pack(l.clima.pavesas ? [44, 38, 38] : [30, 26, 42]);
     this.list.forEach((c, i) => {
       if (c.need > cover) return;
       let x = (c.x - time * c.speed * wind - travel * c.par) % span;
@@ -324,7 +338,7 @@ export class Nubes {
           const tx = x + xx;
           if (tx < 0 || tx >= b.w) continue;
           const col = pa.data[yy * pa.w + xx]!;
-          if (col >>> 24) b.data[ty * b.w + tx] = col;
+          if (col >>> 24) b.data[ty * b.w + tx] = sombra ? mixc(col, negra, sombra * 0.7) : col;
         }
       }
     });

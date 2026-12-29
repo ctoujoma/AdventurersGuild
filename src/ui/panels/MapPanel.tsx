@@ -1,16 +1,18 @@
+import { isBeta } from '../../core/motor/beta';
+import { bandKey } from '../../core/bestiary';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fogBuffer, mapBuffer, mapStyleFor } from '../../art/map';
 import { chainDef } from '../../core/chains';
+import { guaridas } from '../../core/guaridas';
+import { Emblema, GuaridaFicha, guaridaEstado, guaridaNombre } from '../Guarida';
 import { customOf } from '../../core/game';
 import type { GameState, Heading, Hero, Quest } from '../../core/model';
 import { dangerClass } from '../../data/labels';
 import {
-  KNOWN_RADIUS,
   MAP_H,
   MAP_W,
   PLACE_INFO,
   REGIONS,
-  REVEAL_RADIUS,
   TAVERN,
   placeAt,
   placeName,
@@ -18,6 +20,7 @@ import {
 } from '../../data/places';
 import { audio } from '../../audio/audio';
 import { BufferImage } from '../BufferImage';
+import { knownAround, seenIn } from '../mapAhead';
 import { dawnIn, nightIn, shortSpan, span } from '../when';
 import { Icon, type IconName } from '../icons';
 import { listNames, shortGold } from '../text';
@@ -36,6 +39,8 @@ import { OX, OY, expPoint } from '../../art/expGeo';
 interface Props {
   game: GameState;
   onQuest: (id: string) => void;
+  /** Preparar la visita a un jefe en su guarida (su historia): su hoja, abierta. */
+  onVisita: (id: string) => void;
   onHero: (id: string) => void;
   /** Abre la ficha «Encargo en curso» de un grupo fuera. */
   onTrip: (missionId: string) => void;
@@ -43,6 +48,8 @@ interface Props {
   onExpedition: (id: string | null, heading?: Heading) => void;
   /** Avisa al cambiar entre la comarca y «Más allá» (el título del panel cambia con él). */
   onWorld?: (world: boolean) => void;
+  /** Abre la ficha de una banda en el bestiario (al tocar su marca). */
+  onBanda?: (key: string) => void;
 }
 
 const pct = (x: number, y: number) => ({
@@ -99,6 +106,8 @@ function Stat({
  * a píxeles del aparato), así se ve nítido. El dibujo (`mapBuffer`) puede crecer sin tocar esto.
  */
 const MAX_LEVEL = 8;
+/** Desde este nivel (acercar mucho) salen también los nombres de los sitios donde no pasa nada. */
+const TODOS_LOS_NOMBRES = 4;
 const dpr = () => (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
 /** Píxeles de pantalla (CSS) por píxel del dibujo en cada nivel. */
 const scaleOf = (level: number) => Math.max(1, Math.round(level * dpr())) / dpr();
@@ -148,28 +157,29 @@ const DRAG_PX = 8;
  * un grupo abre una ficha flotante dentro del propio mapa. Ocupa el panel entero; debajo, la lista
  * de grupos fuera, plegable. Tocar un grupo (en el mapa o en la lista) abre su «Encargo en curso».
  */
-export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld }: Props) {
+export function MapPanel({
+  game,
+  onQuest,
+  onVisita,
+  onHero,
+  onTrip,
+  onExpedition,
+  onWorld,
+  onBanda,
+}: Props) {
+  // Con Beta, la banda del chivatazo se toca y abre su ficha del bestiario.
+  const banda = isBeta() && game.raid ? bandKey(game.raid.band) : null;
+  const Banda = banda ? 'button' : 'span';
   const wide = useWide();
   const level = game.fac.mapas;
   const explored = game.explored ?? [];
-  const knownRadius = KNOWN_RADIUS + (level >= 1 ? 20 : 0);
+  const knownRadius = knownAround(level);
   const known = (name: string) =>
     level >= 2 ||
     explored.includes(name) ||
     Math.hypot(placeAt(name).x - TAVERN.x, placeAt(name).y - TAVERN.y) < knownRadius;
   const fogKey = `${level}|${explored.join(',')}`;
-  // Lo conocido: alrededor de la taberna y de lo explorado. Con la sala de mapas completa
-  // se ve toda la comarca, pero las tierras de más allá siguen en la niebla.
-  const seen = useMemo(
-    () => [
-      { x: TAVERN.x, y: TAVERN.y, r: knownRadius + (level >= 2 ? 30 : 0) },
-      ...(level >= 2 ? Object.keys(PLACE_INFO) : explored).map((n) => ({
-        ...placeAt(n),
-        r: REVEAL_RADIUS,
-      })),
-    ],
-    [fogKey],
-  );
+  const seen = useMemo(() => seenIn(level, explored), [fogKey]);
   // El dibujo: pergamino con la sala de mapas rota o a nivel 1; a color desde el nivel 2.
   const style = mapStyleFor(level);
   const fog = useMemo(() => fogBuffer(seen, style), [seen, style]);
@@ -179,11 +189,16 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   // La amenaza nace donde termina la historia en marcha (o la última).
   const threat = game.threat ?? 0;
   const trend = threatTrend(game);
-  const lastChain = [...(game.chains ?? [])].reverse()[0];
+  // (La del cronista no trae amenaza.)
+  const lastChain = (game.chains ?? []).filter((c) => c.id !== 'cronista').at(-1);
   const threatAt = lastChain ? placeAt(chainDef(lastChain.id).steps.at(-1)!.place) : null;
+  // El recorrido de las historias se enseña solo mientras están a medias (usuario, 25 dic).
+  const enMarcha = (game.chains ?? []).filter((c) => c.status === 'activa');
+  const cuevas = guaridas(game);
+  // La visita a una guarida no es un encargo aparte: la cuenta su emblema.
+  const encargos = game.quests.filter((q) => !q.guarida);
   const missing = game.heroes.filter((h) => h.status === 'desaparecido');
   const exps = game.expeditions ?? [];
-  const pinsAt: Record<string, number> = {};
 
   // ---------- Zoom y arrastre ----------
   const vp = useRef<HTMLDivElement>(null);
@@ -216,7 +231,6 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     setWorldState(w);
     onWorld?.(w);
   };
-  /** El resto de la leyenda y la ayuda, plegadas tras el botón «?». */
   /** Qué es la amenaza y qué pasa si sube, al tocarla. */
   const [threatOpen, setThreatOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -411,22 +425,87 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   /** Unidades del dibujo (las de los lugares) por píxel de pantalla: grosor de las líneas. */
   const unit = MAP_W / (buf.w * view.z);
 
+  // ---------- Una marca por sitio (usuario, 26 dic) ----------
+  // Solo habla el sitio donde pasa algo: la guarida, el paso de una historia a medias (con los ya
+  // hechos) y una placa con sus encargos. Si comparten sitio, van en fila; con guarida, a su lado.
+  type Marca = { place: string; dx: number; w: number } & (
+    | { kind: 'paso'; id: string; paso: number; ahora: boolean; espera: boolean }
+    | { kind: 'encargos'; qs: Quest[] }
+  );
+  const marcas: Marca[] = [];
+  const marcaAncho: Record<string, number> = {};
+  {
+    const porSitio = new Map<string, Marca[]>();
+    const pon = (m: Marca) => porSitio.set(m.place, [...(porSitio.get(m.place) ?? []), m]);
+    /** Los encargos que ya cuenta el paso de su historia. */
+    const deHistoria = new Set<string>();
+    for (const cs of enMarcha)
+      chainDef(cs.id)
+        .steps.slice(0, cs.step + 1)
+        .forEach((st, i) => {
+          const ahora = i === cs.step;
+          const q = ahora && encargos.find((x) => x.chain?.id === cs.id && x.place === st.place);
+          if (q) deHistoria.add(q.id);
+          pon({
+            kind: 'paso',
+            place: st.place,
+            id: cs.id,
+            paso: i + 1,
+            ahora,
+            espera: !!q,
+            dx: 0,
+            w: ahora ? 28 : 15,
+          });
+        });
+    for (const q of encargos) {
+      if (deHistoria.has(q.id)) continue;
+      const ya = porSitio.get(q.place)?.find((m) => m.kind === 'encargos');
+      if (ya?.kind === 'encargos') ya.qs.push(q);
+      else pon({ kind: 'encargos', place: q.place, qs: [q], dx: 0, w: 28 });
+    }
+    for (const [place, ms] of porSitio) {
+      const total = ms.reduce((n, m) => n + m.w + 2, -2);
+      const conCueva = cuevas.some((g) => g.lugar === place);
+      let x = conCueva ? 24 : -total / 2;
+      for (const m of ms) {
+        m.dx = Math.round(x + m.w / 2);
+        x += m.w + 2;
+        marcas.push(m);
+      }
+      marcaAncho[place] = conCueva ? 2 * x : total;
+    }
+  }
+
   // ---------- Rótulos sin montarse ----------
-  // Se ponen por orden de importancia (la taberna, donde hay algo que hacer o alguien, lo
-  // explorado y el resto; las regiones al final) y el que pisaría a otro ya puesto no sale: el
-  // punto sigue ahí y al tocarlo se ve su nombre. Al acercar el mapa caben más.
+  // Llevan nombre los sitios con algo que hacer o alguien; el resto lo dice al tocarlo o al acercar
+  // mucho. Van por orden de importancia y el que pisaría a otro ya puesto no sale.
   const shown = new Set<string>();
+  const activo = (n: string) =>
+    cuevas.some((g) => g.lugar === n) ||
+    marcas.some((m) => m.place === n) ||
+    missing.some((h) => h.lostAt === n);
+  /** Lo que baja el nombre para no pisar la marca de su sitio (px). */
+  const bajo = (n: string) =>
+    cuevas.some((g) => g.lugar === n)
+      ? 21
+      : marcas.some((m) => m.place === n && (m.kind === 'encargos' || m.ahora))
+        ? 17
+        : missing.some((h) => h.lostAt === n)
+          ? 20
+          : 9;
   {
     const placed: Box[] = [];
     const t = screen(TAVERN.x, TAVERN.y);
     const tn = customOf(game).name;
     placed.push({ x: t.x - labelW(tn) / 2, y: t.y - 12, w: labelW(tn), h: 30 });
-    // Los avisos de encargo, encima del punto de su sitio: también se reservan.
-    const pins: Record<string, number> = {};
-    for (const q of game.quests) {
-      const n = (pins[q.place] = (pins[q.place] ?? 0) + 1) - 1;
-      const at = screen(placeAt(q.place).x, placeAt(q.place).y);
-      placed.push({ x: at.x + n * 18 - 9, y: at.y - 22, w: 18, h: 18 });
+    // Las marcas, encima de su sitio: también se reservan.
+    for (const m of marcas) {
+      const at = screen(placeAt(m.place).x, placeAt(m.place).y);
+      placed.push({ x: at.x + m.dx - m.w / 2, y: at.y - m.w / 2, w: m.w, h: m.w });
+    }
+    for (const g of cuevas) {
+      const at = screen(placeAt(g.lugar).x, placeAt(g.lugar).y);
+      placed.push({ x: at.x - 18, y: at.y - 18, w: 36, h: 36 });
     }
     // Los grupos de viaje tapan lo que tienen debajo: su sitio, reservado.
     for (const m of game.missions) {
@@ -434,27 +513,25 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
       const at = screen(g.x, g.y);
       const r = wide ? 17 : 14;
       placed.push({ x: at.x - r, y: at.y - r, w: 2 * r, h: 2 * r });
-      if (wide) placed.push({ x: at.x - 50, y: at.y + r, w: 100, h: 16 });
     }
-    const busy = (n: string) =>
-      game.quests.some((q) => q.place === n) ||
-      game.missions.some((m) => m.quest.place === n) ||
-      missing.some((h) => h.lostAt === n);
+    const hecho = (n: string) =>
+      marcas.every((m) => m.place !== n || (m.kind === 'paso' && !m.ahora)) &&
+      !cuevas.some((g) => g.lugar === n);
     const order = Object.keys(PLACE_INFO)
-      .filter(known)
-      .map((n) => ({ n, k: busy(n) ? 0 : explored.includes(n) ? 1 : 2 }))
+      .filter((n) => known(n) && (activo(n) || view.l >= TODOS_LOS_NOMBRES))
+      .map((n) => ({ n, k: !activo(n) ? 2 : hecho(n) ? 1 : 0 }))
       .sort((a, b) => a.k - b.k);
     for (const { n } of order) {
       const p = screen(placeAt(n).x, placeAt(n).y);
       const w = labelW(placeName(n));
-      const box = { x: p.x - w / 2, y: p.y + 3, w, h: 15 };
+      const box = { x: p.x - w / 2, y: p.y + bajo(n), w, h: 13 };
       // Solo los que caben enteros en el visor (uno cortado en el borde no se lee).
       if (box.x < 0 || box.x + box.w > size.w || box.y < 0 || box.y + box.h > size.h) continue;
       if (placed.some((b) => hits(b, box))) continue;
       placed.push(box);
       shown.add(n);
     }
-    for (const r of REGIONS) {
+    for (const r of view.l >= TODOS_LOS_NOMBRES ? REGIONS : []) {
       const p = screen(r.x, r.y);
       const box = { x: p.x - labelW(r.name) / 2, y: p.y - 8, w: labelW(r.name), h: 16 };
       if (placed.some((b) => hits(b, box))) continue;
@@ -464,7 +541,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   }
 
   // ---------- Ficha flotante ----------
-  const questsAt = (name: string) => game.quests.filter((q) => q.place === name);
+  const questsAt = (name: string) => encargos.filter((q) => q.place === name);
   const missionsTo = (name: string) => game.missions.filter((m) => m.quest.place === name);
   const days = (n: number) => (
     <Stat icon="reloj" label={span(n)}>
@@ -520,6 +597,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     const lost = missing.filter((h) => h.lostAt === info.name);
     const terrain = PLACE_INFO[info.name]?.terrain;
     const seen = known(info.name);
+    const cueva = cuevas.find((g) => g.lugar === info.name);
     card = {
       ...screen(p.x, p.y),
       body: (
@@ -555,6 +633,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
               </span>
             )}
           </b>
+          {cueva && <GuaridaFicha game={game} g={cueva} onVisita={onVisita} />}
           {qs.length > 0 && <ul class="map-card-list">{qs.map(questLine)}</ul>}
           {ms.map((m) => (
             <span key={m.id} class="mc-stats">
@@ -569,20 +648,19 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
               <i>?</i> {t('paneles.map.aqui_se_perdio', { nombre: h.name })}
             </button>
           ))}
-          {!qs.length && !ms.length && !lost.length && (
+          {!qs.length && !ms.length && !lost.length && !cueva && (
             <span class="tiny">{t('paneles.map.nada_que_hacer')}</span>
           )}
         </>
       ),
     };
   } else if (info?.kind === 'chain') {
-    const cs = (game.chains ?? []).find((c) => c.id === info.id);
+    const cs = enMarcha.find((c) => c.id === info.id);
     if (cs) {
       const def = chainDef(cs.id);
-      const done = cs.status === 'hecha';
-      const at = done ? def.steps.length - 1 : cs.step;
+      const at = cs.step;
       const p = placeAt(def.steps[at]!.place);
-      const q = game.quests.find((x) => x.chain?.id === cs.id);
+      const q = encargos.find((x) => x.chain?.id === cs.id);
       const left = def.steps.length - cs.step - 1;
       card = {
         ...screen(p.x, p.y),
@@ -597,14 +675,13 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
             <span class="tiny">
               {t('paneles.map.cliente_y_paso', {
                 cliente: clientLabel(def.client),
-                hecha: done,
                 paso: cs.step + 1,
                 pasos: def.steps.length,
               })}
             </span>
             <ol class="mc-steps">
               {def.steps.slice(0, at + 1).map((st, i) => {
-                const now = !done && i === cs.step;
+                const now = i === cs.step;
                 return (
                   <li key={i} class={now ? 'now' : 'past'}>
                     <i>{now ? i + 1 : <Icon name="check" size={7} />}</i>
@@ -621,7 +698,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                   </li>
                 );
               })}
-              {!done && left > 0 && (
+              {left > 0 && (
                 <li class="later">
                   <i>?</i>
                   <span>{t('paneles.map.pasos_por_descubrir', { n: left })}</span>
@@ -709,6 +786,54 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     setView(centerOn(Math.max(view.l, 2), pos.x, pos.y, size.w, h));
     setInfo({ kind: 'trip', id });
   };
+  // La barra de arriba (en vez de la leyenda): cada chapa lleva a lo suyo, de uno en uno.
+  const turno = useRef<Record<string, number>>({});
+  const irA = (k: string, lista: { at: { x: number; y: number }; info: Info }[]) => {
+    const n = turno.current[k] ?? 0;
+    turno.current[k] = n + 1;
+    const x = lista[n % lista.length];
+    if (!x) return;
+    audio.play('select', 0.5);
+    setThreatOpen(false);
+    setView(centerOn(Math.max(view.l, 2), x.at.x, x.at.y, size.w, size.h));
+    setInfo(x.info);
+  };
+  const unicos = (l: string[]) => [...new Set(l)];
+  const aSitio = (n: string) => ({ at: placeAt(n), info: { kind: 'place', name: n } as Info });
+  const chapas = [
+    {
+      k: 'encargos' as const,
+      n: marcas.reduce((n, m) => n + (m.kind === 'encargos' ? m.qs.length : 0), 0),
+      ir: unicos(marcas.flatMap((m) => (m.kind === 'encargos' ? [m.place] : []))).map(aSitio),
+    },
+    {
+      k: 'fuera' as const,
+      n: game.missions.length,
+      ir: game.missions.map((m) => ({
+        at: partyPos(m.quest.place, m.quest.days, m.daysLeft),
+        info: { kind: 'trip', id: m.id } as Info,
+      })),
+    },
+    {
+      k: 'historias' as const,
+      n: enMarcha.length,
+      ir: enMarcha.map((c) => ({
+        at: placeAt(chainDef(c.id).steps[c.step]!.place),
+        info: { kind: 'chain', id: c.id } as Info,
+      })),
+    },
+    {
+      k: 'guaridas' as const,
+      n: cuevas.length,
+      // Primero, las que ya se pueden visitar.
+      ir: [...cuevas].sort((a, b) => a.faltan - b.faltan).map((g) => aSitio(g.lugar)),
+    },
+    {
+      k: 'perdidos' as const,
+      n: missing.length,
+      ir: unicos(missing.map((h) => h.lostAt ?? '')).map(aSitio),
+    },
+  ].filter((c) => c.n > 0);
   const soonest = [...game.missions].sort((a, b) => a.daysLeft - b.daysLeft)[0];
   // M7: la expedición que espera respuesta, en una chapa al borde de la comarca, hacia donde está
   // (si cae dentro de lo que se ve, en su sitio). Tocarla abre su visor con la carta.
@@ -842,6 +967,39 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     <div class={`map-wrap ${trips ? 'trips-open' : ''} sheet-${sheet}`}>
       {/* El mapa y su leyenda, juntos: en horizontal, la leyenda va bajo el mapa, no al lado. */}
       <div class="map-main">
+        {/* Fuera del dibujo: encima, tapaba las marcas de arriba y no se podían tocar. */}
+        {!(world && modes) && (chapas.length > 0 || threat > 0) && (
+          <div class="map-barra" role="group" aria-label={t('paneles.map.barra')}>
+            {chapas.map((c) => (
+              <button
+                key={c.k}
+                class={`map-chapa es-${c.k}`}
+                data-help={t('paneles.map.chapa_ayuda', { que: c.k })}
+                onClick={() => irA(c.k, c.ir)}
+              >
+                <i aria-hidden="true" />
+                {t(`paneles.map.chapa.${c.k}`, { n: c.n })}
+              </button>
+            ))}
+            {threat > 0 && (
+              <button
+                class={`map-chapa es-amenaza ${threatOpen ? 'is-on' : ''}`}
+                aria-expanded={threatOpen}
+                aria-label={t('paneles.map.amenaza_en_la_comarca', { threat })}
+                onClick={() => {
+                  setInfo(null);
+                  setThreatOpen(!threatOpen);
+                }}
+              >
+                <i aria-hidden="true" />
+                {t('paneles.map.amenaza', { threat })}
+                <span class={`map-threat-trend ${trend.d > 0 ? 'up' : 'down'}`} aria-hidden="true">
+                  {trend.d > 0 ? `+${trend.d}` : '-1'}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
         {world && modes ? (
           <ExpeditionMap
             game={game}
@@ -866,7 +1024,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
             onWheel={onWheel}
           >
             <div
-              class="map"
+              class={`map is-${style}`}
               style={{
                 width: `${buf.w}px`,
                 height: `${buf.h}px`,
@@ -900,17 +1058,16 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                 style={{ ['--u' as string]: String(unit) }}
                 aria-hidden="true"
               >
-                {(game.chains ?? []).map((cs) => {
-                  const def = chainDef(cs.id);
-                  const done = cs.status === 'hecha';
-                  const upto = done ? def.steps.length - 1 : cs.step;
-                  const pts = def.steps.slice(0, upto + 1).map((st) => placeAt(st.place));
+                {enMarcha.map((cs) => {
+                  const pts = chainDef(cs.id)
+                    .steps.slice(0, cs.step + 1)
+                    .map((st) => placeAt(st.place));
                   return (
-                    <g key={cs.id} class={`thread ${done ? 'done' : ''}`}>
+                    <g key={cs.id} class="thread">
                       {pts.slice(1).map((q, i) => {
                         const a = pts[i]!;
                         // El último tramo de una historia en marcha lleva al paso que falta.
-                        const next = !done && i === pts.length - 2;
+                        const next = i === pts.length - 2;
                         return (
                           <g key={i} class={next ? 'next' : ''}>
                             <line x1={a.x} y1={a.y} x2={q.x} y2={q.y} />
@@ -937,21 +1094,28 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
               )}
               {Object.entries(PLACE_INFO)
                 .filter(([n]) => known(n))
-                .map(([n, p]) => (
-                  <button
-                    key={n}
-                    class={`map-place ${info?.kind === 'place' && info.name === n ? 'on' : ''}`}
-                    style={pct(p.x, p.y)}
-                    aria-label={placeName(n)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      tap(() => setInfo({ kind: 'place', name: n }))();
-                    }}
-                  >
-                    <i />
-                    {shown.has(n) && <small aria-hidden="true">{placeName(n)}</small>}
-                  </button>
-                ))}
+                .map(([n, p]) => {
+                  const g = cuevas.find((x) => x.lugar === n);
+                  return (
+                    <button
+                      key={n}
+                      class={`map-place ${g ? 'is-guarida' : activo(n) ? '' : 'is-quieto'} ${info?.kind === 'place' && info.name === n ? 'on' : ''}`}
+                      style={{ ...pct(p.x, p.y), '--bajo': `${bajo(n)}px` }}
+                      aria-label={
+                        g
+                          ? `${placeName(n)}. ${guaridaNombre(g)}. ${guaridaEstado(game, g)}`
+                          : placeName(n)
+                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        tap(() => setInfo({ kind: 'place', name: n }))();
+                      }}
+                    >
+                      {g ? <Emblema game={game} g={g} /> : null}
+                      {shown.has(n) && <small aria-hidden="true">{placeName(n)}</small>}
+                    </button>
+                  );
+                })}
               <button
                 class="map-tavern"
                 style={pct(TAVERN.x, TAVERN.y)}
@@ -966,65 +1130,60 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                 </b>
                 <small>{customOf(game).name}</small>
               </button>
-              {(game.chains ?? []).flatMap((cs) => {
-                const def = chainDef(cs.id);
-                const done = cs.status === 'hecha';
-                const upto = done ? def.steps.length - 1 : cs.step;
-                return def.steps.slice(0, upto + 1).map((st, i) => {
-                  const p = placeAt(st.place);
-                  const now = !done && i === cs.step;
+              {marcas.map((m) => {
+                const p = placeAt(m.place);
+                const style = { ...pct(p.x, p.y), '--dx': `${m.dx}px` };
+                if (m.kind === 'paso') {
+                  const def = chainDef(m.id);
                   return (
                     <button
-                      key={`${cs.id}-${i}`}
-                      class={`map-step ${now ? 'now' : 'past'} ${done ? 'closed' : ''}`}
+                      key={`${m.id}-${m.paso}`}
+                      class={`map-step ${m.ahora ? 'now' : 'past'} ${m.espera ? 'is-espera' : ''}`}
                       data-help={t('paneles.map.paso_ayuda', {
                         nombre: tx(def.name),
-                        paso: i + 1,
-                        ahora: now,
+                        paso: m.paso,
+                        ahora: m.ahora,
                       })}
-                      style={pct(p.x, p.y)}
+                      style={style}
                       aria-label={t('paneles.map.paso_de', {
                         nombre: tx(def.name),
-                        paso: i + 1,
+                        paso: m.paso,
                         pasos: def.steps.length,
-                        ahora: now,
+                        ahora: m.ahora,
                       })}
                       onClick={(e) => {
                         e.stopPropagation();
-                        tap(() => setInfo({ kind: 'chain', id: cs.id }))();
+                        tap(() => setInfo({ kind: 'chain', id: m.id }))();
                       }}
                     >
-                      {now ? i + 1 : <Icon name="check" size={7} />}
+                      {m.ahora ? m.paso : <Icon name="check" size={7} />}
                     </button>
                   );
+                }
+                // El borde, del peligro más alto de los que se saben.
+                const vistos = m.qs.filter((q) => !(q.dangerHidden && level < 2));
+                const peor = Math.max(0, ...vistos.map((q) => q.danger)) as Quest['danger'];
+                const sinSaber = !vistos.length;
+                const texto = t('paneles.map.encargos_aqui', {
+                  n: m.qs.length,
+                  lugar: placeName(m.place),
+                  peligro: sinSaber
+                    ? t('paneles.map.sin_saber')
+                    : DANGER_NAMES[peor]!.toLowerCase(),
                 });
-              })}
-              {game.quests.map((q) => {
-                const p = placeAt(q.place);
-                const n = (pinsAt[q.place] = (pinsAt[q.place] ?? 0) + 1) - 1;
-                const hidden = q.dangerHidden && level < 2;
                 return (
                   <button
-                    key={q.id}
-                    class={`map-pin danger-${dangerClass(q.danger, hidden)} ${q.chain ? 'chain' : ''}`}
-                    data-help={t('paneles.map.encargo_el_color_dice', {
-                      titulo: tx(q.title),
-                      peligro: hidden
-                        ? t('paneles.map.sin_saber')
-                        : DANGER_NAMES[q.danger]!.toLowerCase(),
-                      historia: !!q.chain,
-                    })}
-                    style={{ ...pct(p.x, p.y), '--dx': `${n * 18}px` }}
-                    aria-label={t('paneles.map.encargo_y_lugar', {
-                      titulo: tx(q.title),
-                      lugar: placeName(q.place),
-                    })}
+                    key={`q-${m.place}`}
+                    class={`map-pin danger-${dangerClass(peor, sinSaber)}`}
+                    data-help={texto}
+                    style={style}
+                    aria-label={texto}
                     onClick={(e) => {
                       e.stopPropagation();
-                      tap(() => setInfo({ kind: 'place', name: q.place }))();
+                      tap(() => setInfo({ kind: 'place', name: m.place }))();
                     }}
                   >
-                    !
+                    {m.qs.length > 1 ? m.qs.length : '!'}
                   </button>
                 );
               })}
@@ -1067,14 +1226,8 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                         wait={!!m.waiting}
                         done={done}
                         tag={
-                          !wide
-                            ? undefined
-                            : m.waiting
-                              ? t('paneles.map.responde')
-                              : t('paneles.map.etiqueta_grupo', {
-                                  vuelta: pos.back,
-                                  cuando: dawnIn(m.daysLeft),
-                                })
+                          // En PC, solo si espera respuesta: lo demás lo dice la lista de al lado.
+                          wide && m.waiting ? t('paneles.map.responde') : undefined
                         }
                       />
                     ) : (
@@ -1099,8 +1252,9 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                 </button>
               ))}
               {game.raid?.warned && (
-                <span
-                  class="map-raid"
+                <Banda
+                  class={`map-raid ${banda ? 'is-link' : ''}`}
+                  onClick={banda ? () => onBanda?.(banda) : undefined}
                   data-help={t(
                     'asaltos.aviso_mapa',
                     bandParams(game.raid.band, { cuando: nightIn(game.raid.day - game.day) }),
@@ -1112,7 +1266,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                   title={`${capBand(game.raid.band)}: ${nightIn(game.raid.day - game.day)}`}
                 >
                   <Icon name="espadas" size={15} />
-                </span>
+                </Banda>
               )}
             </div>
             {cardEl}
@@ -1178,26 +1332,10 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                 <Icon name="home" size={14} />
               </button>
             </div>
-            <div class="map-over" onPointerDown={(e) => e.stopPropagation()}>
-              {threat > 0 && (
-                <button
-                  class={`map-threat-line ${threatOpen ? 'is-on' : ''}`}
-                  aria-expanded={threatOpen}
-                  aria-label={t('paneles.map.amenaza_en_la_comarca', { threat })}
-                  onClick={() => setThreatOpen(!threatOpen)}
-                >
-                  <Icon name="calavera" size={10} /> {t('paneles.map.amenaza', { threat })}
-                  <span
-                    class={`map-threat-trend ${trend.d > 0 ? 'up' : 'down'}`}
-                    aria-hidden="true"
-                  >
-                    {trend.d > 0 ? `+${trend.d}` : '-1'}
-                  </span>
-                  <span class="map-threat-more" aria-hidden="true">
-                    {threatOpen ? '×' : '?'}
-                  </span>
-                </button>
-              )}
+            <div
+              class={`map-over ${modes ? 'con-modos' : ''}`}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
               {threat > 0 && threatOpen && (
                 <div class="map-threat-info">
                   <span class="map-threat-meter" aria-hidden="true">
@@ -1240,29 +1378,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
               <Icon name="cofre" size={12} /> {t('expediciones.mapa.ley_fardo')}
             </li>
           </ul>
-        ) : (
-          <ul class="map-key" aria-label={t('paneles.map.leyenda_del_mapa')}>
-            <li>
-              <span class="lg-pin">!</span> {t('paneles.map.encargo')}
-            </li>
-            <li>
-              <span class="lg-party">2</span> {t('paneles.map.grupo_fuera_2')}
-            </li>
-            <li>
-              <span class="lg-step now">1</span> {t('paneles.map.historia')}
-            </li>
-            {threat > 0 && (
-              <li>
-                <i class="lg-zone" /> {t('paneles.map.zona_amenaza')}
-              </li>
-            )}
-            {missing.length > 0 && (
-              <li>
-                <span class="lg-missing">?</span> {t('paneles.map.desaparecido')}
-              </li>
-            )}
-          </ul>
-        )}
+        ) : null}
       </div>
       <section class="map-trips" aria-label={t('paneles.map.grupos_fuera_2')}>
         {/* El asa de la hoja (en vertical): tocar o arrastrar para subirla o bajarla. */}

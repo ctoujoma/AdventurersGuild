@@ -3,6 +3,8 @@
  * Tira un dado por desafío, clasifica el resultado y aplica las consecuencias al estado
  * (que se recibe ya copiado: aquí se muta). Devuelve el informe para el amanecer.
  */
+import { clasesDe } from './hilos';
+import { chapas, duelos, juntos, secuela, trasPelea, type Contra, type Tumbados } from './gestas';
 import { healthOf, hpOf, setHp, woundChip, woundParams } from './health';
 import { clientMsg } from '../data/quests';
 import { msg, type Msg, type Params, type Txt } from '../textos';
@@ -30,7 +32,9 @@ import {
   DISASTER,
   CASUALTY,
   FIGHT_DEATH,
-  deathOdds,
+  PRUEBA,
+  QUEST_DEATH,
+  QUEST_FIGHT_WEAR,
   CLERIC_SAVE,
   COWARD_FLEE,
   LOST_SHARE,
@@ -43,21 +47,24 @@ import {
   WOUND_HP,
   MORALE,
   PAY,
-  REP,
+  famaEncargo,
   SCOUT_AMBUSH,
   TRIP_FATIGUE,
   TROPHY_REP,
   CACHE,
   CARAVAN_REP,
+  GUARIDA_FAMA,
+  JEFE_PLAZAS,
   LEVEL_MAX,
+  PAGA_ALTA,
   levelRaise,
   TWIST_DIFF,
   XP,
   XP_PER_LEVEL,
   ATTR_MAX,
-  rankIndex,
+  rangoEncargos,
 } from './balance';
-import { generateQuest, homePower } from './generate';
+import { generateQuest, homeFight, homePower } from './generate';
 import { TROPHIES } from '../data/items';
 import { PLACE_INFO, placeAt, placeMsg } from '../data/places';
 import type {
@@ -69,22 +76,33 @@ import type {
   Outcome,
   Quest,
   Report,
+  Gana,
 } from './model';
 import {
+  JINX,
   MORALE_HIGH,
   MORALE_LOW,
   chance,
   estimate,
+  passChance,
   skill,
   type Estimate,
   type Member,
   type SkillId,
 } from './party';
-import type { Rng } from './rng';
+import { Rng } from './rng';
 import { SLOTS, gearList, hasPerk, shownItem, type Gear } from './gear';
 import { engineNuevo } from './motor/beta';
 import { FICHA } from './ficha';
 import { QUEST_MATERIAL, gainMats, matMsg } from './materials';
+import { applyFight, duelo, type Fallen } from './applyFight';
+import { bossOf } from './chains';
+import { questPlan } from './pruebas';
+import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo, poderPara } from './poder';
+import { ARMAS, armaDe, ventaja } from './armas';
+import { fuerzaRevancha, jefeFuerza, jefePara, nivelGrupo } from './combat';
+import { tipoDe } from '../data/enemigos';
+import type { BossKind } from '../data/bosses';
 
 const has = (h: Hero, id: string) => h.traits.some((t) => t.id === id);
 /** Claves de una lista de textos (`base.0`, `base.1`…), para elegir una por posición. */
@@ -134,13 +152,169 @@ export function questEstimate(
   q: Quest,
   members: readonly (Member & { worn?: Gear })[],
   fac?: Facilities,
-): Estimate & { reveal: boolean } {
+): Estimate & { reveal: boolean; jefe?: { poder: number; pide: number } } {
   const party = equip(members, fac);
   const reveal = !!q.twist && partyMods(party).seer;
   const challenges = q.challenges.map((c, i) =>
     reveal && i === 0 ? { ...c, diff: c.diff + TWIST_DIFF } : c,
   );
-  return { ...estimate(challenges, party), reveal };
+  const est = estimate(challenges, party);
+  // Con Beta (T4.2), el desafío de Combate es la pelea: su probabilidad, con la ficha y el equipo
+  // (`core/poder.ts`).
+  if (engineNuevo() < 2 || !party.length) return { ...est, reveal };
+  const boss = bossOf(q);
+  if (boss) {
+    // El jefe se decide solo en su pelea: su riesgo es el de esa pelea.
+    const r = riesgoJefe(
+      boss,
+      party.map((m) => contraJefe(m, boss, fac)),
+      q,
+    );
+    const rows = est.rows.map((x) =>
+      x.skill === 'Combate' ? { ...x, power: r.poder, diff: r.pide, p: r.p } : { ...x, p: r.p },
+    );
+    return { rows, total: r.p, level: nivelRiesgo(r.p), reveal, jefe: r.barra };
+  }
+  const poder = poderGrupo(party, fac);
+  const rows = est.rows.map((r) =>
+    r.skill === 'Combate' ? { ...r, power: poder, p: fightChance(poder, r.diff) } : r,
+  );
+  const total = rows.reduce((acc, r) => acc * r.p, 1);
+  return { rows, total, level: nivelRiesgo(total), reveal };
+}
+
+/** Desde aquí, «Pan comido». */
+const FACIL = 0.75;
+const nivelRiesgo = (p: number): Estimate['level'] =>
+  p >= FACIL ? 0 : p >= 0.5 ? 1 : p >= 0.25 ? 2 : 3;
+
+/** Lo de un héroe que cuenta contra un jefe: su poder (ahora y sano), su nivel, su vida y su arma. */
+interface ContraJefe {
+  poder: number;
+  sano: number;
+  lvl: number;
+  /** La vida que le queda (0–1). */
+  vida: number;
+  /** Su arma contra el tipo del jefe: 1 a favor, -1 en contra. */
+  arma: number;
+}
+const contraJefe = (m: Member & { worn?: Gear }, boss: BossKind, fac?: Facilities): ContraJefe => ({
+  poder: poderFicha(m, { fac }),
+  sano: poderFicha(m, { fac }, 1),
+  lvl: m.lvl,
+  vida: lifeOf(m),
+  arma: Math.sign(ventaja(ARMAS[armaDe(m, m.worn?.arma).arma].tipo, tipoDe(boss)) - 1),
+});
+
+/** Con Beta, la probabilidad de ganar a un jefe de historia, con la fuerza que toca a su nivel. */
+function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], q: Quest) {
+  const vez = q.revancha;
+  const n = grupo.length;
+  const media = (f: (x: ContraJefe) => number) => grupo.reduce((a, x) => a + f(x), 0) / n;
+  const pide =
+    (jefeFuerza(
+      boss,
+      grupo.map((x) => x.lvl),
+      jefePara(boss, q),
+    ) ?? 1) * fuerzaRevancha(vez);
+  const g = {
+    cuantos: n,
+    vida: media((x) => x.vida),
+    arma: media((x) => x.arma),
+    nivel: nivelGrupo(grupo.map((x) => x.lvl)),
+    revancha: !!vez,
+  };
+  const sano = media((x) => x.sano) * n;
+  const entero = poderPara(boss, { ...g, cuantos: JEFE_PLAZAS, vida: 1, arma: 0 }, FACIL);
+  return {
+    poder: media((x) => x.poder) * n,
+    pide,
+    p: bossChance(boss, { ...g, poder: sano / pide }),
+    // Para la hoja: lo que haría falta para que fuera «Pan comido» (la fuerza del jefe a secas
+    // engañaba: igualarla no es ganar) y lo que puede el grupo. Lo que pide es siempre lo de un
+    // grupo entero y sano: ir menos, heridos o con el arma en contra resta de lo vuestro.
+    barra: { poder: (sano * entero) / poderPara(boss, g, FACIL), pide: pide * entero },
+  };
+}
+
+/** Las cuentas de un grupo que crece de uno en uno (ver `partyScorer`). */
+export interface PartyScorer {
+  /** Añade al héroe `i` (su sitio en la lista) y da la estimación del grupo que queda. */
+  push(i: number): number;
+  /** Quita al último que se añadió. */
+  pop(): void;
+}
+
+/**
+ * Lo mismo que `questEstimate(q, grupo, fac).total`, para probar miles de grupos seguidos (el
+ * sugerido, `core/suggest.ts`): lo que aporta cada héroe se calcula una sola vez y cada grupo solo
+ * suma números. Con 34 héroes y cuatro plazas son más de 50.000 grupos por encargo: rehaciendo
+ * cada uno entero (equipo, habilidades, ficha) el móvil se quedaba congelado más de diez segundos.
+ * Si cambia la cuenta de `questEstimate`, cambia aquí: `suggest.test.ts` comprueba que coinciden.
+ */
+export function partyScorer(
+  q: Quest,
+  members: readonly (Member & { worn?: Gear })[],
+  fac?: Facilities,
+): PartyScorer {
+  const all = equip(members, fac);
+  const n = q.challenges.length;
+  const boss = engineNuevo() >= 2 ? bossOf(q) : undefined;
+  if (boss) {
+    const uno = all.map((m) => contraJefe(m, boss, fac));
+    const van: ContraJefe[] = [];
+    return {
+      push(i) {
+        van.push(uno[i]!);
+        return riesgoJefe(boss, van, q).p;
+      },
+      pop() {
+        van.pop();
+      },
+    };
+  }
+  const beta = engineNuevo() >= 2;
+  // Lo que suma cada uno a cada prueba. Con Beta, a la de Combate, su poder en la pelea (el gafe y
+  // el Amparo del grupo no lo cambian: `poderFicha` no mira los fallos).
+  const fight = q.challenges.map((c) => beta && c.skill === 'Combate');
+  const adds = all.map((m) =>
+    q.challenges.map((c, k) => (fight[k] ? poderFicha(m, { fac }) : skill(m, c.skill))),
+  );
+  // Lo de cada uno que cuenta para todo el grupo, en bits: gafe, Amparo y quien ve el giro.
+  const GAFE = 1;
+  const WARD = 2;
+  const SEER = 4;
+  const marks = all.map(
+    (m) =>
+      (m.traits.some((t) => t.id === 'gafe' && !t.hidden) ? GAFE : 0) |
+      (m.perks?.includes('ward') ? WARD : 0) |
+      (q.twist && partyMods([m]).seer ? SEER : 0),
+  );
+  const flat = Float64Array.from(adds.flat());
+  const diffs = q.challenges.map((c) => c.diff);
+  // Una fila de sumas por cada tamaño del grupo: quitar al último es volver a la fila de antes.
+  const sums = new Float64Array((all.length + 1) * n);
+  const has = new Uint8Array(all.length + 1);
+  let size = 0;
+  return {
+    push(i) {
+      const from = size * n;
+      const mark = has[size]! | marks[i]!;
+      has[++size] = mark;
+      const jinx = (mark & (GAFE | WARD)) === GAFE ? JINX : 0;
+      let total = 1;
+      for (let k = 0; k < n; k++) {
+        const power = sums[from + k]! + flat[i * n + k]!;
+        sums[from + n + k] = power;
+        const diff = k === 0 && mark & SEER ? diffs[k]! + TWIST_DIFF : diffs[k]!;
+        total *= fight[k] ? fightChance(power, diff) : passChance(power, diff, jinx);
+      }
+      return total;
+    },
+    pop() {
+      size--;
+    },
+  };
 }
 
 /** Sube de nivel si toca (mejora su atributo, sube el sueldo, quizá pide caché). */
@@ -176,24 +350,11 @@ export interface FightOutcome {
   hp?: Readonly<Record<string, number>>;
   /** El sobredaño de cada caído (CB5; las peleas de la v1 no lo traen). */
   over?: Readonly<Record<string, number>>;
-}
-
-/**
- * La baja de una pelea del motor contra un jefe (CB5): solo puede serlo quien cae. Cada caído, por
- * orden, con la probabilidad del sitio (`FIGHT_DEATH`, por el peligro) por lo brutal del golpe que
- * le tumbó (`deathOdds`); el primero al que le toca es la baja (como antes, una como mucho).
- */
-function fightVictim(
-  party: readonly Hero[],
-  fight: FightOutcome,
-  danger: number,
-  rng: Rng,
-): Hero | null {
-  const base = FIGHT_DEATH[danger] ?? 0;
-  if (base <= 0) return null;
-  for (const h of party)
-    if (fight.downed.includes(h.id) && rng.chance(deathOdds(base, fight.over?.[h.id]))) return h;
-  return null;
+  /** Lo que ha sacado cada codicioso de los que ha tumbado (monedas). */
+  monedas?: Readonly<Record<string, number>>;
+  /** Lo que ha tumbado cada uno y contra qué familias (para las gestas). */
+  mata?: Readonly<Record<string, Tumbados>>;
+  contra?: readonly Contra[];
 }
 
 export function resolveMission(
@@ -207,6 +368,8 @@ export function resolveMission(
     .map((id) => state.heroes.find((h) => h.id === id))
     .filter((h): h is Hero => !!h);
   const names = party.map((h) => h.name);
+  // Con Beta y las pruebas tiradas al salir (T4.2), lo decide la pelea del motor; si no, la tirada.
+  const plan = bossOf(q) ? undefined : questPlan(m);
   const body: Txt[] = [];
   const chips: { t: Txt; k: ChipKind }[] = [];
   const mods = partyMods(party);
@@ -273,8 +436,62 @@ export function resolveMission(
     else if (high.length) say(rng.pick(keysOf('relatos.animados', HIGH_MORALE)), rng.pick(high));
   }
 
+  /** Lo que se cuenta de un desafío: la frase del que más sabe de él, según salió. */
+  const narrate = (c: Quest['challenges'][number], ok: boolean) => {
+    const best = [...party].sort((a, b) => skill(b, c.skill, true) - skill(a, c.skill, true))[0];
+    const k = ok ? 'ok' : 'ko';
+    const pool = rng.chance(0.35)
+      ? keysOf(`relatos.por_clase.${best!.cls}.${k}`, CLASS_LINES[best!.cls][k])
+      : [
+          ...keysOf(`relatos.lineas.${c.skill}.${k}`, LINES[c.skill][k]),
+          ...keysOf(`relatos.mas_lineas.${c.skill}.${k}`, MORE_LINES[c.skill][k]),
+        ];
+    const shown = shownItem(best!);
+    if (ok && (shown?.rarity ?? 0) >= 1 && rng.chance(0.4))
+      say(fresh(keysOf('relatos.por_objeto', ITEM_LINES)), best, { objeto: shown!.name });
+    else say(fresh(pool), best);
+  };
+
   let outcome: Outcome;
-  if (fight) {
+  if (plan) {
+    // Con Beta (T4.2): las pruebas del camino, ya tiradas al salir, y la pelea del motor.
+    const warded = party.find((h) => hasPerk(h, 'ward'));
+    if (warded && party.some((h) => has(h, 'gafe')))
+      tell('amuleto', {
+        objeto: gearList(warded).find((i) => i.perk === 'ward')!.name,
+        heroe: warded.name,
+      });
+    const who = (id?: string) => party.find((h) => h.id === id)?.name;
+    if (plan.ambush?.seen) tell('emboscada', { heroe: who(plan.ambush.seen) });
+    else if (plan.ambush) tell('emboscada_pillados', {});
+    if (plan.trap) tell(plan.trap, {});
+    q.challenges.forEach((c, i) => {
+      const r = plan.tests[i];
+      if (r?.luck) tell('suerte', { heroe: who(r.luck) });
+      narrate(c, r ? r.ok : !!fight?.won);
+    });
+    const allOk = plan.tests.every((r) => !r || r.ok);
+    const lost = !!fight && !fight.won;
+    const life = fight?.hp ? Object.values(fight.hp) : [];
+    const avg = life.length ? life.reduce((a, b) => a + b, 0) / life.length : 1;
+    // Brillante: pruebas fáciles (o ninguna) y, si hubo pelea, sin caídos y enteros.
+    const easy = plan.easy || plan.tests.every((r) => !r);
+    const clean = easy && (!fight || (!fight.downed.length && avg >= PRUEBA.brillanteHp));
+    // Perder es fracaso; si además les pillaron en una emboscada, desastre (como en la tirada). Si
+    // lo suyo no era la pelea y la prueba principal salió, han hecho a medias: éxito parcial.
+    const mainOk = plan.tests[0]?.ok === true;
+    outcome = lost
+      ? plan.ambush && !plan.ambush.seen
+        ? 'Desastre'
+        : mainOk
+          ? 'Éxito parcial'
+          : 'Fracaso'
+      : !allOk
+        ? 'Éxito parcial'
+        : clean
+          ? 'Éxito brillante'
+          : 'Éxito';
+  } else if (fight) {
     // La pelea contra el jefe lo ha decidido: sin bajas, brillante; todos en el suelo, desastre.
     const all = fight.downed.length >= party.length;
     outcome = fight.won
@@ -314,18 +531,7 @@ export function resolveMission(
         if (ok) tell('suerte', { heroe: lh.name });
       }
       if (ok) passes++;
-      const best = [...party].sort((a, b) => skill(b, c.skill, true) - skill(a, c.skill, true))[0];
-      const k = ok ? 'ok' : 'ko';
-      const pool = rng.chance(0.35)
-        ? keysOf(`relatos.por_clase.${best!.cls}.${k}`, CLASS_LINES[best!.cls][k])
-        : [
-            ...keysOf(`relatos.lineas.${c.skill}.${k}`, LINES[c.skill][k]),
-            ...keysOf(`relatos.mas_lineas.${c.skill}.${k}`, MORE_LINES[c.skill][k]),
-          ];
-      const shown = shownItem(best!);
-      if (ok && (shown?.rarity ?? 0) >= 1 && rng.chance(0.4))
-        say(fresh(keysOf('relatos.por_objeto', ITEM_LINES)), best, { objeto: shown!.name });
-      else say(fresh(pool), best);
+      narrate(c, ok);
     });
 
     const n = q.challenges.length;
@@ -371,6 +577,14 @@ export function resolveMission(
     gold -= cut;
     chip('chip_codicioso', { heroe: greedy.name, n: cut }, 'warn');
   }
+  // Lo que el codicioso les ha sacado a los que tumbó en la pelea (con Beta): para la casa.
+  for (const [id, n] of Object.entries(fight?.monedas ?? {})) {
+    const h = party.find((x) => x.id === id);
+    if (!h) continue;
+    state.gold += n;
+    stats.goldEarned += n;
+    chip('chip_codicioso_pelea', { heroe: h.name, n }, 'good');
+  }
   state.gold += gold;
   stats.missions++;
   stats.goldEarned += gold;
@@ -409,7 +623,12 @@ export function resolveMission(
     if (got.warn) chips.push({ t: got.warn, k: 'warn' });
   }
   // Recuperar lo de la caravana asaltada: la comarca lo agradece.
-  const dRep = REP[outcome] + (q.caravan && PAY[outcome] >= 1 ? CARAVAN_REP : 0);
+  // (Al repetir un jefe en su guarida, muy poca: ya se sabía que podíais.)
+  const fama = famaEncargo(outcome, q.danger);
+  const dRep =
+    q.guarida && fama > 0
+      ? GUARIDA_FAMA
+      : fama + (q.caravan && PAY[outcome] >= 1 ? CARAVAN_REP : 0);
   state.rep = Math.max(0, state.rep + dRep);
   chip('chip_reputacion', { mas: dRep >= 0, n: dRep }, dRep >= 0 ? 'good' : 'bad');
   const looted = PAY[outcome] >= 1 || (outcome === 'Éxito parcial' && mods.partialLoot);
@@ -419,7 +638,7 @@ export function resolveMission(
     if (PAY[outcome] < 1 && rogue) tell('picaro_botin', { heroe: rogue.name });
   }
   // Trofeo: solo de las grandes hazañas.
-  if (outcome === 'Éxito brillante' && q.danger >= 2) {
+  if (outcome === 'Éxito brillante' && q.danger >= 2 && !q.guarida) {
     const t = rng.pick(TROPHIES[q.type]);
     state.trophies.push({
       id: `t${state.uid++}`,
@@ -439,24 +658,55 @@ export function resolveMission(
   const healer = party.find((h) => h.cls === 'clerigo');
   let fallen: Hero | null = null;
   let victim: Hero | null = null;
-  // Contra un jefe del motor nuevo (Beta: trae el sobredaño), solo quien cae (CB5); en los
-  // encargos sueltos y con la v1, la tirada de siempre (de los caídos, si los hay).
-  const pCasualty = CASUALTY[outcome][q.danger] ?? 0;
-  if (fight?.over) victim = fightVictim(party, fight, q.danger, rng);
-  else if (pCasualty > 0 && rng.chance(pCasualty)) {
-    const fallenHere = fight ? party.filter((h) => fight.downed.includes(h.id)) : [];
-    victim = rng.pick(fallenHere.length ? fallenHere : party);
+  /** Lo que le pasa a quien le toca: huye (cobarde), le salva el clérigo o muere (o se pierde). */
+  let fate: Fallen['fate'] | null = null;
+  let saver: Hero | undefined = healer;
+  // Con el motor nuevo (Beta: un jefe que trae el sobredaño o un encargo con pruebas), la regla de
+  // todas las peleas (`applyFight`, CB5): solo puede morir quien cae, por el peligro y lo brutal del
+  // golpe. Sin Beta, la tirada de siempre (de los caídos, si los hay).
+  const before0 = new Map(party.map((h) => [h.id, healthOf(h)]));
+  const motor = !!plan || !!fight?.over;
+  if (motor && fight) {
+    const out = applyFight(
+      party,
+      fight,
+      plan
+        ? { death: QUEST_DEATH[q.danger] ?? 0, one: true, wear: QUEST_FIGHT_WEAR }
+        : { death: FIGHT_DEATH[q.danger] ?? 0, one: true },
+      rng,
+    );
+    const f = out.fallen[0];
+    if (f) {
+      victim = f.hero;
+      fate = f.fate;
+      saver = f.healer;
+    }
+  } else if (!motor) {
+    const pCasualty = CASUALTY[outcome][q.danger] ?? 0;
+    if (pCasualty > 0 && rng.chance(pCasualty)) {
+      const fallenHere = fight ? party.filter((h) => fight.downed.includes(h.id)) : [];
+      victim = rng.pick(fallenHere.length ? fallenHere : party);
+    }
+    if (victim)
+      fate =
+        has(victim, 'cobarde') && rng.chance(COWARD_FLEE)
+          ? 'cobarde'
+          : healer && healer !== victim && rng.chance(CLERIC_SAVE)
+            ? 'clerigo'
+            : 'muere';
   }
   if (victim) {
-    if (has(victim, 'cobarde') && rng.chance(COWARD_FLEE)) {
+    if (fate === 'cobarde') {
       tell('cobarde', { heroe: victim.name });
       victim = null;
-    } else if (healer && healer !== victim && rng.chance(CLERIC_SAVE)) {
+    } else if (fate === 'clerigo') {
+      const healer = saver!;
       const options = SCARS.map((x, i) => ({ ...x, i })).filter((x) => !has(victim!, x.trait));
       setHp(victim, DOWNED_HP[0]);
       if (options.length) {
         const scar = rng.pick(options);
-        victim.traits.push({ id: scar.trait });
+        if (motor) secuela(state, victim, scar.trait);
+        else victim.traits.push({ id: scar.trait });
         const nick = victim.nick ?? msg(`relatos.cicatrices.${scar.i}.nick.${victim.sex}`);
         victim.nick = nick;
         tell('secuela', {
@@ -491,11 +741,13 @@ export function resolveMission(
       const rq = generateQuest(
         rng,
         `q${state.uid++}`,
-        rankIndex(state.rep),
+        rangoEncargos(state.rep),
         `i${state.uid++}`,
         false,
         'Explorar',
-        homePower(state.heroes),
+        homePower(state.heroes, state.fac),
+        homeFight(state.heroes, state.fac),
+        clasesDe(state),
       );
       state.quests.push({
         ...rq,
@@ -522,7 +774,7 @@ export function resolveMission(
     if (h !== victim) {
       h.status = 'ok';
       h.days = 0;
-      const before = healthOf(h);
+      const before = motor ? before0.get(h.id) : healthOf(h);
       const guarded = party.some((o) => o !== h && o.cls === 'guerrero');
       // El Bloqueo (`guard`): sin Beta, se hiere la mitad de veces y la mitad; con Beta (U4), como
       // en la pelea, un 15 % menos de lo que pierde.
@@ -532,7 +784,11 @@ export function resolveMission(
       const risk =
         INJURY[outcome] * (guarded ? mods.guard : 1) * armored + (has(h, 'valiente') ? 0.08 : 0);
       const dk = DANGER_HP[q.danger] ?? 1;
-      if (fight) {
+      if (motor) {
+        // Con el motor nuevo, la vida ya la puso la pelea (`applyFight`); sin pelea, como estaba
+        // (las heridas de encargo de la tirada desaparecen, T4.2). Solo el estado (en pie o cama).
+        setHp(h, hpOf(h));
+      } else if (fight) {
         // Contra el jefe: la vida con la que acabó la pelea; quien cayó, grave.
         if (fight.downed.includes(h.id)) setHp(h, rng.range(DOWNED_HP[0], DOWNED_HP[1]));
         else if (fight.hp?.[h.id] !== undefined) setHp(h, fight.hp[h.id]!);
@@ -550,8 +806,8 @@ export function resolveMission(
     h.xp += XP[outcome];
     chips.push(...levelUp(state, h));
     let dMorale = MORALE[outcome] - TRIP_FATIGUE * q.days;
-    if (fallen) dMorale -= Math.round((has(h, 'leal') ? 20 : 10) * (state.fac.cap >= 2 ? 0.5 : 1));
-    if (has(h, 'codicioso') && q.reward >= 200 && PAY[outcome] >= 1) dMorale += 5;
+    if (fallen) dMorale -= duelo(h, state.fac);
+    if (has(h, 'codicioso') && q.reward >= PAGA_ALTA && PAY[outcome] >= 1) dMorale += 5;
     if (dMorale < 0) dMorale = Math.round(dMorale * mods.solace);
     h.morale = clamp(h.morale + dMorale, 0, 100);
     h.history.push(
@@ -576,6 +832,16 @@ export function resolveMission(
     }
   }
 
+  // Los rasgos que se ganan (Beta): por la pelea, por quien ha muerto y por los encargos juntos.
+  const gana: Gana[] = [];
+  if (engineNuevo() >= 2) {
+    const vivos = party.filter((h) => h.status !== 'muerto' && h.status !== 'desaparecido');
+    if (fight) gana.push(...trasPelea(state, vivos, party.length, fight, new Rng(`gesta-${m.id}`)));
+    gana.push(...duelos(state, vivos, fallen ? [fallen] : []));
+    gana.push(...juntos(state, vivos));
+    chips.push(...chapas(state, gana));
+  }
+
   return {
     id: `r${state.uid++}`,
     day: state.day,
@@ -585,6 +851,7 @@ export function resolveMission(
     outcome,
     body,
     chips,
+    ...(gana.length ? { gana } : {}),
     read: false,
   };
 }

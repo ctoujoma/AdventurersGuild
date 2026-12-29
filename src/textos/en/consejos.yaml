@@ -30,3 +30,8 @@ ociosos:
   titulo: "{n, plural, one {One hero at home with no quest} other {# heroes at home with no quest}}"
   sub: "{n, plural, one {There's a quest that suits them} other {There are # quests that suit them}}"
   boton: "Board"
+# Con Beta: el encargo de fray Ovidio está en el tablón y El Roble, parado.
+cronista:
+  titulo: "Brother Ovidio is waiting: “{titulo}”"
+  sub: "Without him, the Old Oak researches nothing"
+  boton: "Quest"

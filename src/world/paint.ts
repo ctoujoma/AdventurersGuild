@@ -1,3 +1,4 @@
+import { allAtOnce } from '../art/paced';
 import { Rng } from '../core/rng';
 import { P, darker, type Ramp } from '../art/palette';
 import { PixelBuffer, alpha, bayer, toHex } from '../art/pixel';
@@ -8,7 +9,11 @@ import { PixelBuffer, alpha, bayer, toHex } from '../art/pixel';
  */
 
 /** Sillería: bloques con luz arriba-izquierda, sombra abajo-derecha, juntas y desconchones. */
-export function stoneWall(
+export const stoneWall = (...a: Parameters<typeof stoneWallSteps>): void =>
+  allAtOnce(stoneWallSteps(...a));
+
+/** Lo mismo, a ratos (los cimientos del edificio entero), con una pausa cada pocas hiladas. */
+export function* stoneWallSteps(
   b: PixelBuffer,
   x: number,
   y: number,
@@ -16,7 +21,7 @@ export function stoneWall(
   h: number,
   seed: string,
   opts: { ramp?: Ramp; bw?: number; bh?: number; moss?: number } = {},
-): void {
+): Generator<void, void> {
   const ramp = opts.ramp ?? [P.black, P.navy, P.slate, P.steel, P.fog];
   const bw = opts.bw ?? 10;
   const bh = opts.bh ?? 6;
@@ -26,6 +31,7 @@ export function stoneWall(
   b.rect(x, y, w, h, ramp[1]!);
   b.level = lv + 2;
   for (let row = 0, by = y; by < y + h; row++, by += bh) {
+    if (row % 8 === 7) yield;
     const off = row % 2 ? -Math.floor(bw / 2) : 0;
     for (let bx = x + off; bx < x + w; bx += bw) {
       const x0 = Math.max(bx + 1, x);

@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rasgos en el combate (2)</title>
+    <meta
+      name="claude:search"
+      content="Segunda página para decidir los rasgos de los héroes en las peleas de un juego de gremio en pixel art: cuatro dudas de la primera ronda y el catálogo de rasgos nuevos de nacimiento y ganados, cada uno con su efecto. Opciones marcables, notas y un botón para copiar las respuestas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --pos: light-dark(#2f7d4a, #6fcf8e);
+        --neg: light-dark(#b8323a, #f07a80);
+        --mix: light-dark(#8a5a12, #f0b65a);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3.2vw, 26px);
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      section {
+        padding: clamp(20px, 4vw, 44px) max(5vw, 16px);
+        border-top: 1px solid var(--line);
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .lead {
+        max-width: 70ch;
+        color: var(--soft);
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 14px;
+      }
+      label.op {
+        display: block;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        cursor: pointer;
+      }
+      label.op:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 2px var(--acc);
+      }
+      input[type='radio'],
+      input[type='checkbox'] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--acc);
+        vertical-align: -4px;
+        margin-right: 6px;
+      }
+      .op p {
+        margin: 8px 0 0;
+        color: var(--soft);
+        font-size: 16px;
+      }
+      .rec {
+        font:
+          11px Silkscreen,
+          monospace;
+        color: var(--acc);
+        margin-left: 4px;
+      }
+      .rasgos {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        gap: 16px;
+      }
+      .rasgo {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .tono {
+        font:
+          11px Silkscreen,
+          monospace;
+        padding: 2px 6px;
+        border-radius: 3px;
+        border: 1px solid currentColor;
+        margin-left: 6px;
+        vertical-align: 2px;
+      }
+      .pos {
+        color: var(--pos);
+      }
+      .neg {
+        color: var(--neg);
+      }
+      .mix {
+        color: var(--mix);
+      }
+      .hoy {
+        font-size: 15px;
+        color: var(--soft);
+        margin: 0;
+      }
+      .prop {
+        margin: 0;
+        font-size: 16px;
+      }
+      .prop b {
+        color: var(--acc);
+      }
+      .elige {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        font-size: 16px;
+      }
+      .elige label {
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 16px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font:
+          12px Silkscreen,
+          monospace;
+        color: var(--soft);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      textarea {
+        width: 100%;
+        min-height: 56px;
+        font: inherit;
+        font-size: 16px;
+        padding: 8px 10px;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--ink);
+        margin-top: 10px;
+      }
+      .rasgo textarea {
+        margin-top: 2px;
+        min-height: 44px;
+      }
+      .hecho {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 12px 16px;
+      }
+      .hecho li {
+        margin: 4px 0;
+      }
+      .fin {
+        background: var(--card);
+      }
+      button {
+        font:
+          14px Silkscreen,
+          monospace;
+        padding: 12px 18px;
+        min-height: 44px;
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 12px;
+        font-size: 14px;
+      }
+      .chip {
+        display: inline-block;
+        font:
+          12px Silkscreen,
+          monospace;
+        padding: 3px 7px;
+        border-radius: 3px;
+        background: #1a1625;
+        color: #f1ece2;
+        margin: 2px 4px 2px 0;
+      }
+      .c-rojo {
+        background: #c0392b;
+      }
+      .c-naranja {
+        background: #e67e22;
+      }
+      .c-azul {
+        background: #2e6fd6;
+      }
+      .c-verde {
+        background: #2f9a4a;
+      }
+      .c-morado {
+        background: #7d3cb5;
+      }
+      .c-amarillo {
+        background: #d6b01e;
+        color: #1d1a26;
+      }
+      .c-negro {
+        background: #111;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="wrap">
+        <h1>Rasgos en el combate · ronda 2</h1>
+        <p class="lead">
+          Cuatro dudas que salen de tus respuestas y el catálogo. Las cifras son orientativas: se
+          miden al programarlo.
+        </p>
+        <div class="hecho">
+          <b>Tus preguntas de la ronda 1</b>
+          <ul>
+            <li>
+              <b>¿Alguien huye con el botín?</b> Solo en los asaltos a la taberna: el bandido que
+              llega a la cámara carga oro y se escapa con él. En encargos, jefes y expediciones no
+              pasa nunca, así que ahí ese detalle del codicioso no haría nada. Va en la pregunta 1.
+            </li>
+            <li>
+              <b>¿«¡Gafe!» sale encima del que lleva el rasgo?</b> Sí. El que falla enseña su fallo
+              de siempre y «¡Gafe!» sale sobre el gafe, solo cuando el fallo es culpa suya.
+            </li>
+            <li>
+              <b>¿Qué es una secuela?</b> Un rasgo con el que no se nace: queda para siempre tras
+              algo grave. Tuerto, cojo y cara cortada salen de una herida grave en un encargo.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>1 · El codicioso</h2>
+        <p class="lead">
+          Se queda en los dos casos lo de fuera de la pelea y el +0,8 de golpe si el encargo paga
+          200 o más.
+        </p>
+        <div class="ops" id="q-codicia"></div>
+        <textarea id="nota-codicia" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>2 · El miedo del cobarde</h2>
+        <p class="lead">
+          Al bajar del 30 % de vida sale «¡Huye!» con su destello y se retira 4 s. Qué se ve durante
+          esos segundos:
+        </p>
+        <div class="ops" id="q-miedo"></div>
+        <textarea id="nota-miedo" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>3 · Cuando ya lleva cuatro</h2>
+        <p class="lead">Dos de nacimiento y dos ganados. Si le toca ganar otro:</p>
+        <div class="ops" id="q-tope"></div>
+        <textarea id="nota-tope" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>4 · El reflejo, cuando juegas tú</h2>
+        <p class="lead">
+          El reflejo es la probabilidad de que Auto pare un golpe a tiempo. Si pulsas tú, siempre
+          llegas, así que un «+15 % de reflejo» (valiente, cobarde, leal, tuerto…) no se notaría sin
+          Auto.
+        </p>
+        <div class="ops" id="q-directo"></div>
+        <textarea id="nota-directo" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>5 · De nacimiento</h2>
+        <p class="lead">
+          Con tu mezcla: de 36 en total, 9 buenos, 9 malos y 18 mixtos, contando los 9 de hoy. Ya
+          aprobados: Paciente, Protector, Rencoroso, Hijo de herrero, Testarudo y Corpulento.
+          Templado queda fuera (no lo marcaste). Faltan estos 21:
+        </p>
+        <p><button type="button" data-todo="nace">Vale a los que falten</button></p>
+        <div class="rasgos" id="q-nace"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>6 · Ganados</h2>
+        <p class="lead">
+          Gestas y secuelas nuevas; Matagigantes ya está aprobado. Van aparte de la mezcla: una
+          gesta suele ser buena y una secuela, no.
+        </p>
+        <p><button type="button" data-todo="gana">Vale a los que falten</button></p>
+        <div class="rasgos" id="q-gana"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Algo más</h2>
+        <textarea
+          id="nota"
+          placeholder="Nota general o ideas tuyas de rasgos (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section class="fin">
+      <div class="wrap">
+        <button id="copiar" type="button">Copiar respuestas</button>
+        <span id="estado" role="status"></span>
+        <pre id="texto"></pre>
+      </div>
+    </section>
+    <script>
+      {
+        const PREG = {
+          codicia: [
+            'Codicioso',
+            [
+              [
+                'A',
+                'Guardián del oro',
+                'En los asaltos: +20 % de golpe en la cámara del tesoro y contra quien ya lleva oro, y en Auto va a por ese primero.',
+              ],
+              [
+                'B',
+                'Guardián y rebuscador',
+                'Lo de A y, en las demás peleas, saca 1 o 2 monedas de cada enemigo que tumba (se ve la moneda). Hay que mirarlo con la economía.',
+                1,
+              ],
+            ],
+          ],
+          miedo: [
+            'Miedo del cobarde',
+            [
+              [
+                'A',
+                'Tiembla y suda',
+                'Tiembla en el sitio, encogido, y le saltan gotas de sudor. Sin dibujo nuevo del héroe.',
+                1,
+              ],
+              ['B', 'Tiembla, suda y palidece', 'Lo de A y se le va el color mientras dura.'],
+              ['C', 'Solo un icono', 'Una gota sobre la cabeza los 4 s, sin moverse.'],
+            ],
+          ],
+          tope: [
+            'Con cuatro ya',
+            [
+              ['A', 'No gana más', 'Lo que lleva se queda para siempre.'],
+              [
+                'B',
+                'El nuevo quita al ganado más antiguo',
+                'Los dos de nacimiento no se tocan. Lo perdido sigue en su historial.',
+              ],
+              [
+                'C',
+                'Eliges tú, salvo secuelas',
+                'Una gesta te deja elegir qué rasgo ganado sustituye, o rechazarla. Una secuela quita al ganado más antiguo.',
+                1,
+              ],
+            ],
+          ],
+          directo: [
+            'Reflejo sin Auto',
+            [
+              [
+                'A',
+                'Solo cuenta con Auto',
+                'Más simple; jugando tú, esos rasgos se quedan con el resto de su efecto.',
+              ],
+              [
+                'B',
+                'Sin Auto, cambia la recarga',
+                'Con +15 % de reflejo, su reacción recarga un 15 % antes; con −15 %, un 15 % más tarde. El rasgo siempre se nota.',
+                1,
+              ],
+            ],
+          ],
+        };
+        const NACE = [
+          [
+            'piadoso',
+            'Piadoso',
+            'pos',
+            'Las curas que recibe le dan un 15 % más; +10 % de golpe contra no muertos.',
+          ],
+          [
+            'calculador',
+            'Calculador',
+            'pos',
+            '+10 % de crítico contra un enemigo aturdido, clavado, envenenado o sangrando.',
+          ],
+          ['nervioso', 'Nervioso', 'neg', '−10 % de reflejo en todo.'],
+          ['manazas', 'Manazas', 'neg', 'Falla un 8 % más de golpes normales.'],
+          [
+            'asmatico',
+            'Asmático',
+            'neg',
+            'Tras soltar su especial, se queda 1,5 s sin pegar, recuperando el aire.',
+          ],
+          [
+            'despistado',
+            'Despistado',
+            'neg',
+            'En Auto, 1 de cada 4 especiales va al enemigo más cercano y no a su blanco.',
+          ],
+          [
+            'enfermizo',
+            'Enfermizo',
+            'neg',
+            'El veneno, el sangrado y las quemaduras le duran un 40 % más.',
+          ],
+          [
+            'dormilon',
+            'Dormilón',
+            'neg',
+            'Empieza tarde: los primeros 2 s de la pelea no hace nada.',
+          ],
+          ['impulsivo', 'Impulsivo', 'mix', 'Su especial recarga un 15 % antes; −10 % de reflejo.'],
+          [
+            'solitario',
+            'Solitario',
+            'mix',
+            '+15 % de golpe si está solo en su línea; −10 % si tiene a alguien al lado.',
+          ],
+          [
+            'fanfarron',
+            'Fanfarrón',
+            'mix',
+            'Los primeros 6 s los enemigos van más a por él; mientras, +3 de defensa.',
+          ],
+          [
+            'sanguinario',
+            'Sanguinario',
+            'mix',
+            'Al tumbar a un enemigo recupera un 5 % de vida; −2 de defensa.',
+          ],
+          ['menudo', 'Menudo', 'mix', '+6 % de esquiva; −8 de vida.'],
+          ['zurdo', 'Zurdo', 'mix', '+8 % de crítico; −5 % de golpe.'],
+          [
+            'sordo',
+            'Duro de oído',
+            'mix',
+            'El aturdimiento le dura la mitad; −15 % de reflejo en los azules (los que dan a varios).',
+          ],
+          [
+            'lejos',
+            'Vista cansada',
+            'mix',
+            'Ve bien de lejos y mal de cerca: +15 % de reflejo en los naranjas, −15 % en los rojos.',
+          ],
+          [
+            'perfecto',
+            'Perfeccionista',
+            'mix',
+            'Su especial hace un 20 % más; tarda un 20 % más en prepararlo.',
+          ],
+          [
+            'temerario',
+            'Temerario',
+            'mix',
+            'Por debajo de media vida, +20 % de golpe y −3 de defensa.',
+          ],
+          [
+            'compasivo',
+            'Compasivo',
+            'mix',
+            'Sus curas y protecciones dan un 15 % más; −15 % de golpe a enemigos con menos del 30 % de vida.',
+          ],
+          [
+            'piromano',
+            'Pirómano',
+            'mix',
+            'Las quemaduras que causa hacen un 25 % más; las que recibe, también.',
+          ],
+          [
+            'envidioso',
+            'Envidioso',
+            'mix',
+            'Cuando un compañero tumba a un enemigo, +15 % de golpe 6 s; −10 % de reflejo en las reacciones de «grupo».',
+          ],
+        ];
+        const GANA = [
+          [
+            'superviviente',
+            'Superviviente',
+            'pos',
+            '+3 de defensa durante 5 s la primera vez que baja del 30 % de vida.',
+            'Gesta: ganar una pelea siendo el último en pie',
+          ],
+          [
+            'hermano',
+            'Hermano de armas',
+            'pos',
+            'Si va con ese compañero, +10 % de reflejo en las reacciones de «grupo» los dos.',
+            'Gesta: 10 encargos con el mismo compañero',
+          ],
+          [
+            'murallas',
+            'Defensor de la casa',
+            'pos',
+            '+2 de defensa en los asaltos a la taberna.',
+            'Gesta: ayudar a repeler 3 asaltos',
+          ],
+          [
+            'domador',
+            'Domador',
+            'pos',
+            'Las bestias le eligen menos de blanco (×0,7).',
+            'Gesta: tumbar a 20 bestias',
+          ],
+          [
+            'cripta',
+            'Marcado por la cripta',
+            'mix',
+            '+15 % de golpe contra no muertos; las curas que recibe le dan un 10 % menos.',
+            'Gesta: vencer a la Reina de la Cripta',
+          ],
+          [
+            'quemado',
+            'Quemado',
+            'mix',
+            'Las quemaduras le hacen la mitad; −5 de vida.',
+            'Secuela: herida grave ante un enemigo de fuego',
+          ],
+          [
+            'mordido',
+            'Mordido',
+            'mix',
+            '+10 % de golpe contra bestias; −5 de vida.',
+            'Secuela: herida grave ante una bestia',
+          ],
+          [
+            'pesadillas',
+            'Pesadillas',
+            'neg',
+            '−10 % de reflejo en todo.',
+            'Secuela: ver morir a un compañero',
+          ],
+        ];
+        const TONO = { pos: 'bueno', neg: 'malo', mix: 'mixto' };
+        const $ = (i) => document.getElementById(i);
+        for (const q in PREG)
+          $('q-' + q).innerHTML = PREG[q][1]
+            .map(
+              ([k, t, p, rec]) =>
+                `<label class="op"><input type="radio" name="${q}" id="${q}-${k}" value="${k} · ${t}" />${k} · ${t}${rec ? '<span class="rec">propuesta</span>' : ''}<p>${p}</p></label>`,
+            )
+            .join('');
+        const carta = ([id, n, tono, ef, como]) => `<div class="rasgo">
+  <h3>${n}<span class="tono ${tono}">${TONO[tono]}</span></h3>
+  ${como ? `<p class="hoy">${como}</p>` : ''}<p class="prop">${ef}</p>
+  <div class="elige">${['Vale', 'Cambiar', 'Fuera'].map((x) => `<label><input type="radio" name="r-${id}" id="r-${id}-${x}" value="${x}" />${x}</label>`).join('')}</div>
+  <textarea id="n-${id}" aria-label="Nota de ${n}" placeholder="Nota (opcional)"></textarea></div>`;
+        $('q-nace').innerHTML = NACE.map(carta).join('');
+        $('q-gana').innerHTML = GANA.map(carta).join('');
+        const val = (n) =>
+          document.querySelector(`input[name="${n}"]:checked`)?.value ?? '(sin elegir)';
+        const nota = (k) => {
+          const v = $(k).value.trim();
+          return v ? ` Nota: ${v}` : '';
+        };
+        const texto = () => {
+          const l = ['Rasgos en el combate (2)'];
+          Object.keys(PREG).forEach((q, i) =>
+            l.push(`${i + 1}. ${PREG[q][0]}: ${val(q)}.${nota('nota-' + q)}`),
+          );
+          [
+            ['5. De nacimiento:', NACE],
+            ['6. Ganados:', GANA],
+          ].forEach(([t, xs]) => {
+            l.push(t);
+            for (const [id, n] of xs) l.push(`   - ${n}: ${val('r-' + id)}.${nota('n-' + id)}`);
+          });
+          const g = $('nota').value.trim();
+          if (g) l.push(`Nota: ${g}`);
+          return l.join('\n');
+        };
+        const pinta = () => ($('texto').textContent = texto());
+        document.addEventListener('input', pinta);
+        document.addEventListener('change', pinta);
+        for (const b of document.querySelectorAll('[data-todo]'))
+          b.addEventListener('click', () => {
+            for (const [id] of b.dataset.todo === 'nace' ? NACE : GANA)
+              if (!document.querySelector(`input[name="r-${id}"]:checked`))
+                $(`r-${id}-Vale`).click();
+          });
+        pinta();
+        $('copiar').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(texto());
+            $('estado').textContent = ' Copiado.';
+          } catch {
+            $('estado').textContent = ' No se pudo copiar: selecciona el texto de abajo.';
+          }
+        });
+      }
+    </script>
+    <script type="module">
+      const h = self.claude?.hot,
+        $ = (i) => document.getElementById(i),
+        v = (e) => (/checkbox|radio/.test(e.type) ? e.checked : e.value),
+        was = {},
+        t = {},
+        L = new Promise((r) => addEventListener('DOMContentLoaded', r)).then(() =>
+          document.querySelectorAll('input,textarea,select').forEach((e) => {
+            if (
+              /^[cr]|-o/.test(e.type) ||
+              !/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(
+                [
+                  '',
+                  e.type,
+                  e.id,
+                  e.name,
+                  e.autocomplete,
+                  e.ariaLabel,
+                  e.placeholder,
+                  e.labels?.[0]?.textContent,
+                  '',
+                ]
+                  .join()
+                  .replace(/[A-Z]+/g, (c) => ' ' + c),
+              )
+            )
+              was[e.id] = v(e);
+          }),
+        );
+      let n = 0;
+      for (const x of ['keydown', 'pointerdown'])
+        addEventListener(x, (e) => e.isTrusted && (n = 0), true);
+      addEventListener(
+        'input',
+        (e) => {
+          t[e.target.id] = 1;
+          h?.snapshot(() => ({
+            _: Object.keys(t)
+              .filter((i) => i in was && $(i))
+              .map((i) => [i, was[i], v($(i))]),
+            n: n + 1,
+          }));
+        },
+        true,
+      );
+      h?.ready(async (d) => {
+        await L;
+        if ((n = d.n | 0) < 9)
+          d._?.forEach(([i, a, b]) => {
+            const e = $(i),
+              c = e && v(e);
+            if (e && was[i] === a && c !== b)
+              if (b === !!b) e.click();
+              else if (((e.value = b), e.value !== b)) e.value = c;
+              else
+                for (const x of ['input', 'change'])
+                  e.dispatchEvent(new Event(x, { bubbles: true }));
+          });
+      });
+    </script>
+  </body>
+</html>

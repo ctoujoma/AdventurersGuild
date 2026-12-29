@@ -2,13 +2,24 @@
  * La partida: estado inicial, acciones del jugador (reducer puro) y avance de día.
  * `reduce(state, action)` nunca muta el estado que recibe: copia y devuelve uno nuevo.
  */
+import { clasesDe, faltanHilos, pasaAHilos } from './hilos';
+import { chapas, hermanos, responde, secuela } from './gestas';
 import { earn, spill, vaultNews } from './vault';
 import { pastDusk, stepQueues, takeQueue, takeTill } from './collect';
 import { dormIssue, sleepPlan, isVet } from './beds';
 import { guardIssue, guardsAt, postFull, postIssue, postOf, type Post } from './guards';
 import { FLAVOR } from '../data/stories';
 import { keepsake } from '../data/items';
-import { checkRank, fadeFame } from './ranks';
+import {
+  botinGuarida,
+  descansa,
+  descubreGuarida,
+  premioRevancha,
+  avisaRevancha,
+  preparaVisita,
+  vuelvenJefes,
+} from './guaridas';
+import { checkRank, elegirPremio, fadeFame } from './ranks';
 import {
   actOnIncident,
   arriveIncident,
@@ -40,13 +51,15 @@ import {
   GARDEN_W,
   MAX_UP,
   MAX_CANDIDATES,
+  MAT_PRICE,
   RAISE_AMOUNT,
   RAISE_CHANCE,
   RAISE_MORALE,
   CACHE,
   CACHE_OWED_MORALE,
   VET_LEVEL,
-  RANKS,
+  gradoDe,
+  gradoMsg,
   REFUSE_MORALE,
   SALARY_EVERY,
   TRAINING_XP,
@@ -68,11 +81,11 @@ import {
   QUEST_LOG_KEEP,
   START_FOOD,
   chapelRest,
+  rangoEncargos,
   rankIndex,
   restCap,
   restMorale,
   returnChance,
-  rankMsg,
   HP_GRAVE,
   HP_LIGHT,
 } from './balance';
@@ -106,9 +119,11 @@ import {
   GARDEN_PIECES,
   type Dress,
 } from '../data/custom';
+import { dejaPropina, recogePropina, vuelveDeVisita } from './visita';
+import { daCopa, type Premio } from './temporada';
 import type { RoomType } from '../data/rooms';
 import { arrival, bump, checkFeats, emptyStats } from './feats';
-import { defeated } from './bestiary';
+import { beatenBy, defeated } from './bestiary';
 import { checkGoals, tickGoals } from './goals';
 import { stepRumors, takeRumor } from './rumors';
 import {
@@ -140,8 +155,10 @@ import { acceptMessenger, dismissMessenger, messengerGone, stepMessenger } from 
 import { easeIssue, easeNightmare } from './nightmare';
 import { dismiss, revive, reviveIssue, stepStranger, strangerGone } from './stranger';
 import { advanceChain, bossOf, fightRoster, offerChain } from './chains';
+import { advanceCronista, esDelCronista, faltaCronista, offerCronista } from './cronista';
+import { recuerdaHistorias } from './recordatorio';
 import { choose, maybeEvent, scaredClients, stepThreat } from './events';
-import { generateHero, generateQuest, homePower } from './generate';
+import { generateHero, generateQuest, homeFight, homePower } from './generate';
 import {
   SAVE_VERSION,
   type AssaultOutcome,
@@ -158,7 +175,31 @@ import {
   type QuestLogEntry,
   type Report,
 } from './model';
-import { MORALE_LOW, MORALE_QUIT } from './party';
+import { MORALE_LOW, MORALE_QUIT, type TraitId } from './party';
+import { limpiaKit, type Kit } from './clases';
+import { alcanza } from './arboles';
+import {
+  adelanta,
+  encola,
+  nightRoble,
+  nivelRoble,
+  ponRoble,
+  porQueNo,
+  quita,
+  robleDe,
+  stepRoble,
+} from './roble';
+import {
+  PINTA_DESDE,
+  abrePalomar,
+  costePalomar,
+  esPaloma,
+  escaleraPalomar,
+  nivelPalomar,
+  palomarDe,
+  palomarVeto,
+  puedeMoverPalomar,
+} from './palomar';
 import { outcomeMsg, resolveMission } from './resolve';
 import {
   applyPlan,
@@ -171,11 +212,14 @@ import {
   planExtend,
   planFacility,
   planMove,
+  planShrink,
+  planStash,
   planPlot,
   planWing,
   planStair,
   planUnstair,
   planUpgrade,
+  copiaBorrador,
   drafting,
   laxly,
   problem,
@@ -188,8 +232,10 @@ import {
 import { Rng } from './rng';
 import { resolveAt } from './journey';
 import { fightDue, questFight, questFightRecord, resolverRng } from './questFight';
+import { planFights, questPlan, rollPlan } from './pruebas';
 import { missionCombat, type Order } from './combat';
 import { replayCombat } from './motor';
+import { engineNuevo, isBeta } from './motor/beta';
 import { stepLarder } from './larder';
 import { stepTraining } from './training';
 import { customOf } from './custom';
@@ -205,19 +251,24 @@ import {
   knownRecipes,
   learnRecipe,
   startDress,
+  canSubir,
   canUndo,
   cancelCraft,
   collectCraft,
   nightCrafts,
   startCraft,
+  startSubir,
   startUndo,
   stepCrafts,
 } from './crafting';
-import { RECIPE_IDS, type RecipeId } from '../data/recipes';
+import { recipeIds, type RecipeId } from '../data/recipes';
 import { placeMsg } from '../data/places';
+import type { Trade } from '../data/workers';
+import { matOf, type Material } from './materials';
 import { brawlChance, noisyBeds, visitorList, visitorsOf } from './salon';
 import {
   addSeeker,
+  adTrades,
   assign,
   arrivedAt,
   newShift,
@@ -231,7 +282,9 @@ import {
   villageCrew,
 } from './workers';
 import { SLOTS, gearList, priceOf, slotOf, type Slot } from './gear';
+import { malArmados, manosLibres, noPuede, ordenaArmas } from './equipar';
 import { stepArcon } from './arcon';
+import { AVISOS } from './novedades';
 import {
   HOUR,
   callBack,
@@ -254,11 +307,36 @@ export type Action =
   | { type: 'potion'; room: string }
   | { type: 'undoItem'; room: string; itemId: string }
   /** Mejorar un objeto del arcón en su taller (+1 a su habilidad principal, hasta +3). */
-  | { type: 'temper'; room: string; itemId: string }
+  | { type: 'temper'; room: string; itemId: string; heroId?: string }
+  /** Subir un arma de calidad (Beta): con otra igual (`con`) o con materiales caros. */
+  | { type: 'subir'; room: string; itemId: string; con?: string; heroId?: string }
   | { type: 'cancelCraft'; id: string }
   /** Pintar una sala de un color (null: los de la casa), con el pintor del taller. */
   | { type: 'paint'; room: string; tint: TintId | null }
   | { type: 'cancelPaint'; id: string }
+  /**
+   * El Roble: ponerlo en su sitio (con Beta, en las partidas que no lo tienen), investigar un nodo,
+   * quitar o adelantar en la cola y quién ayuda. Se arregla y se mejora en obras (`upgrade`).
+   */
+  | { type: 'ponRoble' }
+  | { type: 'robleInvestiga'; id: string }
+  | { type: 'robleQuita'; i: number }
+  | { type: 'robleAdelanta'; i: number }
+  | { type: 'robleAyuda'; heroId: string | null }
+  /** El Palomar: repararlo o mejorarlo, moverlo a otra escalera (en obras, gratis) y los postigos. */
+  | { type: 'palomarMejora' }
+  | { type: 'palomarMueve'; at: number }
+  | { type: 'palomarPostigos'; cerrados: boolean }
+  /** Pintar su paloma (una letra por zona, `core/palomar.ts`). */
+  | { type: 'palomarPinta'; paloma: string }
+  /**
+   * Visitar la taberna de un amigo (`core/visita.ts`): el héroe vuelve animado, y lo que se le deja sale de
+   * la bolsa. En la propia: recoger una propina e invitar a una jarra.
+   */
+  | { type: 'visitaVuelve'; hero: string }
+  | { type: 'visitaDeja'; n: number }
+  | { type: 'visitaRecoge'; n: number }
+  | { type: 'visitaInvita' }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
@@ -266,16 +344,21 @@ export type Action =
   /** El ladrón nocturno llega a su sala (lo dice la escena): empieza su plazo. */
   | { type: 'thiefIn'; id: string }
   | { type: 'hire'; id: string }
+  /** El que se unió en una expedición: contratarlo, que espere en la barra o que se vaya. */
+  | { type: 'joiner'; id: string; op: 'hire' | 'bar' | 'bye' }
   /** Rechazar a quien espera en la barra (héroe o trabajador): se va y deja sitio a otro. */
   | { type: 'reject'; id: string }
   | { type: 'fire'; id: string }
   | { type: 'hireWorker'; id: string }
+  /** Poner en la barra un anuncio pidiendo un oficio (o quitarlo, con `null`). */
+  | { type: 'ad'; trade: Trade | null }
   | { type: 'fireWorker'; id: string }
   /** Hacer algo con un incidente: mandar a alguien, pagar, tocar o elegir. */
   | { type: 'incident'; id: string; act: IncidentAct }
   /** Poner a trabajar a un trabajador o a un héroe en una sala (null: deja de trabajar). */
   | { type: 'assign'; who: string; room: string | null }
   /** `unguard`: los de guardia del grupo dejan la guardia para ir (y vuelven a ella al volver). */
+  /** `filas`: la formación de esta salida (T4.4; sin ella, la de serie). */
   | { type: 'send'; questId: string; heroIds: string[]; unguard?: boolean }
   /** Expediciones: salir hacia un rumbo con raciones, o mandar volver a una. */
   | {
@@ -290,8 +373,11 @@ export type Action =
   /** Que sigan explorando (deshace el «que vuelvan» del jugador). */
   | { type: 'expOn'; id: string }
   /** El suceso que espera en una expedición: elegir una opción; o silenciarla. */
-  | { type: 'expChoose'; id: string; option: string }
+  /** `orders`: la pelea jugada en directo («Jugar», T4.3). */
+  | { type: 'expChoose'; id: string; option: string; orders?: Order[] }
   | { type: 'expMute'; id: string; on: boolean }
+  /** La pelea de esa semilla, vista entera en el visor: la tira la pinta acabada. */
+  | { type: 'peleaVista'; seed: string }
   /** Darle una poción a un héroe: de las de su expedición (`expId`) o de la alquimia. */
   | { type: 'drink'; heroId: string; expId?: string }
   | { type: 'upgrade'; fac: keyof Facilities }
@@ -300,6 +386,10 @@ export type Action =
   | { type: 'extend'; id: string; dir: ExtendDir }
   | { type: 'move'; id: string; col: number; floor: number }
   | { type: 'demolish'; id: string }
+  /** Guardar una sala en el cajón del borrador de obras (se saca con `move`). */
+  | { type: 'stash'; id: string }
+  /** Encoger una sala un hueco por ese lado (`up`: quitar la planta de arriba). */
+  | { type: 'shrink'; id: string; dir: ExtendDir }
   | { type: 'dig'; col: number; floor: number }
   | { type: 'buyPlot' }
   | { type: 'buyWing' }
@@ -308,6 +398,8 @@ export type Action =
   /** Varias obras seguidas (las del modo plano): se hacen todas o ninguna. */
   | { type: 'works'; steps: Action[] }
   | { type: 'sell'; itemId: string }
+  /** Vender materiales del almacén (a `MAT_PRICE` cada uno). */
+  | { type: 'sellMats'; mat: Material; n: number }
   | { type: 'read'; reportId: string }
   /** Marca leído todo el correo. */
   | { type: 'readAll' }
@@ -322,8 +414,16 @@ export type Action =
   | { type: 'giveUp' }
   | { type: 'equip'; heroId: string; itemId: string }
   | { type: 'unequip'; heroId: string; slot?: Slot }
+  /** Con Beta: vuelve a coger su arma de serie (`core/equipar.ts`). */
+  | { type: 'suArma'; heroId: string }
+  /** Con Beta: las armas que ya no tocan a su clase, al arcón. */
+  | { type: 'ordenaArmas' }
   | { type: 'sellTrophy'; id: string }
+  | { type: 'copa'; premio: Premio }
   | { type: 'tip'; id: string }
+  /** No recordar más una historia a medias. */
+  | { type: 'callaHistoria'; id: string }
+  | { type: 'newsSeen'; id: string }
   | { type: 'ackOpening' }
   | { type: 'nameAsked' }
   | { type: 'guard'; id: string; on: boolean; post?: Post }
@@ -340,6 +440,12 @@ export type Action =
    */
   | { type: 'collect'; what: 'caja' | 'sala' | 'taller'; id?: string }
   | { type: 'choose'; index: number }
+  /** Preparar la visita a un jefe vencido (`id`, su historia; `core/guaridas.ts`). */
+  | { type: 'visitar'; id: string }
+  /** Quitar un encargo del tablón (las historias y los rescates, no). */
+  | { type: 'descartar'; id: string }
+  /** La pieza que se queda del premio de un rango nuevo (`core/ranks.ts`). */
+  | { type: 'premioRango'; index: number }
   | { type: 'custom'; patch: Partial<Pick<Custom, 'name' | 'color' | 'symbol'>> }
   | { type: 'buyDog' }
   /** Tinte y prenda de un héroe (de momento, solo en el modo prueba). */
@@ -361,10 +467,15 @@ export type Action =
   /** Tutorial de obras: el borrador del modo obras (null al cerrarlo). */
   | { type: 'tutorialWorks'; steps: Action[] | null }
   /** Un grupo ante su jefe: se resuelve ya (la interfaz enseña la pelea si se quiere ver). */
+  /** `filas`: la formación con que se jugó (la de la hoja, retocada en la pausa del principio; T4.4). */
   | { type: 'boss'; id: string; orders?: Order[] }
   /** El asalto de esta noche, jugado en directo: lo usa el anochecer. */
   | { type: 'raidFought'; result: AssaultOutcome }
   | { type: 'renameHero'; id: string; name: string }
+  /** Lo que lleva a la pelea (T4.5): ataque, respuesta y tácticas (`null`: volver a las de serie). */
+  | { type: 'heroKit'; id: string; kit: Kit | null }
+  /** La gesta que esperaba (`core/gestas.ts`): el rasgo que deja por ella (null: se queda como está). */
+  | { type: 'gesta'; id: string; rasgo: TraitId; quita: TraitId | null }
   | { type: 'tutorial'; op: 'carta' | 'ok' | 'saltar' | 'listo' | TutorialSkip }
   /** El forastero de la tormenta: traer de vuelta a ese caído (null: decirle que no). */
   | { type: 'stranger'; heroId: string | null }
@@ -387,8 +498,6 @@ export const salaries = (s: GameState) =>
   roster(s).reduce((a, h) => a + h.salary, 0) + s.workers.reduce((a, w) => a + w.salary, 0);
 
 export { customOf };
-export const rankOf = (s: GameState) => RANKS[rankIndex(s.rep)]!;
-export const nextRank = (s: GameState) => RANKS[rankIndex(s.rep) + 1] ?? null;
 /** Próximo pago: cuota de la deuda más salarios, o solo salarios en modo libre. */
 export const nextPayment = (s: GameState) =>
   s.mode === 'libre'
@@ -401,7 +510,7 @@ export const requestAmount = (h: Hero) =>
 export const upgradeCost = (s: GameState, k: keyof Facilities) => facilityCost(s, k);
 
 export function canHire(s: GameState, id: string): string | null {
-  const c = s.candidates.find((x) => x.id === id);
+  const c = s.candidates.find((x) => x.id === id) ?? s.joiners?.find((x) => x.id === id);
   if (!c) return t('partida.error.candidato');
   if (roster(s).length >= beds(s.building)) return t('partida.error.sin_sitio');
   if (s.gold < c.fee) return t('partida.error.prima', { n: c.fee - s.gold });
@@ -442,7 +551,8 @@ export function canEquip(s: GameState, heroId: string, itemId: string): string |
   if (!it.kind || it.kind === 'tesoro' || !slotOf(it)) return t('partida.error.no_se_equipa');
   if (h.status !== 'ok' && h.status !== 'herido')
     return t('partida.error.fuera', { heroe: h.name });
-  return null;
+  const no = noPuede(h, it);
+  return no && t(`partida.error.arma_${no}`, { heroe: h.name });
 }
 
 export function canUpgrade(s: GameState, k: keyof Facilities): string | null {
@@ -465,6 +575,10 @@ function planOf(s: GameState, a: Action): Plan | null {
       return planMove(s, a.id, a.col, a.floor);
     case 'demolish':
       return planDemolish(s, a.id);
+    case 'stash':
+      return planStash(s, a.id);
+    case 'shrink':
+      return planShrink(s, a.id, a.dir);
     case 'dig':
       return planDig(s, a.col, a.floor);
     case 'buyPlot':
@@ -488,6 +602,11 @@ export function canWork(s: GameState, a: Action): string | null {
 
 /** Hace una obra sobre una copia del estado, o dice por qué no se puede. */
 export function tryWork(s: GameState, a: Action): GameState | { error: string } {
+  // El Palomar no es una sala: moverlo no toca el edificio (y es gratis).
+  if (a.type === 'palomarMueve')
+    return puedeMoverPalomar(s, a.at)
+      ? { ...s, palomar: { ...palomarDe(s), at: a.at } }
+      : { error: t('palomar.veto.ahi') };
   const plan = planOf(s, a);
   if (!plan) return { error: t('partida.error.no_es_obra') };
   if ('error' in plan) return plan;
@@ -503,15 +622,56 @@ export function tryWork(s: GameState, a: Action): GameState | { error: string } 
  * con `planIssue`, y el reducer no deja pagar hasta que cuadre.
  */
 export function tryWorks(s: GameState, steps: readonly Action[]): GameState | { error: string } {
-  return drafting(s.building, () => {
-    let cur = s;
-    for (const a of steps) {
-      const next = tryWork(cur, a);
-      if ('error' in next) return next;
-      cur = next;
-    }
-    return cur;
-  });
+  const { cur, error } = repasa(s, steps);
+  return error ? { error } : cur;
+}
+
+/** Un punto del borrador: la partida con lo hecho hasta ahí, y lo que lleva apuntado (`drafting`). */
+interface Punto {
+  cur: GameState;
+  borrador: ReturnType<typeof copiaBorrador>;
+}
+/**
+ * El último borrador, paso a paso: al apuntar una obra (o deshacerla) solo se hace lo que cambia. Se
+ * pregunta varias veces por toque, y con una taberna grande y muchas obras eran todas cada vez.
+ */
+let hecho: { s: GameState; steps: Action[]; puntos: Punto[] } | null = null;
+
+/** Hace las obras de una lista; si una falla, se queda en la anterior y dice por qué. */
+function repasa(s: GameState, steps: readonly Action[]): Punto & { error?: string } {
+  if (hecho?.s !== s) hecho = { s, steps: [], puntos: [] };
+  const h = hecho;
+  let n = 0;
+  while (n < steps.length && n < h.steps.length && h.steps[n] === steps[n]) n++;
+  // (Lo guardado de más vale si se repite: solo se tira al ir por otro camino.)
+  if (n < steps.length) {
+    h.steps.length = n;
+    h.puntos.length = n;
+  }
+  let p: Punto = n ? h.puntos[n - 1]! : { cur: s, borrador: null };
+  for (const a of steps.slice(n)) {
+    const antes = p;
+    const hace = () => {
+      const next = tryWork(antes.cur, a);
+      return 'error' in next ? next : { cur: next, borrador: copiaBorrador() };
+    };
+    const next = drafting(s.building, hace, antes.borrador);
+    if ('error' in next) return { ...antes, error: next.error };
+    p = next;
+    h.steps.push(a);
+    h.puntos.push(p);
+  }
+  return p;
+}
+
+/**
+ * `fn` sobre el borrador de `steps`, en su mismo contexto: así lo que ya se pagó en él no se vuelve
+ * a cobrar ni se devuelve como si fuera de antes (las casillas de mover y encoger, con su precio
+ * de verdad). Si un paso ya no vale, se queda en el anterior.
+ */
+export function inDraft<T>(s: GameState, steps: readonly Action[], fn: (view: GameState) => T): T {
+  const { cur, borrador } = repasa(s, steps);
+  return drafting(s.building, () => fn(cur), borrador);
 }
 
 /** Lo que impide pagar el borrador tal como está (salas sin paso, una que falta o el oro). */
@@ -532,6 +692,9 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     rng: 0,
     uid: 1,
     askName: false,
+    ...(isBeta() ? { hilos: true } : {}),
+    // Lo que trae cada aviso de novedades se aprende jugando: en una partida nueva, ya vistos.
+    seenNews: AVISOS.map((a) => a.id),
     day: 1,
     gold: START.gold,
     rep: 0,
@@ -568,6 +731,8 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     mode: 'deuda',
     // Desde cobre: el primer rango que se gane se anuncia (ver `checkRank`).
     rankSeen: 0,
+    grado: 0,
+    famaCurva: true,
     stats: emptyStats(),
     feats: {},
     flavor: msg('partida.inicio.ambiente'),
@@ -597,6 +762,7 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
   s.keepsake = true;
   checkGoals(s, rng, []);
   s.rng = rng.save();
+  s.arbol = alcanza(s.arbol, s.heroes);
   return s;
 }
 
@@ -613,18 +779,25 @@ function quest(s: GameState, rng: Rng): Quest {
   return generateQuest(
     rng,
     `q${s.uid++}`,
-    rankIndex(s.rep),
+    rangoEncargos(s.rep),
     `i${s.uid++}`,
     s.mode === 'libre',
     undefined,
-    homePower(s.heroes),
+    homePower(s.heroes, s.fac),
+    homeFight(s.heroes, s.fac),
+    clasesDe(s),
   );
 }
 
 // ---------- Acciones ----------
 
+/** Si se puede quitar del tablón: las historias y los rescates, no (se perderían). */
+export const descartable = (q: Quest): boolean => !q.chain && !q.rescue;
+
 export function reduce(state: GameState, action: Action): GameState {
-  const next = reduceAction(state, action);
+  const hecho = reduceAction(state, action);
+  // Una acción rechazada devuelve el mismo estado, sin tocar.
+  const next = hecho === state ? state : conAlcanzado(hecho);
   if (next === state || !tutorialOn(next)) return next;
   // Tutorial: lo hecho cuenta para el paso en curso, y se pasa al siguiente si toca.
   const t = structuredClone(next);
@@ -638,6 +811,15 @@ export function reduce(state: GameState, action: Action): GameState {
       ...msgs.map((m) => ({ t: m, k: 'good' as const })),
     ];
   return t;
+}
+
+/**
+ * El árbol (4d-1b): el nivel más alto de cada clase en el gremio sube al contratar o al subir de
+ * nivel, y no baja. En un solo sitio para no perder ninguna vía de entrada de héroes.
+ */
+function conAlcanzado(s: GameState): GameState {
+  const arbol = alcanza(s.arbol, s.heroes);
+  return abrePalomar(arbol === s.arbol ? s : { ...s, arbol });
 }
 
 function reduceAction(state: GameState, action: Action): GameState {
@@ -655,12 +837,11 @@ function reduceAction(state: GameState, action: Action): GameState {
       const next = tryWorks(state, action.steps);
       if ('error' in next || planIssue(next)) return state;
       // Pagadas, el borrador guardado (si lo había) ya no hace falta.
-      if (next.worksDraft) {
-        const s = next === state ? { ...next } : next;
-        delete s.worksDraft;
-        return s;
-      }
-      return next;
+      // (Copiada: la del borrador se guarda, ver `repasa`.)
+      if (next === state && !next.worksDraft) return state;
+      const s = structuredClone(next);
+      delete s.worksDraft;
+      return s;
     }
     case 'hire': {
       if (canHire(state, action.id)) return state;
@@ -670,6 +851,24 @@ function reduceAction(state: GameState, action: Action): GameState {
       s.candidates = s.candidates.filter((x) => x !== c);
       c.history.push(msg('partida.historial.contratado', { dia: s.day, sexo: c.sex }));
       s.heroes.push(c);
+      return s;
+    }
+    case 'joiner': {
+      const c = state.joiners?.find((x) => x.id === action.id);
+      if (!c || (action.op === 'hire' && canHire(state, c.id))) return state;
+      const s = structuredClone(state);
+      s.joiners = s.joiners!.filter((x) => x.id !== c.id);
+      if (!s.joiners.length) delete s.joiners;
+      const h = structuredClone(c);
+      if (action.op === 'hire') {
+        s.gold -= h.fee;
+        h.history.push(msg('partida.historial.contratado', { dia: s.day, sexo: h.sex }));
+        s.heroes.push(h);
+      } else if (action.op === 'bar') {
+        // Como al amanecer: con la barra llena, se va el que lleva más tiempo esperando.
+        if (s.candidates.length >= MAX_CANDIDATES) s.candidates.shift();
+        s.candidates.push(h);
+      }
       return s;
     }
     case 'reject': {
@@ -696,10 +895,22 @@ function reduceAction(state: GameState, action: Action): GameState {
       s.gold -= w.fee;
       s.seekers = s.seekers.filter((x) => x !== w);
       s.workers.push(w);
+      // Ya se tiene lo que pedía el anuncio: se quita.
+      if (s.ad?.trade === w.trade) delete s.ad;
       // Va andando desde la barra: empieza a contar cuando llega.
       const room = freeRoomFor(s, w.trade)?.id;
       if (room) assign(s, w.id, room);
       return s;
+    }
+    case 'ad': {
+      if (action.trade === null) {
+        if (!state.ad) return state;
+        const s = { ...state };
+        delete s.ad;
+        return s;
+      }
+      if (state.mode !== 'libre' || !adTrades(state).includes(action.trade)) return state;
+      return { ...state, ad: { trade: action.trade, day: state.day } };
     }
     case 'fireWorker': {
       if (!state.workers.some((w) => w.id === action.id)) return state;
@@ -721,6 +932,25 @@ function reduceAction(state: GameState, action: Action): GameState {
       const was = h.worn?.[slot];
       if (was) s.inventory.push(was);
       h.worn = { ...h.worn, [slot]: it };
+      if (slot === 'arma') delete h.sinArma;
+      manosLibres(s, h);
+      return s;
+    }
+    case 'suArma': {
+      const h = state.heroes.find((x) => x.id === action.heroId);
+      if (!isBeta() || !h?.sinArma || (h.status !== 'ok' && h.status !== 'herido')) return state;
+      const s = structuredClone(state);
+      const x = s.heroes.find((y) => y.id === action.heroId)!;
+      delete x.sinArma;
+      manosLibres(s, x);
+      return s;
+    }
+    case 'ordenaArmas': {
+      const hilos = faltanHilos(state);
+      if (!hilos && !malArmados(state).length) return state;
+      const s = structuredClone(state);
+      if (hilos) pasaAHilos(s);
+      ordenaArmas(s);
       return s;
     }
     case 'unequip': {
@@ -728,7 +958,9 @@ function reduceAction(state: GameState, action: Action): GameState {
       if (!h || (h.status !== 'ok' && h.status !== 'herido')) return state;
       // Sin ranura, se quita todo; con ranura, solo lo de esa.
       const slots = action.slot ? [action.slot] : SLOTS;
-      if (!slots.some((k) => h.worn?.[k])) return state;
+      // Con Beta, sin otra puesta se le quita la suya: a puñetazos.
+      const suya = isBeta() && action.slot === 'arma' && !h.worn?.arma && !h.sinArma;
+      if (!suya && !slots.some((k) => h.worn?.[k])) return state;
       const s = structuredClone(state);
       const x = s.heroes.find((y) => y.id === action.heroId)!;
       const worn = { ...x.worn };
@@ -738,11 +970,17 @@ function reduceAction(state: GameState, action: Action): GameState {
       }
       if (Object.keys(worn).length) x.worn = worn;
       else delete x.worn;
+      if (suya) x.sinArma = true;
+      // (La suya puede ser de dos manos: el escudo, fuera.)
+      manosLibres(s, x);
       return s;
     }
+    case 'copa':
+      return daCopa(state, action.premio);
     case 'sellTrophy': {
       const t = state.trophies.find((x) => x.id === action.id);
-      if (!t) return state;
+      // (Los grandes de los jefes no se venden.)
+      if (!t || t.jefe) return state;
       const s = structuredClone(state);
       earn(s, t.value);
       s.trophies = s.trophies.filter((x) => x.id !== t.id);
@@ -765,12 +1003,15 @@ function reduceAction(state: GameState, action: Action): GameState {
         if (h.job) h.jobBefore = h.job;
         delete h.job;
       }
-      s.missions.push({
+      const m: Mission = {
         id: `m${s.uid++}`,
         quest: { ...q, days, fresh: false },
         heroIds: [...action.heroIds],
         daysLeft: days,
-      });
+      };
+      // Con Beta (T4.2), las pruebas del camino se tiran al salir: lo decide la pelea del motor.
+      if (engineNuevo() >= 2 && !bossOf(q)) m.plan = rollPlan(s, m);
+      s.missions.push(m);
       s.quests = s.quests.filter((x) => x.id !== q.id);
       if (!(s.explored ??= []).includes(q.place)) s.explored.push(q.place);
       // Para repetir el grupo: el último que salió y, en una historia, el de su último paso.
@@ -796,11 +1037,21 @@ function reduceAction(state: GameState, action: Action): GameState {
     }
     case 'expChoose': {
       const s = structuredClone(state);
-      return chooseOption(s, action.id, action.option) ? s : state;
+      return chooseOption(s, action.id, action.option, action.orders) ? s : state;
     }
     case 'drink': {
       const s = structuredClone(state);
       return drinkPotion(s, action.heroId, action.expId) ? s : state;
+    }
+    case 'peleaVista': {
+      const hit = (s: GameState) =>
+        s.expeditions?.flatMap((e) =>
+          e.log.filter((l) => !l.vista && l.fight?.sim?.setup.seed === action.seed),
+        ) ?? [];
+      if (!hit(state).length) return state;
+      const s = structuredClone(state);
+      for (const l of hit(s)) l.vista = true;
+      return s;
     }
     case 'expMute': {
       const s = structuredClone(state);
@@ -815,6 +1066,16 @@ function reduceAction(state: GameState, action: Action): GameState {
       if (s.short) s.gold += priceOf(it);
       else earn(s, priceOf(it));
       s.inventory = s.inventory.filter((i) => i.id !== it.id);
+      return s;
+    }
+    case 'sellMats': {
+      const n = Math.min(Math.floor(action.n), matOf(state, action.mat));
+      if (n <= 0) return state;
+      const s = structuredClone(state);
+      s.mats = { ...s.mats, [action.mat]: matOf(s, action.mat) - n };
+      const oro = n * MAT_PRICE[action.mat];
+      if (s.short) s.gold += oro;
+      else earn(s, oro);
       return s;
     }
     case 'read': {
@@ -1000,6 +1261,21 @@ function reduceAction(state: GameState, action: Action): GameState {
       if (!isFeastDay(state.day) || c.feast === state.day || state.gold < FEAST_PRICE) return state;
       return { ...state, gold: state.gold - FEAST_PRICE, custom: { ...c, feast: state.day } };
     }
+    case 'visitar': {
+      const s = structuredClone(state);
+      return preparaVisita(s, action.id) ? s : state;
+    }
+    case 'descartar': {
+      const q = state.quests.find((x) => x.id === action.id);
+      if (!q || !descartable(q)) return state;
+      return { ...state, quests: state.quests.filter((x) => x !== q) };
+    }
+    case 'premioRango': {
+      if (!state.premios?.[0]?.piezas[action.index]) return state;
+      const s = structuredClone(state);
+      elegirPremio(s, action.index);
+      return s;
+    }
     case 'choose': {
       if (!state.event) return state;
       const s = structuredClone(state);
@@ -1065,7 +1341,7 @@ function reduceAction(state: GameState, action: Action): GameState {
       const s = structuredClone(state);
       const g = s.heroes.find((x) => x.id === action.id)!;
       g.guard = action.on || undefined;
-      if (action.on && post === 'tesoro') g.post = post;
+      if (action.on && post !== 'puerta') g.post = post;
       else delete g.post;
       // De guardia no se puede estar a la vez en la cocina.
       if (action.on) delete g.job;
@@ -1079,7 +1355,25 @@ function reduceAction(state: GameState, action: Action): GameState {
       return state.askName ? { ...state, askName: false } : state;
     case 'tip': {
       if (state.tips?.includes(action.id)) return state;
-      return { ...state, tips: [...(state.tips ?? []), action.id] };
+      const next = { ...state, tips: [...(state.tips ?? []), action.id] };
+      // Fausto guardaba la carta del cronista: sale al cerrar su nota (si no se lee, al amanecer).
+      if (action.id !== 'cronista' || !faltaCronista(next)) return next;
+      const s = structuredClone(next);
+      const rng = new Rng(s.rng);
+      offerCronista(s, rng, []);
+      s.rng = rng.save();
+      return s;
+    }
+    case 'callaHistoria': {
+      if (!state.chains?.some((c) => c.id === action.id && !c.callada)) return state;
+      return {
+        ...state,
+        chains: state.chains.map((c) => (c.id === action.id ? { ...c, callada: true } : c)),
+      };
+    }
+    case 'newsSeen': {
+      if (state.seenNews?.includes(action.id)) return state;
+      return { ...state, seenNews: [...(state.seenNews ?? []), action.id] };
     }
     case 'tick': {
       // Mientras dura el tutorial el reloj está parado (salvo en sus pasos libres): solo avanza
@@ -1115,6 +1409,7 @@ function reduceAction(state: GameState, action: Action): GameState {
         ...cured,
         ...(next.crafts?.length ? stepCrafts(next, part) : []),
         ...(next.paints?.length ? stepPaints(next, part) : []),
+        ...(next.roble?.cola.length ? stepRoble(next, part) : []),
       ];
       // Los incidentes solo corren con el juego abierto (la simulación de fuera no pasa por aquí).
       // En el tutorial no hay sueltos: los suyos llegan preparados.
@@ -1141,6 +1436,25 @@ function reduceAction(state: GameState, action: Action): GameState {
       ];
       g.next.incidentNews = all.length ? all : undefined;
       return g.next;
+    }
+    case 'gesta': {
+      const s = structuredClone(state);
+      const h = s.heroes.find((x) => x.id === action.id);
+      return h && responde(s, h, action.rasgo, action.quita) ? s : state;
+    }
+    case 'heroKit': {
+      const h = state.heroes.find((x) => x.id === action.id);
+      if (!h) return state;
+      const kit = action.kit ? limpiaKit(h, action.kit, state.arbol) : undefined;
+      return {
+        ...state,
+        heroes: state.heroes.map((x) => {
+          if (x.id !== action.id) return x;
+          const y = { ...x, kit };
+          if (!kit) delete y.kit;
+          return y;
+        }),
+      };
     }
     case 'renameHero': {
       const name = action.name.trim().slice(0, 24);
@@ -1194,13 +1508,8 @@ function reduceAction(state: GameState, action: Action): GameState {
       const s = structuredClone(state);
       const rng = new Rng(s.rng);
       const news: DawnEvent[] = [];
-      settleMission(
-        s,
-        s.missions.find((m) => m.id === action.id)!,
-        rng,
-        news,
-        action.orders,
-      );
+      const m1 = s.missions.find((m) => m.id === action.id)!;
+      settleMission(s, m1, rng, news, action.orders);
       s.rng = rng.save();
       s.bossWait = null;
       s.incidentNews = news.map((n) => ({ t: n.t, k: n.k ?? 'good' }));
@@ -1225,9 +1534,15 @@ function reduceAction(state: GameState, action: Action): GameState {
       return s;
     }
     case 'temper': {
-      if (canTemper(state, action.room, action.itemId)) return state;
+      if (canTemper(state, action.room, action.itemId, action.heroId)) return state;
       const s = structuredClone(state);
-      startTemper(s, action.room, action.itemId);
+      startTemper(s, action.room, action.itemId, action.heroId);
+      return s;
+    }
+    case 'subir': {
+      if (canSubir(state, action.room, action.itemId, action.con, action.heroId)) return state;
+      const s = structuredClone(state);
+      startSubir(s, action.room, action.itemId, action.con, action.heroId);
       return s;
     }
     case 'undoItem': {
@@ -1261,6 +1576,63 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'paint': {
       const s = structuredClone(state);
       return startPaint(s, action.room, action.tint) ? s : state;
+    }
+    case 'ponRoble': {
+      if (!isBeta()) return state;
+      const building = ponRoble(state.building);
+      return building === state.building ? state : { ...state, building };
+    }
+    case 'robleInvestiga': {
+      if (porQueNo(state, action.id)) return state;
+      const s = structuredClone(state);
+      encola(s, action.id);
+      return s;
+    }
+    case 'robleQuita': {
+      const s = structuredClone(state);
+      return quita(s, action.i) ? s : state;
+    }
+    case 'robleAdelanta': {
+      const s = structuredClone(state);
+      return adelanta(s, action.i) ? s : state;
+    }
+    case 'robleAyuda': {
+      if (!nivelRoble(state)) return state;
+      const h = action.heroId ? state.heroes.find((x) => x.id === action.heroId) : null;
+      if (action.heroId && h?.status !== 'ok') return state;
+      return { ...state, roble: { ...robleDe(state), ayuda: action.heroId ?? undefined } };
+    }
+    case 'palomarMejora': {
+      if (palomarVeto(state)) return state;
+      const p = palomarDe(state);
+      // Al repararla se queda donde está, aunque luego haya una escalera más alta.
+      const at = escaleraPalomar(state.building, p.at) ?? undefined;
+      return {
+        ...state,
+        gold: state.gold - costePalomar(state)!,
+        palomar: { ...p, at, abierto: true, nivel: p.nivel + 1 },
+      };
+    }
+    case 'palomarMueve': {
+      const s = tryWork(state, action);
+      return 'error' in s ? state : s;
+    }
+    case 'palomarPinta':
+      return nivelPalomar(state) >= PINTA_DESDE && esPaloma(action.paloma)
+        ? { ...state, palomar: { ...palomarDe(state), paloma: action.paloma } }
+        : state;
+    case 'visitaVuelve':
+      return vuelveDeVisita(state, action.hero);
+    case 'visitaDeja':
+      return dejaPropina(state, action.n);
+    case 'visitaRecoge':
+      return recogePropina(state, action.n);
+    case 'visitaInvita':
+      return state.beer < 1 ? state : { ...state, beer: state.beer - 1 };
+    case 'palomarPostigos': {
+      const { cerrado, ...p } = palomarDe(state);
+      if (!p.nivel || !!cerrado === action.cerrados) return state;
+      return { ...state, palomar: action.cerrados ? { ...p, cerrado: true } : p };
     }
     case 'cancelPaint': {
       if (!state.paints?.some((p) => p.id === action.id)) return state;
@@ -1349,7 +1721,7 @@ function backToJob(s: GameState, h: Hero, events: DawnEvent[]): void {
     }
     delete h.post;
     events.push({
-      t: msg('partida.aviso.sin_guardia', { heroe: h.name, camara: post === 'tesoro' }),
+      t: msg('partida.aviso.sin_guardia', { heroe: h.name, puesto: post }),
     });
   }
   if (!h.jobBefore) return;
@@ -1461,8 +1833,12 @@ function settleMission(
   // (Con el motor de su versión: el mismo con que se jugó en directo.)
   const fought = setup ? replayCombat(setup, orders) : null;
   // Sin jefe, la tirada va con su propio dado: así da lo mismo que cuando se jugó su pelea al
-  // empezar (`core/questFight.ts`).
-  const r = resolveMission(s, m, boss ? rng : resolverRng(m), fought ?? undefined);
+  // empezar (`core/questFight.ts`). Con Beta (T4.2), la pelea del motor, si la hay (jugada al
+  // empezar o, con el juego cerrado, ahora).
+  const plan = boss ? undefined : questPlan(m);
+  if (plan && planFights(m.quest, plan) && !m.fight) m.fight = questFight(s, m);
+  const own = plan && m.fight ? replayCombat(m.fight.setup) : null;
+  const r = resolveMission(s, m, boss ? rng : resolverRng(m), fought ?? own ?? undefined);
   s.reports.unshift(r);
   if (boss && roster) {
     // La pelea contra el jefe queda en el informe para verla ahora o más tarde.
@@ -1475,10 +1851,17 @@ function settleMission(
       sim: setup ? { setup, orders: orders ?? [] } : undefined,
     };
     if (setup && !orders) r.fight.sim!.auto = true;
+    // Vista en directo con el motor nuevo (Beta): a qué hora (el visor la repite a esa hora, J5).
+    if (setup && orders && (setup.engine ?? 1) >= 2) r.fight.clock = s.clock ?? 0;
     if (r.fight.won) {
       bump(s, 'bosses');
       defeated(s, `jefe:${boss}`);
-    }
+      descansa(s, m.quest);
+      if (m.quest.guarida) {
+        botinGuarida(s, rng, m.quest, r);
+        premioRevancha(s, m.quest, r);
+      }
+    } else beatenBy(s, `jefe:${boss}`);
   }
   // La pelea de un encargo sin jefe (jugada al empezar): también se puede ver desde el informe.
   if (!boss && m.fight)
@@ -1489,11 +1872,13 @@ function settleMission(
         fate: s.heroes.find((h) => h.id === x.id)?.status ?? 'muerto',
       })),
     );
-  if (m.quest.chain) advanceChain(s, rng, m.quest, r, events);
+  if (esDelCronista(m.quest)) advanceCronista(s, rng, m.quest, r, events);
+  else if (m.quest.chain) advanceChain(s, rng, m.quest, r, events);
+  if (m.quest.chain) descubreGuarida(s, m.quest, r);
   // Un éxito brillante a veces trae los planos de algo que no se sabía hacer.
   if (
     r.outcome === 'Éxito brillante' &&
-    knownRecipes(s).length < RECIPE_IDS.length &&
+    knownRecipes(s).length < recipeIds().length &&
     rng.chance(RECIPE_FIND)
   ) {
     const id = learnRecipe(s, rng)!;
@@ -1636,8 +2021,14 @@ export function healFor(
   if (part <= 0 || !state.heroes.some(needsCare)) return { s: state, cured: [], news: [] };
   // Primero, los catres en orden: se acuesta a los heridos que quepan.
   const news0: DawnEvent[] = [];
-  const sorted = structuredClone(state);
-  if (admit(sorted, (h) => backToJob(sorted, h, news0))) state = sorted;
+  // Se mira antes con una copia ligera: casi nunca cambia nada, y copiar la partida entera en cada
+  // paso del reloj, en una larga, se notaba.
+  const probe = { ...state, heroes: state.heroes.map((h) => ({ ...h })) };
+  if (admit(probe, () => {})) {
+    const sorted = structuredClone(state);
+    admit(sorted, (h) => backToJob(sorted, h, news0));
+    state = sorted;
+  }
   const plan = infirmaryPlan(state);
   const next = new Map(
     state.heroes
@@ -1708,7 +2099,7 @@ function freeGuild(s: GameState, rng: Rng, events: DawnEvent[], alive: number): 
   events.push({
     t: msg('partida.pago.libre', {
       taberna: customOf(s).name,
-      rango: rankMsg(rankIndex(s.rep)),
+      rango: gradoMsg(gradoDe(s.rep)),
       n: alive,
       oro: s.gold,
     }),
@@ -1799,6 +2190,7 @@ export function endDay(state: GameState, away = false): GameState {
   // Los talleres cuentan lo que quedaba del día (con la gente de hoy, antes de que cambie).
   events.push(...nightCrafts(s, rng, away));
   events.push(...nightPaints(s, away));
+  events.push(...nightRoble(s));
   // El rumor que no se ha tocado se pierde con la noche.
   s.rumor = undefined;
   // El forastero de una noche anterior ya se fue a mediodía; el suceso de esta noche, si no se
@@ -1982,7 +2374,8 @@ export function endDay(state: GameState, away = false): GameState {
         h.morale = Math.max(0, h.morale - 10);
         h.history.push(msg('partida.historial.volvio', { dia: s.day }));
         const toughened = !h.traits.some((t) => t.id === 'curtido');
-        if (toughened) h.traits.push({ id: 'curtido' });
+        if (toughened && engineNuevo() >= 2) secuela(s, h, 'curtido');
+        else if (toughened) h.traits.push({ id: 'curtido' });
         events.push({
           t: msg('partida.noche.vuelve_perdido', {
             heroe: h.name,
@@ -2005,6 +2398,9 @@ export function endDay(state: GameState, away = false): GameState {
       }
     }
   }
+
+  // Los hermanos de armas de quien ha muerto o se ha ido (Beta).
+  if (engineNuevo() >= 2) for (const c of chapas(s, hermanos(s))) events.push({ t: c.t, k: 'bad' });
 
   // Patio de entrenamiento: quien descansa en casa aprende un poco, pero de nivel se sube
   // peleando (encargos y asaltos): se queda a un punto.
@@ -2078,6 +2474,9 @@ export function endDay(state: GameState, away = false): GameState {
       // De guardia no se duerme: no descansa y va perdiendo moral (hay que ir rotando).
       const was = h.morale;
       h.morale = Math.max(Math.min(was, GUARD_FLOOR), was - GUARD_DROP);
+    } else if (h.guard) {
+      // Con el juego cerrado (o en el tutorial), de guardia ni se agota ni descansa: se queda
+      // como estaba (antes descansaba como los demás y volvía arriba del todo).
     } else if (strain && (h.idle ?? 0) > BORED_AFTER) {
       // Muchos días sin salir de aventura: se aburre.
       if (h.idle === BORED_AFTER + 1) bored.push(h.name);
@@ -2134,13 +2533,15 @@ export function endDay(state: GameState, away = false): GameState {
     q.expires--;
     q.fresh = false;
   }
-  const gone = s.quests.filter((q) => q.expires <= 0);
+  const gone = s.quests.filter((q) => q.expires <= 0 && !q.guarida);
   if (gone.length)
     events.push({ t: msg('partida.noche.caduca', { titulos: gone.map((q) => q.title) }) });
   s.quests = s.quests.filter((q) => q.expires > 0);
   let fresh = 0;
   while (
-    s.quests.filter((q) => !q.chain && !q.rescue && !q.rumor && !q.urgent && !q.caravan).length <
+    s.quests.filter(
+      (q) => !q.chain && !q.rescue && !q.rumor && !q.urgent && !q.caravan && !q.guarida,
+    ).length <
     BOARD_SIZE(s.fac.tab, s.fac.mapas) + (s.fac.torre >= 2 ? 1 : 0) - scaredClients(s)
   ) {
     s.quests.push(quest(s, rng));
@@ -2164,6 +2565,11 @@ export function endDay(state: GameState, away = false): GameState {
 
   // Cadenas de misiones: carta del siguiente cliente cuando toca.
   offerChain(s, rng, events);
+  // Con Beta y El Roble arreglado, la historia del cronista.
+  offerCronista(s, rng, events);
+  recuerdaHistorias(s, events);
+  vuelvenJefes(s, events);
+  avisaRevancha(s, events);
 
   // Día de pago (si la deuda se pagó antes, ya no hay cuotas).
   const pay = s.mode !== 'libre' ? SCHEDULE.find((p) => p.day === s.day) : undefined;
@@ -2232,7 +2638,7 @@ export function endDay(state: GameState, away = false): GameState {
   vaultNews(s, events);
   // Sin encargos, la fama se olvida (solo jugando); si ha subido el rango, se cuenta.
   if (!away) fadeFame(s, events);
-  checkRank(s, events);
+  checkRank(s, events, rng);
 
   // Mañana cada uno cuenta en su sala desde que llega (con el juego cerrado no hay escena que lo
   // diga: se le da por llegado al empezar la jornada).

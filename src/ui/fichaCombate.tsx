@@ -12,28 +12,34 @@ import {
   comparar,
   desglose,
   fichaVisible,
+  num,
   piezaDa,
   quitaDe,
+  repetidos,
   subeEnPelea,
   ventajas,
   type Cifra,
   type Parte,
+  type Repetido,
 } from '../core/fichaVista';
-import { ABILITIES, CRIT_MULT, HEAL, MISS } from '../core/fight';
-import type { Gear } from '../core/gear';
+import { RESPUESTA } from '../core/clases';
+import { RITMO } from '../core/combat';
+import { ABILITIES, HEAL, MISS } from '../core/fight';
+import type { Gear, Slot } from '../core/gear';
 import type { GameState, Hero, Item, ItemPerk } from '../core/model';
 import type { AttrId } from '../core/party';
 import { CLASS_NAMES } from '../data/labels';
 import { itemName, perkName, perkText } from '../data/items';
 import { list, numero, t } from '../textos';
 import { Icon } from './icons';
+import { CifraIcono } from './PiezaCifras';
 
 /** Decimales con que se enseña cada cifra (la duda 2: con un decimal). */
 const DEC: Record<Cifra, number> = {
   max: 0,
   atk: 1,
   def: 1,
-  every: 2,
+  every: 1,
   dodge: 0,
   crit: 0,
   mind: 1,
@@ -43,17 +49,20 @@ const DEC: Record<Cifra, number> = {
 const PCT: Partial<Record<Cifra, true>> = { dodge: true, crit: true };
 
 /** El contexto de la ficha en la partida (la armería de la casa). */
-export const ctxOf = (game: Pick<GameState, 'fac'>): FichaCtx => ({ fac: game.fac });
+export const ctxOf = (game: Pick<GameState, 'fac' | 'arbol'>): FichaCtx => ({
+  fac: game.fac,
+  arbol: game.arbol,
+});
 
 type F = ReturnType<typeof fichaVisible>;
 
-/** La recarga de su habilidad (s), con la Mente. */
-const recarga = (f: F) => ABILITIES[f.ability].every / f.mind;
+/** La recarga de su habilidad (segundos de verdad), con la Mente. */
+const recarga = (f: F) => (ABILITIES[f.ability].every / f.mind) * RITMO;
 
 /** Una cifra tal como se enseña (sin unidad). */
 export function cifraNum(c: Cifra, f: F): string {
   if (c === 'mind') return numero(recarga(f), DEC.mind);
-  const v = f[c] as number;
+  const v = num(f, c);
   return numero(PCT[c] ? v * 100 : v, DEC[c]);
 }
 
@@ -154,7 +163,10 @@ export function explicaCifra(
       : c === 'dodge'
         ? t('ficha.combate.porque.dodge', { fallo: Math.round(MISS * 100) })
         : c === 'crit'
-          ? t('ficha.combate.porque.crit', { mult: numero(CRIT_MULT, 1) })
+          ? t('ficha.combate.porque.crit', {
+              mult: numero(RESPUESTA.critico, 1),
+              azar: Math.round(f.azar * 100),
+            })
           : c === 'cool' && f.first
             ? t('ficha.combate.porque.cool_alerta')
             : t(`ficha.combate.porque.${c}`);
@@ -242,6 +254,16 @@ export function fraseCambio(aguante: number, pegada: number): { texto: string; t
   return { texto, tono: up && !down ? 'up' : down && !up ? 'down' : up ? 'mix' : '' };
 }
 
+/** El aviso de que una pieza trae un efecto que ya le da otra (T2.4): «Ya lleva Bloqueo (…)». */
+export const repetidoTexto = (r: Repetido) =>
+  t('ficha.combate.no_se_suma', { efecto: perkName(r.perk), objeto: itemName(r.ya) });
+
+/** El aviso de una pieza del arcón para quien la llevaría en `slot` (o null si no repite). */
+export function avisoPieza(worn: Gear | undefined, slot: Slot, it: Item): string | null {
+  const r = repetidos(worn, { ...worn, [slot]: it })[0];
+  return r ? repetidoTexto(r) : null;
+}
+
 /**
  * Al equipar (b): la frase de lo que gana en la pelea y solo las cifras que cambian, antes →
  * después (en verde o en rojo), y las ventajas que gana o pierde.
@@ -250,10 +272,13 @@ export function CombateCompara({
   game,
   hero: h,
   despues,
+  sin = [],
 }: {
   game: GameState;
   hero: Hero;
   despues: Gear;
+  /** Las cifras que ya se dicen al lado (el arma: su golpe y su ritmo). */
+  sin?: readonly Cifra[];
 }) {
   const ctx = ctxOf(game);
   const cmp = comparar(h, h.worn, despues, ctx);
@@ -265,20 +290,22 @@ export function CombateCompara({
   return (
     <div class="combate-cmp">
       <p class={`combate-frase ${frase.tono}`}>{frase.texto}</p>
-      {cmp.cambios.map((x) => {
-        const up = mejor(x.c, valorDe(x.c, a), valorDe(x.c, b));
-        return (
-          <span key={x.c} class={`combate-row ${up ? 'up' : 'down'}`}>
-            <span>{cifraNombre(x.c, a)}</span>
-            <b>
-              {t('ficha.combate.cambio', {
-                antes: cifraValor(x.c, a),
-                despues: cifraValor(x.c, b),
-              })}
-            </b>
-          </span>
-        );
-      })}
+      {cmp.cambios
+        .filter((x) => !sin.includes(x.c))
+        .map((x) => {
+          const up = mejor(x.c, valorDe(x.c, a), valorDe(x.c, b));
+          return (
+            <span key={x.c} class={`combate-row ${up ? 'up' : 'down'}`}>
+              <span>{cifraNombre(x.c, a)}</span>
+              <b>
+                {t('ficha.combate.cambio', {
+                  antes: cifraValor(x.c, a),
+                  despues: cifraValor(x.c, b),
+                })}
+              </b>
+            </span>
+          );
+        })}
       {cmp.gana.map((p) => (
         <span key={p} class="combate-row up">
           <span>
@@ -295,13 +322,18 @@ export function CombateCompara({
           <b>{t('ficha.combate.pierde_ventaja')}</b>
         </span>
       ))}
+      {repetidos(h.worn, despues).map((r) => (
+        <small key={r.perk} class="combate-aviso">
+          <Icon name="star" size={10} /> {repetidoTexto(r)}
+        </small>
+      ))}
     </div>
   );
 }
-const valorDe = (k: Cifra, f: F) => (k === 'mind' ? -recarga(f) : (f[k] as number));
+const valorDe = (k: Cifra, f: F) => (k === 'mind' ? -recarga(f) : num(f, k));
 
-/** Las chapas de pelea de una casilla de equipo (c): dos como mucho; sin cifras, su ventaja. */
-export function chapasPelea(it: Item): { k: string; texto: string }[] {
+/** Las cifras de una casilla de equipo (c): dos como mucho; sin cifras, su ventaja. */
+export function chapasPelea(it: Item): ({ k: Cifra; n: string } | { k: 'perk'; n: string })[] {
   const da = piezaDa(it);
   // Lo que viene de su ventaja ya lo dice la estrella (o su nombre, si no da nada más).
   const sin = it.perk ? piezaDa({ ...it, perk: undefined }) : da;
@@ -309,18 +341,20 @@ export function chapasPelea(it: Item): { k: string; texto: string }[] {
   const out = orden
     .filter((k) => da[k] !== undefined && da[k] === sin[k] && seVe(k, da[k]!))
     .slice(0, 2)
-    .map((k) => ({ k, texto: t(`ficha.combate.chapa.${k}`, { n: chapaNum(k, da[k]!) }) }));
-  if (!out.length && it.perk) return [{ k: 'perk', texto: perkName(it.perk).toUpperCase() }];
+    .map((k) => ({ k, n: chapaNum(k, da[k]!) }));
+  if (!out.length && it.perk) return [{ k: 'perk', n: perkName(it.perk).toUpperCase() }];
   return out;
 }
 /** Lo que se dice de una pieza (el primer golpe de la Alerta ya lo dice su ventaja). */
 const EN_PIEZA = CIFRAS.filter((k) => k !== 'cool');
 const chapaNum = (k: Cifra, v: number) =>
-  PCT[k] || k === 'mind' ? numero(v * 100, 0) : numero(v, k === 'max' ? 0 : 1);
+  PCT[k] || k === 'mind'
+    ? t('ficha.combate.pct_corto', { n: numero(v * 100, 0) })
+    : numero(v, k === 'max' ? 0 : 1);
 
 /**
  * Lo que da una pieza en la pelea, en su recuadro del arcón (c): una línea por cifra (con su
- * chapa), su ventaja y, si no da nada más que su ventaja, que lo diga.
+ * icono), su ventaja y, si no da nada más que su ventaja, que lo diga.
  */
 export function PiezaPelea({ it }: { it: Item }) {
   const da = piezaDa(it);
@@ -329,7 +363,7 @@ export function PiezaPelea({ it }: { it: Item }) {
     <div class="item-tip-stats pieza-pelea">
       {filas.map((k) => (
         <span key={k}>
-          <b class={`item-chip chapa-${k}`}>{t(`ficha.combate.corto.${k}`)}</b>{' '}
+          <CifraIcono k={k} size={16} />{' '}
           {t(`ficha.combate.pieza.${k}`, {
             n: PCT[k] || k === 'mind' ? numero(da[k]! * 100, 0, true) : numero(da[k]!, 1, true),
           })}
@@ -371,6 +405,25 @@ export function piezaResumen(it: Item): string {
   );
   if (it.perk) partes.push(`★ ${perkName(it.perk)}`);
   return partes.join(' · ');
+}
+
+/** Lo que gana una pieza al pasar de `a` a `b` (el taller): cada cifra que cambia, escrita. */
+export function piezaGana(a: Item, b: Item): { k: Cifra; texto: string }[] {
+  const de = piezaDa(a);
+  const da = piezaDa(b);
+  return EN_PIEZA.flatMap((k) => {
+    const v = (da[k] ?? 0) - (de[k] ?? 0);
+    if (!seVe(k, v)) return [];
+    const pct = PCT[k] || k === 'mind';
+    return [
+      {
+        k,
+        texto: t(`ficha.combate.pieza.${k}`, {
+          n: pct ? numero(v * 100, 0, true) : numero(v, 1, true),
+        }),
+      },
+    ];
+  });
 }
 
 /** Lo que se enseña el orden del primer golpe al empezar la pelea (s de pelea; la duda 7). */

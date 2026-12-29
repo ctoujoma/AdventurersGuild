@@ -3,7 +3,8 @@ import { newGame, reduce } from '../core/game';
 import { brewAt } from '../core/larder';
 import type { GameState, Room } from '../core/model';
 import { candidatesFor, crewAlerts, crewGroups, taskLabel, taskOf, taskOptions } from './crew';
-import { GUARD, GUARD_VAULT, planDrop, planTask, type Task } from './drop';
+import { setBeta } from '../core/motor/beta';
+import { GUARD, GUARD_BALCON, GUARD_VAULT, planDrop, planTask, type Task } from './drop';
 
 const roomOf = (s: GameState, type: Room['type']) => s.building.rooms.find((r) => r.type === type)!;
 const group = (s: GameState, key: string) => crewGroups(s).find((g) => g.key === key)!;
@@ -26,6 +27,28 @@ describe('la casa por tareas', () => {
     expect(group(s, 'descansan').people.every((p) => p.hero)).toBe(true);
     // La enfermería está rota: no tiene puestos, no sale.
     expect(crewGroups(s).some((g) => g.key === roomOf(s, 'enfermeria').id)).toBe(false);
+  });
+
+  it('con Beta y el recibidor de dos alturas sale el puesto del balcón; sin Beta, no', () => {
+    let s = newGame('balcon');
+    roomOf(s, 'recibidor').h = 2;
+    s.heroes.push({ ...s.heroes[0]!, id: 'arq', cls: 'explorador', worn: undefined });
+    s.heroes.push({ ...s.heroes[0]!, id: 'gue', cls: 'guerrero', worn: undefined });
+    expect(crewGroups(s).some((g) => g.key === GUARD_BALCON)).toBe(false);
+    setBeta(true);
+    try {
+      expect(group(s, GUARD_BALCON).slots).toBe(1);
+      expect(planTask(s, 'gue', GUARD_BALCON).ok).toBe(false);
+      s = task(s, 'arq', GUARD_BALCON);
+      expect(taskOf(s, 'arq')).toBe(GUARD_BALCON);
+      expect(taskLabel(s, 'arq')).toBe('Guarda el balcón');
+      expect(group(s, GUARD_BALCON).people.map((p) => p.id)).toEqual(['arq']);
+      // De la puerta al balcón y de vuelta.
+      s = task(s, 'arq', GUARD);
+      expect(s.heroes.find((h) => h.id === 'arq')!.post).toBeUndefined();
+    } finally {
+      setBeta(false);
+    }
   });
 
   it('en la enfermería cada uno dice la mano que pone, y la sala lo que falta para curar antes', () => {

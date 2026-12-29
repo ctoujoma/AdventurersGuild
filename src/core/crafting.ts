@@ -7,8 +7,8 @@
  */
 import {
   RECIPES,
-  RECIPE_BY_ICON,
-  RECIPE_IDS,
+  recipeIds,
+  recipeOf,
   WORKSHOP_PLACE,
   type Recipe,
   type RecipeId,
@@ -41,14 +41,30 @@ import {
   POTION_HERBS,
   POTION_HOURS,
 } from './balance';
-import type { Craft, CraftEnd, DawnEvent, GameState, Item, ItemIcon, Rarity, Room } from './model';
+import type {
+  Craft,
+  CraftEnd,
+  DawnEvent,
+  GameState,
+  Hero,
+  Item,
+  ItemIcon,
+  Rarity,
+  Room,
+} from './model';
 import { Rng } from './rng';
 import { active } from './rooms';
+import { convertida, deHilo, dePieza } from './hilos';
+import { manosLibres, noPuede } from './equipar';
+import { gearList, gearPower, slotOf } from './gear';
+import { devuelveDe, repetidasDe, seTempla, subidaDe, topeDe } from './templado';
+import { isBeta } from './motor/beta';
 import { workAt, workedIn } from './workers';
 import { hasUnlock, unlockSource } from './goals';
 import { bump } from './feats';
 import {
   matMsg,
+  matsMsg,
   gainMats,
   hasMats,
   missing,
@@ -59,12 +75,12 @@ import {
 import { msg, t } from '../textos';
 
 /** Las salas que son taller (las que tienen recetas). */
-const SHOPS = new Set<RoomType>(RECIPE_IDS.map((id) => RECIPES[id].room));
+const SHOPS = new Set<RoomType>(Object.values(RECIPES).map((r) => r.room));
 export const isWorkshop = (t: RoomType) => SHOPS.has(t);
 
 /** Las recetas que se saben: las de serie y las aprendidas. */
 export function knownRecipes(s: GameState): RecipeId[] {
-  return RECIPE_IDS.filter((id) => RECIPES[id].free || s.recipes?.includes(id));
+  return recipeIds().filter((id) => RECIPES[id].free || s.recipes?.includes(id));
 }
 
 /**
@@ -73,7 +89,7 @@ export function knownRecipes(s: GameState): RecipeId[] {
  */
 export function learnRecipe(s: GameState, rng: Rng): RecipeId | null {
   const known = knownRecipes(s);
-  const missing = RECIPE_IDS.filter((id) => !known.includes(id));
+  const missing = recipeIds().filter((id) => !known.includes(id));
   if (!missing.length) return null;
   const have = missing.filter((id) => s.building.rooms.some((r) => r.type === RECIPES[id].room));
   const id = rng.pick(have.length ? have : missing);
@@ -82,7 +98,7 @@ export function learnRecipe(s: GameState, rng: Rng): RecipeId | null {
 }
 
 /** Las recetas de una sala, sabidas o no (las que no, dicen cómo se aprenden). */
-export const recipesFor = (t: RoomType) => RECIPE_IDS.filter((id) => RECIPES[id].room === t);
+export const recipesFor = (t: RoomType) => recipeIds().filter((id) => RECIPES[id].room === t);
 
 export const craftsIn = (s: GameState, roomId: string) =>
   (s.crafts ?? []).filter((c) => c.room === roomId);
@@ -185,6 +201,10 @@ export const ICON_MATERIAL: Record<ItemIcon, Material> = {
   varita: 'madera',
 };
 
+/** Lo mismo, de un objeto: el arco no tiene dibujo propio, pero es de madera. */
+export const materialDe = (it: Pick<Item, 'icon' | 'arma'>): Material =>
+  it.arma === 'arco' ? 'madera' : ICON_MATERIAL[it.icon!];
+
 /** El taller que mejora cada dibujo. */
 const ICON_SHOP: Record<ItemIcon, RoomType> = {
   espada: 'forja',
@@ -198,15 +218,18 @@ const ICON_SHOP: Record<ItemIcon, RoomType> = {
   varita: 'alquimia',
 };
 
+/** El taller donde se mejora, se sube y se desmonta una pieza. */
+export const tallerDe = (it: Pick<Item, 'icon'>): RoomType => ICON_SHOP[it.icon!];
+
 /** Lo que cuesta mejorar un objeto un paso más (null si no se puede mejorar más o no se mejora). */
 export function temperCost(
   it: Item,
 ): { room: RoomType; gold: number; hours: number; mats: Mats; to: number } | null {
   if (!it.icon || !it.kind || it.kind === 'tesoro') return null;
   const to = (it.plus ?? 0) + 1;
-  if (to > TEMPER_MASTER) return null;
+  if (to > (seTempla(it) ? topeDe(it) : TEMPER_MASTER)) return null;
   // Pasado el tope de siempre, la obra maestra: pide cristal además de su material.
-  const mats: Mats = { [ICON_MATERIAL[it.icon]]: to };
+  const mats: Mats = { [materialDe(it)]: to };
   if (to > TEMPER_MAX) mats.cristal = (mats.cristal ?? 0) + TEMPER_CRYSTAL;
   return {
     room: ICON_SHOP[it.icon],
@@ -217,34 +240,121 @@ export function temperCost(
   };
 }
 
-/** Por qué no se puede mejorar un objeto del arcón en un taller (null = se puede). */
-export function canTemper(s: GameState, roomId: string, itemId: string): string | null {
+// ---------- Lo que lleva puesto un héroe ----------
+
+const enCasa = (h: Hero) => h.status === 'ok' || h.status === 'herido';
+
+/** Lo que llevan puesto los que están en casa: también se puede mejorar (se les quita mientras). */
+export const puestos = (s: GameState): { it: Item; h: Hero }[] =>
+  s.heroes.filter(enCasa).flatMap((h) => gearList(h).map((it) => ({ it, h })));
+
+/** La pieza que se va a mejorar: del arcón o, con `heroId`, la que lleva puesta ese héroe. */
+function piezaDe(s: GameState, itemId: string, heroId?: string): Item | undefined {
+  if (!heroId) return s.inventory.find((x) => x.id === itemId);
+  return puestos(s).find((x) => x.h.id === heroId && x.it.id === itemId)?.it;
+}
+
+/** La saca del arcón o se la quita a su héroe. Devuelve la pieza y, si era de alguien, de quién. */
+function saca(s: GameState, itemId: string, heroId?: string): Pick<Craft, 'item' | 'de'> {
+  const item = piezaDe(s, itemId, heroId)!;
+  if (!heroId) {
+    s.inventory = s.inventory.filter((it) => it !== item);
+    return { item };
+  }
+  const h = s.heroes.find((x) => x.id === heroId)!;
+  const worn = { ...h.worn };
+  delete worn[slotOf(item)!];
+  h.worn = worn;
+  // Se queda con la suya de serie: si es de dos manos, suelta el escudo (y vuelve con el arma).
+  const escudo = worn.cuerpo;
+  manosLibres(s, h);
+  const suelto = escudo && !h.worn?.cuerpo ? escudo.id : undefined;
+  if (h.worn && !Object.keys(h.worn).length) delete h.worn;
+  return { item, de: { hero: heroId, ...(suelto ? { escudo: suelto } : {}) } };
+}
+
+/**
+ * A quién le vuelve la pieza de un trabajo al recogerla: a su dueño, si está en casa y no lleva ya
+ * otra mejor en su sitio. Si no, va al arcón.
+ */
+export function vuelveA(s: GameState, c: Craft, it = c.queda ?? c.item): Hero | undefined {
+  const h = c.de && s.heroes.find((x) => x.id === c.de!.hero);
+  const slot = it && slotOf(it);
+  if (!h || !it || !slot || !enCasa(h) || noPuede(h, it)) return undefined;
+  const otra = h.worn?.[slot];
+  return otra && gearPower(otra) > gearPower(it) ? undefined : h;
+}
+
+/** Deja la pieza donde estaba: puesta en su dueño (y se lo cuenta en `news`) o en el arcón. */
+function devuelve(s: GameState, c: Craft, it: Item, news?: DawnEvent[]): void {
+  const antes = c.de && s.heroes.find((x) => x.id === c.de!.hero);
+  const dueno = vuelveA(s, c, it);
+  s.inventory = [...s.inventory];
+  if (!dueno) {
+    s.inventory.push(it);
+    if (antes) news?.push({ t: msg('talleres.aviso.al_arcon', { heroe: antes.name }) });
+    return;
+  }
+  const h: Hero = { ...dueno, worn: { ...dueno.worn } };
+  const slot = slotOf(it)!;
+  const otra = h.worn![slot];
+  if (otra) s.inventory.push(otra);
+  h.worn![slot] = it;
+  if (slot === 'arma') delete h.sinArma;
+  const escudo = s.inventory.find((x) => x.id === c.de!.escudo);
+  if (escudo && !h.worn!.cuerpo && !noPuede(h, escudo)) {
+    s.inventory = s.inventory.filter((x) => x !== escudo);
+    h.worn!.cuerpo = escudo;
+  }
+  manosLibres(s, h);
+  s.heroes = s.heroes.map((x) => (x === dueno ? h : x));
+  news?.push({ t: msg('talleres.aviso.vuelve', { heroe: h.name }), k: 'good' });
+}
+
+/** Lo de un héroe que está en un taller (y le volverá). */
+export const enTaller = (s: GameState, heroId: string): Craft[] =>
+  (s.crafts ?? []).filter((c) => c.de?.hero === heroId);
+
+/**
+ * Por qué no se puede mejorar un objeto en un taller (null = se puede): del arcón o, con `heroId`,
+ * el que lleva puesto ese héroe.
+ */
+export function canTemper(
+  s: GameState,
+  roomId: string,
+  itemId: string,
+  heroId?: string,
+): string | null {
   const why = canStart(s, roomId);
   if (why) return why;
   const r = s.building.rooms.find((x) => x.id === roomId)!;
-  const it = s.inventory.find((x) => x.id === itemId);
+  const it = piezaDe(s, itemId, heroId);
   if (!it) return t('talleres.error.no_arcon_puesto');
   const cost = temperCost(it);
   if (!cost)
     return t(
-      (it.plus ?? 0) >= TEMPER_MASTER ? 'talleres.error.mejorado' : 'talleres.error.no_mejora',
+      (it.plus ?? 0) >= (seTempla(it) ? topeDe(it) : TEMPER_MASTER)
+        ? 'talleres.error.mejorado'
+        : 'talleres.error.no_mejora',
     );
   if (cost.room !== r.type) return t('talleres.error.otro_taller');
   if (s.gold < cost.gold) return t('partida.error.faltan', { n: cost.gold - s.gold });
   return lackText(s, cost.mats);
 }
 
-/** Empieza a mejorar un objeto (ya comprobado con `canTemper`): sale del arcón mientras tanto. */
-export function startTemper(s: GameState, roomId: string, itemId: string): void {
-  const item = s.inventory.find((it) => it.id === itemId)!;
-  const cost = temperCost(item)!;
-  s.inventory = s.inventory.filter((it) => it !== item);
+/**
+ * Empieza a mejorar un objeto (ya comprobado con `canTemper`): sale del arcón, o se le quita a su
+ * héroe, mientras tanto.
+ */
+export function startTemper(s: GameState, roomId: string, itemId: string, heroId?: string): void {
+  const pieza = saca(s, itemId, heroId);
+  const cost = temperCost(pieza.item!)!;
   s.gold -= cost.gold;
   spendMats(s, cost.mats);
   const c: Craft = {
     id: `c${s.uid++}`,
     room: roomId,
-    item,
+    ...pieza,
     temper: true,
     need: hoursToWork(cost.hours),
     done: 0,
@@ -255,16 +365,84 @@ export function startTemper(s: GameState, roomId: string, itemId: string): void 
   s.crafts = [...(s.crafts ?? []), c];
 }
 
-/** Los objetos del arcón que se pueden desmontar en un taller (enseñan una receta que no se sabe). */
+/**
+ * Por qué no se puede subir de calidad un arma del arcón (Beta; null = se puede): con otra igual
+ * (`con`, su id) o, sin ella, con materiales caros.
+ */
+export function canSubir(
+  s: GameState,
+  roomId: string,
+  itemId: string,
+  con?: string,
+  heroId?: string,
+): string | null {
+  const why = canStart(s, roomId);
+  if (why) return why;
+  const it = piezaDe(s, itemId, heroId);
+  if (!it) return t('talleres.error.no_arcon_puesto');
+  const sube = subidaDe(it);
+  const cost = con ? sube?.con : sube?.sin;
+  if (!cost) return t('talleres.error.no_sube');
+  if (tallerDe(it) !== s.building.rooms.find((x) => x.id === roomId)!.type)
+    return t('talleres.error.otro_taller');
+  if (con && !repetidasDe(it, s.inventory).some((x) => x.id === con))
+    return t('talleres.error.no_repetida');
+  if (s.gold < cost.gold) return t('partida.error.faltan', { n: cost.gold - s.gold });
+  return lackText(s, cost.mats);
+}
+
+/** Empieza a subirla (ya comprobado con `canSubir`): sale de donde esté y, del arcón, la repetida. */
+export function startSubir(
+  s: GameState,
+  roomId: string,
+  itemId: string,
+  con?: string,
+  heroId?: string,
+): void {
+  const pieza = saca(s, itemId, heroId);
+  const item = pieza.item!;
+  const otra = con ? s.inventory.find((it) => it.id === con) : undefined;
+  const sube = subidaDe(item)!;
+  const cost = otra ? sube.con : sube.sin!;
+  s.inventory = s.inventory.filter((it) => it !== otra);
+  s.gold -= cost.gold;
+  spendMats(s, cost.mats);
+  const c: Craft = {
+    id: `c${s.uid++}`,
+    room: roomId,
+    ...pieza,
+    sube: true,
+    queda: sube.queda,
+    need: hoursToWork(cost.hours),
+    done: 0,
+    at: partOf(s),
+    gold: cost.gold,
+    mats: cost.mats,
+  };
+  if (otra) c.con = otra;
+  s.crafts = [...(s.crafts ?? []), c];
+}
+
+/**
+ * Los objetos del arcón que se pueden desmontar en un taller: los que enseñan una receta que no se
+ * sabe y, con Beta, todo el equipo (por su material).
+ */
 export function undoable(s: GameState, roomId: string): Item[] {
   const r = s.building.rooms.find((x) => x.id === roomId);
   if (!r) return [];
   const known = knownRecipes(s);
   const busy = new Set((s.crafts ?? []).map((c) => c.recipe).filter((r) => !!r));
   return s.inventory.filter((it) => {
-    const id = it.icon && RECIPE_BY_ICON[it.icon];
+    if (seTempla(it)) return tallerDe(it) === r.type;
+    const id = recipeOf(it);
     return !!id && RECIPES[id].room === r.type && !known.includes(id) && !busy.has(id);
   });
+}
+
+/** La receta que puede enseñar un objeto al desmontarlo (si no se sabe ya). */
+export function ensena(s: GameState, it: Item): RecipeId | undefined {
+  const id = recipeOf(it);
+  return id && !knownRecipes(s).includes(id) ? id : undefined;
 }
 
 /** Por qué no se puede desmontar un objeto en un taller (null = se puede). */
@@ -303,13 +481,15 @@ export function startUndo(s: GameState, roomId: string, itemId: string): void {
   const c: Craft = {
     id: `c${s.uid++}`,
     room: roomId,
-    recipe: RECIPE_BY_ICON[item.icon!]!,
     need: hoursToWork(UNDO_HOURS),
     done: 0,
     at: partOf(s),
     gold: 0,
     item,
   };
+  const recipe = ensena(s, item);
+  if (recipe) c.recipe = recipe;
+  if (seTempla(item)) c.da = devuelveDe(item);
   s.crafts = [...(s.crafts ?? []), c];
 }
 
@@ -331,7 +511,8 @@ export function cancelCraft(s: GameState, id: string): void {
   const c = s.crafts?.find((x) => x.id === id && !x.ready);
   if (!c) return;
   s.gold += c.gold;
-  if (c.item) s.inventory.push(c.item);
+  if (c.item) devuelve(s, c, c.item);
+  if (c.con) s.inventory.push(c.con);
   if (c.mats) {
     const mats = { ...s.mats };
     for (const [m, n] of Object.entries(c.mats) as [Material, number][])
@@ -521,6 +702,9 @@ export const goodChance = (s: GameState, roomId: string) => qualityOdds(s, roomI
 
 /** El objeto que sale de una receta según su calidad (el bueno: el común con +1 y en verde). */
 export function crafted(rc: Recipe, q: Quality): GearBase {
+  const r = q === 'raro' ? 2 : q === 'bueno' ? 1 : 0;
+  if (rc.hilo) return deHilo(rc.hilo, r);
+  if (rc.pieza && isBeta()) return dePieza(rc.pieza, r);
   if (q === 'raro') return structuredClone(rc.good);
   const base = structuredClone(rc.common);
   if (q === 'comun') return base;
@@ -615,7 +799,7 @@ function finish(s: GameState, c: Craft, rng: Rng, news: DawnEvent[]): void {
   s.inventory = [...s.inventory];
   if (c.temper && c.item) {
     const it = { ...c.item, plus: (c.item.plus ?? 0) + 1 };
-    s.inventory.push(it);
+    const vuelve = !!c.de;
     bump(s, 'tempered');
     logEnd(s, c, 'templado');
     const room = s.building.rooms.find((r) => r.id === c.room);
@@ -624,16 +808,54 @@ function finish(s: GameState, c: Craft, rng: Rng, news: DawnEvent[]): void {
         taller: shopMsg(room?.type),
         objeto: it.name,
         mas: it.plus,
+        vuelve,
       }),
       k: 'good',
     });
+    devuelve(s, c, it, news);
     return;
   }
-  const rc = RECIPES[c.recipe!];
-  const place = shopMsg(rc.room);
+  if (c.sube && c.queda) {
+    const it = c.queda;
+    const vuelve = !!c.de;
+    bump(s, 'tempered');
+    logEnd(s, c, 'templado');
+    const taller = shopMsg(s.building.rooms.find((r) => r.id === c.room)?.type);
+    news.push({
+      t:
+        it.rarity === 4
+          ? msg('talleres.aviso.mejorado', { taller, objeto: it.name, mas: it.plus, vuelve })
+          : msg('talleres.aviso.subido', {
+              taller,
+              objeto: it.name,
+              calidad: it.rarity ?? 0,
+              vuelve,
+            }),
+      k: 'good',
+    });
+    devuelve(s, c, it, news);
+    return;
+  }
+  const place = shopMsg(s.building.rooms.find((r) => r.id === c.room)?.type);
   if (c.item) {
     // Desmontar devuelve algo de su material (si cabe).
-    if (c.item.icon) gainMats(s, { [ICON_MATERIAL[c.item.icon]]: 1 });
+    if (c.da) {
+      const { warn } = gainMats(s, c.da);
+      news.push({
+        t: msg('talleres.aviso.desmontado_da', {
+          taller: place,
+          objeto: c.item.name,
+          mats: matsMsg(c.da),
+        }),
+        k: 'good',
+      });
+      if (warn) news.push({ t: warn });
+    } else if (c.item.icon) gainMats(s, { [materialDe(c.item)]: 1 });
+    // Sin nada que aprender (ya se sabe, o es legendaria), solo el material.
+    if (!c.recipe || s.recipes?.includes(c.recipe)) {
+      logEnd(s, c, 'hecho', c.item.rarity);
+      return;
+    }
     if (rng.chance(undoChance(s, c.room))) {
       s.recipes = [...(s.recipes ?? []), c.recipe!];
       logEnd(s, c, 'receta');
@@ -651,10 +873,12 @@ function finish(s: GameState, c: Craft, rng: Rng, news: DawnEvent[]): void {
     }
     return;
   }
+  const rc = RECIPES[c.recipe!];
   const odds = qualityOdds(s, c.room);
   const roll = rng.next();
   const q: Quality = roll < odds.raro ? 'raro' : roll < odds.raro + odds.bueno ? 'bueno' : 'comun';
-  const base = crafted(rc, q);
+  // Lo que se encargó antes de encender Beta sale ya de su hilo.
+  const base = isBeta() ? convertida(crafted(rc, q)) : crafted(rc, q);
   s.inventory.push({ ...base, id: `i${s.uid++}` });
   logEnd(s, c, 'hecho', base.rarity ?? 0);
   bump(s, 'crafted');
@@ -729,7 +953,8 @@ function stepOnce(s: GameState, part: number, rng: Rng, unseen: boolean, news: D
     if (!s.building.rooms.some((r) => r.id === c.room)) {
       // El taller ya no está: se devuelve lo pagado o el objeto.
       s.gold += c.gold;
-      if (c.item) s.inventory = [...s.inventory, c.item];
+      if (c.item) devuelve(s, c, c.item, news);
+      if (c.con) s.inventory = [...s.inventory, c.con];
       logEnd(s, c, 'cancelado');
       continue;
     }

@@ -3,3 +3,6 @@ llena_camara: "Ya hay {n} de guardia en la cámara."
 llena_puerta: "Ya hay {n} de guardia en la puerta. Mejora el recibidor para que quepan más."
 # Herido leve: no hace guardia hasta estar sano (50 % de vida).
 herido: "{heroe} está {sexo, select, f {herida} other {herido}}: hasta que se recupere, nada de guardias."
+sin_balcon: "El recibidor aún no tiene balcón: hazle otra altura."
+lleno_balcon: "Ya hay alguien de guardia en el balcón."
+de_cerca: "{heroe} pega de cerca: en el balcón hace falta un arco, un báculo o una varita."

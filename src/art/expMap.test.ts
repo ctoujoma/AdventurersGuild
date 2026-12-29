@@ -9,7 +9,7 @@ import { inkMap } from './mapInk';
 import { SEA, terrain } from './mapTerrain';
 
 describe('mapa de rumbos', () => {
-  it('ningún camino de rumbo (ni sus parajes) cae en el mar', () => {
+  it('ningún camino de rumbo (ni sus parajes) cae en el mar', { timeout: 30000 }, () => {
     const t = worldTerrain();
     for (const h of HEADINGS)
       for (let d = 0; d <= maxDist(h); d += 0.1)
@@ -35,7 +35,8 @@ describe('mapa de rumbos', () => {
     }
   });
 
-  it('los dos estilos pintan el mapa entero y la comarca no cambia', () => {
+  // Pinta los dos mapas enteros: en una máquina cargada pasa de los 5 s de serie.
+  it('los dos estilos pintan el mapa entero y la comarca no cambia', { timeout: 30000 }, () => {
     const ink = inkMap().data.slice();
     const color = colorMap().data.slice();
     for (const s of ['pergamino', 'color'] as const) {

@@ -45,6 +45,7 @@ const SLOTS = {
   servicio: [1, 1, 3],
   veteranos: [1, 2, 3],
   torre: [0, 3, 1],
+  almacen: [1, 1, 3],
 };
 const types = process.argv[4] ? process.argv[4].split(',') : Object.keys(SLOTS);
 /**

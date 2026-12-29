@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3 árboles por clase</title>
+    <meta
+      name="claude:search"
+      content="Borrador de los árboles de habilidades de las cinco clases de un juego de gremio: nodo inicial común y dos ramas (subclases) por clase, con especiales y reacciones por color, mejoras y huecos. Cada árbol se aprueba o se cambia con notas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --sky1: #3b2f63;
+        --sky2: #c9789a;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      .band {
+        padding: clamp(22px, 4vw, 48px) max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      header {
+        background: linear-gradient(180deg, var(--sky1), var(--sky2));
+        color: #fff;
+      }
+      header h1 {
+        font-size: clamp(26px, 4vw, 42px);
+      }
+      header p {
+        max-width: 70ch;
+        margin: 0.6em 0 0;
+        color: #f3e9f2;
+      }
+      .mesa {
+        margin-top: 18px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 14px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+        color: #f1ece2;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 6px 8px;
+        text-align: center;
+        border-bottom: 1px solid #3d355a;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .filtros button {
+        background: rgba(0, 0, 0, 0.28);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 5px;
+        padding: 8px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .filtros button[aria-pressed='true'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .color {
+        margin-top: 28px;
+      }
+      .color h2 {
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .color h2 i {
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .color > p {
+        margin: 0.4em 0 0;
+        color: var(--soft);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .cols h3 {
+        font:
+          700 15px 'Alegreya Sans',
+          sans-serif;
+        margin: 0 0 6px;
+        color: var(--soft);
+      }
+      .c {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 5px solid var(--col);
+        border-radius: 6px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .c b {
+        font-size: 18px;
+      }
+      .c .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 6px;
+      }
+      .c .meta span {
+        font-size: 14px;
+        background: light-dark(#efe7d8, #2e2840);
+        border-radius: 4px;
+        padding: 1px 7px;
+      }
+      .c p {
+        margin: 0.2em 0;
+        font-size: 16px;
+      }
+      .c .x {
+        color: var(--soft);
+      }
+      .c .x strong {
+        color: var(--ink);
+      }
+      .acc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .acc button {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: inherit;
+        border-radius: 5px;
+        padding: 6px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .acc button[aria-pressed='true'][data-v='ok'] {
+        background: #3fae5a;
+        color: #fff;
+        border-color: #3fae5a;
+      }
+      .acc button[aria-pressed='true'][data-v='cambia'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .acc button[aria-pressed='true'][data-v='fuera'] {
+        background: #e0443a;
+        color: #fff;
+        border-color: #e0443a;
+      }
+      textarea {
+        width: 100%;
+        font:
+          16px/1.4 'Alegreya Sans',
+          sans-serif;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 8px;
+        min-height: 44px;
+      }
+      .hide {
+        display: none;
+      }
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .nota {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 18px;
+      }
+      .nota li {
+        margin: 0.2em 0;
+      }
+      .out {
+        position: sticky;
+        bottom: 0;
+        background: var(--card);
+        border-top: 2px solid var(--acc);
+        padding: 12px max(5vw, 16px);
+      }
+      .out .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .out button {
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 6px;
+        padding: 12px 18px;
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      #estado {
+        color: var(--soft);
+        font-size: 15px;
+      }
+
+      .q {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 14px;
+      }
+      .q h3 {
+        margin: 0 0 6px;
+        font-size: 19px;
+      }
+      .q > p {
+        margin: 0 0 8px;
+        color: var(--soft);
+      }
+      .op {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        margin-top: 6px;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .op input {
+        margin-top: 5px;
+        accent-color: var(--acc);
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      .op:has(input:checked) {
+        border-color: var(--acc);
+        background: light-dark(#fff5e3, #2c2535);
+      }
+      .op small {
+        display: block;
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .rec {
+        font-size: 13px;
+        background: var(--acc);
+        color: #1d1a26;
+        border-radius: 4px;
+        padding: 0 6px;
+        margin-left: 6px;
+      }
+      .arbol {
+        display: grid;
+        grid-template-columns: 56px 1fr 1fr;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .arbol .h {
+        font-weight: 700;
+        color: var(--soft);
+      }
+      .arbol .lv {
+        font-family: Silkscreen, monospace;
+        font-size: 13px;
+        color: var(--soft);
+        align-self: center;
+      }
+      .cel {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .n {
+        border: 1px solid var(--line);
+        border-left: 6px solid var(--col);
+        border-radius: 5px;
+        padding: 5px 9px;
+        background: var(--card);
+        font-size: 15px;
+      }
+      .n em {
+        font-style: normal;
+        color: var(--soft);
+        font-size: 13px;
+        display: block;
+      }
+      .n.soon {
+        border-style: dashed;
+        border-left-style: solid;
+        color: var(--soft);
+      }
+      .raiz {
+        grid-column: 2 / 4;
+        justify-content: center;
+        align-items: center;
+        border: 2px solid var(--acc);
+        border-radius: 8px;
+        padding: 8px;
+      }
+      .raiz .h {
+        width: 100%;
+        text-align: center;
+      }
+      .leyenda {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 8px;
+      }
+      .leyenda i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        vertical-align: -1px;
+        margin-right: 4px;
+      }
+
+      .clase {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+        margin-top: 22px;
+      }
+      .clase h2 {
+        font-size: 22px;
+      }
+      .n.falta {
+        border-style: dashed;
+        border-left-style: solid;
+        border-color: #e0443a;
+        color: #e0443a;
+      }
+      .resumen {
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 6px;
+      }
+      .cnav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .cnav a {
+        color: #fff;
+        background: rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 5px;
+        padding: 8px 12px;
+        text-decoration: none;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <div class="wrap">
+        <h1>R3 · Los árboles de las cinco clases (borrador)</h1>
+        <p>
+          Con la forma decidida: un nodo inicial común y dos ramas por clase. Cada rama es una
+          subclase (se verá en la ficha, junto a la clase): el héroe va con una a la vez y lleva lo
+          de esa rama o del inicial. Marca cada árbol y copia las respuestas.
+        </p>
+        <nav class="cnav" id="cnav"></nav>
+      </div>
+    </header>
+    <main class="band">
+      <div class="wrap">
+        <div class="nota">
+          <b>Criterios</b>
+          <ul>
+            <li>
+              Inicial: la pasiva de la clase y su especial y su reacción de salida (los de hoy).
+            </li>
+            <li>
+              Cada rama: al menos 2 especiales y 3 reacciones (contando la del inicial) de colores
+              distintos. Donde el pool no llega, un hueco en rojo («falta»).
+            </li>
+            <li>
+              Niveles: 3, 5 y 8 para lo básico, 10 una mejora, 12 lo avanzado y 15 el hueco
+              «próximamente» (y el segundo especial).
+            </li>
+            <li>Nombres de las ramas, provisionales. Las mejoras, por definir.</li>
+          </ul>
+        </div>
+        <div class="leyenda" id="leyenda"></div>
+        <div id="lista"></div>
+      </div>
+    </main>
+    <div class="out">
+      <div class="wrap">
+        <span id="estado"></span><button id="copiar" type="button">Copiar respuestas</button>
+      </div>
+    </div>
+    <script>
+      {
+        const COL = {
+          rojo: '#e0443a',
+          naranja: '#f08a24',
+          azul: '#3d8bf2',
+          verde: '#3fae5a',
+          morado: '#8e4fd6',
+          amarillo: '#e8c21c',
+          gris: '#9a93a8',
+        };
+        // Nodo: [nivel, nombre, tipo, color] (color 'verde+azul' = dos colores). Tipo: especial, reacción, pasiva, mejora, soon, falta.
+        const T = [
+          {
+            id: 'guerrero',
+            n: 'Guerrero',
+            raiz: [
+              ['Aguanta', 'pasiva', 'gris'],
+              ['Golpe brutal', 'especial', 'rojo'],
+              ['Interponerse', 'reacción', 'rojo'],
+            ],
+            ramas: [
+              {
+                n: 'Muralla',
+                d: 'protege al grupo',
+                x: [
+                  [3, 'Provocar', 'especial', 'amarillo'],
+                  [5, 'Muro', 'reacción', 'azul'],
+                  [8, 'Embestida', 'especial', 'rojo'],
+                  [10, 'Mejora de Interponerse', 'mejora', 'gris'],
+                  [12, 'Desviar', 'reacción', 'naranja'],
+                  [12, 'Aguantar', 'reacción', 'verde'],
+                  [15, 'Próximamente', 'soon', 'gris'],
+                ],
+              },
+              {
+                n: 'Rompedor',
+                d: 'pega fuerte y abre camino',
+                x: [
+                  [3, 'Tajo amplio', 'especial', 'azul'],
+                  [5, 'Romper ataduras', 'reacción', 'morado'],
+                  [8, 'Desgarro', 'especial', 'verde'],
+                  [10, 'Mejora de Golpe brutal', 'mejora', 'gris'],
+                  [12, 'Arremeter', 'reacción', 'amarillo'],
+                  [15, 'Próximamente', 'soon', 'gris'],
+                ],
+              },
+            ],
+          },
+          {
+            id: 'picaro',
+            n: 'Pícaro',
+            raiz: [
+              ['Esquiva', 'pasiva', 'gris'],
+              ['Puñalada', 'especial', 'rojo'],
+              ['Esquivar', 'reacción', 'rojo'],
+            ],
+            ramas: [
+              {
+                n: 'Sombra',
+                d: 'se cuela en la segunda línea',
+                x: [
+                  [3, 'Golpe bajo', 'especial', 'morado'],
+                  [5, 'Zancadilla', 'reacción', 'amarillo'],
+                  [8, 'Falta un especial', 'falta', 'gris'],
+                  [10, 'Mejora de Puñalada', 'mejora', 'gris'],
+                  [12, 'Escapista', 'reacción', 'morado'],
+                  [15, 'Próximamente', 'soon', 'gris'],
+                ],
+              },
+              {
+                n: 'Ponzoña',
+                d: 'venenos y cuchillos',
+                x: [
+                  [3, 'Hoja envenenada', 'especial', 'verde'],
+                  [5, 'Antídoto', 'reacción', 'verde'],
+                  [8, 'Cuchillo arrojadizo', 'especial', 'naranja'],
+                  [10, 'Mejora de Hoja envenenada', 'mejora', 'gris'],
+                  [12, 'Atrapar al vuelo', 'reacción', 'naranja'],
+                  [15, 'Próximamente', 'soon', 'gris'],
+                ],
+              },
+            ],
+          },
+          {
+            id: 'mago',
+            n: 'Mago',
+            raiz: [
+              ['Área', 'pasiva', 'gris'],
+              ['Bola de fuego', 'especial', 'azul'],
+              ['Escudo arcano', 'reacción', 'azul'],
+            ],
+            ramas: [
+              {
+                n: 'Elementos',
+                d: 'daño a uno y a muchos',
+                x: [
+                  [3, 'Rayo', 'especial', 'naranja'],
+                  [5, 'Parpadeo', 'reacción', 'naranja'],
+                  [8, 'Nube tóxica', 'especial', 'verde+azul'],
+                  [10, 'Mejora de Bola de fuego', 'mejora', 'gris'],
+                  [12, 'Falta una reacción', 'falta', 'gris'],
+                  [15, 'Próximamente', 'soon', 'gris'],
+                ],
+              },
+              {
+                n: 'Arcano',
+                d: 'controla y anula',
+                x: [
+                  [3, 'Escarcha', 'especial', 'morado'],
+                  [5, 'Contrahechizo', 'reacción', 'morado'],
+                  [8, 'Barrera', 'especial', 'amarillo'],
+                  [10, 'Mejora de Escudo arcano', 'mejora', 'gris'],
+                  [12, 'Disipar', 'reacción', 'amarillo'],
+                  [15, 'Próximamente', 'soon', 'gris'],
+                ],
+              },
+            ],
+          },
+          {
+            id: 'clerigo',
+            n: 'Clérigo',
+            raiz: [
+              ['Cura', 'pasiva', 'gris'],
+              ['Curar', 'especial', 'amarillo'],
+              ['Purificar', 'reacción', 'verde'],
+            ],
+            ramas: [
+              {
+                n: 'Sanador',
+                d: 'cura y protege',
+                x: [
+                  [3, 'Bendición', 'especial', 'amarillo'],
+                  [5, 'Égida', 'reacción', 'azul'],
+                  [8, 'Luz sagrada', 'especial', 'azul'],
+                  [10, 'Mejora de Curar', 'mejora', 'gris'],
+                  [12, 'Escudo de fe', 'reacción', 'rojo'],
+                  [15, 'Próximamente', 'soon', 'gris'],
+                ],
+              },
+              {
+                n: 'Inquisidor',
+                d: 'castiga y ata',
+                x: [
+                  [3, 'Castigo', 'especial', 'rojo'],
+                  [5, 'Liberar', 'reacción', 'morado'],
+                  [8, 'Lanza de luz', 'especial', 'naranja'],
+                  [8, 'Atadura sagrada', 'especial', 'morado'],
+                  [10, 'Mejora de Castigo', 'mejora', 'gris'],
+                  [12, 'Silencio', 'reacción', 'amarillo'],
+                  [15, 'Próximamente', 'soon', 'gris'],
+                ],
+              },
+            ],
+          },
+          {
+            id: 'explorador',
+            n: 'Explorador',
+            raiz: [
+              ['De lejos', 'pasiva', 'gris'],
+              ['Disparo apuntado', 'especial', 'naranja'],
+              ['Tiro certero', 'reacción', 'amarillo'],
+            ],
+            ramas: [
+              {
+                n: 'Arquero',
+                d: 'tiros a uno y a muchos',
+                x: [
+                  [3, 'Lluvia de flechas', 'especial', 'azul'],
+                  [5, 'Rodar', 'reacción', 'naranja'],
+                  [8, 'Flecha incendiaria', 'especial', 'verde'],
+                  [10, 'Mejora de Disparo apuntado', 'mejora', 'gris'],
+                  [12, '¡Cuerpo a tierra!', 'reacción', 'azul'],
+                  [15, 'Próximamente', 'soon', 'gris'],
+                ],
+              },
+              {
+                n: 'Trampero',
+                d: 'trampas y supervivencia',
+                x: [
+                  [3, 'Trampa', 'especial', 'morado'],
+                  [5, 'Paso atrás', 'reacción', 'rojo'],
+                  [8, 'Silbido de caza', 'especial', 'amarillo'],
+                  [10, 'Mejora de Tiro certero', 'mejora', 'gris'],
+                  [12, 'Hierbas', 'reacción', 'verde'],
+                  [15, 'Próximamente', 'soon', 'gris'],
+                ],
+              },
+            ],
+          },
+        ];
+
+        const key = 'r3-arboles-clases-v1';
+        let st = {};
+        try {
+          st = JSON.parse(localStorage.getItem(key) || '{}');
+        } catch (e) {}
+        const save = () => {
+          try {
+            localStorage.setItem(key, JSON.stringify(st));
+          } catch (e) {}
+        };
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        const fondo = (c) =>
+          c.includes('+')
+            ? `linear-gradient(${COL[c.split('+')[0]]} 50%, ${COL[c.split('+')[1]]} 50%)`
+            : COL[c];
+        const nodo = (n, t, c) =>
+          `<div class="n${t === 'soon' ? ' soon' : ''}${t === 'falta' ? ' falta' : ''}" style="border-left-color:transparent;border-image:none;box-shadow:inset 6px 0 0 0 ${COL[c.split('+')[0]]}${c.includes('+') ? `, inset 12px 0 0 0 ${COL[c.split('+')[1]]}` : ''};padding-left:${c.includes('+') ? 20 : 14}px">${t === 'soon' ? '🔒 ' : ''}${esc(n)}${t !== 'soon' && t !== 'falta' ? `<em>${t}${c.includes('+') ? ' · dos colores' : ''}</em>` : ''}</div>`;
+        document.getElementById('cnav').innerHTML = T.map(
+          (k) => `<a href="#${k.id}">${k.n}</a>`,
+        ).join('');
+        document.getElementById('leyenda').innerHTML = Object.entries(COL)
+          .map(
+            ([k, c]) =>
+              `<span><i style="background:${c}"></i>${k === 'gris' ? 'pasiva / mejora / próximamente' : k}</span>`,
+          )
+          .join('');
+        const cuenta = (r, raiz) => {
+          const all = [...raiz.map(([n, t, c]) => [0, n, t, c]), ...r.x];
+          const e = all.filter((a) => a[2] === 'especial'),
+            q = all.filter((a) => a[2] === 'reacción');
+          return `${r.n}: ${e.length} especiales, ${q.length} reacciones (${[...new Set(q.map((a) => a[3]))].join(', ')}).`;
+        };
+        document.getElementById('lista').innerHTML = T.map((k) => {
+          const niveles = [...new Set(k.ramas.flatMap((r) => r.x.map((a) => a[0])))].sort(
+            (a, b) => a - b,
+          );
+          return `<section class="clase" id="${k.id}"><h2>${k.n}</h2>
+<div class="arbol"><span class="lv">Nv 1</span><div class="cel raiz"><span class="h">Inicial (común)</span>${k.raiz.map(([n, t, c]) => nodo(n, t, c)).join('')}</div>
+<span></span>${k.ramas.map((r, i) => `<span class="h">${i ? '↘' : '↙'} ${esc(r.n)} <small style="font-weight:400">(${esc(r.d)})</small></span>`).join('')}
+${niveles
+  .map(
+    (lv) =>
+      `<span class="lv">Nv ${lv}</span>` +
+      k.ramas
+        .map(
+          (r) =>
+            `<div class="cel">${r.x
+              .filter((a) => a[0] === lv)
+              .map(([, n, t, c]) => nodo(n, t, c))
+              .join('')}</div>`,
+        )
+        .join(''),
+  )
+  .join('')}</div>
+<p class="resumen">${k.ramas.map((r) => cuenta(r, k.raiz)).join(' ')}</p>
+<div class="acc">${[
+            ['ok', 'Vale'],
+            ['cambia', 'Cambiar'],
+            ['fuera', 'Rehacer'],
+          ]
+            .map(
+              ([v, l]) =>
+                `<button type="button" data-id="${k.id}" data-v="${v}" aria-pressed="false">${l}</button>`,
+            )
+            .join('')}</div>
+<textarea id="n-${k.id}" rows="2" placeholder="Nota (nombres de las ramas, qué movería de rama o de nivel…)"></textarea></section>`;
+        }).join('');
+        const pinta = () => {
+          document
+            .querySelectorAll('.acc button')
+            .forEach((b) =>
+              b.setAttribute(
+                'aria-pressed',
+                st[b.dataset.id]?.v === b.dataset.v ? 'true' : 'false',
+              ),
+            );
+          document.getElementById('estado').textContent =
+            `Marcados ${T.filter((k) => st[k.id]?.v).length} de ${T.length}.`;
+          save();
+        };
+        document.querySelectorAll('textarea').forEach((a) => {
+          const id = a.id.slice(2);
+          a.value = st[id]?.nota || '';
+          a.addEventListener('input', () => {
+            st[id] = { ...st[id], nota: a.value };
+            save();
+          });
+        });
+        document.getElementById('lista').addEventListener('click', (e) => {
+          const b = e.target.closest('.acc button');
+          if (!b) return;
+          st[b.dataset.id] = { ...st[b.dataset.id], v: b.dataset.v };
+          pinta();
+        });
+        const L = { ok: 'vale', cambia: 'cambiar', fuera: 'rehacer' };
+        const texto = () =>
+          T.map((k) => {
+            const s = st[k.id] || {};
+            return `${k.n} (${k.ramas.map((r) => r.n).join(' / ')}): ${s.v ? L[s.v] : 'sin marcar'}${s.nota?.trim() ? ` · nota: ${s.nota.trim()}` : ''}`;
+          }).join('\n');
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const t = texto();
+          try {
+            await navigator.clipboard.writeText(t);
+            document.getElementById('estado').textContent = 'Copiado. Pégalo en el chat.';
+          } catch (e) {
+            document.getElementById('estado').textContent =
+              'No se pudo copiar: selecciona el texto de abajo.';
+            let q = document.getElementById('crudo');
+            if (!q) {
+              q = document.createElement('pre');
+              q.id = 'crudo';
+              q.style.whiteSpace = 'pre-wrap';
+              document.getElementById('lista').append(q);
+            }
+            q.textContent = t;
+          }
+        });
+        addEventListener('claude:export', (e) =>
+          e.detail.setRows(
+            '#lista',
+            T.flatMap((k) =>
+              k.ramas.flatMap((r) =>
+                r.x.map(([lv, n, t, c]) => ({
+                  Clase: k.n,
+                  Rama: r.n,
+                  Nivel: lv,
+                  Nodo: n,
+                  Tipo: t,
+                  Color: c,
+                })),
+              ),
+            ),
+          ),
+        );
+        pinta();
+      }
+    </script>
+  </body>
+</html>

@@ -16,7 +16,8 @@ export function SheetBar({
   /** El título; puede ser un botón (el nombre del héroe, que se cambia al tocarlo). */
   title: ComponentChildren;
   back?: { label: string; onBack: () => void };
-  onClose: () => void;
+  /** Sin ella, no hay X (una hoja que pide respuesta). */
+  onClose?: () => void;
   closeLabel: string;
 }) {
   return (
@@ -32,9 +33,11 @@ export function SheetBar({
         </button>
       )}
       <h2>{title}</h2>
-      <button class="btn-icon" data-tut="cerrar" aria-label={closeLabel} onClick={onClose}>
-        <Icon name="close" size={14} />
-      </button>
+      {onClose && (
+        <button class="btn-icon" data-tut="cerrar" aria-label={closeLabel} onClick={onClose}>
+          <Icon name="close" size={14} />
+        </button>
+      )}
     </header>
   );
 }

@@ -101,8 +101,8 @@ despacio, a afinar). Es el modo normal; los «días a la antigua» quedan en Aju
      amanecer al subir de rango;
    - encargos y jefes de más dificultad para cada tramo (hecho): los encargos sueltos suben con
      el rango, y hay historias con jefe para cada tramo alto: Plata (la torre, el Rey Ahogado),
-     Oro (la sierpe, el jabalí de ceniza, 250 de fama) y Leyenda (la Reina de la Cripta, 320, y
-     la dragona de la Corona Blanca, 420), con sitios nuevos en los bordes del mapa. Los tres
+     Oro (la sierpe, el jabalí de ceniza, 480 de fama) y Platino (la Reina de la Cripta, 770, y
+     la dragona de la Corona Blanca, 1.000), con sitios nuevos en los bordes del mapa. Los tres
      jefes nuevos pelean como su `base` (`data/bosses.ts`) y tienen su dibujo propio (hecho,
      `art/bosses.ts`). Al acabar todas, ya no llegan más: valorar historias que se
      repitan o una por temporada;
@@ -431,7 +431,8 @@ en medio, para que los edificios salgan más interesantes (y, más adelante, pas
   **patio trasero** (1.200): un **anexo** de 3 huecos que empieza en el hueco 10, con un
   **jardín de 3 huecos** en medio donde no se construye. En el anexo se construye igual que en
   el edificio (no hace falta diferenciarlo; `NOT_IN_WING` en `balance.ts` por si un día se
-  quieren prohibir salas), pero **no se excava**. Crece con solares hasta 5 huecos. Al anexo
+  quieren prohibir salas). Bajo tierra (cambiado el 26 dic) se excava seguido, también bajo el
+  jardín y el anexo, y un hueco más a cada lado (`bajoSuelo`); justo debajo del jardín, la primera planta es tierra y no se toca (`bajoJardin`). Crece con solares hasta 5 huecos. Al anexo
   se llega por la planta baja, cruzando el jardín. El jardín se adorna (`GardenLook`: suelo,
   una pieza por trozo, borde, faroles y claustro); solo se ve.
 - **Hecho (núcleo):** `Building.wing`, `planWing` (acción `buyWing`), `planPlot` sigue por el

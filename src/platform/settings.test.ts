@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AUTO_V,
   DEFAULT_SETTINGS,
   MOOD_LIGHT_V,
   nextPace,
@@ -19,6 +20,12 @@ describe('ajustes', () => {
     });
     const bad = parseSettings({ music: 7, sfx: -1, ambient: 'x', speed: 3, calm: 'sí' });
     expect(bad).toEqual({ ...DEFAULT_SETTINGS, music: 1, sfx: 0 });
+  });
+
+  it('quien tenía «Pocas luces» sigue con el modo rendimiento', () => {
+    expect(parseSettings({ fewLights: true }).ligero).toBe(true);
+    expect(parseSettings({ fewLights: true, ligero: false }).ligero).toBe(false);
+    expect(parseSettings({}).ligero).toBe(false);
   });
 
   it('el estilo es cristal salvo que se elija madera', () => {
@@ -62,5 +69,12 @@ describe('lo más deprisa del reloj', () => {
     expect(paceMax(true)).toBe(8);
     expect(nextPace(4, 4)).toBe(0.5);
     expect(nextPace(4, 8)).toBe(8);
+  });
+
+  it('«Auto» viene encendido; se enciende una vez a quien lo tenía apagado de antes', () => {
+    expect(DEFAULT_SETTINGS.auto).toBe(true);
+    expect(parseSettings({}).auto).toBe(true);
+    expect(parseSettings({ auto: false }).auto).toBe(true);
+    expect(parseSettings({ auto: false, autoV: AUTO_V }).auto).toBe(false);
   });
 });

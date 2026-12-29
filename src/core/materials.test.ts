@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EXPEDITION_LEVEL, MAT_LOOSE, MAT_SELL, STORE_CAP } from './balance';
-import { newGame } from './game';
+import { EXPEDITION_LEVEL, MAT_LOOSE, MAT_PRICE, MAT_SELL, STORE_CAP } from './balance';
+import { newGame, reduce } from './game';
 import type { GameState } from './model';
 import { gainMats, hasMats, matCap, matOf, missing, spendMats, storeShare } from './materials';
 import { tx } from '../textos';
@@ -91,5 +91,19 @@ describe('varios almacenes', () => {
     // Lo raro, solo en el de nivel 2: el otro no lo guarda.
     expect(storeShare(s, 'alm', 'cristal')!.n).toBe(3);
     expect(storeShare(s, 'alm2', 'cristal')).toBeNull();
+  });
+
+  it('se venden desde el almacén: los que haya como mucho, a su precio (los raros, más)', () => {
+    const s = { ...withStore(newGame('vender'), 1), gold: 10, mats: { hierro: 7 } };
+    const a = reduce(s, { type: 'sellMats', mat: 'hierro', n: 5 });
+    expect(matOf(a, 'hierro')).toBe(2);
+    expect(a.gold).toBe(10 + 5 * MAT_PRICE.hierro);
+    const b = reduce(a, { type: 'sellMats', mat: 'hierro', n: 99 });
+    expect(matOf(b, 'hierro')).toBe(0);
+    expect(b.gold).toBe(10 + 7 * MAT_PRICE.hierro);
+    const c = reduce({ ...b, mats: { cristal: 2 } }, { type: 'sellMats', mat: 'cristal', n: 2 });
+    expect(c.gold - b.gold).toBe(2 * MAT_PRICE.cristal);
+    expect(MAT_PRICE.cristal).toBeGreaterThan(MAT_PRICE.madera);
+    expect(reduce(b, { type: 'sellMats', mat: 'hierro', n: 1 })).toBe(b);
   });
 });

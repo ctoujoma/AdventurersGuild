@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3 4b: avisos y especiales nuevos</title>
+    <meta
+      name="claude:search"
+      content="Propuesta para el combate de un juego de gremio en pixel art: cómo avisan los especiales de los héroes y las cifras de once especiales nuevos. Cada pregunta y cada carta se aprueba, se cambia con una nota o se quita, y las respuestas se copian para pegarlas en el chat."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --sky1: #3b2f63;
+        --sky2: #c9789a;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      .band {
+        padding: clamp(22px, 4vw, 48px) max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      header {
+        background: linear-gradient(180deg, var(--sky1), var(--sky2));
+        color: #fff;
+      }
+      header h1 {
+        font-size: clamp(26px, 4vw, 42px);
+      }
+      header p {
+        max-width: 70ch;
+        margin: 0.6em 0 0;
+        color: #f3e9f2;
+      }
+      .mesa {
+        margin-top: 18px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 14px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+        color: #f1ece2;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 6px 8px;
+        text-align: center;
+        border-bottom: 1px solid #3d355a;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .filtros button {
+        background: rgba(0, 0, 0, 0.28);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 5px;
+        padding: 8px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .filtros button[aria-pressed='true'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .color {
+        margin-top: 28px;
+      }
+      .color h2 {
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .color h2 i {
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .color > p {
+        margin: 0.4em 0 0;
+        color: var(--soft);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .cols h3 {
+        font:
+          700 15px 'Alegreya Sans',
+          sans-serif;
+        margin: 0 0 6px;
+        color: var(--soft);
+      }
+      .c {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 5px solid var(--col);
+        border-radius: 6px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .c b {
+        font-size: 18px;
+      }
+      .c .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 6px;
+      }
+      .c .meta span {
+        font-size: 14px;
+        background: light-dark(#efe7d8, #2e2840);
+        border-radius: 4px;
+        padding: 1px 7px;
+      }
+      .c p {
+        margin: 0.2em 0;
+        font-size: 16px;
+      }
+      .c .x {
+        color: var(--soft);
+      }
+      .c .x strong {
+        color: var(--ink);
+      }
+      .acc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .acc button {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: inherit;
+        border-radius: 5px;
+        padding: 6px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .acc button[aria-pressed='true'][data-v='ok'] {
+        background: #3fae5a;
+        color: #fff;
+        border-color: #3fae5a;
+      }
+      .acc button[aria-pressed='true'][data-v='cambia'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .acc button[aria-pressed='true'][data-v='fuera'] {
+        background: #e0443a;
+        color: #fff;
+        border-color: #e0443a;
+      }
+      textarea {
+        width: 100%;
+        font:
+          16px/1.4 'Alegreya Sans',
+          sans-serif;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 8px;
+        min-height: 44px;
+      }
+      .hide {
+        display: none;
+      }
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .nota {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 18px;
+      }
+      .nota li {
+        margin: 0.2em 0;
+      }
+      .out {
+        position: sticky;
+        bottom: 0;
+        background: var(--card);
+        border-top: 2px solid var(--acc);
+        padding: 12px max(5vw, 16px);
+      }
+      .out .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .out button {
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 6px;
+        padding: 12px 18px;
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      #estado {
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .c img {
+        display: block;
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        border-radius: 4px;
+        margin: 6px 0 8px;
+        background: #1a1630;
+      }
+      .opc {
+        font-family: Silkscreen, monospace;
+        font-size: 14px;
+        color: var(--acc);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <div class="wrap">
+        <h1>R3, parte 4b: avisos y especiales nuevos</h1>
+        <p>
+          Los gestos ya están en la pelea (4a). Ahora: que los especiales de los héroes avisen como
+          los de los enemigos (lo decidiste en G2) y meter en el motor los once del pool que faltan.
+          Seis preguntas de cómo funciona y una carta por especial con sus cifras. Todo con Beta;
+          las cifras se ajustan después en R3b, al calibrar.
+        </p>
+      </div>
+    </header>
+    <main class="band" id="lista">
+      <div class="wrap">
+        <section class="color">
+          <h2>Cómo funciona</h2>
+          <div class="cols" id="generales"></div>
+        </section>
+        <section class="color">
+          <h2>Para comparar: los de hoy</h2>
+          <p class="x">
+            «×2» es dos veces su golpe normal. Puñalada ×3 · Rayo ×2,6 · Golpe bajo ×2 y lo marca
+            (recibe +25 % 6 s) · Castigo ×2 y aturde 1,5 s · Embestida ×1,5 y aturde 1,5 s · Trampa
+            ×0,8 y aturde 2,5 s · Tajo ×0,9 a los de delante · Lluvia ×0,8 a todos · Bola ×1,4 a
+            todos · Hoja envenenada ×1 y veneno ×1,5 en 6 s · Curar 30 % de la vida · Bendición 12 %
+            a todos · Barrera 25 % de la vida 6 s. Recargas de 10 a 16 s.
+          </p>
+        </section>
+        <div id="clases"></div>
+      </div>
+    </main>
+    <div class="out">
+      <div class="wrap">
+        <span id="estado"></span><button id="copiar" type="button">Copiar respuestas</button>
+      </div>
+    </div>
+    <script>
+      {
+        const COL = {
+          rojo: { n: 'Rojo', c: '#e43b44' },
+          naranja: { n: 'Naranja', c: '#f77622' },
+          azul: { n: 'Azul', c: '#0099db' },
+          verde: { n: 'Verde', c: '#63c74d' },
+          morado: { n: 'Morado', c: '#9b5fc0' },
+          amarillo: { n: 'Amarillo', c: '#fee761' },
+        };
+        const AV = {
+          rapido: 'aviso rápido, 1,5 s',
+          medio: 'aviso medio, 2,2 s',
+          lento: 'aviso lento, 3 s',
+        };
+        const CL = {
+          guerrero: 'Guerrero',
+          picaro: 'Pícaro',
+          mago: 'Mago',
+          clerigo: 'Clérigo',
+          explorador: 'Explorador',
+        };
+        const G = [
+          {
+            id: 'q1',
+            n: '1. Mientras avisa',
+            h: 'Propuesta: se queda en su postura de carga (la de la carta), con la firma y el icono, y no da golpes normales. Si no, seguiría pegando mientras avisa (el aviso casi no costaría nada).',
+          },
+          {
+            id: 'q2',
+            n: '2. La recarga',
+            h: 'Propuesta: cuenta desde que empieza el aviso, así el ritmo de cada especial no cambia. Si contara desde que lo suelta, todos irían más despacio (un aviso más por vuelta).',
+          },
+          {
+            id: 'q3',
+            n: '3. Si le aturden o cae mientras avisa',
+            h: 'Propuesta: lo pierde y entra en recarga, como les pasa a los enemigos cuando les cortan. Más adelante (4c) algunos enemigos podrán cortar los de los héroes.',
+          },
+          {
+            id: 'q4',
+            n: '4. Dónde salen los nuevos',
+            h: 'Propuesta: de momento solo en el Campo de pruebas (grupo a mano). En la partida, cuando estén los árboles (4d), que es donde se eligen. Así no cambia el equilibrio de hoy.',
+          },
+          {
+            id: 'q5',
+            n: '5. La Andanada',
+            h: 'No está en el pool (el explorador sale con ella). Propuesta: se queda como está hasta los árboles, donde la cambia el Disparo apuntado. Si no, la cambio ya.',
+          },
+          {
+            id: 'q6',
+            n: '6. Lo que el pool añade a los de hoy',
+            h: 'El Rayo salta a otro, el Castigo pega más a no muertos, la Bendición da defensa, Provocar aguanta más, la Puñalada es crítico seguro… Propuesta: con R3b, al calibrar, no en 4b.',
+          },
+        ];
+        const P = [
+          {
+            id: 'golpe_brutal',
+            cls: 'guerrero',
+            color: 'rojo',
+            aviso: 'lento',
+            nombre: 'Golpe brutal',
+            cifras: '×3,2 a su blanco. Recarga 14 s.',
+          },
+          {
+            id: 'desgarro',
+            cls: 'guerrero',
+            color: 'verde',
+            aviso: 'medio',
+            nombre: 'Desgarro',
+            cifras:
+              '×1 y sangra: ×2 de su golpe en 6 s, sin defensa (como el veneno). Si sale de su línea a pegar mientras sangra, ese rato sangra el doble. Recarga 12 s.',
+          },
+          {
+            id: 'cuchillo',
+            cls: 'picaro',
+            color: 'naranja',
+            aviso: 'rapido',
+            nombre: 'Cuchillo arrojadizo',
+            cifras: '×1,6 al de más atrás (llega a cualquier línea). Recarga 10 s.',
+          },
+          {
+            id: 'plaga',
+            cls: 'mago',
+            color: 'verde',
+            aviso: 'lento',
+            nombre: 'Nube tóxica',
+            cifras:
+              'Veneno a todos los enemigos: ×1 de su golpe en 6 s a cada uno. Sin golpe al caer. Recarga 16 s.',
+          },
+          {
+            id: 'escarcha',
+            cls: 'mago',
+            color: 'morado',
+            aviso: 'medio',
+            nombre: 'Escarcha',
+            cifras:
+              '×0,6 y congelado 3 s (ni pega ni avanza). Un crítico o un especial que le den lo rompe antes. Recarga 14 s.',
+          },
+          {
+            id: 'lanza_luz',
+            cls: 'clerigo',
+            color: 'naranja',
+            aviso: 'medio',
+            nombre: 'Lanza de luz',
+            cifras:
+              '×2 a uno, a cualquier línea. A los no muertos (esqueletos, ahogados, la Reina y los suyos) además los ciega 1,5 s: no pegan. Recarga 12 s.',
+          },
+          {
+            id: 'luz_sagrada',
+            cls: 'clerigo',
+            color: 'azul',
+            aviso: 'medio',
+            nombre: 'Luz sagrada',
+            cifras: '×0,5 a todos los enemigos y fallan +25 % durante 5 s. Recarga 14 s.',
+          },
+          {
+            id: 'atadura',
+            cls: 'clerigo',
+            color: 'morado',
+            aviso: 'lento',
+            nombre: 'Atadura sagrada',
+            cifras:
+              'Sin daño: inmoviliza a uno 5 s (ni pega ni avanza), también a los jefes. Recarga 18 s.',
+          },
+          {
+            id: 'disparo_apuntado',
+            cls: 'explorador',
+            color: 'naranja',
+            aviso: 'medio',
+            nombre: 'Disparo apuntado',
+            cifras: '×2,4 a uno, a cualquier línea, y no falla. Recarga 12 s.',
+          },
+          {
+            id: 'flecha_fuego',
+            cls: 'explorador',
+            color: 'verde',
+            aviso: 'medio',
+            nombre: 'Flecha incendiaria',
+            cifras: '×1 y quema: ×1,5 de su golpe en 5 s. Recarga 12 s.',
+          },
+          {
+            id: 'grito',
+            cls: 'explorador',
+            color: 'amarillo',
+            aviso: 'rapido',
+            nombre: 'Silbido de caza',
+            cifras:
+              'Marca a su blanco 6 s: todo el grupo le pega +25 % (como la marca del Golpe bajo). Recarga 14 s.',
+          },
+        ];
+        const key = 'r3-4b-v1';
+        let st = {};
+        try {
+          st = JSON.parse(localStorage.getItem(key) || '{}');
+        } catch (e) {}
+        const save = () => {
+          try {
+            localStorage.setItem(key, JSON.stringify(st));
+          } catch (e) {}
+        };
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        const acc = (id) => `<div class="acc">
+            <button type="button" data-id="${id}" data-v="ok">vale</button>
+            <button type="button" data-id="${id}" data-v="cambia">cambiar</button>
+            <button type="button" data-id="${id}" data-v="fuera">fuera</button>
+          </div>
+          <textarea id="n-${id}" aria-label="Nota" placeholder="Nota (opcional)"></textarea>`;
+        document.getElementById('generales').innerHTML = G.map(
+          (g) =>
+            `<div class="c" style="--col:var(--acc)"><b>${esc(g.n)}</b><p>${esc(g.h)}</p>${acc(g.id)}</div>`,
+        ).join('');
+        const carta = (p) => `<div class="c" style="--col:${COL[p.color].c}">
+            <b>${esc(p.nombre)}</b>
+            <div class="meta"><span>${COL[p.color].n}</span><span>${AV[p.aviso]}</span></div>
+            <img src="gestos/${p.id}.webp" alt="Animación: ${esc(p.nombre)}" loading="lazy" width="576" height="192" />
+            <p class="x"><strong>Cifras:</strong> ${esc(p.cifras)}</p>
+            ${acc(p.id)}
+          </div>`;
+        document.getElementById('clases').innerHTML = Object.keys(CL)
+          .map(
+            (k) =>
+              `<section class="color"><h2>${CL[k]}</h2><div class="cols">${P.filter(
+                (p) => p.cls === k,
+              )
+                .map(carta)
+                .join('')}</div></section>`,
+          )
+          .join('');
+        const todos = [
+          ...G.map((g) => ({ id: g.id, n: g.n })),
+          ...P.map((p) => ({ id: p.id, n: p.nombre })),
+        ];
+        const L = { ok: 'vale', cambia: 'cambiar', fuera: 'fuera' };
+        const pinta = () => {
+          document
+            .querySelectorAll('.acc button')
+            .forEach((b) =>
+              b.setAttribute(
+                'aria-pressed',
+                st[b.dataset.id]?.v === b.dataset.v ? 'true' : 'false',
+              ),
+            );
+          document.getElementById('estado').textContent =
+            `Marcadas ${todos.filter((p) => st[p.id]?.v).length} de ${todos.length}.`;
+          save();
+        };
+        document.querySelectorAll('textarea').forEach((a) => {
+          const id = a.id.slice(2);
+          a.value = st[id]?.nota || '';
+          a.addEventListener('input', () => {
+            st[id] = { ...st[id], nota: a.value };
+            save();
+          });
+        });
+        document.getElementById('lista').addEventListener('click', (e) => {
+          const b = e.target.closest('.acc button');
+          if (!b) return;
+          st[b.dataset.id] = { ...st[b.dataset.id], v: b.dataset.v };
+          pinta();
+        });
+        const texto = () =>
+          'R3 4b:\n' +
+          todos
+            .map((p) => {
+              const s = st[p.id] || {};
+              return `${p.n}: ${s.v ? L[s.v] : 'sin marcar'}${s.nota?.trim() ? ` · nota: ${s.nota.trim()}` : ''}`;
+            })
+            .join('\n');
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const t = texto();
+          try {
+            await navigator.clipboard.writeText(t);
+            document.getElementById('estado').textContent = 'Copiado. Pégalo en el chat.';
+          } catch (e) {
+            document.getElementById('estado').textContent =
+              'No se pudo copiar: selecciona el texto de abajo.';
+            let q = document.getElementById('crudo');
+            if (!q) {
+              q = document.createElement('pre');
+              q.id = 'crudo';
+              q.style.whiteSpace = 'pre-wrap';
+              document.getElementById('lista').append(q);
+            }
+            q.textContent = t;
+          }
+        });
+        addEventListener('claude:export', (e) =>
+          e.detail.setRows(
+            '#lista',
+            todos.map((p) => {
+              const c = P.find((x) => x.id === p.id);
+              return {
+                Nombre: p.n,
+                Clase: c ? CL[c.cls] : '',
+                Color: c ? COL[c.color].n : '',
+                Propuesta: c ? c.cifras : G.find((g) => g.id === p.id).h,
+                Respuesta: L[st[p.id]?.v] || '',
+                Nota: st[p.id]?.nota || '',
+              };
+            }),
+          ),
+        );
+        pinta();
+      }
+    </script>
+  </body>
+</html>

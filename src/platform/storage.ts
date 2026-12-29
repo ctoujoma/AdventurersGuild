@@ -1,9 +1,13 @@
+import { estrenaCurva, estrenaGrados } from '../core/ranks';
 import { KEEPSAKE_VALUE, START_BEER, START_FOOD } from '../core/balance';
 import { keepsake } from '../data/items';
 import { emptyStats } from '../core/feats';
 import { SAVE_VERSION, type GameState } from '../core/model';
-import { facOf } from '../core/rooms';
+import { tidyJobs } from '../core/workers';
+import { clearBajoJardin, facOf, fixRoomIds } from '../core/rooms';
 import { migrateGear } from '../core/gear';
+import { migraKit } from '../core/clases';
+import { alcanza } from '../core/arboles';
 import { cleanTexts, engineV1, raidGrades } from '../core/convert';
 import { newLadder } from '../core/ladder';
 
@@ -77,6 +81,14 @@ export function parseSave(raw: string | null): GameState | null {
       s.version = 9;
     }
     if (s.version !== SAVE_VERSION) return null;
+    fixRoomIds(s.building);
+    // Un borrador de obras con el id malo podría tocar otra sala: fuera (no está pagado).
+    if (JSON.stringify(s.worksDraft ?? null).includes('"rNaN"')) delete s.worksDraft;
+    // Justo debajo del jardín ya no se excava: fuera lo que hubiera (y el borrador que contaba con ello).
+    if (clearBajoJardin(s.building)) {
+      delete s.worksDraft;
+      tidyJobs(s);
+    }
     s.fac = facOf(s.building);
     s.trophies ??= [];
     // Partidas de antes del aviso: se les pide nombre una vez.
@@ -86,11 +98,21 @@ export function parseSave(raw: string | null): GameState | null {
     s.feats ??= {};
     s.food ??= START_FOOD;
     s.beer ??= START_BEER;
-    for (const h of s.heroes) migrateGear(h);
+    for (const h of s.heroes) {
+      migrateGear(h);
+      // Los árboles (4d): la rama por lo que llevaba; lo que ya no puede llevar, fuera.
+      migraKit(h, s.arbol);
+    }
+    // El árbol (4d-1b): lo visto por clase, con los héroes que tiene (los que se fueron, perdidos).
+    s.arbol = alcanza(s.arbol, s.heroes);
     // Partidas de antes de los abalorios de Fausto: se los encuentran en el arcón (si aún deben).
     if (!s.keepsake && s.mode === 'deuda' && !s.over)
       s.inventory.push(keepsake(`i${s.uid++}`, KEEPSAKE_VALUE));
     s.keepsake = true;
+    // Los escalones de los rangos: a las de antes se les cuentan una vez.
+    estrenaGrados(s);
+    // Y la curva nueva de fama: al principio de su rango.
+    estrenaCurva(s);
     return s;
   } catch {
     return null;

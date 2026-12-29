@@ -29,7 +29,7 @@ import {
   type Order,
   type Unit,
 } from '../combat';
-import type { OrderInput } from '../fight';
+import type { HeroChoices, OrderInput } from '../fight';
 import * as v1 from './v1/combat';
 import { STEP as STEP_V1 } from './v1/fight';
 import { ENGINE } from './version';
@@ -50,6 +50,15 @@ export interface CombatRun {
   unit(id: string): Unit | undefined;
   /** Orden del jugador para el paso de ahora (se guarda para repetirla). */
   order(o: OrderInput<Order>): boolean;
+  /**
+   * Lo que puede hacer ahora un héroe con sus dos botones (desde T3.2, para la interfaz: recargas,
+   * qué para su respuesta y contra quién). La v1 no lo tiene.
+   */
+  choices?(id: string): HeroChoices;
+  /** Si el jugador ha tocado a ese héroe (desde T3.2; la IA ya no usa sus botones). */
+  touched?(id: string): boolean;
+  /** Desde 4d: si «Auto» sigue encendido (tocar un botón lo apaga). */
+  readonly autoOn?: boolean;
   tick(): void;
   run(): CombatResult;
 }
@@ -71,7 +80,10 @@ const FROZEN: Readonly<Record<number, Engine>> = {
   1: {
     version: 1,
     STEP: STEP_V1,
-    combat: (setup, orders = [], auto = true) => new v1.Combat(setup, orders, auto),
+    // (Las órdenes de la v2 que la v1 no conoce, como `respond`, no le llegan nunca: no valen.)
+    combat: (setup, orders = [], auto = true) =>
+      // Los montajes de la v2 llevan ataques que la v1 no conoce (T4.5): sus peleas guardadas, no.
+      new v1.Combat(setup as unknown as v1.CombatSetup, orders as readonly v1.Order[], auto),
   },
 };
 

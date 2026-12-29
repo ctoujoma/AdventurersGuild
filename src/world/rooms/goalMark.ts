@@ -27,7 +27,8 @@ export type GoalIcon =
   | 'libro'
   | 'tijeras'
   | 'frasco'
-  | 'brocha';
+  | 'brocha'
+  | 'hoja';
 
 /**
  * Los iconos, de 7 × 7: `#` el color claro, `o` el de la sombra (más oscuro), `.` nada. Se leen
@@ -37,6 +38,7 @@ const ICONS: Record<GoalIcon, string[]> = {
   alerta: ['..###..', '..###..', '..###..', '..###..', '...#...', '.......', '..###..'],
   cama: ['.......', '#......', '#.oo...', '#######', '#######', '#.....#', '.......'],
   escudo: ['#######', '#ooo###', '#ooo###', '###ooo#', '.##ooo.', '..###..', '...#...'],
+  hoja: ['...#...', '..###..', '.##o##.', '..#o#..', '.##o##.', '..#o#..', '...o...'],
   jarra: ['.####..', '#oooo#.', '#####.#', '#####.#', '#####.#', '######.', '.####..'],
   olla: ['...#...', '.#####.', '#.....#', '#######', '#ooooo#', '.#####.', '.#...#.'],
   barril: ['.#####.', '#ooooo#', '#######', '#.#.#.#', '#######', '#ooooo#', '.#####.'],
@@ -80,6 +82,7 @@ const ROOM_ICON: Record<RoomType, GoalIcon> = {
   alquimia: 'frasco',
   pintor: 'brocha',
   almacen: 'saco',
+  roble: 'hoja',
 };
 
 /**

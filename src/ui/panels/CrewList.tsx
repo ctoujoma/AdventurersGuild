@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../../core/model';
-import { canHireWorker, workerCap } from '../../core/workers';
-import { TRADES } from '../../data/workers';
+import { adTrades, canHireWorker, workerCap } from '../../core/workers';
+import { TRADES, type Trade } from '../../data/workers';
 import {
   candidatesFor,
   crewAlerts,
   crewGroups,
   taskOf,
   taskOptions,
+  CRONISTA_ID,
   type Group,
   type Member,
 } from '../crew';
@@ -16,8 +17,10 @@ import { help } from '../HoldHelp';
 import { apagado, Why } from '../Why';
 import { Icon } from '../icons';
 import { Portrait } from '../Portrait';
+import { Hueco, useTandas } from '../PorTandas';
 import { RejectAsk } from '../RejectAsk';
 import { lookOf, marksOf, workerLook, heroFrame, workerFrame } from '../view';
+import { cronistaLook } from '../../art/heroes/look';
 import { t } from '../../textos';
 
 interface Props {
@@ -28,6 +31,8 @@ interface Props {
   onFire: (id: string) => void;
   /** Alguien a quien elegir al abrir (al tocarlo en la escena). */
   focus?: string | null;
+  /** Abre El Roble (desde su cronista). */
+  onRoble?: () => void;
 }
 
 /** Del valor de un desplegable a la tarea («» es descansar). */
@@ -35,6 +40,8 @@ const toTask = (v: string): Task => v || null;
 
 /** El retrato de alguien de la casa (trabajador, héroe o quien pide trabajo). */
 export function Face({ game, id }: { game: GameState; id: string }) {
+  if (id === CRONISTA_ID)
+    return <Portrait look={cronistaLook()} frame="frame-stranger" scale={1} alive={false} />;
   const w = game.workers.find((x) => x.id === id) ?? game.seekers.find((x) => x.id === id);
   if (w) return <Portrait look={workerLook(w)} frame={workerFrame(w)} scale={1} alive={false} />;
   const h = game.heroes.find((x) => x.id === id);
@@ -80,18 +87,31 @@ function Detail({
   onOpen,
   onTask,
   onFire,
+  onRoble,
 }: {
   game: GameState;
   m: Member;
   onOpen: (id: string) => void;
   onTask: (who: string, task: Task) => void;
   onFire?: (id: string) => void;
+  onRoble?: () => void;
 }) {
   const [sure, setSure] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   // Al elegir a alguien desde un aviso, la lista baja hasta él.
   useEffect(() => ref.current?.scrollIntoView?.({ block: 'nearest' }), []);
   const home = !m.hero || game.heroes.some((h) => h.id === m.id && h.status === 'ok');
+  if (m.fijo)
+    return (
+      <div class="crew-detail" ref={ref}>
+        {m.more && <span class="row-sub crew-more">{m.more}</span>}
+        {onRoble && (
+          <button class="btn btn-gold" onClick={onRoble}>
+            {t('roble.cronista.abrir')}
+          </button>
+        )}
+      </div>
+    );
   return (
     <div class="crew-detail" ref={ref}>
       {m.more && <span class="row-sub crew-more">{m.more}</span>}
@@ -167,6 +187,9 @@ function FreeSlot({
   );
 }
 
+/** Los puestos sin nadie de un grupo. */
+const libres = (g: Group) => (g.slots === undefined ? 0 : Math.max(0, g.slots - g.people.length));
+
 /** Un grupo con sus huecos: la gente (tocar para elegir) y los puestos libres. */
 export function CrewGroup({
   game,
@@ -177,19 +200,32 @@ export function CrewGroup({
   onOpen,
   onTask,
   onFire,
+  onRoble,
+  rest = false,
+  tandas,
 }: {
   game: GameState;
   g: Group;
+  /** En una lista larga: desde qué puesto cuenta este grupo y cuáles van aún vacíos (`useTandas`). */
+  tandas?: { desde: number; falta: (i: number) => boolean };
   /** Otro título (en la ficha de sala: «Trabajan aquí»). */
   title?: string;
+  /** Una X en cada héroe para quitarle de ahí y que descanse (en la ficha de una sala: los que
+   * entrenan, trabajan o hacen guardia en ella). A los trabajadores, no. */
+  rest?: boolean;
   sel: string | null;
   setSel: (id: string | null) => void;
   onOpen: (id: string) => void;
   onTask: (who: string, task: Task) => void;
   onFire?: (id: string) => void;
+  onRoble?: () => void;
 }) {
   const chosen = g.people.find((p) => p.id === sel);
-  const free = g.slots === undefined ? 0 : Math.max(0, g.slots - g.people.length);
+  const free = libres(g);
+  const hueco = (i: number) =>
+    tandas?.falta(tandas.desde + i) && (
+      <Hueco key={`hueco-${i}`} i={tandas.desde + i} forma="hueco-puesto" />
+    );
   return (
     <section class="crew-group" aria-label={title}>
       <h3 class="crew-h">
@@ -202,35 +238,62 @@ export function CrewGroup({
       </h3>
       {g.note && <span class="row-sub">{g.note}</span>}
       <div class="crew-slots">
-        {g.people.map((p) => (
-          <button
-            key={p.id}
-            class={`crew-slot ${p.hero ? 'is-hero' : ''} ${sel === p.id ? 'is-sel' : ''}`}
-            aria-expanded={sel === p.id}
-            onClick={() => setSel(sel === p.id ? null : p.id)}
-          >
-            <Face game={game} id={p.id} />
-            <span class="crew-who">
-              <b>{p.name}</b>
-              <small>{p.sub}</small>
-              {p.off && <small class="crew-off">{t('paneles.crewlist.no_es_su_oficio')}</small>}
-              {p.gives && <small class={`crew-gives ${p.maxed ? 'is-max' : ''}`}>{p.gives}</small>}
-              {p.progress !== undefined && (
-                <span
-                  class={`train-bar ${p.maxed ? 'is-max' : ''}`}
-                  aria-label={
-                    p.maxed ? t('paneles.crewlist.al_maximo') : `${Math.round(p.progress * 100)} %`
-                  }
+        {g.people.map(
+          (p, i) =>
+            hueco(i) || (
+              <div key={p.id} class={`crew-slot-wrap ${rest && p.hero ? 'has-x' : ''}`}>
+                <button
+                  class={`crew-slot ${p.hero ? 'is-hero' : ''} ${sel === p.id ? 'is-sel' : ''}`}
+                  aria-expanded={sel === p.id}
+                  onClick={() => setSel(sel === p.id ? null : p.id)}
                 >
-                  <i style={{ width: `${Math.round(p.progress * 100)}%` }} />
-                </span>
-              )}
-            </span>
-          </button>
-        ))}
-        {Array.from({ length: free }, (_, i) => (
-          <FreeSlot key={i} game={game} task={g.task ?? null} onTask={onTask} />
-        ))}
+                  <Face game={game} id={p.id} />
+                  <span class="crew-who">
+                    <b>{p.name}</b>
+                    <small>{p.sub}</small>
+                    {p.off && (
+                      <small class="crew-off">{t('paneles.crewlist.no_es_su_oficio')}</small>
+                    )}
+                    {p.gives && (
+                      <small class={`crew-gives ${p.maxed ? 'is-max' : ''}`}>{p.gives}</small>
+                    )}
+                    {p.progress !== undefined && (
+                      <span
+                        class={`train-bar ${p.maxed ? 'is-max' : ''}`}
+                        aria-label={
+                          p.maxed
+                            ? t('paneles.crewlist.al_maximo')
+                            : `${Math.round(p.progress * 100)} %`
+                        }
+                      >
+                        <i style={{ width: `${Math.round(p.progress * 100)}%` }} />
+                      </span>
+                    )}
+                  </span>
+                </button>
+                {rest && p.hero && (
+                  <button
+                    class="btn-icon crew-rest"
+                    aria-label={t('paneles.crewlist.a_descansar', { nombre: p.name })}
+                    {...help(t('paneles.crewlist.a_descansar', { nombre: p.name }))}
+                    onClick={() => {
+                      if (sel === p.id) setSel(null);
+                      onTask(p.id, null);
+                    }}
+                  >
+                    <Icon name="close" size={12} />
+                  </button>
+                )}
+              </div>
+            ),
+        )}
+        {Array.from(
+          { length: free },
+          (_, i) =>
+            hueco(g.people.length + i) || (
+              <FreeSlot key={i} game={game} task={g.task ?? null} onTask={onTask} />
+            ),
+        )}
       </div>
       {chosen && (
         <Detail
@@ -240,6 +303,7 @@ export function CrewGroup({
           onOpen={onOpen}
           onTask={onTask}
           onFire={onFire}
+          onRoble={onRoble}
         />
       )}
     </section>
@@ -252,15 +316,23 @@ export function CrewGroup({
  * cambiarle la tarea; tocar un hueco libre, elegir a quién poner. Quien pide trabajo está en la
  * barra (`SeekerList`).
  */
-export function CrewList({ game, onOpen, onTask, onFire, focus }: Props) {
+export function CrewList({ game, onOpen, onTask, onFire, focus, onRoble }: Props) {
   const [sel, setSel] = useState<string | null>(focus ?? null);
   useEffect(() => {
     if (focus) setSel(focus);
   }, [focus]);
   const alerts = crewAlerts(game);
   const groups = crewGroups(game);
+  // Todos los puestos seguidos, por tandas: el desde de cada grupo es lo que suman los de antes.
+  let puestos = 0;
+  const desde = groups.map((g) => {
+    const n = puestos;
+    puestos += g.people.length + libres(g);
+    return n;
+  });
+  const { caja, falta, faltan } = useTandas<HTMLDivElement>(puestos, 16);
   return (
-    <>
+    <div class="crew-list" ref={caja} aria-busy={faltan || undefined}>
       {alerts.length > 0 && (
         <ul class="crew-alerts" aria-label={t('paneles.crewlist.avisos')}>
           {alerts.map((a) => (
@@ -276,16 +348,18 @@ export function CrewList({ game, onOpen, onTask, onFire, focus }: Props) {
           ))}
         </ul>
       )}
-      {groups.map((g) =>
+      {groups.map((g, i) =>
         !g.people.length && g.slots === undefined ? null : (
           <CrewGroup
             key={g.key}
             game={game}
             g={g}
+            tandas={{ desde: desde[i]!, falta }}
             sel={sel}
             setSel={setSel}
             onOpen={onOpen}
             onTask={onTask}
+            onRoble={onRoble}
             onFire={(id) => {
               setSel(null);
               onFire(id);
@@ -293,7 +367,7 @@ export function CrewList({ game, onOpen, onTask, onFire, focus }: Props) {
           />
         ),
       )}
-    </>
+    </div>
   );
 }
 
@@ -303,6 +377,7 @@ export function SeekerList({
   onHire,
   onReject,
   onBeds,
+  onAd,
 }: {
   game: GameState;
   onHire: (id: string) => void;
@@ -310,6 +385,8 @@ export function SeekerList({
   onReject?: (id: string) => void;
   /** Abre las obras con el dormitorio del servicio elegido (U11). */
   onBeds?: () => void;
+  /** Poner un anuncio pidiendo un oficio, o quitarlo (`null`). */
+  onAd?: (trade: Trade | null) => void;
 }) {
   const full = game.seekers.length > 0 && game.workers.length >= workerCap(game);
   return (
@@ -372,7 +449,68 @@ export function SeekerList({
             : t('paneles.crewlist.cuando_el_gremio_sea')}
         </p>
       )}
+      {onAd && game.mode === 'libre' && <AdRow game={game} onAd={onAd} />}
     </section>
+  );
+}
+
+/** «Cocinero o cocinera» (o uno solo si se dice igual). */
+const tradeName = (tr: Trade, lower = false) => {
+  const n = TRADES[tr].name;
+  const x = t('trabajadores.anuncio.oficio', { m: n.m, f: n.f.toLowerCase(), igual: n.m === n.f });
+  return lower ? x.toLowerCase() : x;
+};
+
+/**
+ * El anuncio de la barra: pedir un oficio que falte (de las salas que hay). Puesto, dice qué se
+ * busca y una X para quitarlo; se quita solo al contratar a alguien de ese oficio.
+ */
+function AdRow({ game, onAd }: { game: GameState; onAd: (trade: Trade | null) => void }) {
+  const trades = adTrades(game);
+  // Primero los oficios que aún no tiene nadie en casa.
+  const lack = trades.filter((tr) => !game.workers.some((w) => w.trade === tr));
+  const order = [...lack, ...trades.filter((tr) => !lack.includes(tr))];
+  const [pick, setPick] = useState<Trade | ''>('');
+  const ad = game.ad;
+  if (!ad && !order.length) return null;
+  return (
+    <div class="cartel-fila" {...help(t('trabajadores.anuncio.ayuda'))}>
+      <Icon name="pergamino" size={14} />
+      {ad ? (
+        <>
+          <span class="cartel-texto">
+            {t('trabajadores.anuncio.puesto', { oficio: tradeName(ad.trade, true), dia: ad.day })}
+          </span>
+          <button
+            class="btn-icon"
+            aria-label={t('trabajadores.anuncio.quitar')}
+            title={t('trabajadores.anuncio.quitar')}
+            onClick={() => onAd(null)}
+          >
+            <Icon name="close" size={12} />
+          </button>
+        </>
+      ) : (
+        <>
+          <select
+            class="cartel-oficio"
+            aria-label={t('trabajadores.anuncio.elegir')}
+            value={pick}
+            onChange={(e) => setPick((e.target as HTMLSelectElement).value as Trade | '')}
+          >
+            <option value="">{t('trabajadores.anuncio.elegir')}</option>
+            {order.map((tr) => (
+              <option key={tr} value={tr}>
+                {tradeName(tr)}
+              </option>
+            ))}
+          </select>
+          <button class="btn btn-wood" disabled={!pick} onClick={() => pick && onAd(pick)}>
+            {t('trabajadores.anuncio.poner')}
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 

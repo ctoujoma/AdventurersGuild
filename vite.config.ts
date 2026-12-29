@@ -54,7 +54,7 @@ function precache(): Plugin {
 }
 
 /** Versión que se enseña en el juego: fecha y commit del build (o «dev» sin git). */
-function version(): string {
+export function version(): string {
   try {
     const [date, hash] = execSync('git log -1 --format=%cs/%h', {
       stdio: ['ignore', 'pipe', 'ignore'],
@@ -71,7 +71,7 @@ function version(): string {
 /** Novedades para el aviso del juego: los últimos PR fusionados (vacío sin git). */
 function news() {
   try {
-    const log = execSync('git log --merges --first-parent -n 40 --format=%cs%x1f%s%x1f%b%x1e', {
+    const log = execSync('git log --first-parent -n 40 --format=%cs%x1f%s%x1f%b%x1e', {
       stdio: ['ignore', 'pipe', 'ignore'],
     }).toString();
     return parseNews(log);

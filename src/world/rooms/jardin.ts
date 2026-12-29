@@ -10,7 +10,8 @@ import { Rng } from '../../core/rng';
 import type { GardenEdgeId, GardenGroundId, GardenPieceId, RoofId } from '../../data/custom';
 import { beam as paintBeam, stoneWall } from '../paint';
 import { roofAt } from './fachada';
-import { oakTree, piece, well } from '../props';
+import { WELL_RIM, oakTree, piece, well, wellBucket } from '../props';
+import type { SwingSpec } from './balanceo';
 import { t } from '../../textos';
 
 /** Profundidad del pie de las piezas de los trozos (detrás de la gente que cruza). */
@@ -171,24 +172,47 @@ function flag(x: number, y: number, rng: Rng): string {
 
 // ---------- Las piezas ----------
 
+/** Una figura del jardín: si se mueve al tocarla y si salpica. */
+interface GardenFigure {
+  img: PixelBuffer;
+  dz: number;
+  swing?: SwingSpec;
+  /** Salpica, de ese píxel hacia abajo. */
+  water?: number;
+}
+/** El cubo del pozo (cuelga del torno) y las plantas (se mecen desde el suelo). */
+export const BUCKET: SwingSpec = { kind: 'cuelga' };
+export const PLANT: SwingSpec = { kind: 'planta', foot: true };
+
 /** Lo que va en un trozo: las figuras, de delante hacia el fondo, con su `dz` desde `PIECE_Z`. */
-export function pieceArt(p: GardenPieceId, seed: string): { img: PixelBuffer; dz: number }[] {
+export function pieceArt(p: GardenPieceId, seed: string): GardenFigure[] {
   switch (p) {
     case 'fuente':
-      return [{ img: fountain(), dz: 0 }];
+      return [{ img: fountain(), dz: 0, water: 0 }];
     case 'pozo':
-      return [{ img: well(), dz: 0 }];
+      return [
+        { img: well(false), dz: 0, water: WELL_RIM },
+        { img: wellBucket(), dz: -0.3, swing: BUCKET },
+      ];
     case 'arbol':
-      return [{ img: oakTree(`jardin-${seed}`, 96), dz: 2 }];
+      return [{ img: oakTree(`jardin-${seed}`, 96), dz: 2, swing: PLANT }];
     case 'estatua':
       return [{ img: statue(), dz: 0 }];
     case 'banco':
       return [{ img: bench(), dz: 0 }];
     case 'huerto':
       // Una hilera por bancal, de delante hacia el fondo.
-      return [-6, 5, 16, 27].map((dz, i) => ({ img: cropRow(76, `${seed}${i}`, i), dz }));
+      return [-6, 5, 16, 27].map((dz, i) => ({
+        img: cropRow(76, `${seed}${i}`, i),
+        dz,
+        swing: PLANT,
+      }));
     case 'flores':
-      return [0, 12].map((dz, i) => ({ img: flowerRow(i ? 58 : 70, `${seed}${i}`), dz }));
+      return [0, 12].map((dz, i) => ({
+        img: flowerRow(i ? 58 : 70, `${seed}${i}`),
+        dz,
+        swing: PLANT,
+      }));
   }
 }
 

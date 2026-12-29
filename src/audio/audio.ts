@@ -21,6 +21,8 @@ export type Sfx =
   | 'sparks'
   | 'lute'
   | 'splash'
+  | 'hojas'
+  | 'burbujas'
   | 'creak'
   | 'chain'
   | 'squeak'
@@ -46,21 +48,30 @@ export type Sfx =
   | 'whoosh'
   | 'tac'
   | 'glint'
+  | 'parry'
+  | 'para_naranja'
+  | 'para_azul'
+  | 'para_verde'
+  | 'para_morado'
+  | 'para_amarillo'
   | 'shimmer'
   | 'fanfare';
 
 import { haptic } from '../platform/haptics';
 import {
   PLAYLISTS,
+  STINGS,
+  STING_ORDER,
   TUNES,
   scaleStep,
   type Mood,
+  type Sting,
   type Tune,
   type TuneId,
   type Voice,
 } from './music';
 
-export type { Mood } from './music';
+export type { Mood, Sting } from './music';
 
 const STORAGE_KEY = 'jarro:sonido';
 const MUSIC_LEVEL = 0.55;
@@ -75,13 +86,49 @@ const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 const SLOW_OPEN = 20000;
 const SLOW_SHUT = 700;
 
+/** Cuánta música va a la reverberación de la sala (la taberna es de madera: poca y corta). */
+const REVERB_SEND = 0.26;
+
+/** Dónde suena cada instrumento en estéreo (−1 izquierda, 1 derecha). */
+const PAN = { cuerda: -0.3, flauta: 0.35, violin: 0.28, bajo: 0, perc: 0.15 } as const;
+type Section = keyof typeof PAN;
+
+/** Corcheas que dura la nota en `s` (hasta la siguiente nota o silencio). */
+function holdOf(melody: (number | null)[], rests: Set<number>, s: number): number {
+  let n = 1;
+  while (s + n < melody.length && melody[s + n] === null && !rests.has(s + n)) n++;
+  return n;
+}
+
+/** Muestras del anillo de la cuerda; promediar dos seguidas acorta el periodo en media. */
+const stringPeriod = (note: number, sr: number) => Math.max(2, Math.round(sr / midi(note) + 0.5));
+
+/** La nota del acorde (sobre `root`, con la tercera de la escala) que queda justo bajo `note`. */
+export function chordBelow(note: number, root: number, scale: number[]): number {
+  const chord = [root, scaleStep(root, scale, 2), root + 7].map((m) => m % 12);
+  let n = note - 3;
+  while (!chord.includes(n % 12)) n--;
+  return n;
+}
+
 class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private slowLp?: BiquadFilterNode;
   private slowed = false;
   private sfxBus!: GainNode;
+  /** El volumen de la música y sus fundidos al cambiar de ambiente. */
   private musicBus!: GainNode;
+  /** Lo que suma los instrumentos antes del volumen: baja mientras suena un remate. */
+  private musicIn!: GainNode;
+  /** Por dónde entra cada instrumento (con su sitio en el estéreo). */
+  private sec!: Record<Section, GainNode>;
+  /** Los remates (`sting`): con el volumen de la música, pero sin sus fundidos. */
+  private stingBus!: GainNode;
+  /** Cuándo sonó el último remate (para no amontonarlos). */
+  private lastSting = -Infinity;
+  /** Ambiente pedido que espera al final del compás para entrar (ver `setMood`). */
+  private pending: Mood | null = null;
   private ambientBus!: GainNode;
   /** Volúmenes elegidos en Ajustes (0–1). */
   private levels = { music: 1, sfx: 1, ambient: 1 };
@@ -111,7 +158,7 @@ class AudioEngine {
   private returnTo: Mood = 'taberna';
   private cur: { id: TuneId; rep: number } = { id: 'jarra', rep: 0 };
   /** Lo último que ha sonado (para no repetirlo enseguida). */
-  private played: TuneId[] = [];
+  private played: TuneId[] = ['jarra'];
   /**
    * Cómo se toca esta vez el tema: subido o bajado de tono, algo más rápido o más lento y con
    * otro instrumento al frente. Así el mismo tema no suena siempre igual.
@@ -187,6 +234,7 @@ class AudioEngine {
     if (!ctx) return;
     const now = ctx.currentTime;
     this.musicBus.gain.setTargetAtTime(this.musicLevel(), now, 0.05);
+    this.stingBus.gain.setTargetAtTime(this.musicLevel(), now, 0.05);
     this.sfxBus.gain.setTargetAtTime(l.sfx, now, 0.05);
     this.ambientBus.gain.setTargetAtTime(l.ambient, now, 0.05);
   }
@@ -195,16 +243,59 @@ class AudioEngine {
     return MUSIC_LEVEL * this.levels.music;
   }
 
-  /** Cambia la música al ambiente pedido, con un fundido corto. */
+  /**
+   * Cambia la música al ambiente pedido, con un fundido. Si no corre prisa, espera a que acabe
+   * el compás que suena (no corta la frase a medias); la pelea, el asalto y la fiesta entran ya.
+   */
   setMood(mood: Mood): void {
-    if (mood === this.mood) return;
+    const target = this.pending ?? this.mood;
+    if (mood === target) return;
     // La fiesta suena entera; lo que pidan mientras tanto queda para después.
     if (this.mood === 'fiesta' && mood !== 'fiesta') {
       this.returnTo = mood;
       return;
     }
-    if (mood === 'fiesta') this.returnTo = this.mood;
-    this.switchMood(mood);
+    if (mood === this.mood) {
+      this.pending = null;
+      return;
+    }
+    if (mood === 'fiesta') this.returnTo = target;
+    this.pending = null;
+    const ctx = this.ctx;
+    const now = mood === 'asalto' || mood === 'combate' || mood === 'fiesta';
+    if (!ctx || now || this.restUntil > ctx.currentTime) this.switchMood(mood);
+    else this.pending = mood;
+  }
+
+  /**
+   * Un remate corto por encima de la música (que baja mientras dura). Si llegan varios a la vez,
+   * suena el más importante (`STING_ORDER`); dos seguidos, solo el primero.
+   */
+  sting(...kinds: Sting[]): void {
+    const ctx = this.ctx;
+    const kind = STING_ORDER.find((k) => kinds.includes(k));
+    if (!ctx || !this.enabled || !kind || ctx.currentTime - this.lastSting < 2) return;
+    this.lastSting = ctx.currentTime;
+    const s = STINGS[kind];
+    const t0 = ctx.currentTime + 0.08;
+    const out = this.stingBus;
+    let last = 0;
+    s.melody.forEach((n, i) => {
+      if (n === null) return;
+      last = i;
+      const len = holdOf(s.melody, s.rests, i);
+      this.voice(s.voice, n, t0 + i * s.step, len * s.step, 1.15, out);
+    });
+    const total = s.melody.length * s.step;
+    const tc = t0 + last * s.step;
+    s.chord.forEach((m, i) => this.pluck(m, tc + 0.02 + i * 0.035, 0.11, out));
+    if (s.drone !== undefined) this.drone(s.drone, t0, total, out, 0.03);
+    if (s.drum) this.drum(t0, 0.18, out);
+    // El tema baja mientras tanto y vuelve despacio al acabar.
+    const g = this.musicIn.gain;
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setTargetAtTime(0.3, ctx.currentTime, 0.08);
+    g.setTargetAtTime(1, t0 + total, 0.6);
   }
 
   /**
@@ -227,7 +318,8 @@ class AudioEngine {
     this.hour = part;
   }
 
-  private switchMood(mood: Mood): void {
+  /** `at`: cuándo empieza el fundido (al acabar un compás, si se esperó; si no, ya). */
+  private switchMood(mood: Mood, at?: number): void {
     // Abrir o cerrar el visor de una expedición: fundido largo (sin golpe); a la pelea, corto.
     const soft = (mood === 'expedicion' || this.mood === 'expedicion') && mood !== 'combate';
     this.mood = mood;
@@ -237,7 +329,7 @@ class AudioEngine {
     const ctx = this.ctx;
     if (!ctx) return;
     // Fundido: baja, deja un respiro y entra el tema nuevo.
-    const now = ctx.currentTime;
+    const now = at ?? ctx.currentTime;
     const gap = soft
       ? 1.6
       : mood === 'asalto' || mood === 'combate' || mood === 'fiesta'
@@ -384,6 +476,18 @@ class AudioEngine {
       case 'splash':
         this.splash(t, 0.14 * v);
         break;
+      case 'burbujas':
+        // Borboteo: glups cortos que suben de tono.
+        for (let i = 0; i < 6; i++) {
+          const f = 220 + Math.random() * 260;
+          this.tone('sine', f, f * 2.1, t + i * 0.09 + Math.random() * 0.04, 0.08, 0.06 * v);
+        }
+        break;
+      case 'hojas':
+        // Hojarasca: tres roces cortos y agudos.
+        for (let i = 0; i < 3; i++)
+          this.burst(t + i * 0.09, 0.14, (0.05 - i * 0.012) * v, 'highpass', 3200, 0.7);
+        break;
       case 'creak':
         this.creak(t, 0.5, 0.05 * v);
         break;
@@ -506,6 +610,54 @@ class AudioEngine {
         // Algo cae en la mochila: un golpecito de madera.
         this.tone('triangle', 520, 300, t, 0.05, 0.06 * v);
         this.crackle(t, 0.06 * v);
+        break;
+      case 'parry':
+        // ¡Parado! (R3, 4c): choque de acero que resuena y un destello que sube.
+        this.thump(t, 0.18 * v);
+        this.ping(2200, t, 0.35, 0.07 * v);
+        this.ping(3300, t + 0.01, 0.25, 0.04 * v);
+        this.tone('sine', 900, 1800, t + 0.04, 0.18, 0.03 * v);
+        this.ping(midi(91), t + 0.09, 0.4, 0.03 * v);
+        break;
+      // Las demás reacciones, cada color a lo suyo (el rojo, el acero de arriba). Acaban todas en la
+      // misma campanilla (`midi(91)`): la señal de que ha salido bien.
+      case 'para_naranja':
+        // Lo que vuela: rebota y se va silbando.
+        this.tone('triangle', 1500, 700, t, 0.05, 0.15 * v);
+        this.tone('sine', 1100, 3000, t + 0.03, 0.26, 0.075 * v);
+        this.burst(t + 0.03, 0.22, 0.05 * v, 'bandpass', 2600, 2);
+        this.ping(midi(91), t + 0.12, 0.4, 0.03 * v);
+        break;
+      case 'para_azul':
+        // Lo que da a todos: un trueno corto que se rompe contra el escudo.
+        this.thump(t, 0.24 * v);
+        this.burst(t, 0.4, 0.2 * v, 'lowpass', 420);
+        this.tone('sine', 110, 55, t, 0.4, 0.12 * v);
+        this.ping(1100, t + 0.02, 0.4, 0.035 * v);
+        this.ping(midi(91), t + 0.12, 0.45, 0.035 * v);
+        break;
+      case 'para_verde':
+        // El veneno: burbujas que suben y la campanilla de estar limpio.
+        [420, 560, 740].forEach((f, i) =>
+          this.tone('sine', f, f * 1.7, t + i * 0.05, 0.07, 0.07 * v),
+        );
+        [79, 84, 91].forEach((n, i) => this.ping(midi(n), t + 0.12 + i * 0.06, 0.45, 0.04 * v));
+        break;
+      case 'para_morado':
+        // Lo que ata: la cadena que salta, eslabón a eslabón.
+        this.thump(t, 0.14 * v);
+        [2700, 2300, 1900, 2500, 1700].forEach((f, i) => {
+          this.tone('square', f, f * 0.8, t + i * 0.035, 0.05, 0.045 * v);
+          this.burst(t + i * 0.035, 0.03, 0.14 * v, 'bandpass', 3400, 2);
+        });
+        this.ping(midi(91), t + 0.2, 0.4, 0.03 * v);
+        break;
+      case 'para_amarillo':
+        // Cortar lo que prepara: un golpe seco, sin cola.
+        this.thump(t, 0.3 * v);
+        this.tone('square', 320, 120, t, 0.06, 0.06 * v);
+        this.burst(t, 0.05, 0.16 * v, 'bandpass', 1500, 1);
+        this.ping(midi(91), t + 0.1, 0.25, 0.035 * v);
         break;
       case 'glint':
         // Destello: dos campanillas agudas.
@@ -697,6 +849,7 @@ class AudioEngine {
       for (let i = 0; i < 7; i++) {
         const crack = this.noiseSource();
         const g = ctx.createGain();
+        g.gain.value = 0;
         const v = 0.55 * p * Math.pow(0.72, i) * (0.7 + Math.random() * 0.3);
         const d = 0.012 + Math.random() * 0.03;
         g.gain.setValueAtTime(0, at);
@@ -765,6 +918,41 @@ class AudioEngine {
     this.master.connect(this.slowLp).connect(comp).connect(ctx.destination);
     this.sfxBus = this.gain(this.levels.sfx, this.master);
     this.musicBus = this.gain(this.musicLevel(), this.master);
+    // Los agudos de todo el conjunto, más suaves: es música para tenerla de fondo horas.
+    const warm = ctx.createBiquadFilter();
+    warm.type = 'highshelf';
+    warm.frequency.value = 1800;
+    warm.gain.value = -3;
+    warm.connect(this.musicBus);
+    this.musicIn = this.gain(1, warm);
+    const panned = (p: number): GainNode => {
+      const g = ctx.createGain();
+      // Sin `StereoPanner` (navegadores viejos), todo al centro.
+      if (typeof ctx.createStereoPanner !== 'function') g.connect(this.musicIn);
+      else {
+        const sp = ctx.createStereoPanner();
+        sp.pan.value = p;
+        g.connect(sp).connect(this.musicIn);
+      }
+      return g;
+    };
+    this.sec = {
+      cuerda: panned(PAN.cuerda),
+      flauta: panned(PAN.flauta),
+      violin: panned(PAN.violin),
+      bajo: panned(PAN.bajo),
+      perc: panned(PAN.perc),
+    };
+    this.stingBus = this.gain(this.musicLevel(), this.master);
+    // La sala: una reverberación corta, de madera, tras el volumen (los fundidos dejan su cola).
+    if (typeof ctx.createConvolver === 'function') {
+      const conv = ctx.createConvolver();
+      conv.buffer = this.roomImpulse();
+      conv.connect(this.master);
+      const send = this.gain(REVERB_SEND, conv);
+      this.musicBus.connect(send);
+      this.stingBus.connect(send);
+    }
     this.ambientBus = this.gain(this.levels.ambient, this.master);
 
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -875,9 +1063,18 @@ class AudioEngine {
     if (!ctx) return;
     // Un rato sin música entre tema y tema: solo el fuego, el viento y los grillos.
     if (this.restUntil > ctx.currentTime) {
+      // Si piden otro ambiente en el silencio, entra ya (no hay frase que cortar).
+      if (this.pending) {
+        const m = this.pending;
+        this.pending = null;
+        this.switchMood(m);
+        return;
+      }
       this.nextNote = Math.max(this.nextNote, this.restUntil);
       return;
     }
+    // Tras un tirón del juego, sigue desde ahora: si no, las notas atrasadas saldrían de golpe.
+    if (this.nextNote < ctx.currentTime) this.nextNote = ctx.currentTime + 0.05;
     while (this.nextNote < ctx.currentTime + 0.4) {
       const tune: Tune = TUNES[this.cur.id];
       // Con partes (A, B…), cada una suena dos veces seguidas: una vuelta es AABB.
@@ -889,21 +1086,19 @@ class AudioEngine {
       const idx = tune.parts > 1 ? Math.floor(block / 2) * part + (s % part) : s;
       // La segunda vez de cada parte ya va con adornos (cuenta como otra vuelta).
       const rep = tune.parts > 1 ? this.cur.rep * 2 + (block % 2) : this.cur.rep;
+      // Un cambio de ambiente pedido entra al empezar el compás siguiente (o en el respiro).
+      if (this.pending && (s >= len || idx % tune.bar === 0)) {
+        const m = this.pending;
+        this.pending = null;
+        this.switchMood(m, t);
+        continue;
+      }
       if (s < len) this.playStep(tune, idx, t, rep);
       this.musicStep++;
-      const step = tune.step / this.arr.tempo;
-      this.nextNote += step * (idx % tune.bar === tune.bar - 1 ? 1.06 : 1);
+      this.nextNote += tune.step / this.arr.tempo;
       if (this.musicStep >= len + tune.breath) {
         this.musicStep = 0;
         this.cur.rep++;
-        // La última vuelta, a veces, un tono más arriba (como quien remata la canción).
-        if (
-          tune.repeats > 1 &&
-          this.cur.rep === tune.repeats - 1 &&
-          !this.urgent() &&
-          Math.random() < 0.4
-        )
-          this.arr.tr += 2;
         if (this.cur.rep >= tune.repeats) {
           this.nextTune();
           if (this.restUntil > ctx.currentTime) return;
@@ -919,20 +1114,22 @@ class AudioEngine {
     }
     // En la taberna (y de camino), a veces se calla un rato antes del siguiente.
     const quiet = this.mood === 'taberna' || this.mood === 'libre' || this.mood === 'expedicion';
-    if (quiet && this.ctx && Math.random() < 0.35)
-      this.restUntil = this.nextNote + 8 + Math.random() * 14;
+    if (quiet && this.ctx && Math.random() < 0.7)
+      this.restUntil = this.nextNote + 10 + Math.random() * 20;
     this.start(this.pick(this.mood));
   }
 
   /**
-   * El siguiente tema del ambiente: al azar, sin repetir los dos últimos y, al atardecer, mejor
+   * El siguiente tema del ambiente: al azar, sin repetir los últimos (media lista) y, al atardecer, mejor
    * uno tranquilo (y uno alegre por la mañana).
    */
   private pick(mood: Mood): TuneId {
     const list = PLAYLISTS[mood];
     if (list.length === 1) return list[0]!;
-    // Con pocos temas basta con no repetir el último.
-    const recent = this.played.slice(list.length > 2 ? -2 : -1);
+    // Fuera la última mitad de la lista que ha sonado: ninguno vuelve hasta pasados unos cuantos.
+    const recent = this.played
+      .filter((id) => list.includes(id))
+      .slice(-Math.floor(list.length / 2));
     const fresh = list.filter((id) => !recent.includes(id));
     const pool = fresh.length ? fresh : list;
     const evening = this.hour > 0.62;
@@ -949,7 +1146,7 @@ class AudioEngine {
   private start(id: TuneId): void {
     const tune = TUNES[id];
     this.cur = { id, rep: 0 };
-    this.played = [...this.played.slice(-3), id];
+    this.played = [...this.played.slice(-23), id];
     const urgent = this.urgent();
     const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)]!;
     // La mitad de las veces, con su instrumento; si no, otro al frente.
@@ -959,7 +1156,7 @@ class AudioEngine {
     this.arr = urgent
       ? { tr: 0, tempo: 1, lead: tune.voice }
       : {
-          tr: pick([0, 0, 0, -2, 2, -3]),
+          tr: pick([0, 0, -2, -3]),
           tempo: 0.94 + Math.random() * 0.12,
           lead: Math.random() < 0.5 ? tune.voice : pick(others),
         };
@@ -973,9 +1170,7 @@ class AudioEngine {
 
   /** Corcheas que dura la nota en `s` (hasta la siguiente nota o silencio). */
   private hold(tune: Tune, s: number): number {
-    let n = 1;
-    while (s + n < tune.melody.length && tune.melody[s + n] === null && !tune.rests.has(s + n)) n++;
-    return n;
+    return holdOf(tune.melody, tune.rests, s);
   }
 
   /**
@@ -984,59 +1179,58 @@ class AudioEngine {
    * Todo va subido o bajado de tono según el arreglo de esta vez (`arr.tr`).
    */
   private playStep(tune: Tune, s: number, t: number, rep: number): void {
-    const bus = this.musicBus;
+    // La cuerda que acompaña (adornos, segundas voces, rasgueos) a un lado; el bajo, al centro.
+    const bus = this.sec.cuerda;
+    const low = this.sec.bajo;
     const bar = Math.floor(s / tune.bar);
     const inBar = s % tune.bar;
     const n = tune.melody[s];
-    const vary = rep > 0;
     const tr = this.arr.tr;
-    const lead = this.arr.lead;
+    // En los temas largos, cada parte la lleva un instrumento.
+    const lead = tune.voices?.[Math.floor(s / (tune.melody.length / tune.parts))] ?? this.arr.lead;
     const step = tune.step / this.arr.tempo;
     // El acompañamiento de cuerda (bajo, rasgueos, segundas voces) va por debajo de la melodía,
     // y más aún si la lleva la flauta o el violín, que suenan más suaves que el laúd.
-    const acc = (v: number) => v * (lead === 'laud' ? 0.65 : 0.45);
+    const acc = (v: number) => v * (lead === 'laud' ? 0.5 : 0.32);
+    const half = Math.floor(tune.bar / 2);
+    const bass = tune.bass[bar % tune.bass.length]!;
     if (n) {
       const len = this.hold(tune, s);
       const dur = len * step;
-      this.voice(lead, n + tr, t, dur, 1);
-      if (vary && len >= 2 && Math.random() < 0.35) {
-        // Adorno: una nota de gracia por encima justo antes.
-        const g = scaleStep(n, tune.scale, 1) + tr;
-        if (lead === 'laud') this.pluck(g, t - 0.05, 0.12, bus);
-        else this.voice(lead, g, t - 0.06, 0.06, 0.55);
-      }
+      // El compás respira: pesa el primer golpe, algo menos el del medio y poco los demás.
+      const accent = inBar === 0 ? 1 : inBar === half ? 0.9 : 0.75;
+      // El violín, una octava abajo (como una viola) salvo con prisa: arriba, a la larga, cansa.
+      const oct = lead === 'violin' && !this.urgent() ? -12 : 0;
+      this.voice(lead, n + tr + oct, t, dur, accent);
       if (rep % 2 === 1 && len >= 2) {
-        // Segunda vuelta: otro instrumento dobla las notas largas.
-        if (lead === 'laud') this.flute(n + tr + 12, t, dur * 0.9, 0.025);
-        else this.pluck(scaleStep(n, tune.scale, -2) + tr, t, acc(0.12), bus);
+        // Segunda vuelta: la flauta dobla al laúd al unísono, o el laúd acompaña por debajo con
+        // una nota del acorde (no terceras fijas, que chocan con el bajo).
+        if (lead === 'laud') this.flute(n + tr, t, dur * 0.9, 0.016, this.sec.flauta);
+        else if (inBar === 0 || inBar === half)
+          this.pluck(chordBelow(n, bass[0], tune.scale) + tr, t, acc(0.12), bus);
       }
-      if (rep >= 2) this.pluck(scaleStep(n, tune.scale, -2) + tr, t + 0.01, acc(0.12), bus);
-    } else if (vary && !tune.rests.has(s) && Math.random() < 0.2) {
-      // Nota de paso entre dos notas.
-      const prev = tune.melody[s - 1];
-      const next = tune.melody[s + 1];
-      if (prev && next && Math.abs(next - prev) >= 3)
-        this.pluck(scaleStep(prev, tune.scale, Math.sign(next - prev)) + tr, t, acc(0.14), bus);
     }
 
-    const bass = tune.bass[bar % tune.bass.length]!;
-    const half = Math.floor(tune.bar / 2);
-    if (tune.drone && inBar === 0) this.drone(bass[0] + tr, t, tune.bar * step);
-    if (tune.ostinato) this.pluck(tune.ostinato[inBar % tune.ostinato.length]! + tr, t, 0.13, bus);
+    if (tune.drone && inBar === 0) this.drone(bass[0] + tr, t, tune.bar * step, low);
+    if (tune.ostinato) this.pluck(tune.ostinato[inBar % tune.ostinato.length]! + tr, t, 0.1, low);
     else if (rep % 2 === 1) {
-      // Bajo arpegiado.
-      if (inBar === 0) this.pluck(bass[0] + tr, t, acc(0.3), bus);
-      if (inBar === 2) this.pluck(bass[1] + tr, t, acc(0.16), bus);
-      if (inBar === 4) this.pluck(bass[0] + tr + 12, t, acc(0.14), bus);
-      if (inBar === 6) this.pluck(bass[1] + tr, t, acc(0.12), bus);
+      // Bajo arpegiado, sobre los pulsos del compás: de 6, larga y corta (0·2, 3·5); de 8, a pares.
+      const beats = tune.bar === 6 ? [0, 2, 3, 5] : [0, 2, 4, 6];
+      const k = beats.indexOf(inBar);
+      if (k === 0) this.pluck(bass[0] + tr, t, acc(0.3), low);
+      else if (k === 2) this.pluck(bass[0] + tr + 12, t, acc(0.15), low);
+      else if (k > 0) this.pluck(bass[1] + tr, t, acc(0.11), low);
     } else {
-      if (inBar === 0) this.pluck(bass[0] + tr, t, acc(0.32), bus);
-      if (inBar === half) this.pluck(bass[1] + tr, t, acc(0.2), bus);
+      if (inBar === 0) this.pluck(bass[0] + tr, t, acc(0.32), low);
+      if (inBar === half) this.pluck(bass[1] + tr, t, acc(0.2), low);
     }
-    if (inBar === 0 && bar % 2 === 0 && !tune.ostinato && lead === 'laud')
-      [bass[0] + 12, bass[0] + 15, bass[0] + 19].forEach((m, i) =>
-        this.pluck(m + tr, t + 0.02 + i * 0.03, acc(0.08), bus),
+    if (inBar === 0 && bar % 2 === 0 && !tune.ostinato && lead === 'laud') {
+      // Rasgueo, por debajo de la melodía. La tercera, la de la escala: mayor o menor.
+      const root = bass[0] + (bass[0] < 48 ? 12 : 0);
+      [root, scaleStep(root, tune.scale, 2), root + 7].forEach((m, i) =>
+        this.pluck(m + tr, t + i * 0.025, acc(0.07), bus),
       );
+    }
     const d = tune.drum?.[inBar];
     if (d === 'X') this.drum(t, 0.16);
     else if (d === 'x') this.drum(t, 0.08);
@@ -1048,56 +1242,90 @@ class AudioEngine {
     if (tune.shaker?.[inBar] === 'x') this.shaker(t, 0.03);
   }
 
-  /** Una nota del instrumento que lleva la melodía (`k`: algo más suave para los adornos). */
-  private voice(v: Voice, note: number, t: number, dur: number, k: number): void {
-    if (v === 'flauta') this.flute(note, t, dur, 0.06 * k);
-    else if (v === 'violin') this.fiddle(note, t, dur, 0.05 * k);
-    else this.pluck(note, t, 0.28 * k, this.musicBus);
+  /**
+   * Una nota del instrumento que lleva la melodía (`k`: algo más suave para los adornos). Sin
+   * `out`, cada uno por su sitio del estéreo.
+   */
+  private voice(v: Voice, note: number, t: number, dur: number, k: number, out?: AudioNode): void {
+    if (v === 'flauta') this.flute(note, t, dur, 0.06 * k, out ?? this.sec.flauta);
+    else if (v === 'violin') this.fiddle(note, t, dur, 0.05 * k, out ?? this.sec.violin);
+    else this.pluck(note, t, 0.28 * k, out ?? this.sec.cuerda);
+  }
+
+  /**
+   * La respuesta de una sala de madera: ruido que se apaga en algo más de un segundo, cada vez
+   * más oscuro (los agudos se los comen las vigas antes), distinto en cada oído.
+   */
+  private roomImpulse(): AudioBuffer {
+    const ctx = this.ctx!;
+    const sr = ctx.sampleRate;
+    const len = Math.floor(sr * 1.4);
+    const pre = Math.floor(sr * 0.012);
+    const b = ctx.createBuffer(2, len, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c);
+      let y = 0;
+      for (let i = pre; i < len; i++) {
+        const p = (i - pre) / (len - pre);
+        const a = 0.25 + 0.6 * p;
+        y = y * a + (Math.random() * 2 - 1) * (1 - a);
+        d[i] = y * Math.pow(1 - p, 3);
+      }
+    }
+    return b;
   }
 
   // ---------- Instrumentos ----------
+  // Cada ganancia nace a 0: por defecto vale 1 y, si la nota arranca una muestra antes que su
+  // envolvente, se oye un chasquido.
 
   private stringBuffer(note: number): AudioBuffer {
     let b = this.strings.get(note);
     if (b) return b;
     const ctx = this.ctx!;
     const sr = ctx.sampleRate;
-    const len = Math.floor(sr * (note < 55 ? 2.4 : 1.6));
+    const len = Math.floor(sr * (note < 55 ? 2.4 : 1.8));
     b = ctx.createBuffer(1, len, sr);
     const out = b.getChannelData(0);
-    const period = Math.max(2, Math.round(sr / midi(note)));
+    const period = stringPeriod(note, sr);
     const ring = new Float32Array(period);
-    for (let i = 0; i < period; i++) ring[i] = Math.random() * 2 - 1;
+    // La cuerda pellizcada a un séptimo de su largo (un triángulo, no ruido): redonda y con el
+    // mismo timbre en todas las notas.
+    const peak = period / 7;
+    for (let i = 0; i < period; i++)
+      ring[i] = i < peak ? i / peak : 1 - (i - peak) / (period - peak);
+    const mean = ring.reduce((a, v) => a + v, 0) / period;
     let prev = 0;
-    const soft = note < 55 ? 0.6 : note < 67 ? 0.45 : 0.35;
     for (let i = 0; i < len; i++) {
       const idx = i % period;
       const cur = ring[idx]!;
-      const next = ring[(idx + 1) % period]!;
-      const v = 0.996 * 0.5 * (cur + next);
-      ring[idx] = v;
-      // Paso bajo suave para un timbre de laúd (más apagado en los graves, que si no golpean
-      // como teclas de piano).
-      prev = prev * soft + cur * (1 - soft);
+      ring[idx] = mean + 0.996 * (0.5 * (cur + ring[(idx + 1) % period]!) - mean);
+      prev = prev * 0.2 + (cur - mean) * 0.8;
       out[i] = prev;
     }
     this.strings.set(note, b);
     return b;
   }
 
-  private pluck(note: number, t: number, vol: number, bus = this.sfxBus): void {
+  private pluck(note: number, t: number, vol: number, bus: AudioNode = this.sfxBus): void {
     const ctx = this.ctx!;
     const src = ctx.createBufferSource();
     src.buffer = this.stringBuffer(note);
+    // El anillo solo da periodos de muestras enteras: la velocidad corrige lo que falta para
+    // afinar (sin esto, los agudos se iban hasta 30 cents, cada nota a su manera).
+    src.playbackRate.value =
+      (midi(note) * (stringPeriod(note, ctx.sampleRate) - 0.5)) / ctx.sampleRate;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + (note < 55 ? 2.2 : 1.5));
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + (note < 55 ? 2.2 : 1.6));
     src.connect(g).connect(bus);
     src.start(t);
   }
 
   /** Flauta de madera: seno con vibrato que entra tarde y un soplo al principio. */
-  private flute(note: number, t: number, dur: number, vol: number): void {
+  private flute(note: number, t: number, dur: number, vol: number, out: AudioNode): void {
     const ctx = this.ctx!;
     const f = midi(note);
     const o = ctx.createOscillator();
@@ -1109,21 +1337,22 @@ class AudioEngine {
     vibAmt.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.35, dur));
     vib.connect(vibAmt).connect(o.frequency);
     const g = ctx.createGain();
+    g.gain.value = 0;
     const end = t + Math.max(0.08, dur);
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.05);
     g.gain.setValueAtTime(vol * 0.85, end - 0.04);
     g.gain.exponentialRampToValueAtTime(0.0005, end + 0.12);
-    o.connect(g).connect(this.musicBus);
+    o.connect(g).connect(out);
     o.start(t);
     vib.start(t);
     o.stop(end + 0.15);
     vib.stop(end + 0.15);
-    this.burst(t, 0.06, vol * 0.4, 'bandpass', f * 2, 2, this.musicBus);
+    this.burst(t, 0.06, vol * 0.15, 'bandpass', f * 2, 2, out);
   }
 
   /** Violín: sierra suavizada, con el arco que entra despacio y vibrato al sostener. */
-  private fiddle(note: number, t: number, dur: number, vol: number): void {
+  private fiddle(note: number, t: number, dur: number, vol: number, out: AudioNode): void {
     const ctx = this.ctx!;
     const f = midi(note);
     const o = ctx.createOscillator();
@@ -1137,15 +1366,16 @@ class AudioEngine {
     vib.connect(vibAmt).connect(o.frequency);
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = Math.min(3200, f * 4);
+    lp.frequency.value = Math.min(1800, f * 3);
     lp.Q.value = 0.7;
     const g = ctx.createGain();
+    g.gain.value = 0;
     const end = t + Math.max(0.1, dur);
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.07);
     g.gain.setValueAtTime(vol * 0.9, end - 0.05);
     g.gain.exponentialRampToValueAtTime(0.0005, end + 0.15);
-    o.connect(lp).connect(g).connect(this.musicBus);
+    o.connect(lp).connect(g).connect(out);
     o.start(t);
     vib.start(t);
     o.stop(end + 0.2);
@@ -1153,17 +1383,18 @@ class AudioEngine {
   }
 
   /** Bordón de zanfona: la nota del bajo y su quinta, sostenidas todo el compás, muy bajas. */
-  private drone(note: number, t: number, dur: number): void {
+  private drone(note: number, t: number, dur: number, out: AudioNode, vol = 0.018): void {
     const ctx = this.ctx!;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = 520;
     const g = ctx.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.018, t + 0.25);
-    g.gain.setValueAtTime(0.018, t + dur - 0.2);
+    g.gain.linearRampToValueAtTime(vol, t + 0.25);
+    g.gain.setValueAtTime(vol, t + dur - 0.2);
     g.gain.linearRampToValueAtTime(0, t + dur + 0.1);
-    lp.connect(g).connect(this.musicBus);
+    lp.connect(g).connect(out);
     for (const m of [note, note + 7]) {
       const o = ctx.createOscillator();
       o.type = 'sawtooth';
@@ -1175,13 +1406,13 @@ class AudioEngine {
   }
 
   /** Pandero: golpe grave y un poco de parche. */
-  private drum(t: number, vol: number): void {
-    this.burst(t, 0.1, vol, 'lowpass', 500, 1, this.musicBus);
-    this.tone('sine', 150, 60, t, 0.14, vol * 0.9, this.musicBus);
+  private drum(t: number, vol: number, out: AudioNode = this.sec.perc): void {
+    this.burst(t, 0.1, vol, 'lowpass', 500, 1, out);
+    this.tone('sine', 150, 60, t, 0.14, vol * 0.9, out);
   }
 
   private shaker(t: number, vol: number): void {
-    this.burst(t, 0.05, vol, 'highpass', 5000, 1, this.musicBus);
+    this.burst(t, 0.05, vol, 'highpass', 5000, 1, this.sec.perc);
   }
 
   // ---------- Bloques de sonido ----------
@@ -1216,6 +1447,7 @@ class AudioEngine {
     o.frequency.setValueAtTime(f0 * k, t);
     o.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * k), t + dur);
     const g = ctx.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
@@ -1244,6 +1476,7 @@ class AudioEngine {
     f.frequency.value = freq * this.detune;
     f.Q.value = q;
     const g = ctx.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
     s.connect(f).connect(g).connect(to);
@@ -1329,6 +1562,7 @@ class AudioEngine {
     const vibAmt = this.gain(6);
     vib.connect(vibAmt).connect(o.frequency);
     const g = ctx.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.06);
     g.gain.linearRampToValueAtTime(0, t + dur);
@@ -1348,6 +1582,7 @@ class AudioEngine {
     f.frequency.setValueAtTime(1400, t);
     f.frequency.exponentialRampToValueAtTime(350, t + 0.35);
     const g = ctx.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0005, t + 0.4);
     s.connect(f).connect(g).connect(this.sfxBus);
@@ -1370,6 +1605,7 @@ class AudioEngine {
     f.frequency.value = 900;
     f.Q.value = 4;
     const g = ctx.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.05);
     g.gain.linearRampToValueAtTime(0, t + dur);

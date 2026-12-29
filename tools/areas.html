@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ataques de área</title>
+    <meta
+      name="claude:search"
+      content="Maqueta para un juego de gremio en pixel art: los ocho ataques de área de los enemigos, cada uno con su efecto, en vídeos cortos, con preguntas de una sola respuesta, notas y un botón para copiar lo elegido."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3.2vw, 26px);
+      }
+      h3 {
+        font-size: 19px;
+        margin: 0;
+      }
+      section {
+        padding: clamp(20px, 4vw, 44px) max(5vw, 16px);
+        border-top: 1px solid var(--line);
+      }
+      section:first-of-type {
+        border: 0;
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      p {
+        max-width: 68ch;
+        margin: 8px 0;
+      }
+      .soft {
+        color: var(--soft);
+      }
+      video,
+      img {
+        max-width: 100%;
+        image-rendering: pixelated;
+      }
+      .escena {
+        display: block;
+        width: 100%;
+        border: 3px solid #0e0c14;
+        margin: 12px 0;
+      }
+      .dos {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: 20px;
+      }
+      fieldset {
+        border: 0;
+        margin: 18px 0 0;
+        padding: 0;
+      }
+      legend {
+        font-weight: 700;
+        padding: 0;
+        margin-bottom: 8px;
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+        gap: 12px;
+      }
+      .op {
+        display: block;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 12px;
+        cursor: pointer;
+      }
+      .op img {
+        display: block;
+        background: #5a7050;
+        padding: 10px;
+        margin-bottom: 8px;
+        width: 100%;
+        height: 104px;
+        object-fit: contain;
+      }
+      .op:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 1px var(--acc);
+      }
+      input[type='radio'] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--acc);
+        vertical-align: -4px;
+        margin: 0 6px 0 0;
+      }
+      .fila {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 12px;
+      }
+      .fila p {
+        max-width: 80ch;
+      }
+      .cuando {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+      }
+      .cuando label {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+      }
+      textarea {
+        width: 100%;
+        min-height: 48px;
+        font: inherit;
+        font-size: 16px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 8px;
+      }
+      button {
+        font:
+          14px Silkscreen,
+          monospace;
+        padding: 12px 18px;
+        min-height: 44px;
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: 15px/1.5 inherit;
+      }
+      .ataques {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+        gap: 36px 24px;
+      }
+      video {
+        height: auto;
+      }
+      .quien {
+        color: var(--soft);
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="wrap">
+        <h1>Los ataques de área, cada uno distinto</h1>
+        <p>
+          Hoy los ocho dan a los cuatro héroes con la misma fuerza, y solo los de fuego hacen algo
+          más. Esto es lo que ya te pareció bien el 20 de diciembre, por fin en imagen. Todos avisan
+          en azul, con un aro bajo cada héroe al que van a dar, y se paran con una reacción azul.
+        </p>
+        <p class="soft">
+          Es una maqueta: no se puede jugar. Los segundos y las cifras son de ejemplo, y los
+          ajustaré midiendo la dificultad.
+        </p>
+        <div class="ataques">
+          <article>
+            <h3>Aliento de fuego</h3>
+            <p class="quien">Dragona de Ceniza</p>
+            <video
+              class="escena"
+              poster="aliento.png"
+              width="960"
+              height="348"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label="Aliento de fuego: maqueta del ataque"
+            >
+              <source src="aliento.webm" type="video/webm" />
+              <source src="aliento.mp4" type="video/mp4" />
+            </video>
+            <p>
+              Un cono fuerte a los dos de delante. Deja <b>brasas</b> bajo uno, que se quema unos 4
+              segundos. Los de atrás se libran.
+            </p>
+            <div id="aliento"></div>
+          </article>
+          <article>
+            <h3>Aliento helado</h3>
+            <p class="quien">Dragona de la Corona Blanca</p>
+            <video
+              class="escena"
+              poster="aliento_helado.png"
+              width="960"
+              height="348"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label="Aliento helado: maqueta del ataque"
+            >
+              <source src="aliento_helado.webm" type="video/webm" />
+              <source src="aliento_helado.mp4" type="video/mp4" />
+            </video>
+            <p>
+              Golpe medio a los cuatro. Quedan <b>ateridos</b>: pegan más lento unos 5 segundos, y
+              se les ve la escarcha mientras dura.
+            </p>
+            <div id="aliento_helado"></div>
+          </article>
+          <article>
+            <h3>Lamento</h3>
+            <p class="quien">Reina de la Cripta</p>
+            <video
+              class="escena"
+              poster="lamento.png"
+              width="960"
+              height="348"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label="Lamento: maqueta del ataque"
+            >
+              <source src="lamento.webm" type="video/webm" />
+              <source src="lamento.mp4" type="video/mp4" />
+            </video>
+            <p>
+              Quita poca vida, a los cuatro. Durante unos 6 segundos <b>pegan más flojo</b>: fíjate
+              en que sus golpes bajan de 14 a 9.
+            </p>
+            <div id="lamento"></div>
+          </article>
+          <article>
+            <h3>Ola negra</h3>
+            <p class="quien">Ahogado gigante y Rey Ahogado</p>
+            <video
+              class="escena"
+              poster="ola.png"
+              width="960"
+              height="348"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label="Ola negra: maqueta del ataque"
+            >
+              <source src="ola.webm" type="video/webm" />
+              <source src="ola.mp4" type="video/mp4" />
+            </video>
+            <p>
+              Golpe medio a los cuatro. <b>Arrastra a los de delante</b> hacia atrás, y tardan unos
+              3 segundos en volver a su sitio y pegar.
+            </p>
+            <div id="ola"></div>
+          </article>
+          <article>
+            <h3>Zarpazo</h3>
+            <p class="quien">La Bestia y Viejo Colmillo; aquí, el oso</p>
+            <video
+              class="escena"
+              poster="zarpazo.png"
+              width="960"
+              height="348"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label="Zarpazo: maqueta del ataque"
+            >
+              <source src="zarpazo.webm" type="video/webm" />
+              <source src="zarpazo.mp4" type="video/mp4" />
+            </video>
+            <p>El más fuerte junto al aliento de fuego, pero <b>solo a los de delante</b>.</p>
+            <div id="zarpazo"></div>
+          </article>
+          <article>
+            <h3>Granizo</h3>
+            <p class="quien">Dragona de la Corona Blanca, a media vida</p>
+            <video
+              class="escena"
+              poster="granizo.png"
+              width="960"
+              height="348"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label="Granizo: maqueta del ataque"
+            >
+              <source src="granizo.webm" type="video/webm" />
+              <source src="granizo.mp4" type="video/mp4" />
+            </video>
+            <p>
+              Seis piedras sueltas en 3 segundos, <b>cada una a quien toque</b>. Un aro en el suelo
+              marca dónde cae cada una. Una sola reacción azul las para todas.
+            </p>
+            <div id="granizo"></div>
+          </article>
+          <article>
+            <h3>Lluvia de ceniza</h3>
+            <p class="quien">Dragona de Ceniza, a media vida</p>
+            <video
+              class="escena"
+              poster="lluvia.png"
+              width="960"
+              height="348"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label="Lluvia de ceniza: maqueta del ataque"
+            >
+              <source src="lluvia.webm" type="video/webm" />
+              <source src="lluvia.mp4" type="video/mp4" />
+            </video>
+            <p>
+              No golpea de una vez: cubre <b>una de tus dos líneas</b> y quema a los que están
+              debajo mientras cae, unos 4 segundos.
+            </p>
+            <div id="lluvia"></div>
+          </article>
+          <article>
+            <h3>Barrido</h3>
+            <p class="quien">Troles, gigante, gólem, sierpes, jabalíes y cabecilla</p>
+            <video
+              class="escena"
+              poster="barrido.png"
+              width="960"
+              height="348"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label="Barrido: maqueta del ataque"
+            >
+              <source src="barrido.webm" type="video/webm" />
+              <source src="barrido.mp4" type="video/mp4" />
+            </video>
+            <p>
+              El de siempre: <b>un golpe a los cuatro</b>, sin nada más. Es el más corriente, y así
+              se entiende de un vistazo.
+            </p>
+            <div id="barrido"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Lo que falta por decidir</h2>
+        <div id="dudas"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Tus respuestas</h2>
+        <p>
+          <button type="button" id="copiar">Copiar respuestas</button>
+          <span id="estado" role="status"></span>
+        </p>
+        <pre id="crudo"></pre>
+      </div>
+    </section>
+    <script>
+      {
+        const $ = (i) => document.getElementById(i);
+        const vale = [
+          ['vale', 'Vale así'],
+          ['cambiar', 'Cambiar (lo digo en la nota)'],
+        ];
+        // [id, dónde, pregunta, opciones, la mía]
+        const Q = [
+          ...[
+            ['aliento', 'Aliento de fuego'],
+            ['aliento_helado', 'Aliento helado'],
+            ['lamento', 'Lamento'],
+            ['ola', 'Ola negra'],
+            ['zarpazo', 'Zarpazo'],
+            ['granizo', 'Granizo'],
+            ['lluvia', 'Lluvia de ceniza'],
+            ['barrido', 'Barrido'],
+          ].map(([i, n]) => ['q-' + i, i, n, vale, 'vale']),
+          [
+            'oso',
+            'dudas',
+            'El oso, ¿tiene Zarpazo?',
+            [
+              ['si', 'Sí, además de su abrazo'],
+              ['pardo', 'Solo el oso pardo de la sierra'],
+              ['no', 'No, solo el abrazo'],
+            ],
+            'si',
+          ],
+          [
+            'lluvia_a',
+            'dudas',
+            'La Lluvia de ceniza, ¿sobre quién cae?',
+            [
+              ['azar', 'Una línea cada vez, delante o detrás al azar'],
+              ['detras', 'Siempre sobre los de atrás'],
+              ['todos', 'Sobre los cuatro, quemando menos'],
+            ],
+            'azar',
+          ],
+          [
+            'cielo',
+            'dudas',
+            'El cielo con la Lluvia de ceniza',
+            [
+              ['ceniza', 'Se cubre de ceniza, como en el vídeo'],
+              ['hoy', 'Se queda como hoy, sin cambiar'],
+            ],
+            'ceniza',
+          ],
+          [
+            'brasas',
+            'dudas',
+            'Las brasas, ¿cómo se apagan?',
+            [
+              ['solas', 'Solas, a los 4 segundos'],
+              ['verde', 'Solas, o antes con una reacción verde'],
+            ],
+            'solas',
+          ],
+          [
+            'brasas_q',
+            'dudas',
+            '¿Quién más deja brasas?',
+            [
+              ['jabali', 'El jabalí de ceniza, con su barrido'],
+              ['ambos', 'El jabalí de ceniza y la sierpe que quema los pastos'],
+              ['nadie', 'Nadie más que la Dragona de Ceniza'],
+            ],
+            'ambos',
+          ],
+        ];
+        const KEY = 'areas-v1';
+        let st = {};
+        try {
+          st = JSON.parse(localStorage.getItem(KEY) || '{}');
+        } catch {}
+        const val = (id, mia) => st[id] ?? mia;
+        for (const [id, sec, p, ops, mia] of Q)
+          $(sec).insertAdjacentHTML(
+            'beforeend',
+            `<fieldset><legend>${sec === 'dudas' ? p : '¿Te vale?'}</legend><div class="ops">${ops
+              .map(
+                ([v, n]) =>
+                  `<label class="op"><input type="radio" name="${id}" id="${id}-${v}" value="${v}" ${val(id, mia) === v ? 'checked' : ''}>${n}${v === mia && sec === 'dudas' ? ' <span class="soft">(mi propuesta)</span>' : ''}</label>`,
+              )
+              .join(
+                '',
+              )}</div><textarea id="n-${id}" rows="1" aria-label="Nota: ${p}" placeholder="Nota"></textarea></fieldset>`,
+          );
+        $('dudas').insertAdjacentHTML(
+          'beforeend',
+          '<fieldset><legend>Algo más</legend><textarea id="n-mas" rows="2" aria-label="Algo más" placeholder="Nota"></textarea></fieldset>',
+        );
+        const nota = (id) => (st['n-' + id] || '').trim();
+        const texto = () =>
+          [
+            'Ataques de área',
+            ...Q.map(([id, , p, ops, mia]) => {
+              const n = nota(id);
+              return `${p}: ${ops.find((o) => o[0] === val(id, mia))[1]}${n ? ` · nota: ${n}` : ''}`;
+            }),
+            ...(nota('mas') ? ['Algo más: ' + nota('mas')] : []),
+          ].join('\n');
+        const pinta = () => {
+          $('crudo').textContent = texto();
+          try {
+            localStorage.setItem(KEY, JSON.stringify(st));
+          } catch {}
+        };
+        for (const a of document.querySelectorAll('textarea')) a.value = st[a.id] || '';
+        document.addEventListener('input', (e) => {
+          const x = e.target;
+          if (x.type === 'radio') st[x.name] = x.value;
+          else if (x.id) st[x.id] = x.value;
+          pinta();
+        });
+        $('copiar').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(texto());
+            $('estado').textContent = 'Copiado: pégalo en el chat.';
+          } catch {
+            $('estado').textContent = 'No se pudo copiar: selecciona el texto de abajo.';
+          }
+        });
+        // Solo se mueven los vídeos que se ven; quien pide menos movimiento, con sus mandos.
+        const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const mira = new IntersectionObserver(
+          (es) => {
+            for (const { target: v, isIntersecting } of es)
+              if (isIntersecting) v.play().catch(() => (v.controls = true));
+              else v.pause();
+          },
+          { threshold: 0.3 },
+        );
+        for (const v of document.querySelectorAll('video'))
+          if (quieto) v.controls = true;
+          else mira.observe(v);
+        pinta();
+      }
+    </script>
+  </body>
+</html>

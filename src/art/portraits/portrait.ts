@@ -1,4 +1,5 @@
 import { gearPortraitBack, gearPortraitFront, wearsCrown, withDye } from '../heroes/gear';
+import { aOscuras } from '../heroes/hero';
 import { dyeOf, garmentPortrait } from '../heroes/sastre';
 import type { HeadgearId, HeroLook, HeroMarks, OutfitId } from '../heroes/look';
 import { EYES as EYE_COLORS, HAIR, P, SKIN, type Ramp } from '../palette';
@@ -318,6 +319,7 @@ export function renderPortrait(look: HeroLook, marks: HeroMarks = {}, blink = fa
       }
     }
   }
-  cache.set(key, out);
-  return out;
+  const visto = look.sombra ? aOscuras(out, look.sombra) : out;
+  cache.set(key, visto);
+  return visto;
 }

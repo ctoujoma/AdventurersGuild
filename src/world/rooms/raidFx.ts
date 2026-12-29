@@ -87,7 +87,7 @@ export class RaidFx {
   /** Un proyectil de un punto hasta alguien; `delay` lo retrasa (la segunda flecha). */
   shoot(kind: ShotKind, x0: number, y0: number, to: string, onHit: () => void, delay = 0): void {
     const b = this.where(to);
-    const d = b ? Math.abs(b.x - x0) : 30;
+    const d = b ? Math.hypot(b.x - x0, b.y - 14 - y0) : 30;
     const speed = kind === 'arrow' ? 260 : kind === 'bolt' ? 200 : 150;
     this.shots.push({
       kind,
@@ -168,13 +168,14 @@ export class RaidFx {
       const k = Math.min(1, s.t / s.dur);
       switch (s.kind) {
         case 'arrow': {
-          // La flecha, inclinada según va (sube y baja).
+          // La flecha, apuntando hacia donde vuela en cada momento (también en cuesta: desde el
+          // balcón baja): lo que avanza hacia el blanco más lo que sube o baja del arco.
           const b = this.where(s.to);
-          const vx = (b ? b.x : s.x) - s.x0 || 1;
-          const dir = Math.sign(vx);
-          const slope = Math.cos(k * Math.PI) * (s.arc / Math.max(8, Math.abs(vx))) * 3;
+          const vx = (b ? b.x : s.x) - s.x0;
+          const vy = (b ? b.y - 14 : s.y) - s.y0 - Math.cos(k * Math.PI) * Math.PI * s.arc;
+          const v = Math.hypot(vx, vy) || 1;
           for (let i = 0; i < 7; i++)
-            dot(s.x - dir * i, s.y + slope * i, i === 0 ? P.mist : i > 4 ? P.white : P.tan);
+            dot(s.x - (vx / v) * i, s.y - (vy / v) * i, i === 0 ? P.mist : i > 4 ? P.white : P.tan);
           break;
         }
         case 'bolt':

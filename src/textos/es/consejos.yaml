@@ -30,3 +30,8 @@ ociosos:
   titulo: "{n, plural, one {Un héroe en casa sin encargo} other {# héroes en casa sin encargo}}"
   sub: "{n, plural, one {Hay un encargo que les va} other {Hay # encargos que les van}}"
   boton: "Tablón"
+# Con Beta: el encargo de fray Ovidio está en el tablón y El Roble, parado.
+cronista:
+  titulo: "Fray Ovidio espera en «{titulo}»"
+  sub: "Sin él, El Roble no investiga nada"
+  boton: "Encargo"

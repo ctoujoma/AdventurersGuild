@@ -3,8 +3,8 @@ terminos:
     termino: "Gold and next payment"
     texto: "What's in the till. Next to the scroll at the top is what's due and on which day: Merlo's instalment plus the week's wages. If you can't cover it, the game is over."
   reputacion_y_rango:
-    termino: "Reputation and rank"
-    texto: "Goes up with well-done quests and down with failures. Each rank brings better-paid quests, better candidates and more customers in the tavern."
+    termino: "Fame and rank"
+    texto: "Goes up with well-done quests and down with failures. There are seven ranks, from copper to legend, with three steps each: the shield shows them. Each step brings tougher, better-paid quests and a prize; each rank also opens something."
   riesgo_de_un_encargo:
     termino: "Quest risk"
     texto: "Piece of cake, Likely, Risky or Suicidal. It comes from comparing the party with the quest's danger; it changes depending on who you send."

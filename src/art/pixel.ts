@@ -168,7 +168,11 @@ export class PixelBuffer {
     const x1 = Math.min(this.w, (x + w) | 0);
     const y1 = Math.min(this.h, (y + h) | 0);
     for (let j = y0; j < y1; j++) {
-      this.data.fill(c, j * this.w + x0, j * this.w + Math.max(x0, x1));
+      const a = j * this.w + x0;
+      const b = a + Math.max(0, x1 - x0);
+      // Casi todos son de un par de píxeles: a mano sale mucho más barato que con `fill`.
+      if (b - a < 16) for (let i = a; i < b; i++) this.data[i] = c;
+      else this.data.fill(c, a, b);
       if (this.relief || this.level) {
         this.lift(j * this.w + x0, this.level);
         this.relief!.fill(this.level, j * this.w + x0, j * this.w + Math.max(x0, x1));
@@ -289,12 +293,16 @@ export class PixelBuffer {
 
   crop(x: number, y: number, w: number, h: number): PixelBuffer {
     const b = new PixelBuffer(w, h);
-    for (let j = 0; j < h; j++)
-      for (let i = 0; i < w; i++) b.data[j * w + i] = this.get(x + i, y + j);
-    if (this.relief) {
-      b.relief = new Uint8Array(w * h);
-      for (let j = 0; j < h; j++)
-        for (let i = 0; i < w; i++) b.relief[j * w + i] = this.reliefAt(x + i, y + j);
+    if (this.relief) b.relief = new Uint8Array(w * h);
+    // Por filas enteras (lo de fuera del dibujo queda vacío).
+    const x0 = Math.max(0, x);
+    const x1 = Math.min(this.w, x + w);
+    if (x1 <= x0) return b;
+    for (let j = Math.max(0, -y); j < h && y + j < this.h; j++) {
+      const from = (y + j) * this.w;
+      const to = j * w + x0 - x;
+      b.data.set(this.data.subarray(from + x0, from + x1), to);
+      if (this.relief) b.relief!.set(this.relief.subarray(from + x0, from + x1), to);
     }
     return b;
   }

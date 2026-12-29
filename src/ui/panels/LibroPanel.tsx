@@ -95,10 +95,12 @@ export function LibroPanel({ game, records, onHistory }: Props) {
                     {clientLabel(def.client)} ·{' '}
                     {cs.status === 'hecha'
                       ? t('paneles.libro.cumplida')
-                      : t('paneles.libro.en_el_tablon', {
-                          titulo: tx(def.steps[cs.step]!.title),
-                          vueltas: cs.twists ?? 0,
-                        })}
+                      : cs.vuelve !== undefined
+                        ? t('paneles.libro.vuelve_el_dia', { dia: cs.vuelve })
+                        : t('paneles.libro.en_el_tablon', {
+                            titulo: tx(def.steps[cs.step]!.title),
+                            vueltas: cs.twists ?? 0,
+                          })}
                   </small>
                 </article>
               );

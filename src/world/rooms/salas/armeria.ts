@@ -8,6 +8,7 @@
 import { P } from '../../../art/palette';
 import { PixelBuffer } from '../../../art/pixel';
 import type { Room } from '../../../core/model';
+import { isBeta } from '../../../core/motor/beta';
 import * as Prop from '../../props';
 import type { SalonLook } from '../salon';
 import { RACK_SLOTS, RACK_Y, gearChests, gearRack } from './equipo';
@@ -152,6 +153,9 @@ function wall(b: PixelBuffer, _room: Room, look: SalonLook, { cells, ruin }: Wal
   });
 }
 
+/** Lo que se multiplica la luz de fondo en el estante del equipo. */
+const LUZ_TABLERO = 2.2;
+
 /**
  * Un estante de equipo por hueco (con los arcones de lo que no cabe debajo). En la pequeña,
  * a la izquierda; en las anchas, también en cada tramo de en medio, junto a una armadura (el
@@ -164,13 +168,19 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
   const gear = look.gearRoom === room.id ? look.gear : [];
   const per = RACK_SLOTS[Math.min(lvl, 3)]!;
   const t: Thing[] = [lampOver(cells, w, lvl)];
+  const lampX = cells[Math.floor((cells.length - 1) / 2)]!.win;
   let extra = Math.max(0, gear.length - per * cells.length);
   const chestW = worldW(Prop.chest(), WALL) + 1;
   let k = 0;
   const rackAt = (x: number) => {
-    const rack = gearRack(gear.slice(k * per, (k + 1) * per), per);
+    const rack = gearRack(gear.slice(k * per, (k + 1) * per), per, x > lampX ? -1 : 1);
     k++;
-    t.push({ ...at(rack, x, WALL, RACK_Y), act: 'equipo' });
+    // Con Beta, algo más de luz de fondo: queda lejos de la lámpara y no se leían las armas.
+    t.push({
+      ...at(rack, x, WALL, RACK_Y),
+      act: 'equipo',
+      ...(isBeta() ? { dim: LUZ_TABLERO } : {}),
+    });
     if (extra > 0) {
       // Centrados debajo del estante.
       const n = Math.min(3, Math.ceil(extra / 3));

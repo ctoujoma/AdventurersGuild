@@ -1,0 +1,699 @@
+/* Lo nuevo de las maquetas de intención y respuesta (T3.3), sobre el CSS del juego. */
+:root {
+  --f-uno: #f77622; /* naranja: golpe a uno (carga, agarre, a por el débil) → Interponerse, Esquivar */
+  --f-arcano: #2ca8f0; /* azul: área y barrera → Escudo arcano, Bola de fuego */
+  --f-corte: #c27ce8; /* violeta: conjuro, cura, invocar → Tiro certero, Puñalada */
+  --f-veneno: #63c74d; /* verde: veneno → Purificar */
+  --f-botin: #fee761; /* amarillo: huir con botín → tumbarlo antes (Marcar) */
+  --f-furia: #e43b44; /* rojo: furia → nada la para */
+  --f-golpe: #8b9bb4; /* gris: el golpe de siempre (sin icono en la escena) */
+  --suelo: #e43b44; /* la telegrafía en el suelo */
+}
+html,
+body {
+  margin: 0;
+}
+body.mq-lam {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ink);
+}
+body.mq-lam .fight {
+  animation: none;
+}
+body.mq-lam .fight-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  object-position: 50% 100%;
+  transform: none !important;
+}
+.mq-ov {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mq-ov svg.mq-suelo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Números blancos (los que se explican en la página y en el README). */
+.mq-n {
+  position: absolute;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  font: 700 13px/1 var(--pixel);
+  color: var(--ink);
+  background: var(--white);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 2px 0 2px var(--ink);
+}
+/* Iconos y anillo de la cuenta atrás. */
+.mq-ic {
+  display: inline-block;
+  vertical-align: middle;
+  image-rendering: pixelated;
+}
+.mq-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.mq-ring > svg:first-child {
+  position: absolute;
+  inset: 0;
+}
+.mq-ring .mq-cnt {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 15px;
+  padding: 1px 2px;
+  font: 12px/1 var(--pixel);
+  text-align: center;
+  color: var(--ink);
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.mq-ring.is-ya {
+  animation: mq-late 0.4s steps(2) infinite;
+}
+@keyframes mq-late {
+  50% {
+    filter: brightness(1.6);
+  }
+}
+.mq-ring.is-roto > :not(.mq-cnt) {
+  filter: grayscale(1) brightness(0.7);
+}
+.mq-ring.is-roto::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(
+    135deg,
+    transparent 46%,
+    var(--white) 46% 54%,
+    transparent 54%
+  );
+}
+/* La intención en la barra (jefe: ficha ancha). */
+.mq-intent {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 2px 4px;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.mq-intent b {
+  display: block;
+  font: 11px/1.1 var(--silk);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.mq-intent small {
+  display: block;
+  margin-top: 2px;
+  font: var(--t-s) / 1.1 var(--body);
+  color: var(--letra-clara);
+  white-space: nowrap;
+}
+.mq-intent.is-roto b {
+  color: var(--letra-suave);
+  text-decoration: line-through;
+}
+.mq-intent.is-roto small {
+  color: var(--c);
+  font-weight: 700;
+}
+.fchip .mq-mini {
+  margin-left: 2px;
+}
+.fchip.is-sel {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 0 4px var(--brillo-oro);
+}
+/* La fase en la vida del jefe. */
+.fvida .mq-fase {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: 50%;
+  width: 2px;
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.mq-tagfase {
+  margin-left: 6px;
+  padding: 1px 5px;
+  font: 11px/1.2 var(--silk);
+  color: var(--ink);
+  background: var(--gold);
+  vertical-align: 2px;
+}
+/* Sobre el enemigo, en la escena. */
+.mq-badge {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transform: translate(-50%, -100%);
+}
+.mq-badge .mq-ring {
+  background: rgb(17 14 28 / 0.75);
+  border-radius: 50%;
+}
+.mq-badge i {
+  font: 11px/1 var(--silk);
+  font-style: normal;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--c);
+  text-shadow:
+    1px 1px 0 var(--ink),
+    -1px 1px 0 var(--ink),
+    1px -1px 0 var(--ink),
+    -1px -1px 0 var(--ink);
+  white-space: nowrap;
+}
+.mq-stem {
+  position: absolute;
+  z-index: 19;
+  width: 2px;
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+/* Rótulos grandes en la escena (¡Parada!, ¡Crítico!…). */
+.mq-big {
+  position: absolute;
+  z-index: 22;
+  font: 22px/1 var(--silk);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--c, var(--gold));
+  text-shadow:
+    0 3px 0 var(--ink),
+    2px 0 0 var(--ink),
+    -2px 0 0 var(--ink),
+    0 -2px 0 var(--ink);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.mq-big small {
+  display: block;
+  line-height: 1.3;
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-align: center;
+  color: var(--letra-clara);
+}
+.mq-crit {
+  position: absolute;
+  z-index: 22;
+  font: 26px/1 var(--pixel);
+  color: var(--lemon);
+  text-shadow:
+    0 3px 0 var(--ink),
+    2px 0 0 var(--ink),
+    -2px 0 0 var(--ink),
+    0 -2px 0 var(--ink);
+  transform: translate(-50%, -50%);
+}
+.mq-crit small {
+  display: block;
+  font: 11px/1 var(--silk);
+  letter-spacing: 1px;
+  text-align: center;
+}
+/* Cámara lenta (al tocar a un héroe). */
+.mq-lenta {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 70%, transparent 45%, rgb(17 14 28 / 0.55) 100%);
+  box-shadow:
+    inset 0 18px 0 rgb(0 0 0 / 0.75),
+    inset 0 -18px 0 rgb(0 0 0 / 0.75);
+}
+.mq-lenta-tag {
+  position: absolute;
+  z-index: 25;
+  left: 50%;
+  top: 26px;
+  padding: 4px 10px;
+  font: 11px/1.2 var(--silk);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--letra-info);
+  background: var(--vidrio);
+  box-shadow: 0 0 0 1px var(--filo-suave);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.fight-stage.is-lenta .fight-canvas {
+  filter: saturate(0.55) brightness(0.85);
+}
+/* Pistas (lo que dice la pantalla). */
+.mq-hint {
+  position: absolute;
+  z-index: 30;
+  max-width: 360px;
+  padding: 8px 12px;
+  font: var(--t-m) / 1.3 var(--body);
+  color: var(--letra-clara);
+  background: var(--vidrio-fuerte);
+  box-shadow: 0 0 0 2px var(--filo);
+}
+.mq-hint b {
+  color: var(--gold);
+}
+.mq-hint .k {
+  font-weight: 700;
+  color: var(--c);
+}
+.mq-hint.is-nota {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  max-width: 440px;
+}
+.mq-hint .mq-fausto {
+  width: 40px;
+  height: 48px;
+  background: var(--madera-osc);
+  box-shadow: 0 0 0 2px var(--madera);
+}
+.mq-hint .mq-acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.mq-hint .btn {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 11px;
+}
+.mq-flecha {
+  position: absolute;
+  z-index: 41;
+  animation: mq-late 0.5s steps(2) infinite;
+  font: 22px/1 var(--pixel);
+  color: var(--gold);
+  text-shadow: 0 2px 0 var(--ink);
+  transform: translate(-50%, -50%);
+}
+/* Las dos botoneras de cada héroe (tarjetas algo más anchas en escritorio: caben dos nombres). */
+@media (min-width: 700px) {
+  body.mq-lam .tc-list {
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 290px));
+  }
+}
+.tc-acts .mq-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  overflow: hidden;
+  height: 30px;
+  padding: 0 4px 0 7px;
+  font-family: var(--silk);
+  font-size: 11px;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--letra-clara);
+  background: var(--hueco);
+  border: 2px solid var(--filo-suave);
+}
+.mq-btn > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--brillo-oro);
+}
+.mq-btn > span,
+.mq-btn > .mq-ic,
+.mq-btn > small {
+  position: relative;
+}
+.mq-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mq-btn > small {
+  font: 11px var(--pixel);
+  color: var(--letra-suave);
+}
+/* La respuesta: franja de su color a la izquierda; su recarga, del mismo color. */
+.mq-btn.is-resp {
+  border-left: 5px solid var(--c);
+}
+.mq-btn.is-resp > i {
+  background: color-mix(in srgb, var(--c) 35%, transparent);
+}
+.mq-btn.is-lista {
+  color: var(--gold);
+  background: var(--oro-hondo);
+  border-color: var(--gold);
+}
+.mq-btn.is-resp.is-lista {
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 18%, var(--ink));
+  border-color: color-mix(in srgb, var(--c) 70%, transparent);
+  border-left-color: var(--c);
+}
+.mq-btn.is-ahora {
+  color: var(--ink);
+  background: var(--c);
+  border-color: var(--white);
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 0 14px var(--c);
+}
+.mq-btn.is-ahora::after {
+  position: absolute;
+  top: -1px;
+  right: 2px;
+  content: '¡ahora!';
+  font: 8px/1 var(--silk);
+  color: var(--ink);
+}
+.mq-btn.is-no {
+  opacity: 0.45;
+}
+.mq-btn.is-contra {
+  color: var(--ink);
+  background: var(--lemon);
+  border-color: var(--white);
+  box-shadow: 0 0 12px var(--lemon);
+}
+.tc-card.mq-blanco {
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 0 10px var(--c);
+}
+.tc-card .mq-marca {
+  position: absolute;
+  z-index: 3;
+  top: -9px;
+  left: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px 1px 2px;
+  font: 11px/1.1 var(--silk);
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.tc-card .mq-contra {
+  position: absolute;
+  z-index: 3;
+  top: -9px;
+  right: 4px;
+  padding: 1px 5px;
+  font: 11px/1.1 var(--silk);
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--lemon);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+/* Móvil: botones con icono y nombre cortado; la tarjeta tocada se ensancha. */
+@media (max-width: 699px) {
+  .tc-acts .mq-btn {
+    height: 28px;
+    padding: 0 3px 0 5px;
+    font-size: 10px;
+    letter-spacing: 0;
+    justify-content: flex-start;
+  }
+  .tc-acts .mq-btn > small {
+    display: none;
+  }
+  .tc-list.mq-ancha {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .tc-list.mq-ancha .tc-card.is-chosen {
+    grid-column: span 2;
+  }
+  .tc-list.mq-ancha .tc-card.is-chosen .tc-acts .mq-btn {
+    font-size: 11px;
+  }
+  .mq-hint {
+    max-width: 300px;
+    font-size: var(--t-s);
+  }
+  .mq-intent {
+    padding: 2px 6px 2px 3px;
+    gap: 6px;
+  }
+  .mq-big {
+    font-size: 18px;
+  }
+  .mq-crit {
+    font-size: 20px;
+  }
+  .fbar-foes.mq-cuatro {
+    flex-basis: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .fbar-foes.mq-cuatro .fchip-body {
+    min-width: 0;
+    flex: 1;
+  }
+}
+/* La leyenda «Qué para qué» (el «?» de los mandos). */
+.mq-ley {
+  position: absolute;
+  z-index: 35;
+  top: 70px;
+  right: 16px;
+  width: 470px;
+  padding: 14px 16px 12px;
+  color: var(--letra-clara);
+  background: var(--vidrio-fuerte);
+  box-shadow: 0 0 0 2px var(--filo);
+}
+.mq-ley h3 {
+  margin: 0 0 2px;
+  font: 16px/1.2 var(--silk);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.mq-ley p {
+  margin: 0 0 8px;
+  font: var(--t-s) / 1.3 var(--body);
+  color: var(--letra-suave);
+}
+.mq-ley table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.mq-ley td {
+  padding: 4px 4px;
+  font: var(--t-s) / 1.25 var(--body);
+  border-top: 1px solid var(--linea);
+  vertical-align: middle;
+}
+.mq-ley td.ics {
+  white-space: nowrap;
+}
+.mq-ley td b {
+  display: block;
+  font: 11px/1.2 var(--silk);
+  text-transform: uppercase;
+  color: var(--c);
+}
+.mq-ley .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 1px 2px 1px 0;
+  padding: 1px 5px 1px 3px;
+  font: 11px/1.3 var(--silk);
+  text-transform: uppercase;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, var(--ink));
+  border-left: 4px solid var(--c);
+}
+.mq-ley .chip.is-falta {
+  opacity: 0.45;
+}
+.mq-ley .pie {
+  margin: 8px 0 0;
+}
+@media (max-width: 699px) {
+  .mq-ley {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 100%;
+    overflow: hidden;
+    padding: 12px 12px 10px;
+  }
+  .mq-ley td {
+    padding: 3px 2px;
+  }
+}
+/* Recuadro con una explicación pequeña dentro de la lámina (cuenta atrás, etc.). */
+.mq-caja {
+  position: absolute;
+  z-index: 30;
+  padding: 8px 10px;
+  font: var(--t-s) / 1.3 var(--body);
+  color: var(--letra-clara);
+  background: var(--vidrio-fuerte);
+  box-shadow: 0 0 0 1px var(--filo-suave);
+}
+.mq-caja h4 {
+  margin: 0 0 6px;
+  font: 11px/1 var(--silk);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--letra-suave);
+}
+.mq-caja .fila {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mq-caja .fila > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+/* (b) Tres paneles de telegrafía (con las variables del vidrio, que el juego pone en `.fight`). */
+.mq-panels,
+.mq-doc {
+  --vidrio: rgb(17 14 28 / 0.84);
+  --vidrio-fuerte: rgb(17 14 28 / 0.95);
+  --filo: rgb(254 174 52 / 0.55);
+  --filo-suave: rgb(233 228 242 / 0.18);
+  --linea: rgb(233 228 242 / 0.1);
+  --silk: 'Silkscreen', monospace;
+}
+.mq-panels {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 3px;
+  background: var(--ink);
+}
+.mq-panel {
+  position: relative;
+  overflow: hidden;
+}
+.mq-panel > img {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  image-rendering: pixelated;
+}
+.mq-panel .mq-cap {
+  position: absolute;
+  z-index: 30;
+  left: 12px;
+  top: 10px;
+  max-width: 420px;
+  padding: 7px 10px;
+  font: var(--t-s) / 1.3 var(--body);
+  color: var(--letra-clara);
+  background: var(--vidrio-fuerte);
+  box-shadow: 0 0 0 1px var(--filo-suave);
+}
+.mq-panel .mq-cap b {
+  display: block;
+  margin-bottom: 2px;
+  font: 13px/1.1 var(--silk);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.mq-panel .mq-cap .k {
+  font-weight: 700;
+  color: var(--c);
+}
+@media (max-width: 699px) {
+  .mq-panel .mq-cap {
+    left: 6px;
+    top: 6px;
+    right: 6px;
+    max-width: none;
+    padding: 5px 7px;
+  }
+  .mq-panel .mq-cap b {
+    font-size: 11px;
+  }
+}
+/* Página con todas las láminas. */
+body.mq-doc {
+  padding: 24px 28px 60px;
+  font: 15px/1.45 var(--body);
+  color: var(--letra-clara);
+  background: #1b1726;
+}
+.mq-doc h1 {
+  margin: 0 0 4px;
+  font: 22px/1.2 var(--silk);
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+.mq-doc h2 {
+  margin: 34px 0 6px;
+  font: 16px/1.2 var(--silk);
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+.mq-doc p,
+.mq-doc li {
+  max-width: 980px;
+}
+.mq-doc .par {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+}
+.mq-doc .marco {
+  overflow: hidden;
+  flex: none;
+  box-shadow: 0 0 0 2px var(--filo-suave);
+}
+.mq-doc .marco iframe,
+.mq-doc .marco img {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}
+.mq-doc ol {
+  padding-left: 22px;
+}

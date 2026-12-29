@@ -17,5 +17,5 @@
     "types": ["vite/client"],
     "noEmit": true
   },
-  "include": ["src", "tools"]
+  "include": ["src", "tools", "puente"]
 }

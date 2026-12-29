@@ -51,6 +51,8 @@ export interface HeroLook {
   /** De la sastrería: tinte de la ropa y prenda encima del traje. */
   dye?: TintId;
   garment?: GarmentId;
+  /** La ropa, más oscura (las bandas de los asaltos): lo que queda de su luz (0–1). */
+  sombra?: number;
 }
 
 /** Marcas que dependen del estado, no del aspecto. */
@@ -88,6 +90,15 @@ export const strangerLook = (): HeroLook => generateLook('forastero-de-la-tormen
 /** El mensajero tardío de la noche `day`: un caminante con capa y capucha, cada noche otro. */
 export const messengerLook = (day: number, sex: Sex): HeroLook =>
   generateLook(`mensajero-${day}`, 'forastero', sex);
+
+/** El cronista de El Roble (fray Ovidio): el forastero, sin sombrero, con barba y canas. */
+export const cronistaLook = (): HeroLook => ({
+  ...generateLook('cronista', 'forastero', 'm'),
+  headgear: null,
+  beard: true,
+  skin: 1,
+  hairColor: 5,
+});
 
 export function generateLook(seed: string, outfit: OutfitId, sex: Sex): HeroLook {
   const rng = new Rng(`look:${seed}`);

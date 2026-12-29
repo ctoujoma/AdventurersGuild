@@ -7,7 +7,7 @@ barra:
   texto: "Two swords won't get you far: at the bar, *hire one*. The signing fee is paid once; the wage, every week."
   regalo: "In the cigar box at the bar there were {n} gold: “For the first signing fee.”"
 nombre:
-  texto: "Sometimes the name they bring doesn't suit them. *Open the new one's sheet and tap their name*: make it one of the house."
+  texto: "Sometimes the name they bring doesn't suit them. *Open the new one's sheet and tap the pencil by their name*: make it one of the house."
 enfermeria:
   texto: "The infirmary collapsed last winter. *Repair it*: in a real bed they heal twice as fast."
   regalo: "Between the pages of the notebook there were {n} gold, with a note: “For the infirmary. Don't drink it.”"

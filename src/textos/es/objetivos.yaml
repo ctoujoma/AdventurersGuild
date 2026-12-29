@@ -64,13 +64,13 @@ objetivos:
   sin-bajas-30:
     texto: "Pasa {n} días seguidos sin bajas"
   hierro:
-    texto: "Llega al rango de hierro ({n} de reputación)"
+    texto: "Llega al rango de hierro ({n} de fama)"
   plata:
-    texto: "Llega al rango de plata ({n} de reputación)"
+    texto: "Llega al rango de plata ({n} de fama)"
   oro-rango:
-    texto: "Llega al rango de oro ({n} de reputación)"
+    texto: "Llega al rango de oro ({n} de fama)"
   leyenda:
-    texto: "Llega al rango de leyenda ({n} de reputación)"
+    texto: "Llega al rango de platino ({n} de fama)"
 por_tipo:
   Cazar: "Cumple {n} encargos de caza"
   Explorar: "Cumple {n} exploraciones"

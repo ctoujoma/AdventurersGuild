@@ -44,6 +44,20 @@ describe('la gente de la casa', () => {
     expect(path[climb]!.x).toBeLessThan(sx + 40);
   });
 
+  it('al balcón del recibidor de dos alturas se llega por la pasarela, y de allí al patio', () => {
+    expect(spots(L0()).balcon).toBeNull();
+    const b = uncleBuilding();
+    b.rooms.find((r) => r.type === 'recibidor')!.h = 2;
+    const L = roomsLayout(b);
+    const S = spots(L);
+    expect(S.balcon).toMatchObject({ floor: 1 });
+    expect(S.balcon!.x).toBeLessThan(0);
+    expect(route(L, centerOf(L, 'salon'), S.balcon!)).not.toBeNull();
+    expect(route(L, S.balcon!, outside())).not.toBeNull();
+    const who = { id: 'h1', status: 'ok', balcon: true } as const;
+    expect(homes([who], S).get('h1')).toMatchObject({ place: S.balcon, pose: 'stand' });
+  });
+
   it('a la bodega se baja y al patio se sale por la puerta; a un hueco vacío no se llega', () => {
     const L = L0();
     expect(route(L, centerOf(L, 'mapas'), centerOf(L, 'bodega'))).not.toBeNull();

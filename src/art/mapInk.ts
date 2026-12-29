@@ -22,20 +22,26 @@ import {
   from,
   hash2,
   terrain,
+  terrainWork,
   type Terrain,
 } from './mapTerrain';
+import { Paced, allAtOnce } from './paced';
 import { P } from './palette';
+import { PINTADO } from './pintado';
 import { PixelBuffer, bayer, type Color } from './pixel';
 
 const INK = P.umber;
 const ROSE: [number, number] = [44, 240];
 
-let cached: PixelBuffer | null = null;
+/** El pergamino de la comarca, a ratos o de golpe (`inkMap`). */
+export const inkWork = new Paced(comarca());
+export const inkMap = (): PixelBuffer => inkWork.get();
 
-/** El pergamino de la comarca. */
-export function inkMap(): PixelBuffer {
-  cached ??= inkRender(terrain());
-  return cached;
+function* comarca(): Generator<void, PixelBuffer> {
+  const done = PINTADO.get('mapa-tinta');
+  if (done) return done;
+  while (!terrainWork.step(0)) yield;
+  return yield* inkSteps(terrain());
 }
 
 /**
@@ -43,7 +49,10 @@ export function inkMap(): PixelBuffer {
  * coordenadas de la comarca, así lo de dentro sale igual en los dos. `deco` pinta lo suyo antes
  * del marco.
  */
-export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuffer {
+export const inkRender = (t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuffer =>
+  allAtOnce(inkSteps(t, deco));
+
+function* inkSteps(t: Terrain, deco?: (b: PixelBuffer) => void): Generator<void, PixelBuffer> {
   const { W, H } = t;
   const X0 = t.x0;
   const Y0 = t.y0;
@@ -56,7 +65,8 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
   const land = (x: number, y: number) => inside(x, y) && !t.water[at(x, y)];
 
   // ---------- El papel ----------
-  for (let y = Y0; y < Y1; y++)
+  for (let y = Y0; y < Y1; y++) {
+    yield;
     for (let x = X0; x < X1; x++) {
       const edge = Math.min(x - X0, y - Y0, X1 - 1 - x, Y1 - 1 - y);
       const tone = fbm(x / 34, y / 26, 201);
@@ -68,9 +78,11 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
       if (burn > 0 && bayer(x, y) < burn / 16) c = burn > 11 ? P.clay : P.tan;
       b.set(x, y, c);
     }
+  }
 
   // ---------- El mar ----------
-  for (let y = Y0; y < Y1; y++)
+  for (let y = Y0; y < Y1; y++) {
+    yield;
     for (let x = X0; x < X1; x++) {
       const i = at(x, y);
       if (t.water[i] !== SEA) continue;
@@ -87,6 +99,7 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
       ] as const)
         if (Math.abs(d - L) < 0.55 && hash2(x >> 2, y >> 2, 204 + L) > gap) b.set(x, y, c);
     }
+  }
   // Olitas sueltas mar adentro.
   for (let cy = from(Y0, 9); cy < Y1; cy += 9)
     for (let cx = from(X0, 13); cx < X1; cx += 13) {
@@ -108,7 +121,8 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
   }
 
   // ---------- Aguadas de la tierra ----------
-  for (let y = Y0; y < Y1; y++)
+  for (let y = Y0; y < Y1; y++) {
+    yield;
     for (let x = X0; x < X1; x++) {
       const i = at(x, y);
       if (t.water[i]) continue;
@@ -130,9 +144,11 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
         if (bayer(x, y) < 0.3) b.set(x, y, P.tan);
       }
     }
+  }
 
   // ---------- Parcelas: rayadas, con algún sembrado en color ----------
-  for (let y = Y0; y < Y1; y++)
+  for (let y = Y0; y < Y1; y++) {
+    yield;
     for (let x = X0; x < X1; x++) {
       const fi = t.field[at(x, y)]!;
       if (!fi) continue;
@@ -148,9 +164,11 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
       if (lineOn) b.set(x, y, crop.kind === 2 ? P.oak : P.clay);
       else if (wash && bayer(x, y) < 0.25) b.set(x, y, wash);
     }
+  }
 
   // ---------- Agua de tierra adentro ----------
-  for (let y = Y0; y < Y1; y++)
+  for (let y = Y0; y < Y1; y++) {
+    yield;
     for (let x = X0; x < X1; x++) {
       const w = t.water[at(x, y)]!;
       if (!w || w === SEA) continue;
@@ -167,6 +185,7 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
       else c = edge ? P.ocean : y % 3 === 0 && !edge ? P.mist : P.sky;
       b.set(x, y, c);
     }
+  }
   // La costa entintada.
   for (let y = Y0; y < Y1; y++)
     for (let x = X0; x < X1; x++)
@@ -174,7 +193,8 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
         b.set(x, y, INK);
 
   // ---------- Caminos a trazos y puentes ----------
-  for (let y = Y0; y < Y1; y++)
+  for (let y = Y0; y < Y1; y++) {
+    yield;
     for (let x = X0; x < X1; x++) {
       const r = t.road[at(x, y)]!;
       if (!r) continue;
@@ -187,10 +207,12 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
       if (r === REAL && k !== 0) b.set(x, y, P.cocoa);
       else if (r === SENDA && (x + y) % 3 === 0) b.set(x, y, P.oak);
     }
+  }
 
   // ---------- Montes a plumilla ----------
   const peaks: [number, number, number][] = [];
-  for (let gy = from(Y0, 6); gy < Y1; gy += 6)
+  for (let gy = from(Y0, 6); gy < Y1; gy += 6) {
+    yield;
     for (let gx = from(X0, 11); gx < X1; gx += 11) {
       const x = gx + Math.floor(hash2(gx, gy, 209) * 9);
       const y = gy + Math.floor(hash2(gx, gy, 210) * 5);
@@ -199,10 +221,12 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
       if (h < 0.44 || t.road[at(x, y)]) continue;
       peaks.push([x, y, Math.min(17, Math.round(5 + (h - 0.44) * 17))]);
     }
+  }
   peaks.sort((a, c) => a[1] - c[1]);
   for (const [x, y, s] of peaks) mount(b, x, y, s, hash2(x, y, 211));
   // Lomas: arcos con su sombra.
-  for (let gy = from(Y0, 6); gy < Y1; gy += 6)
+  for (let gy = from(Y0, 6); gy < Y1; gy += 6) {
+    yield;
     for (let gx = from(X0, 9); gx < X1; gx += 9) {
       const x = gx + Math.floor(hash2(gx, gy, 212) * 9);
       const y = gy + Math.floor(hash2(gx, gy, 213) * 6);
@@ -213,6 +237,7 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
       if (hash2(gx, gy, 214) < 0.35) continue;
       stamp(b, x, y, ['.kkk.', 'k..hk', '...h.'], { k: INK, h: P.cocoa }, null);
     }
+  }
 
   // ---------- Dunas (mapa de rumbos): medias lunas a plumilla ----------
   if (t.sand)
@@ -237,7 +262,8 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
 
   // ---------- Bosques, árbol a árbol ----------
   const trees: [number, number, number][] = [];
-  for (let gy = from(Y0, 4); gy < Y1; gy += 4)
+  for (let gy = from(Y0, 4); gy < Y1; gy += 4) {
+    yield;
     for (let gx = from(X0, 5) + ((gy / 4) % 2 ? 3 : 0); gx < X1; gx += 5) {
       const x = gx + Math.floor(hash2(gx, gy, 215) * 3) - 1;
       const y = gy + Math.floor(hash2(gx, gy, 216) * 2);
@@ -246,6 +272,7 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
       if (!f || t.road[at(x, y)] || t.water[at(x, y)]) continue;
       trees.push([x, y, f]);
     }
+  }
   trees.sort((a, c) => a[1] - c[1]);
   for (const [x, y, f] of trees) {
     // En lo hondo del bosque (mapa de rumbos), árboles más oscuros.
@@ -274,7 +301,8 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
   }
 
   // ---------- Juncos de la marisma ----------
-  for (let gy = from(Y0, 5); gy < Y1; gy += 5)
+  for (let gy = from(Y0, 5); gy < Y1; gy += 5) {
+    yield;
     for (let gx = from(X0, 7); gx < X1; gx += 7) {
       const x = gx + Math.floor(hash2(gx, gy, 217) * 4);
       const y = gy + Math.floor(hash2(gx, gy, 218) * 3);
@@ -282,6 +310,7 @@ export function inkRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuf
       if (hash2(gx, gy, 219) < 0.55) continue;
       stamp(b, x, y, ['g.g', '.g.', 'sss'], { g: P.leaf, s: P.fog }, null);
     }
+  }
 
   // ---------- Aldeas y lugares ----------
   for (const o of [...t.houses].sort((a, c) => a.y - c.y)) house(b, o.x, o.y, o.roof, P.bark);
@@ -371,9 +400,12 @@ function border(b: PixelBuffer): void {
  * Lo no explorado: «tierra ignota», tapada con papel y rayada a plumilla (más cruzado cuanto
  * más lejos de lo conocido).
  */
-export function inkFog(known: readonly { x: number; y: number; r: number }[]): PixelBuffer {
+export function* inkFog(
+  known: readonly { x: number; y: number; r: number }[],
+): Generator<void, PixelBuffer> {
   const b = new PixelBuffer(MAP_W, MAP_H);
-  for (let y = 0; y < MAP_H; y++)
+  for (let y = 0; y < MAP_H; y++) {
+    yield;
     for (let x = 0; x < MAP_W; x++) {
       let best = Infinity;
       for (const k of known) best = Math.min(best, Math.hypot(x - k.x, y - k.y) - k.r);
@@ -385,5 +417,6 @@ export function inkFog(known: readonly { x: number; y: number; r: number }[]): P
       if (f > 0.6 && (x - y + 400) % 4 === 0) b.set(x, y, P.tan);
       if (f > 0.85 && (x + y) % 8 === 0) b.set(x, y, P.clay);
     }
+  }
   return b;
 }

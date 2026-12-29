@@ -81,3 +81,17 @@ acampar:
   - "They sleep in the open; {heroe} takes first watch."
 aparece: "{jefe, mayus} appears."
 aviso: "They send word: {resultado, minus}.{malo, select, si {} other { They're on their way.}}"
+# With Beta (T4.2): the road tests of a quest and the ambush on the way.
+prueba:
+  Trampas:
+    bien: "They disarm the trap without a sound: no one hears them coming."
+    mal: "Something snaps under their feet: a trap."
+  Arcano:
+    bien: "They decipher the marks: now they know what they face."
+    mal: "The marks make no sense; something is shielding the enemy."
+  Supervivencia:
+    bien: "They find the best path and arrive fresh."
+    mal: "They get lost in the wilds and arrive worn out."
+emboscada:
+  vista: "{heroe} smells an ambush and they dodge it in time."
+  pillados: "Ambush! They're caught off guard."

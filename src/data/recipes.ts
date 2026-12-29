@@ -3,13 +3,18 @@
  * Cada una da un objeto normal o, a veces, uno bueno (raro, en azul) (según el herrero y el nivel de la sala).
  * Los legendarios no se crean: solo salen del botín. Las reglas están en core/crafting.ts.
  */
-import type { ItemIcon, ItemKind } from '../core/model';
+import { deHilo } from '../core/hilos';
+import { HILOS, HILO_IDS, type HiloId } from './hilos';
+import { PIEZA_IDS, esModelo, type PiezaId } from './piezas';
+import { isBeta } from '../core/motor/beta';
+import type { Item, ItemIcon, ItemKind } from '../core/model';
 import type { GearBase } from './items';
 import type { Mats } from '../core/materials';
 import type { RoomType } from './rooms';
 import { t, msg } from '../textos';
 
 export type RecipeId =
+  | HiloId
   | 'espada'
   | 'coraza'
   | 'ganzuas'
@@ -49,6 +54,10 @@ export interface Recipe {
   gold: number;
   /** Horas de juego con un herrero normal (Maña 4) en una forja de nivel 1. */
   hours: number;
+  /** El hilo del arma que sale (Beta). */
+  hilo?: HiloId;
+  /** El modelo de la pieza que sale (Beta; `data/piezas.ts`). */
+  pieza?: PiezaId;
   /** Se sabe desde el principio; las demás se aprenden desmontando o como premio. */
   free?: boolean;
   /** Materiales que pide (se devuelven si se cancela). Las de la casa no piden nada. */
@@ -58,7 +67,7 @@ export interface Recipe {
   good: GearBase;
 }
 
-export const RECIPES: Record<RecipeId, Recipe> = {
+const DE_SIEMPRE: Record<Exclude<RecipeId, HiloId>, Recipe> = {
   espada: {
     name: t('recetas.recetas.espada.nombre'),
     one: t('recetas.recetas.espada.one'),
@@ -598,9 +607,51 @@ export const RECIPES: Record<RecipeId, Recipe> = {
   },
 };
 
-export const RECIPE_IDS = Object.keys(RECIPES) as RecipeId[];
+/** Las de los hilos (solo con Beta): el primero de cada arma, sin materiales, se sabe ya. */
+const DE_HILOS = Object.fromEntries(
+  HILO_IDS.map((id): [HiloId, Recipe] => {
+    const { arma, gold, hours, mats } = HILOS[id];
+    const common = deHilo(id, 0);
+    return [
+      id,
+      {
+        name: t(`recetas.recetas.${id}.nombre`),
+        one: t(`recetas.recetas.${id}.one`),
+        many: t(`recetas.recetas.${id}.many`),
+        room: arma === 'baculo' || arma === 'varita' ? 'alquimia' : 'forja',
+        icon: common.icon!,
+        kind: 'arma',
+        gold,
+        hours,
+        ...(mats ? { mats } : { free: true }),
+        hilo: id,
+        common,
+        good: deHilo(id, 2),
+      },
+    ];
+  }),
+) as Record<HiloId, Recipe>;
+
+for (const id of PIEZA_IDS) DE_SIEMPRE[id].pieza = id;
+
+export const RECIPES: Record<RecipeId, Recipe> = { ...DE_SIEMPRE, ...DE_HILOS };
+
+const VIEJAS = Object.keys(DE_SIEMPRE) as RecipeId[];
+const NUEVAS: RecipeId[] = [...HILO_IDS, ...VIEJAS.filter((id) => RECIPES[id].kind !== 'arma')];
+
+/** Las recetas que hay: con Beta, las armas van por hilos. */
+export const recipeIds = (): readonly RecipeId[] => (isBeta() ? NUEVAS : VIEJAS);
 
 /** La receta que se puede sacar desmontando un objeto de este dibujo (si hay alguna). */
-export const RECIPE_BY_ICON: Partial<Record<ItemIcon, RecipeId>> = Object.fromEntries(
-  RECIPE_IDS.filter((id) => !RECIPES[id].mats).map((id) => [RECIPES[id].icon, id]),
+const POR_DIBUJO: Partial<Record<ItemIcon, RecipeId>> = Object.fromEntries(
+  VIEJAS.filter((id) => !RECIPES[id].mats).map((id) => [RECIPES[id].icon, id]),
 );
+
+/** La receta que enseña un objeto al desmontarlo: si tiene modelo, la suya. */
+export function recipeOf(
+  it: Pick<Item, 'icon' | 'hilo' | 'leyenda' | 'pieza'>,
+): RecipeId | undefined {
+  if (it.hilo) return it.hilo;
+  if (it.pieza) return esModelo(it.pieza) ? it.pieza : undefined;
+  return it.leyenda || !it.icon ? undefined : POR_DIBUJO[it.icon];
+}

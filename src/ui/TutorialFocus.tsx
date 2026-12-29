@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ActId } from '../world/rooms/salas/kit';
 import type { Focus } from './tutorialFocus';
 import type { GameScene } from './SceneView';
+import { porEntrar } from './Luego';
 
 interface Props {
   focus: Focus;
@@ -23,6 +24,8 @@ const DIM_DELAY = 2500;
 const RINGS = 3;
 
 const CLOSE = '[data-tut="cerrar"]';
+/** El lienzo de la escena (`SceneView.tsx`). */
+const SCENE = 'canvas.scene-canvas';
 
 /**
  * Si un elemento se puede tocar: está en pantalla y lo que hay en su centro es él (no un menú
@@ -167,6 +170,11 @@ export function TutorialFocus({ focus, scene, onSpot }: Props) {
     let lastClosing = false;
     let lastClip = '';
     const loop = () => {
+      // Lo que hay que señalar puede estar aún entrando en su panel: un momento más como estaba.
+      if (porEntrar()) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       const W = innerWidth;
       const H = innerHeight;
       // Nada a la vista (o tapado): lo que haya abierto se puede cerrar. Y si hay un cuadro
@@ -186,7 +194,9 @@ export function TutorialFocus({ focus, scene, onSpot }: Props) {
             .map((t) => locate([t], scene.current))
             .filter((x): x is Spot => !!x && !x.close)
         : [];
-      const canvas = focus.scene ? document.querySelector('canvas')?.getBoundingClientRect() : null;
+      // El lienzo de la escena, no el primero que haya: un retrato o un icono también lo son, y
+      // entonces el hueco se abría sobre él y la escena se quedaba bloqueada.
+      const canvas = focus.scene ? document.querySelector(SCENE)?.getBoundingClientRect() : null;
       // Red de seguridad: si no se encuentra nada que tocar (ni que cerrar), no se bloquea nada;
       // mejor dejar jugar que dejar al jugador atascado detrás del velo.
       const holes: R[] = canvas

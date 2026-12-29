@@ -21,6 +21,7 @@ import {
   bx,
   emits,
   hung,
+  swings,
   spread,
   stretchesOf,
   thick,
@@ -358,7 +359,12 @@ function things(_room: Room, w: number, look: SalonLook): Thing[] {
     // El letrero, entre sus dos tarimas (o sobre la única); con dos filas, uno por columna.
     if (part === 1 || z === FRONT_ROW) continue;
     const pair = part === 0 ? zs.find((o) => o.m === m && o.part === 1) : undefined;
-    t.push(hung(sign(m, ahead), pair ? (x + pair.x) / 2 : x, FREE + 6, 2));
+    t.push(
+      swings(hung(sign(m, ahead), pair ? (x + pair.x) / 2 : x, FREE - 2, 2), {
+        kind: 'letrero',
+        deep: true,
+      }),
+    );
   }
   return t;
 }
