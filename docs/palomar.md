@@ -222,7 +222,8 @@ si cae el guardián; se invita con la torre a nivel 3 y al otro le basta el 1.
   - **Materiales** (usuario: «con algún límite»): un lote de uno solo, de lo que se tenga. 10 de hierro, cuero o tela, 5
     de hierbas o madera, 3 de cristal (`REGALO_LOTE`: unas 100–125 monedas).
   - **Una pieza del arcón** (usuario: «incluso algún equipamiento/arma»): la que no lleve nadie, con su calidad y sus
-    mejoras, **hasta épica** (`REGALO_CALIDAD`). Las legendarias no. Como se pierde, se pregunta antes.
+    mejoras, **hasta épica** (`REGALO_CALIDAD`). Las legendarias y las que llevan candado, no. Como se
+    pierde, se pregunta antes.
 - Al otro le sube en la cesta y lo abre cuando quiera. Si no le cabe (almacén o arcón), **espera ahí: ni se vende ni se
   pierde**. A quien lo mandó le llega que ya lo tiene.
 - La pestaña «Visitas» es ahora **«Cesta»**: también llegan cosas de quien no ha venido.

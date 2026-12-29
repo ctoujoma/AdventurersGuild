@@ -21,10 +21,10 @@ const esMaterial = (m: string): m is Material => (MATERIAL_LIST as readonly stri
 
 // ---------- Mandar ----------
 
-/** Las del arcón que se pueden regalar, las mejores primero: con modelo y hasta épicas. */
+/** Las del arcón que se pueden regalar, las mejores primero: con modelo, sin candado y hasta épicas. */
 export const piezasRegalo = (s: GameState): Item[] =>
   s.inventory
-    .filter((it) => regaloDe(it))
+    .filter((it) => !it.candado && regaloDe(it))
     .sort((a, b) => (b.rarity ?? 0) - (a.rarity ?? 0) || priceOf(b) - priceOf(a));
 
 /** Una pieza, como viaja; null si no se puede regalar. */
