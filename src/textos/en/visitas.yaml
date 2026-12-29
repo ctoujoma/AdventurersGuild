@@ -57,6 +57,17 @@ firma:
   hoy: "You've already signed their book today. Another one tomorrow."
   hecho: "You signed {amigo}'s book."
   "no": "Your note didn't get there. Try again."
+ronda:
+  titulo: "Buy them a round"
+  que: "You send a barrel: {n} mugs from your cellar. Everyone there gains {moral} morale."
+  boton: "Send"
+  sin_jarras: "The barrel takes {n} mugs and your cellar has {hay}."
+  hoy: "You've already sent one today. Another tomorrow."
+  hecho: "Your barrel is on its way to {amigo}'s tavern."
+  polea: "{amigo}'s tower has no pulley yet, so there's no way to hoist the barrel."
+  nada: "{amigo} can't receive it: they need an open Pigeon Post and the latest version of the game."
+  fallo: "The barrel didn't leave. It may be the connection: try again in a while."
+  brindis: "To {amigo}'s health! +{moral} morale for {n, plural, one {# hero} other {# heroes}}."
 sin_polea:
   tuya: "You need the pulley to leave things: it comes with your Pigeon Post at level {n}."
   suya: "{amigo}'s tower has no pulley yet: there's nowhere to leave anything."
@@ -77,9 +88,14 @@ llega:
 
 envios:
   cesta: "In the basket"
-  nada: "The basket comes up empty. When someone visits, you'll see here who came and what they left."
+  nada: "The basket comes up empty. You'll see here who visits, what they leave and any rounds they send."
   vino: "{heroe} came by."
   propina: "Left {n} coins."
+  ronda: "Bought you a round: there's a barrel waiting."
+  gracias: "They drank to your health with your round."
+  sirve: "Serve {amigo}'s round"
+  otra_manana: "You've already had a toast today. The barrel will keep until tomorrow."
+  sin_nadie: "There's nobody home to raise a mug. The barrel will keep."
   recoge: "Collect {n} coins"
   recogidas: "{n} coins in tips, into the till."
   no_cabe: "They don't fit in your vault. They'll wait for you here."

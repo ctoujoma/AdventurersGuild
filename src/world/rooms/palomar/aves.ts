@@ -272,6 +272,37 @@ export const cosas = () => {
       ['wwwwwwww', 'wkkkkkkw', 'wwwwwwww', 'wkkwkkkw', 'wkkwkkmw', 'wkkwkkkw', 'mmmmmmmm'],
       c,
     ),
+    /** El de las rondas, colgando de la paloma; y en la cesta de la polea, tumbado, con su grifo. */
+    barril: sprite(
+      [
+        '....t....',
+        '...t.t...',
+        '.bbbbbbb.',
+        '.kkkkkkk.',
+        'btotototb',
+        'btotototb',
+        'kkkkkkkkk',
+        'btotototb',
+        '.kkkkkkk.',
+        '.bbbbbbb.',
+      ],
+      { ...c, b: P.bark, o: P.clay },
+    ),
+    tumbado: sprite(
+      [
+        '...kkkkk...',
+        '.kkststskk.',
+        '.kstststsk.',
+        'kststststsk',
+        'kstsYYYstsk',
+        'kstssYsstsk',
+        'kststststsk',
+        '.kstststsk.',
+        '.kkststskk.',
+        '...kkkkk...',
+      ],
+      { ...c, Y: P.gold },
+    ),
     pluma: sprite(['..w', '.wm', 'mw.', 'k..'], c),
   };
 };

@@ -22,6 +22,8 @@ export interface PalomarState {
   cerrado?: true;
   /** Su paloma, si la ha pintado: una letra por zona (`ZONAS`), de `TINTES`. */
   paloma?: string;
+  /** El día en que se sirvió la última ronda de un amigo (`core/visita.ts`). */
+  ronda?: number;
 }
 
 /** Las zonas de una paloma, en el orden de sus letras, y los colores que hay (los tonos, en `aves.ts`). */
@@ -120,6 +122,8 @@ export interface AmigoPalomar {
 export interface Recados {
   van: readonly string[];
   llega: string | null;
+  /** Lo que lleva Migas es un barril. */
+  barril?: boolean;
 }
 /** Lo que la escena sabe de la torre. */
 export interface PalomarScene {
@@ -134,6 +138,8 @@ export interface PalomarScene {
   conectado?: boolean;
   /** Hay algo que recoger de las visitas: la cesta de la polea, llena. */
   cesta?: boolean;
+  /** Y dentro hay un barril. */
+  barril?: boolean;
   recados?: Recados;
   /** Hay gaceta sin leer: Carbón espera con ella en la posta. */
   gaceta?: boolean;

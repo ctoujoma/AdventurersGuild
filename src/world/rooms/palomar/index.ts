@@ -163,7 +163,8 @@ export class PalomarArt {
     this.build();
     const { nivel, amigos = [], recados, gaceta, paloma } = this.data!;
     const en = (x: number, y: number, d: number) => this.en(x, y, d);
-    this.polea.set(nivel, this.sitio.y, !!this.data!.cesta, en);
+    const { cesta, barril } = this.data!;
+    this.polea.set(nivel, this.sitio.y, !!cesta, !!barril, en);
     this.vida.set(amigos, this.abierta, nivel, this.pared(), en, recados, gaceta, paloma);
   }
 

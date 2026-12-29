@@ -8,6 +8,9 @@
  * Lo que dejan las visitas (que han venido, una propina de tres posibles, una firma con una frase hecha) espera
  * hasta que su juego lo recoge. Propina y firma, una al día de cada amigo.
  *
+ * También sin ir: una ronda para su gente (un barril que sube en la cesta), una al día de cada amigo; y al
+ * servirla, el brindis vuelve a quien la mandó.
+ *
  * Con el dueño en el juego, ve a qué sala va el que ha venido y sus gestos: claves que pasan y no se guardan.
  */
 import type { CableBuzon, Cara, DeBuzon, Quien } from './buzon';
@@ -47,7 +50,16 @@ export type Suceso = Quien & {
   t: number;
   /** El héroe que vino. */
   heroe: string;
-} & ({ k: 'vino' } | { k: 'propina'; n: number } | { k: 'firma'; frase: string });
+} & (
+    | { k: 'vino' }
+    | { k: 'propina'; n: number }
+    | { k: 'firma'; frase: string }
+    /** Sin venir: manda una ronda, o ha servido la que se le mandó. */
+    | { k: 'ronda' }
+    | { k: 'gracias' }
+  );
+/** Los que un juego de antes no entiende: se le guardan hasta que se ponga al día (`Ficha.rondas`). */
+const NUEVOS: readonly Suceso['k'][] = ['ronda', 'gracias'];
 /** Quién está ahora en la taberna, y con quién. */
 export interface Dentro extends Quien {
   heroe: Visitante;
@@ -67,6 +79,9 @@ export type AVisitas =
   | { k: 'sale' }
   | { k: 'propina'; a: string; n: number }
   | { k: 'firma'; a: string; frase: string }
+  /** Sin ir: una ronda para los suyos, y que se ha servido la que mandó. */
+  | { k: 'ronda'; a: string }
+  | { k: 'gracias'; a: string }
   /** Lo que hace el suyo allí: acercarse a una sala (su id) y un gesto. */
   | { k: 'va'; sala: string }
   | { k: 'gesto'; que: GestoVisita }
@@ -81,7 +96,13 @@ export type DeVisitas =
   | ({ k: 'casa'; de: string; propina?: boolean; firma?: boolean } & Copia)
   /** No se puede entrar (o ha echado los postigos con él dentro). */
   | { k: 'sinCasa'; de: string; por: PorSinCasa }
-  | { k: 'dejado'; de: string; que: 'propina' | 'firma'; bien: boolean }
+  | {
+      k: 'dejado';
+      de: string;
+      que: 'propina' | 'firma' | 'ronda';
+      bien: boolean;
+      por?: PorSinDejar;
+    }
   | { k: 'invita'; de: string }
   | { k: 'invitado'; a: string; bien: boolean }
   /** Lo que hace el que está en la suya (solo a los juegos que lo entienden, `Ficha.gestos`). */
@@ -91,11 +112,15 @@ export type DeVisitas =
   | { k: 'cerrada' };
 /** `nada`: no hay copia (o no le tiene en su lista: no se dice). `fallo`: no se ha llegado. */
 export type PorSinCasa = 'nada' | 'fallo';
+/** Por qué no se queda (sin nada, no se ha llegado): ya van las de hoy, le falta la polea o no se puede. */
+export type PorSinDejar = 'hoy' | 'polea' | 'nada';
 export type RecadoVisita =
   | { k: 'visita'; heroe: Visitante }
   | { k: 'sale' }
   | { k: 'propina'; n: number }
   | { k: 'firma'; frase: string }
+  | { k: 'ronda' }
+  | { k: 'gracias' }
   | { k: 'invita' }
   | { k: 'va'; sala: string }
   | { k: 'gesto'; que: GestoVisita }
@@ -105,6 +130,7 @@ export interface VueltaVisita extends Partial<Copia> {
   vale?: true;
   propina?: true;
   firma?: true;
+  por?: PorSinDejar;
 }
 type Yo = { de: string; nombre: string; casa?: string; cara?: Cara };
 
@@ -169,7 +195,8 @@ export class Visitas {
     }
     if (m.k === 'recogidas') {
       const t = Number(m.t);
-      await this.cambia((v) => void (v.hay = v.hay.filter((x) => x.t > t)));
+      const quedan = (x: Suceso) => x.t > t || (!f.rondas && NUEVOS.includes(x.k));
+      await this.cambia((v) => void (v.hay = v.hay.filter(quedan)));
       return;
     }
     if (m.k === 'sale') return this.sale(c, yo);
@@ -200,13 +227,16 @@ export class Visitas {
       c.pon((c.ficha = { ...c.ficha!, visita: undefined }));
       return c.send(di({ k: 'sinCasa', de: m.a, por: v ? 'nada' : 'fallo' }));
     }
+    if (m.k === 'gracias') return void (await this.llama(m.a, { ...yo, k: 'gracias' }));
     const que =
-      m.k === 'propina'
-        ? PROPINAS.includes(m.n) && ({ k: 'propina', n: m.n } as const)
-        : m.k === 'firma' && clave(m.frase) && ({ k: 'firma', frase: m.frase } as const);
+      m.k === 'ronda'
+        ? ({ k: 'ronda' } as const)
+        : m.k === 'propina'
+          ? PROPINAS.includes(m.n) && ({ k: 'propina', n: m.n } as const)
+          : m.k === 'firma' && clave(m.frase) && ({ k: 'firma', frase: m.frase } as const);
     if (!que) return;
     const v = await this.llama(m.a, { ...yo, ...que });
-    c.send(di({ k: 'dejado', de: m.a, que: que.k, bien: !!v.vale }));
+    c.send(di({ k: 'dejado', de: m.a, que: que.k, bien: !!v.vale, por: v.por }));
   }
 
   private async copia(c: CableBuzon, yo: Yo, m: { foto: string; nivel: number }): Promise<void> {
@@ -290,11 +320,12 @@ export class Visitas {
     }
     // De quien está en la suya: solo si se tienen los dos.
     const casa = await this.almacen.get<Casa | null>('casa');
-    if (!casa || casa.t + DURA_CASA <= this.ahora()) return {};
-    if (!casa.lazos.includes(await lazo(m.de, casa.id))) return {};
+    if (!casa || casa.t + DURA_CASA <= this.ahora()) return { por: 'nada' };
+    if (!casa.lazos.includes(await lazo(m.de, casa.id))) return { por: 'nada' };
     const t = this.ahora();
     const quien: Quien = { id: m.de, nombre: m.nombre, casa: m.casa ?? '', cara: m.cara };
     let vale = false;
+    let por: PorSinDejar | undefined;
     const v = await this.cambia((g) => {
       const suyas = (g.hechas[m.de] ??= {});
       const toca = (k: Suceso['k']) => t - (suyas[k] ?? -Infinity) >= UNA_AL_DIA;
@@ -304,7 +335,10 @@ export class Visitas {
           { ...quien, heroe: m.heroe, t },
         ].slice(-40);
         if (!toca('vino')) return;
-      } else if (casa.nivel < DEJA_DESDE || !toca(m.k)) return;
+      } else {
+        por = casa.nivel < DEJA_DESDE ? 'polea' : toca(m.k) ? undefined : 'hoy';
+        if (por) return;
+      }
       vale = true;
       const heroe = m.k === 'visita' ? m.heroe : g.dentro.find((x) => x.id === m.de)?.heroe;
       const que =
@@ -312,7 +346,9 @@ export class Visitas {
           ? ({ k: 'vino' } as const)
           : m.k === 'propina'
             ? ({ k: 'propina', n: m.n } as const)
-            : ({ k: 'firma', frase: m.frase } as const);
+            : m.k === 'firma'
+              ? ({ k: 'firma', frase: m.frase } as const)
+              : ({ k: m.k } as const);
       suyas[que.k] = t;
       // (Cada uno, con su momento: por él se recogen.)
       const ultimo = g.hay.at(-1)?.t ?? 0;
@@ -323,7 +359,7 @@ export class Visitas {
         g.hay.splice(Math.max(0, i), 1);
       }
     });
-    if (m.k !== 'visita') return vale ? { vale: true } : {};
+    if (m.k !== 'visita') return vale ? { vale: true } : { por };
     const libre = (k: 'propina' | 'firma') =>
       casa.nivel >= DEJA_DESDE && t - (v.hechas[m.de]?.[k] ?? -Infinity) >= UNA_AL_DIA;
     return {
@@ -385,7 +421,8 @@ export class Visitas {
       cara,
       heroe,
     }));
-    c.send(di({ k: 'visitas', hay, dentro: estan }));
+    const suyo = c.ficha?.rondas ? hay : hay.filter((x) => !NUEVOS.includes(x.k));
+    c.send(di({ k: 'visitas', hay: suyo, dentro: estan }));
   }
 
   private lazos(c: CableBuzon): Promise<string[]> {

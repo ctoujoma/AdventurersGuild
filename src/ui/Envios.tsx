@@ -1,17 +1,18 @@
 /**
  * Lo que dejan las visitas (`docs/palomar.md`): el aviso de que alguien ha entrado en su taberna, con
- * invitarle a una jarra, y la pestaña «Envíos» de El Palomar: lo que sube en la cesta de la polea y el libro.
+ * invitarle a una jarra, y la pestaña «Cesta» de El Palomar: lo que sube la polea (también las rondas que
+ * mandan sin venir) y el libro.
  */
 import { useEffect, useState } from 'preact/hooks';
 import type { Dentro } from '../../puente/visitas';
 import { audio } from '../audio/audio';
 import type { Action } from '../core/game';
 import type { GameState } from '../core/model';
-import { cabePropina } from '../core/visita';
+import { brindan, cabePropina, puedeServir } from '../core/visita';
 import { esFrase } from '../data/frases';
 import { Escudo } from '../duelo/Tablon';
 import { amigos } from '../platform/amigos';
-import { visitas, type Apunte, type EnCasa } from '../platform/visitas';
+import { espera, visitas, type Apunte, type EnCasa } from '../platform/visitas';
 import { t } from '../textos';
 import type { SceneModel } from '../world/scene';
 import { halosDe } from './halo';
@@ -158,9 +159,11 @@ const dice = (x: Apunte): string =>
     ? t('visitas.envios.vino', { heroe: x.heroe })
     : x.k === 'propina'
       ? t('visitas.envios.propina', { n: x.n })
-      : esFrase(x.frase)
-        ? `«${t(`visitas.frase.${x.frase}`)}»`
-        : '';
+      : x.k !== 'firma'
+        ? t(`visitas.envios.${x.k}`)
+        : esFrase(x.frase)
+          ? `«${t(`visitas.frase.${x.frase}`)}»`
+          : '';
 
 function Fila({ g, solo }: { g: Grupo; solo?: 'firma' }) {
   const escudo = amigos.lista.find((a) => a.id === g.de.id)?.escudo;
@@ -180,7 +183,15 @@ function Fila({ g, solo }: { g: Grupo; solo?: 'firma' }) {
 /** Lo que se enseña del libro de primeras. */
 const POCAS = 5;
 
-export function Envios({ game, onAct }: { game: GameState; onAct: (a: Action) => void }) {
+export function Envios({
+  game,
+  onAct,
+  onSirve,
+}: {
+  game: GameState;
+  onAct: (a: Action) => void;
+  onSirve: (ronda: Apunte) => void;
+}) {
   useVisitas();
   // Lo que había sin leer al abrir se queda a la vista en la cesta.
   const [nuevas] = useState(() => new Set(visitas.libro.filter((x) => !x.visto).map((x) => x.t)));
@@ -191,9 +202,9 @@ export function Envios({ game, onAct }: { game: GameState; onAct: (a: Action) =>
     visitas.visto();
   }, [porVer]);
   const propinas = libro.flatMap((x) => (x.k === 'propina' && !x.cobrada ? [x] : []));
-  const cesta = agrupa(
-    libro.filter((x) => !x.visto || nuevas.has(x.t) || (x.k === 'propina' && !x.cobrada)),
-  );
+  // (Las rondas, por orden de llegada.)
+  const ronda = libro.filter((x) => x.k === 'ronda' && !x.cobrada).at(-1);
+  const cesta = agrupa(libro.filter((x) => !x.visto || nuevas.has(x.t) || espera(x)));
   const firmas = libro.filter((x) => x.k === 'firma');
   // Las que caben, de una en una (si no caben todas, las demás se quedan).
   let oro = 0;
@@ -215,6 +226,17 @@ export function Envios({ game, onAct }: { game: GameState; onAct: (a: Action) =>
         ) : (
           <p>{t('visitas.envios.nada')}</p>
         )}
+        {ronda &&
+          (puedeServir(game) ? (
+            <button class="btn btn-gold" onClick={() => onSirve(ronda)}>
+              <Icon name="jarra" size={14} />{' '}
+              {t('visitas.envios.sirve', { amigo: nombreDe(ronda) })}
+            </button>
+          ) : (
+            <p class="palomar-aviso">
+              {t(brindan(game).length ? 'visitas.envios.otra_manana' : 'visitas.envios.sin_nadie')}
+            </p>
+          ))}
         {propinas.length > 0 &&
           (caben.length ? (
             <button

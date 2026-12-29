@@ -32,7 +32,7 @@ import '../duelo/duelo.css';
 import { amigos, type Amigo } from '../platform/amigos';
 import { porLeer } from '../platform/gaceta';
 import { practicas } from '../platform/practicas';
-import { visitas } from '../platform/visitas';
+import { visitas, type Apunte } from '../platform/visitas';
 import { t } from '../textos';
 import type { Estancia } from '../world/rooms/palomar/estancias';
 import { nidoDe, nidoVacio } from '../world/rooms/palomar/nidos';
@@ -70,6 +70,8 @@ interface Props {
   onAct: (a: Action) => void;
   onDuelo: (p: Pide) => void;
   onVisita: (a: Amigo, h: Hero) => void;
+  /** Servir la ronda que manda un amigo. */
+  onSirve: (ronda: Apunte) => void;
   onClose: () => void;
 }
 
@@ -242,8 +244,8 @@ function Abierto(props: Props) {
               id: 'sala',
               label: t('paneles.room.sala'),
               icon: 'puerta',
-              // Con más de dos, solo el icono: que quepan las demás.
-              mudo: plantas.length > 1,
+              // Con más de dos, solo el icono: que quepan las demás. (La que se mira, siempre con nombre.)
+              mudo: plantas.length > 1 && vista !== 'sala',
             },
             ...plantas.map((p) => ({
               id: p,
@@ -282,7 +284,7 @@ function Abierto(props: Props) {
         </>
       )}
       {vista === 'mesa' && <Grupo game={game} />}
-      {vista === 'envios' && <Envios game={game} onAct={onAct} />}
+      {vista === 'envios' && <Envios game={game} onAct={onAct} onSirve={props.onSirve} />}
     </>
   );
 }

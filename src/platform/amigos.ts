@@ -365,6 +365,7 @@ export class Amigos {
       visitas: true,
       practicas: true,
       gestos: true,
+      rondas: true,
       aqui: !document.hidden,
       amigos: this.lista.map((x) => x.id),
     });

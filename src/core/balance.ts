@@ -1542,4 +1542,10 @@ export const PALOMAR_COSTE = [2500, 1000, 1000] as const;
 export const VISITA_MORAL = 5;
 /** Lo que se le puede dejar de propina. */
 export const VISITA_PROPINAS = [10, 25, 50] as const;
+/**
+ * Mandar una ronda a la taberna de un amigo (`core/visita.ts`): las jarras del barril y lo que se anima
+ * allí cada héroe que esté en casa. Se sirve una por día de juego.
+ */
+export const RONDA_JARRAS = 10;
+export const RONDA_MORAL = 3;
 export const PALOMAR_HEROES = 4;

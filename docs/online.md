@@ -54,7 +54,7 @@ Lo contestado está abajo.
 - **J2:** todo por turnos y en directo solo los duelos. **J3:** armas romas (heridas sí, muertes
   no), con **apuestas de oro o materiales** si los dos quieren. **J4:** el héroe prestado no
   muere. **J5:** en la expedición conjunta se reparte a partes iguales, con **hasta 6 héroes** en
-  total. **J6 (para más adelante):** regalos (una ronda a un amigo), visitar su taberna en directo
+  total. **J6 (para más adelante):** regalos (una ronda a un amigo, **hecho**), visitar su taberna en directo
   con propina (**hecho**: [`palomar.md`](palomar.md)), torneo mensual y caravanas de materiales. El gremio rival no se eligió.
 - **El duelo espera al rework del combate.**
 

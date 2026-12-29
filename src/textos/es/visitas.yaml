@@ -66,6 +66,19 @@ firma:
   hoy: "Ya has firmado hoy en su libro. Mañana, otra."
   hecho: "Has firmado en el libro de {amigo}."
   "no": "La firma no ha llegado. Prueba otra vez."
+# Mandarle una ronda sin ir, en su hoja: {n} jarras de la bodega y lo que sube la moral.
+ronda:
+  titulo: "Invitar a una ronda"
+  que: "Le mandas un barril: {n} jarras de tu bodega. Toda su gente sube {moral} de moral."
+  boton: "Mandar"
+  sin_jarras: "El barril lleva {n} jarras y en tu bodega hay {hay}."
+  hoy: "Ya le has mandado una hoy. Mañana, otra."
+  hecho: "Tu barril va de camino a la taberna de {amigo}."
+  polea: "La torre de {amigo} aún no tiene polea: no hay por dónde subir el barril."
+  nada: "{amigo} no puede recibirlo: hace falta que tenga El Palomar abierto, con la última versión del juego."
+  fallo: "El barril no ha salido. Puede ser la conexión: prueba dentro de un rato."
+  # Al servir la que han mandado.
+  brindis: "¡A la salud de {amigo}! +{moral} de moral para {n, plural, one {# héroe} other {# héroes}}."
 # Aún no se puede dejar nada: falta la segunda altura de una de las dos torres.
 sin_polea:
   tuya: "Para dejar cosas hace falta la polea: llega con tu Palomar a nivel {n}."
@@ -89,13 +102,18 @@ llega:
   brinda: "{amigo} brinda por esta casa."
   rie: "{amigo} se ríe con ganas."
 
-# La pestaña «Visitas» de El Palomar.
+# La pestaña «Cesta» de El Palomar.
 envios:
   cesta: "En la cesta"
-  nada: "La cesta sube vacía. Cuando venga alguien, aquí verás quién y qué ha dejado."
+  nada: "La cesta sube vacía. Aquí verás quién viene, qué deja y las rondas que te mandan."
   # Lo que hizo cada uno. {heroe}, quien vino en su nombre.
   vino: "Vino {heroe}."
   propina: "Dejó {n} monedas."
+  ronda: "Te invita a una ronda: ha mandado un barril."
+  gracias: "Han brindado a tu salud con tu ronda."
+  sirve: "Servir la ronda de {amigo}"
+  otra_manana: "Hoy ya habéis brindado. El barril os espera hasta mañana."
+  sin_nadie: "No hay nadie en casa para brindar. El barril os espera."
   recoge: "Recoger {n} monedas"
   recogidas: "{n} monedas de propina, a la caja."
   no_cabe: "No caben en tu cámara del tesoro. Aquí te esperan."

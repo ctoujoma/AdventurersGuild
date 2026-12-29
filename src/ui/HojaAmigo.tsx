@@ -1,10 +1,11 @@
 /**
- * La hoja de un amigo en El Palomar: cómo está y un bloque por cosa que se puede hacer (visitar su taberna, el
- * duelo en directo con su marcador y practicar contra su grupo): a la izquierda, lo suyo; a la derecha, su botón.
+ * La hoja de un amigo en El Palomar: cómo está y un bloque por cosa que se puede hacer (visitar su taberna,
+ * mandarle una ronda, el duelo en directo con su marcador y practicar contra su grupo): a la izquierda, lo suyo; a la derecha, su botón.
  * Siempre en el mismo orden, y en dorado solo lo que se puede jugar ahora. Debajo, quién destaca y su mes.
  */
 import { useEffect, useState } from 'preact/hooks';
 import type { Respuesta } from '../../puente/tablon';
+import { DEJA_DESDE } from '../../puente/visitas';
 import { gradoMsg } from '../core/balance';
 import type { GameState, Hero } from '../core/model';
 import { palomarDe } from '../core/palomar';
@@ -21,6 +22,7 @@ import { BufferImage } from './BufferImage';
 import { Portrait } from './Portrait';
 import { Practicar } from './Practicar';
 import { Reta } from './RetoPendiente';
+import { Ronda } from './Ronda';
 import { lookOf } from './view';
 import { Visitar } from './Visita';
 
@@ -56,6 +58,7 @@ export function HojaAmigo({
         {a.escudo && <Escudo escudo={a.escudo} scale={2} />}
       </div>
       <Visitar game={game} amigo={a} onVisita={onVisita} />
+      {nivel >= DEJA_DESDE && <Ronda game={game} amigo={a} />}
       <section class="palomar-bloque">
         <h3>{t('palomar.hoja.duelo')}</h3>
         <Reta amigo={a} onReta={() => onDuelo({ que: 'reta', amigo: a })} />

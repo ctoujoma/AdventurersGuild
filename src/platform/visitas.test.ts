@@ -135,6 +135,39 @@ describe('las visitas, en el puente', () => {
     expect(leo.oye).toHaveLength(n);
   });
 
+  it('se le manda una ronda sin ir a verle, una al día; y al servirla vuelve el brindis', async () => {
+    const { entra, con, ana, leo } = await dos();
+    const manda = async () => {
+      await leo.di({ k: 'ronda', a: ANA });
+      return leo.de('dejado');
+    };
+    expect(await manda()).toMatchObject({ que: 'ronda', bien: false, por: 'nada' });
+    await ana.casa('una', 1);
+    expect(await manda()).toMatchObject({ bien: false, por: 'polea' });
+    await entra.pasa(CADA_FOTO);
+    await ana.casa('una');
+    expect(await manda()).toEqual({ k: 'dejado', de: ANA, que: 'ronda', bien: true });
+    expect(await manda()).toMatchObject({ bien: false, por: 'hoy' });
+    // Su juego es de antes: no la ve, y recoger lo demás no la pierde.
+    expect(ana.de('visitas')!.hay).toEqual([]);
+    await ana.di({ k: 'recogidas', t: 9e15 });
+    const soy = { k: 'soy', llave: 'llave-Ana', nombre: 'Ana', aqui: true, visitas: true } as const;
+    await ana.sale();
+    const vuelve = await con('Ana', ANA, []);
+    await vuelve.di({ ...soy, amigos: [LEO], rondas: true });
+    expect(vuelve.de('visitas')!.hay).toMatchObject([{ k: 'ronda', id: LEO, nombre: 'Leo' }]);
+    await vuelve.di({ k: 'recogidas', t: 9e15 });
+    expect(vuelve.de('visitas')!.hay).toEqual([]);
+    // El brindis: Leo tiene su torre abierta.
+    await leo.casa('la suya');
+    await leo.di({ ...soy, llave: 'llave-Leo', nombre: 'Leo', amigos: [ANA], rondas: true });
+    await vuelve.di({ k: 'gracias', a: LEO });
+    await vuelve.di({ k: 'gracias', a: LEO });
+    expect(leo.de('visitas')!.hay).toMatchObject([{ k: 'gracias', id: ANA }]);
+    await entra.pasa(UNA_AL_DIA);
+    expect(await manda()).toMatchObject({ bien: true });
+  });
+
   it('se invita a una jarra solo a quien está dentro', async () => {
     const { ana, leo } = await dos();
     await ana.casa('una');
@@ -311,6 +344,30 @@ describe('las visitas, en el juego', () => {
     visitas.sal();
     expect(manda).toHaveBeenLastCalledWith({ k: 'sale' });
     expect(visitas.visita).toBeNull();
+  });
+
+  it('la ronda: una al día por amigo, y la suya espera en la cesta hasta servirla', async () => {
+    const { visitas, llega, manda } = await carga();
+    const oye = vi.fn();
+    visitas.onRonda = oye;
+    visitas.ronda(LEO);
+    expect(manda).toHaveBeenLastCalledWith({ k: 'ronda', a: LEO });
+    expect(visitas.mandando).toBe(LEO);
+    llega({ k: 'dejado', de: LEO, que: 'ronda', bien: false, por: 'polea' });
+    expect(oye).toHaveBeenLastCalledWith(LEO, false, 'polea');
+    expect(visitas.tocaRonda(LEO)).toBe(true);
+    visitas.ronda(LEO);
+    llega({ k: 'dejado', de: LEO, que: 'ronda', bien: true });
+    expect(oye).toHaveBeenLastCalledWith(LEO, true, undefined);
+    expect([visitas.tocaRonda(LEO), visitas.tocaRonda(ANA)]).toEqual([false, true]);
+    expect(datos.get('jarro:visitas')).toContain('"rondas"');
+    // La que le mandan a él.
+    llega({ k: 'visitas', hay: [de({ k: 'ronda' }, 3) as Suceso], dentro: [] });
+    visitas.visto();
+    expect(visitas.porVer).toBe(1);
+    visitas.sirve(visitas.libro[0]!);
+    expect(visitas.porVer).toBe(0);
+    expect(manda).toHaveBeenLastCalledWith({ k: 'gracias', a: LEO });
   });
 
   it('una copia que no se puede abrir no entra, y el ánimo es una vez al día', async () => {

@@ -65,13 +65,13 @@ privacidad:
 # Lo que da cada planta.
 trae:
   n1: "Amigos: quién está jugando, visitar sus tabernas y retarlos a un duelo en directo."
-  n2: "Noticias: el tablón de fama, entre amigos y en la Comarca. Podrás pintar tu paloma y, con la polea, dejar propinas y firmas cuando vayas de visita, y recibir las tuyas."
+  n2: "Noticias: el tablón de fama, entre amigos y en la Comarca. Podrás pintar tu paloma y, con la polea, mandar rondas a tus amigos y dejar propinas y firmas cuando vayas de visita."
   n3: "Grupo: tu grupo de duelo preparado, el marcador con cada amigo y practicar contra el suyo cuando no esté."
 pestana:
   nidos: "Amigos"
   posta: "Noticias"
   mesa: "Grupo"
-  envios: "Visitas"
+  envios: "Cesta"
 # Cómo está la torre.
 estado:
   cerca: "{n, plural, =0 {Ningún amigo jugando ahora} one {# amigo jugando ahora} other {# amigos jugando ahora}}"
