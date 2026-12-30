@@ -772,8 +772,12 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   sala y debajo sale qué hay que hacer y cuánto se lleva (`unlockProgress`).
 - **Colores que no se parezcan — Hecho (30 dic):** crepúsculo era casi igual que morado: ahora es una puesta de sol. En
   las salas manda el segundo tono (la pared) y ninguno lo repite (`tintes.test.ts`).
-- **Ocho colores más — Por validar:** noche, veneno y dragón (grandes encargos y revanchas), mitril y marfil (rangos),
-  cielo, fiesta y blasón (con amigos). Se ven en https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT.
+- **Los 16 colores nuevos — Sin confirmar:** el usuario no tiene claro que le gusten todos y ve sobrecargadas las salas
+  con algunos (30 dic). Elige en el prototipo (https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT, código en
+  `tools/decorar`), donde también se prueba el color en toda la pared, en la pared oscura o solo en las telas.
+- **Decorar no va aún en el juego (30 dic):** primero, el prototipo en su página aparte.
 - **Documento para validar todo lo de salas, colores y decoración:** https://claude.ai/artifact/3oVy91JzErZqzosJchA2A3.
-- **DE1–DE8 — Pendiente:** objetos que se ponen y se mueven, y el pintor
-  ([`propuesta-decoracion.md`](propuesta-decoracion.md)).
+- **DE1–DE16 — Pendiente:** un solo modo «Decorar» (salas, fachada y jardín) que sustituye a Personalizar, a Gremio ›
+  Adornos y al jardín de Obras, con el sistema antiguo convertido y borrado; objetos que se ponen y se mueven; y más
+  fachada (pedido el 30 dic). Fases y preguntas, en
+  [`propuesta-decoracion.md`](propuesta-decoracion.md). Si se aprueba DE11, cambia lo del jardín de arriba.

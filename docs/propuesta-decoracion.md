@@ -1,46 +1,84 @@
-# Propuesta: decorar las salas (objetos que se ponen y se mueven)
+# Propuesta: un solo sistema de decoración
 
-26 de diciembre. Pedido del usuario: «una propuesta de plan para diseñar un sistema de decoración que
-nos deje añadir ítems decorativos en las salas y moverlos de sitio», y si el pintor se junta con
-esto o va aparte. **No hay código**: se decide por partes (**DE1–DE9**, al final).
-Se valida en el documento https://claude.ai/artifact/3oVy91JzErZqzosJchA2A3 (con los 12 primeros objetos y de dónde
-sale cada uno). Resumen en página: https://claude.ai/artifact/X6ixTDFUWMKwVmL4VkGLWP.
+26 de diciembre; ampliada el 30. Pedidos del usuario: «añadir ítems decorativos en las salas y moverlos de sitio», y
+después rehacer lo que ya hay (fachada, jardín, adornos y colores) para «buscar coherencia con todo y evitar tener
+mecánicas o sistemas por separado», **limpiando el sistema antiguo**. **No hay código en el juego**: se decide por
+partes (**DE1–DE16**, al final). Se valida en el documento https://claude.ai/artifact/3oVy91JzErZqzosJchA2A3 y se
+prueba en https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT.
 
 ## 1. En corto
 
-- Un solo sitio para poner guapa una sala: **«Decorar»**, en su ficha, con dos pestañas:
-  **Objetos** y **Colores**.
-- **El taller del pintor se queda como sala** y pasa a ser el taller de decoración: pinta y monta.
-- Los objetos van en **cuatro sitios** (pared, techo, fondo y delante) y se arrastran **de lado, a
-  pasos**. No a píxel libre: así nada tapa una ventana ni corta el paso.
-- **Solo se ven**: no dan ventaja. Los seis adornos del salón, que sí la dan, se quedan con su efecto.
-- Primero pared y techo (no estorban a nadie), luego el suelo, luego lo que se usa.
+- **Un solo modo «Decorar»**, con su botón (la brocha) junto al martillo de Obras. Dentro se toca lo que se quiere
+  cambiar: **una sala, la fachada o el jardín**. Desde la ficha de una sala se entra con ella ya elegida.
+- **La regla: Obras cambia lo que el edificio es; Decorar, cómo se ve.**
+- El jardín pasa **entero** a Decorar. En Obras solo queda comprar el patio.
+- **Gremio › Adornos desaparece.** El nombre, el escudo y los animales se quedan en el Gremio, que es lo suyo.
+- **Un catálogo, un baúl y un guardado** para todo, y lo antiguo se convierte solo: nadie pierde nada.
+- Primero se junta lo que ya hay; después se añade lo nuevo. Al revés, los objetos serían otro sistema más.
 
 ## 2. Qué hay hoy
 
-| Qué | Dónde se toca | Cómo funciona |
+| Qué | Dónde se toca | Cómo se consigue | Cómo se quita | En la partida |
+| --- | --- | --- | --- | --- |
+| Colores de sala | Ficha › Personalizar | Se ganan y los pinta el pintor | Otro color | `custom.colors` |
+| 6 adornos del salón (con efecto) | Ficha del salón › Personalizar | 35–90 de oro | Se pierde el oro | `custom.decor` |
+| 4 adornos de fachada (dan Atractivo) | Gremio › Adornos › Fachada | 30–80 de oro | No se puede | `custom.facade` |
+| 7 tejados, 8 paredes, 3 rótulos, jardineras | Gremio › Adornos › Fachada | Se ganan (5 paredes, gratis) | Otra | `custom.look` |
+| Jardín: 15 piezas, suelo, borde, faroles, claustro | Obras › Jardín (en la rama) | Gratis | Gratis | `custom.garden` |
+| Nombre y escudo | Gremio › Adornos › Letrero | Gratis | Se cambia | `custom.name`, `color`, `symbol` |
+| Perro y cuervo (con efecto) | Gremio › Adornos › Animales | 60 y 80 de oro | — | `custom.dog`, `raven` |
+
+Lo que choca:
+
+- **El letrero está en tres sitios:** el nombre y el escudo en su pestaña; el «Letrero pintado» que se compra (80, y sin
+  él no sale el nombre); y el rótulo «Pintado» que se gana.
+- **Flores y faroles, por duplicado:** macetas (se compran) y jardineras (se ganan); faroles en la fachada y en el jardín.
+- **Tres maneras de conseguir** (pagar, ganar, gratis) y **tres de quitar** (perdiendo el oro, imposible, gratis).
+- La **fiesta de la comarca** está en Personalizar y no es decoración.
+
+## 3. Un solo «Decorar»
+
+Es el gemelo de Obras: la misma cinta abajo, las mismas tarjetas y la misma manera de arrastrar. Arriba, tres atajos
+que mueven la cámara (**Salas · Fachada · Jardín**); tocar en la escena hace lo mismo.
+
+| Se toca | Pestañas |
+| --- | --- |
+| Una sala | Objetos · Colores |
+| La fachada (o el tejado) | Objetos · Tejado · Paredes · Rótulo · Puerta y ventanas |
+| El jardín | Objetos · Suelo · Borde · Claustro |
+
+Siempre igual: **objetos** (se ponen, se mueven y se guardan en el baúl) y **acabados** (se elige uno por parte). Quien
+aprende a decorar una sala ya sabe decorar la fachada.
+
+### Qué va en cada sitio
+
+| Cosa | Hoy | Pasa a |
 | --- | --- | --- |
-| Colores de las telas | Ficha de la sala › Personalizar | 23 colores; los pinta el pintor, que va andando. |
-| Adornos del salón | Ficha del salón › Personalizar | 6 fijos, con efecto; cada uno en su sitio, no se mueven. |
-| Fachada, letrero, animales | Gremio › Adornos | Se eligen de una lista. |
-| Jardín | Obras › Jardín (**ya unificado**) | 15 piezas en tres huecos; suelo, borde, faroles y claustro. |
+| Colores, adornos del salón | Personalizar | Decorar › sala |
+| Tejado, paredes, rótulo, macetas, banderines | Gremio › Adornos | Decorar › fachada |
+| Jardín entero, con el claustro | Obras › Jardín | Decorar › jardín |
+| Comprar el patio trasero, salas, plantas, escaleras | Obras | Obras |
+| Nombre, escudo y animales | Gremio › Adornos | Gremio › Nombre, escudo y animales |
+| Fiesta de la comarca | Personalizar | Ficha del salón |
 
-Lo que falta es lo de en medio: poner cosas propias dentro de cada sala.
+**¿Y lo de «el patio, todo en Obras»?** Se hizo así porque Obras era el único sitio donde se colocaban cosas en la escena.
+Con Decorar deja de tener sentido: no construye nada. Lo que importaba (que esté **en un solo sitio**) se mantiene. Es
+de la rama, así que se puede cambiar antes de que lo vea nadie.
 
-## 3. El pintor: ¿junto o aparte?
+## 4. El pintor: ¿junto o aparte?
 
 | Opción | A favor | En contra |
 | --- | --- | --- |
-| **A. Juntos, con sala** (recomendada) | Un solo sitio para decorar. La sala del pintor gana un motivo para subirla. Se conserva lo de verle ir a pintar. | Hay que explicar que sin taller no se pinta. |
-| B. Solo menú, sin sala | Lo más directo. | Sobra una sala que ya se construye y se paga (habría que devolver el oro) y su oficio. |
-| C. Aparte, como ahora | No hay que hacer nada. | Dos sitios para lo mismo: la confusión que tenía el jardín. |
+| **A. Junto, con sala** (recomendada) | La sala gana un motivo para subirla. Se conserva lo de verle ir a pintar. | Hay que explicar que sin taller no se pinta. |
+| B. Sin sala | Lo más directo. | Sobra una sala ya pagada (habría que devolver el oro) y su oficio. |
+| C. Aparte, como ahora | Nada que hacer. | Sigue siendo un sistema suelto. |
 
-Con A: **poner y mover objetos no pide taller** (es inmediato, como el jardín). El taller manda en
-los colores y, con cada nivel, abre objetos del catálogo. Así nadie se queda sin decorar por no tenerlo.
+Con A, **poner y mover objetos no pide taller**. El taller manda en los colores, de dentro y de fuera, y con cada nivel
+abre objetos del catálogo.
 
-## 4. Cómo se pone y se mueve
+## 5. Cómo se pone y se mueve
 
-1. En la ficha de la sala, «Decorar». La cámara la encuadra y sale abajo la tira de objetos (la misma
+1. En Decorar, se toca la sala. La cámara la encuadra y sale abajo la tira de objetos (la misma
    de Obras: tarjetas con miniatura, precio y filtros por sitio).
 2. Se arrastra la tarjeta a la sala, o se toca y luego se toca el sitio. Los huecos buenos, en verde.
 3. Un objeto puesto se toca y salen **Mover · Girar · Guardar**. También se arrastra sin más.
@@ -60,6 +98,18 @@ De lado se mueve a pasos de 4 píxeles. Las reglas no son nuevas: son las que ya
 `furniture.test.ts` para los muebles (dentro de la sala, nada alto ante una ventana). Habría que
 sacarlas del test a una función, `freeSpans(sala, sitio)`, que use también la interfaz.
 
+### Prototipo que se toca (30 de diciembre)
+
+https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT, con el código en `tools/decorar` (**fuera del juego**, a petición
+del usuario: `node tools/decorar/build.mjs <carpeta>`). La taberna entera en corte con el arte del juego; en cada sala,
+su nivel (se marca cuáles están ya en el juego y cuáles son nuevos), sus colores y 23 objetos que se arrastran, y
+«Me gusta / Fuera» en colores y objetos. Al hacerlo se ha visto:
+
+- **El color sobrecarga cuando va en toda la pared** (dragón, brasa, oro y fiesta se comen la sala; noche la deja a
+  oscuras). Se prueban tres maneras: toda la pared (lo de ahora), la pared con el tono oscuro del color, o solo telas.
+- **Las salas en su nivel nuevo ya van muy llenas**: los objetos lucen más en los niveles 2 y 3.
+- Los 16 colores nuevos están **sin confirmar** por el usuario; no abrir PR con ellos hasta que elija.
+
 ### Cuánto sitio hay (medido el 30 de diciembre, con los muebles puestos)
 
 - **Techo:** unos 8 objetos de 12 píxeles por hueco en todas las salas.
@@ -75,21 +125,58 @@ sacarlas del test a una función, `freeSpans(sala, sitio)`, que use también la 
   al baúl, con un aviso.
 - **Se destruye o va al cajón:** los objetos, al baúl.
 
-## 5. Por dentro
+## 6. La fachada: muchas más, sin repetir sistema
 
-- `custom.deco: { id, item, room, spot, x, flip? }[]` y `custom.trunk` (el baúl). Son campos opcionales:
-  **no hace falta tocar `SAVE_VERSION`**.
-- Catálogo en `src/data/deco.ts` (nombre, sitio, tamaño, precio, de dónde sale); dibujos en
-  `src/world/rooms/deco/`, con la paleta y las mismas ayudas (`piece`, `thick`, `hung`).
-- Acciones `decoPut`, `decoMove`, `decoStore`; el núcleo comprueba que la sala existe, que es tuyo y el
-  tope. Que quepa lo dice `freeSpans`.
-- La escena los suma en `furnish()`: heredan luz, sombra y profundidad.
-- **Rendimiento:** la escena ya hace unos 1000 dibujos por fotograma ([`rendimiento.md`](rendimiento.md)) y
-  cada objeto suma. Lo de pared se pinta en la textura de la pared (no cuesta dibujos); lo demás, con
-  tope por sala. **Hay que medirlo en la fase 2, antes de fijar el tope.**
+Hoy se cambian tres partes enteras. Para dar mucho juego sin dibujar cien paredes, tres vías:
 
-## 6. De dónde salen
+1. **Más partes.** Puerta, contraventanas, zócalo y chimenea, cada una a elegir. Es lo que más cunde: con cuatro de cada
+   salen 256 combinaciones por cada pared y tejado.
+2. **Color en la carpintería.** Puerta, contraventanas, banderines y toldos se pintan con **los mismos colores que las
+   salas**: lo ganado sirve dentro y fuera. No la pared entera, por lo visto en el prototipo: sobrecarga.
+3. **Más materiales**, cada uno con su origen (hoy cinco paredes son gratis porque no se decidió de dónde salen):
 
+| Parte | Hay | Primera tanda |
+| --- | --- | --- |
+| Tejado | 7 | Teja vieja con musgo, teja a dos tonos, brezo oscuro, lajas, escamas de dragón (los jefes que vuelven), mitril (rango) |
+| Paredes | 8 | Tablas claras, entramado con ladrillo, sillares, canto rodado, madera quemada, conchas (expedición a la costa) |
+| Rótulo | 3 | Con farol, en piedra, estandarte, escudo tallado |
+| Puerta | — | Tablones, arco de piedra, doble con herrajes, con vidriera |
+| Contraventanas | Fijas | Lisas, con corazón, de lamas, sin ellas |
+| Zócalo y chimenea | 1 | Tres de cada |
+
+El anexo, el claustro y la torre del Palomar deben seguir a la fachada, como ya hace el tejado. Cada material se
+comprueba en una lámina: de día y de noche, con nieve y con la capa de envejecido.
+
+## 7. Por dentro
+
+- **Un catálogo**, `src/data/deco.ts`: `{ id, clase: objeto | acabado, zona: sala | fachada | jardín, sitio, precio,
+  desbloqueo, efecto? }`. Sustituye a `DECOR`, `FACADE`, `ROOFS`, `WALLS`, `SIGNS` y `GARDEN_*`; los colores siguen en
+  `TINTS`, con su desbloqueo de siempre (`unlocks.ts`).
+- **Un guardado**, `custom.deco: { puestos: { id, item, zona, x, y, flip? }[], baul, acabados, colores }`.
+- **Tres acciones:** `decoPut` (poner y mover), `decoStore` (al baúl) y `decoFinish` (acabados). El núcleo comprueba que
+  la zona existe, que es tuyo y el tope; que quepa lo dice `freeSpans`.
+- La escena suma los objetos en `furnish()`: heredan luz, sombra y profundidad.
+- **Rendimiento:** la escena ya hace unos 1000 dibujos por fotograma ([`rendimiento.md`](rendimiento.md)). Lo de pared se
+  pinta en su textura (no cuesta dibujos); lo demás, con tope. **Medirlo antes de fijar el tope.**
+
+## 8. Limpiar lo antiguo
+
+Nada se da por hecho hasta que lo viejo está **borrado**, en la misma PR que lo sustituye:
+
+- **Partidas de antes:** al cargar, `decor`, `facade`, `look` y `garden` se convierten a `deco` (sin tocar
+  `SAVE_VERSION`). Lo comprado sigue puesto, en su sitio y con su efecto. Un test por cada campo, y otro con una partida
+  que lo lleve todo.
+- **Se fusiona:** «Letrero pintado» y rótulo, en un solo rótulo (el nombre se ve siempre; quien lo pagó conserva su
+  Atractivo); macetas y jardineras, en objetos de fachada; los faroles, uno para fachada y jardín.
+- **Se borra:** las pestañas Letrero, Fachada y Jardín de `TabernaPanel`, el jardín de `WorksBar`, `RoomCustom`, las
+  acciones `decor`, `facade`, `facadeLook`, `gardenLook` y `tint`, y sus textos en los dos idiomas.
+- **Se repasa:** el candado de Adornos en el tutorial, la Guía del gremio, los avisos que dicen «en Adornos» y lo que se
+  ve al visitar a un amigo (`retrato.ts`: puede llegar de una versión anterior).
+
+## 9. De dónde salen
+
+- **La misma regla en todas partes:** los objetos se compran o se ganan; los acabados y los colores se ganan. Lo que ya se
+  tenía gratis (el jardín, las cinco paredes) sigue siendo de quien ya juega.
 - **Comprados con oro**, de 40 a 1500: algo en qué gastar cuando la taberna ya está hecha.
 - **Ganados:** hazañas y objetivos, como los colores.
 - **Trofeos:** lo de los jefes, en pie y a tamaño grande. Encaja con «Trofeos grandes por la taberna»,
@@ -104,33 +191,40 @@ Primer catálogo, 24 objetos:
 - **Fondo (6):** armadura, busto, planta alta, globo terráqueo, librería baja, barril con flores.
 - **Delante (6):** tres alfombras, cojines, maceta, baúl.
 
-## 7. Por fases
+## 10. Por fases
 
 Cada fase es una PR que ya sirve sola.
 
-1. **Pared y techo.** Hoja «Decorar» con sus dos pestañas, tira, arrastrar, baúl y 12 objetos. No
-   chocan con la gente ni con los muebles: es lo más seguro para ver si gusta.
-2. **Suelo.** Fondo y delante, `freeSpans` con la gente, lo que pasa al ampliar y otros 12 objetos.
-   Medir y fijar el tope.
-3. **Lo del salón y el jardín.** Los seis adornos del salón pasan a ser objetos que se mueven, con su
-   efecto. Las piezas del jardín, a pasos en lugar de tres huecos.
-4. **Con vida.** Trofeos de jefe y objetos que se usan (el banco, el ajedrez, el canario). Y se ven al
-   visitar la taberna de un amigo.
+0. **Elegir en el prototipo:** colores, cuánto color y objetos.
+1. **Juntar.** El modo Decorar con **lo que ya hay** (colores, salón, fachada y jardín), el catálogo, la conversión de
+   partidas y el borrado de lo antiguo. Sin arte nuevo: se nota en que todo está en un sitio.
+2. **Objetos de pared y techo.** Baúl, arrastrar y 12 objetos. No chocan con la gente ni con los muebles.
+3. **Objetos de suelo.** `freeSpans` con la gente, lo que pasa al ampliar y otros 12. Medir y fijar el tope.
+4. **Fachada.** Puerta, contraventanas, zócalo y chimenea; color en la carpintería; y la primera tanda de materiales.
+5. **Con vida.** El jardín a pasos en lugar de tres huecos, trofeos de jefe y objetos que se usan (el banco, el ajedrez,
+   el canario).
 
-Riesgos: que tape cosas que se tocan (nada delante de lo que se pulsa); la precisión en el móvil (por eso
-los pasos y el arrastre por encima del dedo); y que el arte de cada objeto pega con 20 salas distintas
-(se comprueba en una lámina con todas).
+Riesgos: que la fase 1 toque muchas pantallas a la vez (por eso va sin nada nuevo y con tests de conversión); que un
+objeto tape cosas que se tocan; la precisión en el móvil (de ahí los pasos y el arrastre por encima del dedo); y que cada
+objeto pegue con 20 salas (se comprueba en una lámina).
 
-## 8. Para decidir
+## 11. Para decidir
 
 | Id | Pregunta | Recomendado |
 | --- | --- | --- |
-| DE1 | ¿Pintor y decoración juntos? | Sí, en «Decorar», y la sala se queda (A). |
+| DE1 | ¿Pintor y decoración juntos? | Sí, y la sala se queda (A). |
 | DE2 | ¿Hace falta el taller para poner objetos? | No; solo para los colores y para abrir catálogo. |
 | DE3 | ¿Se mueven a pasos o libres? | A pasos, de lado, en cuatro sitios. |
-| DE4 | ¿Dan alguna ventaja? | No, solo se ven (menos los seis del salón). |
+| DE4 | ¿Dan alguna ventaja? | No, solo se ven. Los diez que hoy dan algo (seis del salón, cuatro de fachada) lo conservan. |
 | DE5 | ¿Cuántos por sala? | Seis por hueco para empezar; se fija tras medir. |
-| DE6 | ¿Comprar, ganar o las dos? | Las dos. |
-| DE7 | ¿Qué va primero? | Pared y techo. |
+| DE6 | ¿Comprar, ganar o las dos? | Objetos, las dos; acabados y colores, ganados. |
+| DE7 | ¿Qué va primero? | Juntar lo que ya hay (fase 1); luego, pared y techo. |
 | DE8 | ¿Los colores se ven también en las obras maestras que no llevaban telas? | Sí (ya está preparado para cocina, tesoro, armería y sastrería). |
 | DE9 | ¿Se puede quitar lo que ya cuelga pintado en la pared? | Sí, para dejar sitio; obliga a separarlo del dibujo, sala por sala. |
+| DE10 | ¿Un menú de decoración o por sala? | Un solo modo «Decorar» junto a Obras; dentro se toca la sala, la fachada o el jardín. |
+| DE11 | ¿Dónde va el jardín? | Entero en Decorar (cambia lo de Obras); en Obras, solo comprar el patio. |
+| DE12 | ¿Qué pasa con Gremio › Adornos? | Desaparece; el nombre, el escudo y los animales se quedan en el Gremio. |
+| DE13 | ¿Se juntan letrero y rótulo, macetas y jardineras? | Sí, y el nombre se ve siempre. |
+| DE14 | ¿Al quitar algo se pierde el oro? | No: va al baúl, también lo de la fachada y el salón. |
+| DE15 | ¿Cómo crece la fachada? | Más partes y color en la carpintería primero; luego, materiales. |
+| DE16 | ¿Jardín y cinco paredes, gratis como ahora? | Quien ya juega los conserva; en las nuevas partidas, se ganan poco a poco. |

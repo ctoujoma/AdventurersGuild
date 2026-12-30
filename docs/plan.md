@@ -422,6 +422,12 @@ materiales (oro y tiempo). La acción se llama «Crear».
 - Otra pasada crítica a las animaciones, y escaleras con mejor arte y personajes que suben
   de verdad.
 
+## Un solo sistema de decoración (pedido del usuario, 30 de diciembre; por decidir)
+
+Rehacer lo que hay (colores, adornos del salón, fachada, jardín) en un único modo «Decorar», borrar lo antiguo y,
+encima, objetos que se mueven y mucha más fachada. Propuesta, fases y decisiones DE1–DE16:
+[`propuesta-decoracion.md`](propuesta-decoracion.md). Prototipo aparte del juego: `tools/decorar`.
+
 ## Patio trasero: el anexo y el jardín (núcleo hecho)
 
 Pedido del usuario: un segundo edificio a la derecha de la taberna, con un hueco sin construir

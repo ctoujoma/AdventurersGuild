@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Decorar la taberna</title>
+    <meta
+      name="claude:search"
+      content="Prototipo que se toca de El Jarro Partido, un juego de taberna y gremio en pixel art. Se ve la taberna entera en corte, con sus 21 salas; al abrir una se le cambia el nivel (se marca cuáles están ya en el juego y cuáles son nuevos) y el color y se le ponen cuadros, alfombras, lámparas y otros objetos que se arrastran. También se marca qué colores y objetos se quedan."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Pixelify+Sans:wght@400;700&family=Silkscreen&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --pan: #181425;
+        --caja: #262b44;
+        --ink: #f4ecdf;
+        --soft: #b3bdd0;
+        --gold: #feae34;
+        --linea: #3a4466;
+        --pix: 'Pixelify Sans', monospace;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #82b4dc;
+        color: var(--ink);
+        font:
+          16px/1.4 'Alegreya Sans',
+          'Trebuchet MS',
+          sans-serif;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 2px;
+      }
+      canvas {
+        display: block;
+        image-rendering: pixelated;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--pix);
+        font-weight: 700;
+        line-height: 1.1;
+        margin: 0;
+      }
+      p {
+        margin: 0;
+      }
+      #app {
+        height: 100%;
+        display: grid;
+        grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+      }
+      /* arriba */
+      #top {
+        grid-column: 1/-1;
+        background: var(--pan);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 22px;
+        align-items: center;
+        padding: 9px 14px;
+        border-bottom: 3px solid var(--gold);
+        z-index: 5;
+      }
+      #top h1 {
+        font-size: 25px;
+        margin-right: auto;
+      }
+      .op {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--soft);
+      }
+      .seg {
+        display: flex;
+      }
+      .seg button + button {
+        margin-left: -2px;
+      }
+      .b {
+        min-height: 40px;
+        min-width: 40px;
+        padding: 3px 11px;
+        background: var(--caja);
+        border: 2px solid var(--linea);
+        color: var(--ink);
+      }
+      .b[aria-pressed='true'] {
+        background: var(--gold);
+        border-color: var(--gold);
+        color: #181425;
+        font-weight: 700;
+        position: relative;
+      }
+      .b.n {
+        border-color: #63c74d;
+      }
+      .b.n[aria-pressed='true'] {
+        background: #63c74d;
+        border-color: #63c74d;
+      }
+      .b:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      /* la taberna */
+      #vista {
+        overflow: auto;
+        position: relative;
+        scrollbar-width: none;
+        overscroll-behavior: contain;
+        touch-action: pan-x pan-y;
+      }
+      #vista::-webkit-scrollbar {
+        display: none;
+      }
+      #aire {
+        position: relative;
+        overflow: hidden;
+      }
+      #mundo {
+        position: absolute;
+        isolation: isolate;
+      }
+      #mundo::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        left: -3000px;
+        right: -3000px;
+        top: var(--suelo);
+        height: 4000px;
+        background: var(--tierra) 0 0 / calc(56px * var(--z)) auto repeat-x #181425;
+        image-rendering: pixelated;
+      }
+      #mundo > canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .lejos canvas {
+        image-rendering: auto;
+      }
+      .sala {
+        position: absolute;
+        padding: 0;
+        border: 0;
+        background: none;
+        display: block;
+      }
+      .sala canvas {
+        width: 100%;
+        height: 100%;
+      }
+      .sala:hover:not(.on),
+      .sala:focus-visible {
+        outline: calc(1px + 1px * var(--z)) solid var(--gold);
+      }
+      .sala b {
+        position: absolute;
+        left: 0;
+        top: 0;
+        min-width: 18px;
+        padding: 0 4px;
+        font:
+          700 14px/18px 'Alegreya Sans',
+          sans-serif;
+        background: var(--pan);
+        color: var(--ink);
+      }
+      .sala b.n {
+        background: #63c74d;
+        color: #181425;
+      }
+      .sala.on b {
+        display: none;
+      }
+      .sala.on {
+        cursor: default;
+        outline: 2px solid var(--gold);
+      }
+      #capa {
+        position: absolute;
+        pointer-events: none;
+      }
+      #capa button {
+        position: absolute;
+        pointer-events: auto;
+        touch-action: none;
+        border: 0;
+        background: none;
+        padding: 0;
+        cursor: grab;
+      }
+      #capa button::after {
+        content: '';
+        position: absolute;
+        inset: -7px;
+      }
+      #capa button:hover {
+        outline: 2px dashed #fff;
+      }
+      #capa button.sel {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+      #capa button.mal {
+        outline-color: #e43b44;
+        background: rgb(228 59 68/0.45);
+      }
+      #capa button.coge {
+        cursor: grabbing;
+      }
+      #zoom {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        display: flex;
+        gap: 6px;
+        z-index: 3;
+      }
+      #zoom {
+        flex-wrap: wrap;
+        right: 12px;
+      }
+      .dentro #nivs,
+      #aqui:not(.dentro) #todo {
+        display: none;
+      }
+      #zoom .b {
+        box-shadow: 0 0 0 2px #181425;
+      }
+      #aqui {
+        position: relative;
+        display: grid;
+      }
+      /* el panel */
+      #pan {
+        width: 384px;
+        background: var(--pan);
+        border-left: 3px solid var(--gold);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      #pan[hidden] {
+        display: none;
+      }
+      .tit {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 8px 10px 6px;
+      }
+      .tit h2 {
+        flex: 1;
+        font:
+          16px/1.2 Silkscreen,
+          var(--pix);
+        text-transform: uppercase;
+        color: var(--gold);
+        text-align: center;
+      }
+      .tit .b {
+        background: none;
+        border-color: transparent;
+        font-size: 20px;
+        line-height: 1;
+      }
+      .niv {
+        display: flex;
+        align-items: end;
+        gap: 18px;
+        padding: 0 14px 11px;
+        color: var(--soft);
+        font-size: 15px;
+        line-height: 1.3;
+      }
+      .niv span {
+        display: block;
+        margin-bottom: 3px;
+      }
+      .niv .n span {
+        color: #63c74d;
+        font-weight: 700;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        padding: 0 14px 10px;
+        border-bottom: 2px solid var(--linea);
+      }
+      .tabs button {
+        flex: 1;
+        min-height: 42px;
+        background: none;
+        border: 2px solid var(--linea);
+        font:
+          13px/1 Silkscreen,
+          var(--pix);
+        text-transform: uppercase;
+      }
+      .tabs [aria-selected='true'] {
+        background: var(--gold);
+        color: #181425;
+        border-color: #f77622;
+      }
+      #cont {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 14px 22px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--linea) transparent;
+      }
+      .g6 {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 12px;
+        padding: 4px;
+      }
+      .s {
+        position: relative;
+        height: 40px;
+        border: 0;
+        border-radius: 2px;
+        padding: 0;
+        box-shadow: 0 0 0 2px #000;
+      }
+      .s.on {
+        box-shadow:
+          0 0 0 2px #000,
+          0 0 0 4px var(--gold);
+      }
+      .s i {
+        position: absolute;
+        right: -4px;
+        top: -6px;
+        min-width: 18px;
+        height: 18px;
+        font: 700 14px/18px 'Alegreya Sans';
+        text-align: center;
+        background: #63c74d;
+        color: #181425;
+      }
+      .s i.no,
+      .o i.no {
+        background: #e43b44;
+        color: #fff;
+      }
+      .s.no,
+      .o.no canvas {
+        opacity: 0.3;
+      }
+      .det {
+        background: var(--caja);
+        padding: 11px 13px 13px;
+        margin-top: 14px;
+      }
+      .det h3 {
+        font-size: 21px;
+        margin-bottom: 3px;
+      }
+      .det p {
+        color: var(--soft);
+      }
+      .det.col {
+        margin: 0 0 14px;
+        min-height: 134px;
+      }
+      .det small {
+        font:
+          700 14px 'Alegreya Sans',
+          sans-serif;
+        margin-left: 9px;
+        color: var(--soft);
+      }
+      .det small.n {
+        color: #63c74d;
+      }
+      .fila {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 11px;
+      }
+      .si[aria-pressed='true'] {
+        background: #63c74d;
+        border-color: #63c74d;
+      }
+      .no[aria-pressed='true'] {
+        background: #e43b44;
+        border-color: #e43b44;
+        color: #fff;
+      }
+      .tex {
+        background: none;
+        border: 0;
+        padding: 9px 0;
+        text-decoration: underline;
+        color: var(--gold);
+      }
+      #cont h4 {
+        font:
+          700 16px/1.2 'Alegreya Sans',
+          sans-serif;
+        margin: 16px 0 8px;
+      }
+      #cont h4:first-child {
+        margin-top: 0;
+      }
+      .g4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 9px;
+      }
+      .o {
+        position: relative;
+        height: 66px;
+        background: var(--caja);
+        border: 2px solid var(--linea);
+        display: grid;
+        place-items: center;
+        padding: 4px;
+      }
+      .o canvas {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+      .o:hover {
+        border-color: var(--ink);
+      }
+      .o.on {
+        border-color: var(--gold);
+      }
+      .o i {
+        position: absolute;
+        right: -5px;
+        top: -6px;
+        min-width: 18px;
+        height: 18px;
+        font: 700 14px/18px 'Alegreya Sans';
+        background: #63c74d;
+        color: #181425;
+      }
+      .o b {
+        position: absolute;
+        left: 3px;
+        bottom: 1px;
+        font-size: 14px;
+      }
+      .suave {
+        color: var(--soft);
+      }
+      #aviso {
+        position: absolute;
+        left: 50%;
+        bottom: 66px;
+        transform: translateX(-50%);
+        z-index: 4;
+        background: var(--pan);
+        border: 2px solid var(--gold);
+        padding: 8px 14px;
+        width: max-content;
+        max-width: calc(100% - 28px);
+      }
+      #aviso:empty {
+        display: none;
+      }
+      dialog {
+        background: var(--pan);
+        color: var(--ink);
+        border: 3px solid var(--gold);
+        width: min(560px, calc(100% - 28px));
+        max-height: 84%;
+        padding: 20px;
+      }
+      dialog::backdrop {
+        background: rgb(10 6 14/0.7);
+      }
+      dialog h2 {
+        font-size: 28px;
+        margin-bottom: 8px;
+      }
+      dialog textarea {
+        width: 100%;
+        height: 260px;
+        margin: 12px 0;
+        background: var(--caja);
+        color: var(--ink);
+        border: 2px solid var(--linea);
+        padding: 10px;
+        font:
+          16px/1.45 'Alegreya Sans',
+          sans-serif;
+        resize: vertical;
+      }
+      @media (max-width: 820px) {
+        #app {
+          grid-template: auto minmax(0, 1fr) auto/minmax(0, 1fr);
+        }
+        #top {
+          padding: 7px 12px;
+          gap: 6px 10px;
+        }
+        #top h1 {
+          font-size: 20px;
+          flex: 1;
+          white-space: nowrap;
+        }
+        .op > span {
+          display: none;
+        }
+        #top .seg {
+          flex: 1;
+        }
+        #top .seg .b {
+          flex: 1;
+          padding-inline: 4px;
+        }
+        #top .op {
+          flex: 1 1 100%;
+          order: 3;
+        }
+        #pan {
+          width: auto;
+          height: 52vh;
+          border-left: 0;
+          border-top: 3px solid var(--gold);
+        }
+        #aqui:not(.dentro) #aviso {
+          bottom: 112px;
+        }
+        .tit {
+          padding-block: 4px 2px;
+        }
+        .niv {
+          padding-bottom: 7px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header id="top">
+        <h1>Decorar la taberna</h1>
+        <div class="op">
+          <span>El color va en</span>
+          <div class="seg" id="modo" role="group" aria-label="Dónde va el color"></div>
+        </div>
+        <button class="b" id="res">Mis elecciones</button>
+      </header>
+      <main id="aqui">
+        <div id="vista" tabindex="-1">
+          <div id="aire"><div id="mundo"></div></div>
+        </div>
+        <div id="aviso" role="status"></div>
+        <div id="zoom">
+          <div class="seg" id="nivs" role="group" aria-label="Niveles de todas las salas">
+            <button class="b" data-q="juego">Último nivel del juego</button
+            ><button class="b n" data-q="max">Niveles nuevos</button>
+          </div>
+          <button class="b" id="todo">Toda la taberna</button
+          ><button class="b" id="menos" aria-label="Alejar">−</button
+          ><button class="b" id="mas" aria-label="Acercar">+</button>
+        </div>
+      </main>
+      <aside id="pan" aria-label="Sala"></aside>
+    </div>
+    <dialog id="dlg" aria-labelledby="dt">
+      <h2 id="dt">Mis elecciones</h2>
+      <p class="suave">
+        Copia esto y pégalo en el chat. Lo que no hayas marcado sale como «sin decidir».
+      </p>
+      <textarea id="txt" readonly></textarea>
+      <div class="fila" style="margin: 0">
+        <button class="b" id="copia">Copiar</button><button class="b" id="cierra">Cerrar</button>
+      </div>
+    </dialog>
+    <script src="motor.js"></script>
+    <script>
+      {
+        const J = window.Jarro,
+          $ = (q, e = document) => e.querySelector(q),
+          SALAS = J.salas,
+          COL = J.colores,
+          OBJ = J.objetos,
+          M = J.mundo;
+        const salaDe = (id) => SALAS.find((s) => s.id === id),
+          objDe = (id) => OBJ.find((o) => o.id === id),
+          nom = (c) => (c ? COL.find((x) => x.id === c).nombre : 'De la casa');
+        const MODOS = [
+          ['pared', 'Toda la pared'],
+          ['suave', 'Pared oscura'],
+          ['telas', 'Solo telas'],
+        ];
+        const SITIOS = [
+          ['pared', 'En la pared'],
+          ['techo', 'Del techo'],
+          ['fondo', 'Contra la pared'],
+          ['alfombra', 'Alfombras'],
+          ['delante', 'En el suelo, delante'],
+        ];
+        const DE = {
+          ocre: 'Gana 1500 monedas con encargos',
+          mar: 'Dormitorio a nivel 2',
+          morado: '25 encargos con éxito',
+          ceniza: 'Rango Plata',
+          rosa: '15 héroes curados en la enfermería',
+          hielo: '5 expediciones',
+          oro: '10.000 monedas con encargos',
+          nieve: '20 días seguidos sin bajas',
+          brasa: '20 objetos hechos en los talleres',
+          primavera: 'Taller del pintor a nivel 2',
+          cacao: 'Bodega a nivel 2',
+          crepusculo: '3 historias completas',
+          noche: '5 grandes encargos',
+          veneno: 'Vencer a un jefe que ha vuelto más fuerte',
+          dragon: 'Vencer a los 7 jefes que vuelven',
+          mitril: 'Rango Mitril',
+          marfil: 'Rango Leyenda',
+          cielo: '5 visitas a tabernas de amigos',
+          fiesta: '5 regalos a amigos',
+          blason: '3 expediciones con un amigo',
+        };
+        const RAYAS = 'repeating-linear-gradient(135deg,#e4a672 0 5px,#945a3c 5px 10px)';
+        const fondo = (c) => {
+          if (!c) return RAYAS;
+          const t = COL.find((x) => x.id === c).tonos;
+          return `linear-gradient(${t[3]} 0 22%,${t[2]} 22% 50%,${t[1]} 50%)`;
+        };
+        const CLAVE = 'jarro-decorar-1';
+
+        // ---------- lo guardado ----------
+        let sig = 1;
+        const EJEMPLO = {
+          salon: ['vino', ['farolillos', 'retrato', 'escudo', 'gato']],
+          cocina: ['mar', ['hierbas', 'jarras']],
+          dormitorio: ['morado', ['paisaje', 'estrella', 'redonda']],
+          biblioteca: ['bosque', ['globo', 'retrato']],
+          armas: ['ceniza', ['escudo', 'trofeo']],
+          veteranos: ['cacao', ['reloj', 'oso', 'candelabro']],
+          recibidor: ['vino', ['tapiz', 'banderines']],
+          enfermeria: ['primavera', ['hierbas', 'jaula']],
+          bodega: ['ocre', ['jarras', 'flores']],
+          tesoro: ['mar', ['espejo', 'candelabro', 'roja']],
+          sastreria: ['rosa', ['espejo', 'cojines']],
+          alquimia: ['bosque', ['hierbas', 'planta']],
+          capilla: ['vino', ['estrella']],
+          mapas: ['mar', ['paisaje']],
+          forja: ['brasa', ['escudo']],
+          servicio: ['lino', ['banderines']],
+        };
+        const ejemplo = () => {
+          const salas = {};
+          for (const s of SALAS) {
+            const [color, items] = EJEMPLO[s.id] || [null, []],
+              n = s.juego,
+              d = [];
+            for (const i of items) {
+              const o = J.busca(s.id, n, i, d, sig);
+              if (o) {
+                sig++;
+                d.push(o);
+              }
+            }
+            salas[s.id] = { n, color, d };
+          }
+          return salas;
+        };
+        let e = { modo: 'suave', tab: 'color', votoC: {}, votoO: {}, baul: {}, salas: null };
+        const leer = () => {
+          try {
+            return JSON.parse(localStorage.getItem(CLAVE) || 'null');
+          } catch {
+            return null;
+          }
+        };
+        const guarda = () => {
+          try {
+            localStorage.setItem(CLAVE, JSON.stringify(e));
+          } catch {}
+        };
+        const vale = (g) => g && g.salas && SALAS.every((s) => g.salas[s.id]);
+        let abierta = null,
+          sel = null,
+          colorVisto = null,
+          objVisto = null,
+          z = 1;
+
+        // ---------- la escena ----------
+        const vista = $('#vista'),
+          aire = $('#aire'),
+          mundo = $('#mundo'),
+          pan = $('#pan');
+        const lienzo = (cv, b) => {
+          cv.width = b.w;
+          cv.height = b.h;
+          const g = cv.getContext('2d'),
+            im = g.createImageData(b.w, b.h);
+          new Uint32Array(im.data.buffer).set(b.data);
+          g.putImageData(im, 0, 0);
+        };
+        const pinta = (id) => {
+          const s = e.salas[id],
+            b = $(`#s-${id} b`),
+            nuevo = s.n > salaDe(id).juego;
+          b.textContent = s.n;
+          b.className = nuevo ? 'n' : '';
+          lienzo($(`#s-${id} canvas`), J.pinta(id, s.n, s.color, e.modo, s.d, true));
+        };
+        const todas = () => SALAS.forEach((s) => pinta(s.id));
+        function mide() {
+          mundo.style.setProperty('--z', z);
+          mundo.style.setProperty('--suelo', M.suelo * z + 'px');
+          const mx = vista.clientWidth,
+            my = vista.clientHeight,
+            w = M.w * z,
+            h = M.h * z,
+            ax = abierta ? mx / 2 : Math.max(0, (mx - w) / 2),
+            ay = abierta ? my / 2 : Math.max(0, (my - h) / 2);
+          aire.style.width = w + 2 * ax + 'px';
+          aire.style.height = h + 2 * ay + 'px';
+          Object.assign(mundo.style, {
+            left: ax + 'px',
+            top: ay + 'px',
+            width: w + 'px',
+            height: h + 'px',
+          });
+          mundo.classList.toggle('lejos', z * devicePixelRatio < 1);
+          for (const s of SALAS)
+            $(`#s-${s.id}`).style.cssText =
+              `left:${s.x * z}px;top:${s.y * z}px;width:${s.w * z}px;height:${s.h * z}px`;
+          capa();
+          return [ax, ay];
+        }
+        const zTodo = () =>
+          Math.min(vista.clientWidth / M.w, Math.max(vista.clientHeight / M.h, 0.55));
+        function centra(id, suave) {
+          const s = salaDe(id),
+            [ax, ay] = mide();
+          vista.scrollTo({
+            left: ax + (s.x + s.w / 2) * z - vista.clientWidth / 2,
+            top: ay + (s.y + s.h / 2) * z - vista.clientHeight / 2,
+            behavior:
+              suave && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto',
+          });
+        }
+        const zSala = (s) =>
+          Math.max(
+            1,
+            Math.min(
+              5,
+              Math.floor(
+                4 *
+                  Math.min(
+                    (vista.clientWidth - 20) / (s.w + 10),
+                    (vista.clientHeight - 70) / (s.h + 6),
+                  ),
+              ) / 4,
+            ),
+          );
+        function abre(id) {
+          const antes = abierta;
+          abierta = id;
+          $('#aqui').classList.add('dentro');
+          sel = null;
+          objVisto = null;
+          colorVisto = e.salas[id].color;
+          pan.hidden = false;
+          panel();
+          document
+            .querySelectorAll('.sala')
+            .forEach((b) => b.classList.toggle('on', b.id === 's-' + id));
+          const s = salaDe(id),
+            nz = zSala(s);
+          const igual = antes && nz === z;
+          z = nz;
+          centra(id, igual);
+        }
+        function cierra() {
+          const id = abierta;
+          abierta = null;
+          sel = null;
+          pan.hidden = true;
+          $('#aqui').classList.remove('dentro');
+          marcaN();
+          document.querySelectorAll('.sala.on').forEach((b) => b.classList.remove('on'));
+          z = zTodo();
+          mide();
+          vista.scrollTo(0, 0);
+          if (id) $('#s-' + id).focus({ preventScroll: true });
+        }
+        function acerca(f) {
+          const cx = vista.scrollLeft + vista.clientWidth / 2,
+            cy = vista.scrollTop + vista.clientHeight / 2,
+            ml = mundo.offsetLeft,
+            mt = mundo.offsetTop,
+            wx = (cx - ml) / z,
+            wy = (cy - mt) / z;
+          z = Math.max(
+            Math.min(zTodo(), 1),
+            Math.min(6, f > 0 ? (z < 1 ? 1 : z + 0.5) : z <= 1 ? 0 : z - 0.5),
+          );
+          const [ax, ay] = mide();
+          vista.scrollTo(ax + wx * z - vista.clientWidth / 2, ay + wy * z - vista.clientHeight / 2);
+        }
+
+        // ---------- los objetos, encima de la sala ----------
+        function capa() {
+          let c = $('#capa');
+          if (!abierta) {
+            c?.remove();
+            return;
+          }
+          if (!c) {
+            c = document.createElement('div');
+            c.id = 'capa';
+            mundo.append(c);
+          }
+          const s = salaDe(abierta);
+          c.style.cssText = `left:${s.x * z}px;top:${s.y * z}px;width:${s.w * z}px;height:${s.h * z}px`;
+          const orden = [...e.salas[abierta].d].sort(
+            (a, b) => ORD[objDe(a.item).sitio] - ORD[objDe(b.item).sitio],
+          );
+          const foco = document.activeElement?.dataset?.d;
+          c.innerHTML = orden
+            .map(
+              (o) =>
+                `<button data-d="${o.id}" class="${o.id === sel ? 'sel' : ''}" style="${donde(o)}" aria-label="${objDe(o.item).nombre}: arrastra, o muévelo con las flechas"></button>`,
+            )
+            .join('');
+          if (foco) $(`[data-d="${foco}"]`, c)?.focus({ preventScroll: true });
+        }
+        const ORD = { pared: 0, techo: 1, fondo: 2, alfombra: 3, delante: 4 };
+        const donde = (o) => {
+          const r = J.caja(abierta, o);
+          return `left:${r.x * z}px;top:${r.y * z}px;width:${r.w * z}px;height:${r.h * z}px`;
+        };
+        const enSala = () => e.salas[abierta],
+          puesto = (id) => enSala().d.find((o) => o.id === id);
+        const cabe = (o) => J.cabe(abierta, enSala().n, o, enSala().d);
+        let coge = null;
+        mundo.addEventListener('pointerdown', (ev) => {
+          const b = ev.target.closest('#capa button');
+          if (!b) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const o = puesto(+b.dataset.d);
+          sel = o.id;
+          objVisto = o.item;
+          e.tab = 'obj';
+          b.setPointerCapture(ev.pointerId);
+          b.classList.add('sel', 'coge');
+          document
+            .querySelectorAll('#capa .sel')
+            .forEach((x) => x !== b && x.classList.remove('sel'));
+          coge = {
+            b,
+            o,
+            de: { x: o.x, y: o.y },
+            px: ev.clientX,
+            py: ev.clientY,
+            k: J.caja(abierta, o).k,
+            ok: true,
+          };
+          b.focus({ preventScroll: true });
+          panel();
+        });
+        mundo.addEventListener('pointermove', (ev) => {
+          if (!coge) return;
+          const { b, o, de, k } = coge,
+            p = (n) => Math.round(n / 4) * 4;
+          const x = de.x + p((ev.clientX - coge.px) / z / k),
+            y = objDe(o.item).sitio === 'pared' ? de.y - p((ev.clientY - coge.py) / z / k) : 0;
+          if (x === o.x && y === o.y) return;
+          o.x = x;
+          o.y = y;
+          coge.ok = cabe(o);
+          b.classList.toggle('mal', !coge.ok);
+          b.style.cssText = donde(o);
+          pinta(abierta);
+        });
+        const suelta = () => {
+          if (!coge) return;
+          const { o, de, ok } = coge;
+          coge = null;
+          if (!ok) {
+            Object.assign(o, de);
+            avisa('Ahí no cabe: vuelve a su sitio.');
+          }
+          pinta(abierta);
+          capa();
+          guarda();
+        };
+        mundo.addEventListener('pointerup', suelta);
+        mundo.addEventListener('pointercancel', () => {
+          if (coge) coge.ok = false;
+          suelta();
+        });
+        mundo.addEventListener('keydown', (ev) => {
+          const id = ev.target.dataset?.d;
+          if (!id) return;
+          const o = puesto(+id),
+            d = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, 4], ArrowDown: [0, -4] }[
+              ev.key
+            ];
+          if (ev.key === 'Delete' || ev.key === 'Backspace') {
+            guardaEn(o.id);
+            return;
+          }
+          if (!d) return;
+          ev.preventDefault();
+          const n = { ...o, x: o.x + d[0], y: objDe(o.item).sitio === 'pared' ? o.y + d[1] : 0 };
+          if (cabe(n)) {
+            Object.assign(o, n);
+            sel = o.id;
+            objVisto = o.item;
+            pinta(abierta);
+            capa();
+            guarda();
+          }
+        });
+        const tope = () => salaDe(abierta).huecos * 6;
+        function pon(item) {
+          const s = enSala();
+          objVisto = item;
+          if (s.d.length >= tope()) {
+            avisa(`Aquí caben ${tope()} objetos. Guarda alguno antes.`);
+            panel();
+            return;
+          }
+          const o = J.busca(abierta, s.n, item, s.d, sig);
+          if (!o) {
+            sel = null;
+            avisa(`${objDe(item).nombre}: no queda sitio en esta sala a este nivel.`);
+            panel();
+            capa();
+            return;
+          }
+          sig++;
+          s.d.push(o);
+          sel = o.id;
+          if (e.baul[item]) e.baul[item]--;
+          pinta(abierta);
+          panel();
+          capa();
+          guarda();
+        }
+        function guardaEn(id) {
+          const s = enSala(),
+            o = puesto(id);
+          s.d = s.d.filter((x) => x !== o);
+          e.baul[o.item] = (e.baul[o.item] || 0) + 1;
+          sel = null;
+          pinta(abierta);
+          panel();
+          capa();
+          guarda();
+        }
+        let reloj;
+        const avisa = (t) => {
+          $('#aviso').textContent = t;
+          clearTimeout(reloj);
+          reloj = setTimeout(() => ($('#aviso').textContent = ''), 3200);
+        };
+
+        // ---------- el panel ----------
+        const voto = (t, id) => {
+          const v = (t === 'C' ? e.votoC : e.votoO)[id];
+          return `<div class="fila"><button class="b si" data-voto="${t}" data-v="si" aria-pressed="${v === 'si'}">Me gusta</button><button class="b no" data-voto="${t}" data-v="no" aria-pressed="${v === 'no'}">Fuera</button></div>`;
+        };
+        const marca = (v) => (v === 'si' ? '<i>✓</i>' : v === 'no' ? '<i class="no">×</i>' : '');
+        function colores() {
+          const s = salaDe(abierta),
+            a = enSala(),
+            c = colorVisto;
+          if (a.n < s.desde)
+            return `<p>A nivel ${a.n} esta sala aún no se pinta: se puede desde el ${s.desde}.</p>`;
+          const ya = c && COL.findIndex((x) => x.id === c) < 7;
+          return `<div class="det col"><h3>${nom(c)}${c ? `<small class="${ya ? '' : 'n'}">${ya ? 'Ya en el juego' : 'Nuevo'}</small>` : ''}</h3><p>${!c ? 'Los colores de siempre de la sala.' : DE[c] ? (ya ? 'Se gana: ' : 'Se ganaría: ') + DE[c].toLowerCase() + '.' : 'Se tiene desde el principio.'}</p>${c ? voto('C', c) : ''}</div>
+ <div class="g6" role="group" aria-label="Colores">${[null, ...COL.map((x) => x.id)].map((k) => `<button class="s ${c === k ? 'on' : ''} ${e.votoC[k] === 'no' ? 'no' : ''}" data-c="${k ?? ''}" aria-pressed="${c === k}" aria-label="${nom(k)}" title="${nom(k)}" style="background:${fondo(k)}">${marca(e.votoC[k])}</button>`).join('')}</div>
+ <button class="tex" data-todas>Ponerlo en todas las salas</button>`;
+        }
+        function objetos() {
+          const a = enSala(),
+            o = sel && puesto(sel),
+            k = o ? o.item : objVisto,
+            d = k && objDe(k);
+          const det = d
+            ? `<div class="det" style="margin:0 0 16px"><h3>${d.nombre}</h3><p>${d.de}${o ? '. Arrástralo por la sala.' : '.'}</p>${o ? `<div class="fila">${d.simetrico ? '' : '<button class="b" data-gira>Girar</button>'}<button class="b" data-guarda>Guardar en el baúl</button></div>` : ''}${voto('O', k)}</div>`
+            : '<p style="margin-bottom:14px">Toca un objeto y se pone solo. Luego arrástralo por la sala.</p>';
+          return (
+            det +
+            SITIOS.map(
+              ([s, t]) =>
+                `<h4>${t}</h4><div class="g4">${OBJ.filter((x) => x.sitio === s)
+                  .map(
+                    (x) =>
+                      `<button class="o ${k === x.id ? 'on' : ''} ${e.votoO[x.id] === 'no' ? 'no' : ''}" data-o="${x.id}" aria-label="Poner ${x.nombre}" title="${x.nombre}. ${x.de}"><canvas></canvas>${marca(e.votoO[x.id])}${e.baul[x.id] ? `<b>×${e.baul[x.id]}</b>` : ''}</button>`,
+                  )
+                  .join('')}</div>`,
+            ).join('') +
+            `<p class="suave" style="margin-top:16px">Puestos: ${a.d.length} de ${tope()}. Un «×1» quiere decir que lo tienes en el baúl.</p>${a.d.length ? '<button class="tex" data-vacia>Guardar todo lo de esta sala</button>' : ''}`
+          );
+        }
+        const bloque = (t, de, a, n, x = '') =>
+          `<div class="${x}"><span>${t}</span><div class="seg" role="group" aria-label="Niveles: ${t.toLowerCase()}">${Array.from({ length: a - de + 1 }, (_, i) => `<button class="b ${x}" data-n="${de + i}" aria-label="Nivel ${de + i}" aria-pressed="${n === de + i}">${de + i}</button>`).join('')}</div></div>`;
+        let pintado = '';
+        function panel() {
+          if (!abierta) return;
+          const s = salaDe(abierta),
+            a = enSala(),
+            cl = abierta + e.tab,
+            alto = pintado === cl ? $('#cont')?.scrollTop : 0;
+          pintado = cl;
+          const act = document.activeElement,
+            foco = pan.contains(act)
+              ? [...act.attributes]
+                  .filter((x) => x.name.startsWith('data-'))
+                  .map((x) => `[${x.name}="${x.value}"]`)
+                  .join('')
+              : '';
+          pan.innerHTML = `<div class="tit"><button class="b" data-va="-1" aria-label="Sala anterior">‹</button><h2>${s.nombre}</h2><button class="b" data-va="1" aria-label="Sala siguiente">›</button><button class="b" data-x aria-label="Cerrar">×</button></div>
+ <div class="niv">${bloque('Ya en el juego', 1, s.juego, a.n)}${s.max > s.juego ? bloque('Nuevo', s.juego + 1, s.max, a.n, 'n') : '<p>No tiene<br>nivel nuevo</p>'}</div>
+ <div class="tabs" role="tablist"><button role="tab" data-tab="color" aria-selected="${e.tab === 'color'}">Colores</button><button role="tab" data-tab="obj" aria-selected="${e.tab === 'obj'}">Objetos</button></div>
+ <div id="cont" role="tabpanel">${e.tab === 'color' ? colores() : objetos()}</div>`;
+          pan.querySelectorAll('.o').forEach((b) => {
+            const im = J.dibujo(b.dataset.o),
+              cv = $('canvas', b);
+            lienzo(cv, im);
+            const f = Math.min(2, 68 / im.w, 54 / im.h);
+            cv.style.width = im.w * f + 'px';
+          });
+          $('#cont').scrollTop = sel && e.tab === 'obj' && !alto ? 0 : alto || 0;
+          if (foco) $(foco, pan)?.focus({ preventScroll: true });
+        }
+        function nivel(n, id = abierta) {
+          const a = e.salas[id];
+          a.n = n;
+          const quedan = [];
+          let fuera = 0;
+          for (const o of a.d) {
+            if (J.cabe(id, n, o, quedan)) quedan.push(o);
+            else {
+              const q = J.busca(id, n, o.item, quedan, o.id);
+              if (q) quedan.push({ ...q, flip: o.flip });
+              else {
+                fuera++;
+                e.baul[o.item] = (e.baul[o.item] || 0) + 1;
+              }
+            }
+          }
+          a.d = quedan;
+          if (sel && !puesto(sel)) sel = null;
+          if (fuera && abierta)
+            avisa(
+              fuera === 1
+                ? 'Un objeto ya no cabe y ha vuelto al baúl.'
+                : `${fuera} objetos ya no caben y han vuelto al baúl.`,
+            );
+        }
+        pan.addEventListener('click', (ev) => {
+          const b = ev.target.closest('button');
+          if (!b) return;
+          const d = b.dataset,
+            a = enSala();
+          if (d.va) {
+            const i = SALAS.findIndex((s) => s.id === abierta);
+            abre(SALAS[(i + +d.va + SALAS.length) % SALAS.length].id);
+            return;
+          }
+          if ('x' in d) {
+            cierra();
+            return;
+          }
+          if (d.n) {
+            nivel(+d.n);
+            pinta(abierta);
+          } else if (d.tab) e.tab = d.tab;
+          else if ('c' in d) {
+            colorVisto = a.color = d.c || null;
+            pinta(abierta);
+          } else if ('todas' in d) {
+            SALAS.forEach((s) => (e.salas[s.id].color = colorVisto));
+            todas();
+            avisa(`Toda la taberna, de ${nom(colorVisto).toLowerCase()}.`);
+          } else if (d.o) {
+            pon(d.o);
+            $('#cont').scrollTop = 0;
+            return;
+          } else if ('gira' in d) {
+            const o = puesto(sel);
+            o.flip = !o.flip;
+            pinta(abierta);
+          } else if ('guarda' in d) {
+            guardaEn(sel);
+            return;
+          } else if ('vacia' in d) {
+            a.d.forEach((o) => (e.baul[o.item] = (e.baul[o.item] || 0) + 1));
+            a.d = [];
+            sel = null;
+            pinta(abierta);
+          } else if (d.voto) {
+            const t = d.voto === 'C' ? e.votoC : e.votoO,
+              k = d.voto === 'C' ? colorVisto : sel ? puesto(sel).item : objVisto;
+            t[k] === d.v ? delete t[k] : (t[k] = d.v);
+          }
+          panel();
+          capa();
+          guarda();
+        });
+
+        // ---------- arriba ----------
+        const modos = () =>
+          ($('#modo').innerHTML = MODOS.map(
+            ([k, t]) =>
+              `<button class="b" data-m="${k}" aria-pressed="${e.modo === k}">${t}</button>`,
+          ).join(''));
+        $('#modo').addEventListener('click', (ev) => {
+          const m = ev.target.dataset.m;
+          if (!m) return;
+          e.modo = m;
+          modos();
+          $(`[data-m=${m}]`).focus();
+          todas();
+          guarda();
+        });
+        $('#todo').onclick = () => cierra();
+        $('#mas').onclick = () => acerca(1);
+        $('#menos').onclick = () => acerca(-1);
+        $('#res').onclick = () => {
+          const l = (li, v, q) =>
+            li
+              .filter((x) => v[x.id] === q)
+              .map((x) => x.nombre)
+              .join(', ') || 'ninguno';
+          const t = (n, li, v) =>
+            `${n}\n- Se quedan: ${l(li, v, 'si')}\n- Fuera: ${l(li, v, 'no')}\n- Sin decidir: ${l(li, v, undefined)}`;
+          $('#txt').value =
+            `El color va en: ${MODOS.find((m) => m[0] === e.modo)[1].toLowerCase()}\n\n${t('Colores', COL, e.votoC)}\n\n${t('Objetos', OBJ, e.votoO)}`;
+          $('#dlg').showModal();
+        };
+        $('#cierra').onclick = () => $('#dlg').close();
+        $('#copia').onclick = async () => {
+          const x = $('#txt');
+          x.select();
+          let ok = false;
+          try {
+            await navigator.clipboard.writeText(x.value);
+            ok = true;
+          } catch {
+            try {
+              ok = document.execCommand('copy');
+            } catch {}
+          }
+          $('#copia').textContent = ok ? 'Copiado' : 'Cópialo a mano';
+          setTimeout(() => ($('#copia').textContent = 'Copiar'), 2000);
+        };
+
+        $('#nivs').onclick = (ev) => {
+          const q = ev.target.dataset.q;
+          if (!q) return;
+          SALAS.forEach((s) => nivel(s[q], s.id));
+          todas();
+          marcaN();
+          guarda();
+          avisa(
+            q === 'max'
+              ? 'En verde, las salas con nivel nuevo. El salón no tiene.'
+              : 'Cada sala, en el nivel más alto que ya se puede construir.',
+          );
+        };
+        const marcaN = () =>
+          document.querySelectorAll('#nivs .b').forEach((b) =>
+            b.setAttribute(
+              'aria-pressed',
+              SALAS.every((s) => e.salas[s.id].n === s[b.dataset.q]),
+            ),
+          );
+
+        // ---------- la vista: se arrastra también con el ratón ----------
+        let tira = null;
+        vista.addEventListener('pointerdown', (ev) => {
+          if (ev.pointerType === 'mouse' && !ev.button && !coge)
+            tira = {
+              x: ev.clientX,
+              y: ev.clientY,
+              l: vista.scrollLeft,
+              t: vista.scrollTop,
+              m: false,
+            };
+        });
+        addEventListener('pointermove', (ev) => {
+          if (!tira || coge) return;
+          const dx = ev.clientX - tira.x,
+            dy = ev.clientY - tira.y;
+          if (Math.hypot(dx, dy) > 5) tira.m = true;
+          if (tira.m) vista.scrollTo(tira.l - dx, tira.t - dy);
+        });
+        addEventListener('pointerup', () => setTimeout(() => (tira = null)));
+        mundo.addEventListener('click', (ev) => {
+          if (tira?.m) return;
+          const b = ev.target.closest('.sala');
+          if (!b) return;
+          const id = b.id.slice(2);
+          if (id !== abierta) abre(id);
+          else if (sel) {
+            sel = null;
+            panel();
+            capa();
+          }
+        });
+        addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape' && abierta && !$('#dlg').open) cierra();
+        });
+
+        // ---------- arranque ----------
+        function empieza(g) {
+          if (vale(g)) e = { ...e, ...g };
+          else e.salas = ejemplo();
+          sig = 1 + Math.max(0, ...Object.values(e.salas).flatMap((s) => s.d.map((o) => o.id)));
+          mundo.innerHTML =
+            '<canvas aria-hidden="true"></canvas>' +
+            SALAS.map(
+              (s) =>
+                `<button class="sala" id="s-${s.id}" aria-label="Abrir ${s.nombre}" title="${s.nombre}"><canvas></canvas><b></b></button>`,
+            ).join('');
+          {
+            const ed = J.edificio(),
+              cv = $('canvas', mundo),
+              t = document.createElement('canvas');
+            lienzo(cv, ed);
+            t.width = 56;
+            t.height = M.h - M.suelo;
+            t.getContext('2d').drawImage(cv, M.w - 56, M.suelo, 56, t.height, 0, 0, 56, t.height);
+            mundo.style.setProperty('--tierra', `url(${t.toDataURL()})`);
+          }
+          modos();
+          todas();
+          pan.hidden = true;
+          abre(g?.abierta && salaDe(g.abierta) ? g.abierta : 'dormitorio');
+          let an = innerWidth;
+          const ro = new ResizeObserver(() => {
+            if (innerWidth !== an && abierta) {
+              an = innerWidth;
+              z = zSala(salaDe(abierta));
+            }
+            if (abierta) centra(abierta);
+            else {
+              z = zTodo();
+              mide();
+            }
+          });
+          ro.observe(vista);
+        }
+        const hot = window.claude?.hot;
+        hot?.snapshot?.(() => ({ ...e, abierta }));
+        if (hot?.ready) hot.ready((d) => empieza(vale(d) ? d : leer()));
+        else empieza(vale(hot?.data) ? hot.data : leer());
+      }
+    </script>
+  </body>
+</html>
