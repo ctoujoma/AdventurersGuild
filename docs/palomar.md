@@ -169,7 +169,10 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 - [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
 - [x] **Expedición con amigos**, hasta cuatro tabernas (abajo).
 - [ ] **La interfaz en PC**, más ancha y con más aire: la lleva otro agente ([encargo](encargos/palomar-pc.md)).
-- [ ] **Héroe prestado:** para un encargo; no puede morir.
+- [ ] **Héroe prestado:** para un encargo; no puede morir. **En pausa** (usuario, 30 de diciembre: no es prioridad ahora).
+  Propuesto y sin contestar: que el dueño no lo pierda mientras tanto (sale de la copia de su grupo de duelo, que ya guarda
+  el puente); uno al día por amigo, dos niveles por encima del mejor de uno como mucho; al dueño, un aviso y una propina
+  que pone el juego, sin experiencia.
 - [x] **Caravanas** (mandarle materiales): dentro de los regalos.
 - [ ] **Asaltar su taberna:** hoy el motor solo da órdenes a quien defiende (F5 del combate).
 - [ ] **Duelo rápido con desconocidos:** cuando haya más gente.

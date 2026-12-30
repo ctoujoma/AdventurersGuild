@@ -42,7 +42,7 @@ campana») y [`../rework-ui.md`](../rework-ui.md).
 
 - Rama propia, `claude/ui-palomar-pc`, sacada de `claude/zen-cray-ztt6fl` (o de `main`, si ya se ha fusionado). PR contra `main`
   solo cuando lo pida el usuario, y preguntando si quiere aviso de novedades. Si la otra rama se fusiona, traer `main`.
-- **Reparto:** «El Palomar diseño y bocetos» sigue a la vez con lo pendiente (ahora, el héroe prestado). Suyos: `puente/`,
+- **Reparto:** «El Palomar diseño y bocetos» sigue a la vez con lo pendiente. Suyos: `puente/`,
   `src/core/`, `src/platform/` y los bloques nuevos de la hoja del amigo. De este encargo: cómo se coloca todo en PC. Cambiar
   lo menos posible dentro de los bloques, para no chocar.
 - Todo sigue en Beta. Nada de lo que hace cada botón cambia. Textos en `src/textos/{es,en}`; teclado (Escape cierra, foco
