@@ -168,6 +168,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 - [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
 - [x] **Expedición con amigos**, hasta cuatro tabernas (abajo).
+- [ ] **La interfaz en PC**, más ancha y con más aire: la lleva otro agente ([encargo](encargos/palomar-pc.md)).
 - [ ] **Héroe prestado:** para un encargo; no puede morir.
 - [x] **Caravanas** (mandarle materiales): dentro de los regalos.
 - [ ] **Asaltar su taberna:** hoy el motor solo da órdenes a quien defiende (F5 del combate).
