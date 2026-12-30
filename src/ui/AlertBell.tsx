@@ -72,7 +72,7 @@ export function AlertBell({
       return;
     }
     if (quiet) return;
-    const fresh = alerts.filter((a) => !seen.current!.has(a.id));
+    const fresh = alerts.filter((a) => !a.callado && !seen.current!.has(a.id));
     seen.current = new Set(alerts.map((a) => a.id));
     if (!fresh.length) return;
     setRing((r) => r + 1);

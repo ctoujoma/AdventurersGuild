@@ -101,7 +101,7 @@ const arriba = (p, q) =>
 const [nerea, lucia, tomas] = await Promise.all([
   abre('Nerea', { name: 'La Olla Rota', color: 'bosque', symbol: 'jarra' }),
   abre('Lucía', { name: 'El Ganso Dorado', color: 'noche', symbol: 'dragon' }),
-  abre('Tomás', { name: 'La Última Ronda', color: 'vino', symbol: 'corona' }),
+  abre('Tomás', { name: 'La Última Ronda', color: 'vino', symbol: 'estrella' }),
 ]);
 const todos = [nerea, lucia, tomas];
 const suyo = await nerea.evaluate(() => window.__amigos.codigo);
@@ -134,18 +134,23 @@ const viaje = () => window.__juntos.de(window.__game.get())[0];
 
 await ve(nerea, { que: 'prepara' });
 await elige(nerea, '.juntos-amigos button', 2);
-await elige(nerea, '.pick', 2);
-await nerea.waitForTimeout(400);
-await foto(nerea, 'invita', (await arriba(nerea, '.expsheet .qs-head')) - 14);
 await dale(nerea, 'Invitar a');
 await nerea.waitForFunction(viaje);
+await nerea.waitForTimeout(400);
+await elige(nerea, '.pick', 2);
 const id = await nerea.evaluate(`(${viaje})().id`);
 for (const p of [lucia, tomas]) {
   await p.waitForFunction(viaje);
   await ve(p, { que: 'une', id });
   await elige(p, '.pick', 2);
-  await dale(p, 'Que salgan');
+  await p.waitForTimeout(400);
 }
+await dale(lucia, '\\|Listo$');
+await nerea.waitForTimeout(500);
+await foto(nerea, 'invita', (await arriba(nerea, '.juntos-hoja .grupos')) - 4);
+for (const p of [nerea, tomas]) await dale(p, '\\|Listo$');
+await nerea.waitForTimeout(600);
+await dale(nerea, 'En marcha');
 await nerea.waitForFunction(`(${viaje})()?.viaje`);
 
 /** Adelanta el viaje hasta la primera pelea, o hasta que pregunten algo. */

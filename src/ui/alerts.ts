@@ -33,6 +33,8 @@ export type Go =
   | { exp: string }
   /** La expedición con un amigo; `pelea`: a ver la que acaba de empezar. */
   | { juntos: Abre; pelea?: true }
+  /** La hoja de un amigo en El Palomar (vacío: donde están todos). */
+  | { amigo: string }
   /** El modo obras con una sala elegida para construir (el almacén). */
   | { build: 'almacen' }
   | { panel: 'tablon' | 'fuera' | 'gremio' | 'heroes' }
@@ -48,14 +50,23 @@ export interface Notice {
   k: ChipKind;
   icon: IconName;
   go: Go;
+  /** Ya se ha dicho de otra manera (un cartel, un aviso al pasar): en la campana, sin sonar ni asomar. */
+  callado?: true;
 }
 
 /** Cuánto pesa cada tipo, para ordenar (lo malo arriba). */
 const WEIGHT: Record<ChipKind, number> = { bad: 0, warn: 1, good: 2, info: 3 };
 
-/** Todos los avisos de ahora. `done`: salas cuya obra acaba de terminar (los guarda la interfaz). */
-export function gatherAlerts(game: GameState, done: string[] = []): Notice[] {
-  const out: Notice[] = [];
+/**
+ * Todos los avisos de ahora. `done`: salas cuya obra acaba de terminar (los guarda la interfaz); `palomar`: los de
+ * lo que se juega con amigos (`avisosPalomar.ts`).
+ */
+export function gatherAlerts(
+  game: GameState,
+  done: string[] = [],
+  palomar: readonly Notice[] = [],
+): Notice[] {
+  const out: Notice[] = [...palomar];
   const rooms = game.building.rooms;
 
   // El pago: si llega en dos días o menos y la caja no alcanza.
@@ -337,13 +348,18 @@ export function shownAlerts(alerts: Notice[], hushed: Hushed, day: number): Noti
   });
 }
 
+/** Los descartes de El Palomar que se recuerdan. */
+const DE_PALOMAR = 40;
+
 /**
  * Olvida los descartes de avisos que ya no están: si vuelve a pasar lo mismo más adelante,
- * vuelve a avisar. Devuelve el mismo objeto si no cambia nada.
+ * vuelve a avisar. Devuelve el mismo objeto si no cambia nada. (Los de El Palomar no están hasta que
+ * hay conexión, y sus ids no se repiten: se guardan los últimos.)
  */
 export function pruneHushed(hushed: Hushed, alerts: Notice[]): Hushed {
   const now = new Set(alerts.map((a) => a.id));
   const keys = Object.keys(hushed);
+  for (const id of keys.filter((x) => x.startsWith('palomar:')).slice(-DE_PALOMAR)) now.add(id);
   if (keys.every((id) => now.has(id))) return hushed;
   return Object.fromEntries(keys.filter((id) => now.has(id)).map((id) => [id, hushed[id]!]));
 }

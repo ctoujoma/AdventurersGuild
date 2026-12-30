@@ -57,6 +57,9 @@ interface Listo {
   real: boolean;
 }
 
+/** Desde aquí, la conexión se nota (ms de ida y vuelta). */
+export const LENTA = 400;
+
 export class Partida {
   fase: Fase = 'saluda';
   otro = '';

@@ -6,10 +6,13 @@ import {
   DURA_VIAJE,
   libres,
   LENTO,
+  DIA_VIVO,
   MAX_COMPARTIDAS,
   MAX_VIAJE,
   PULSO,
 } from '../../puente/compartidas';
+import { AWAY_DAY_SECONDS, DAY_SECONDS } from '../core/balance';
+import { HOUR } from '../core/expedition';
 import { newGame, reduce } from '../core/game';
 import { generateHero } from '../core/generate';
 import type { ExpLine, GameState } from '../core/model';
@@ -35,6 +38,7 @@ async function dos() {
         aqui,
         amigos: xs,
         compartidas: true,
+        mesa: true,
       });
     await soy();
     const de = <K extends DeBuzon['k']>(k: K) =>
@@ -46,6 +50,11 @@ async function dos() {
       va: () => de('juntos')!.va,
       invita: (id = 'x', a: string | string[] = LEO, p = parte()) =>
         c.di({ k: 'juntosInvita', id, a: [a].flat(), rumbo: 'sierra', racion: 8, ...p }),
+      abre: (a: string[] = [LEO], id = 'x') =>
+        c.di({ k: 'juntosMesa', id, a, rumbo: 'bosque', partida: 'p1' }),
+      pone: (n: number, listo = false) =>
+        c.di({ k: 'juntosPone', ...en, listo, ...(n ? parte(n) : { ...parte(0), parte: '' }) }),
+      rumbo: (rumbo: string) => c.di({ k: 'juntosRumbo', ...en, rumbo }),
       si: (p = parte()) => c.di({ k: 'juntosSi', ...en, ...p }),
       fuera: () => c.di({ k: 'juntosFuera', ...en }),
       ya: () => c.di({ k: 'juntosYa', ...en }),
@@ -75,7 +84,7 @@ async function va() {
 describe('expedición con amigos, en el puente', () => {
   it('invita, le llega y al decir que sí salen los de los dos', async () => {
     const { ana, leo } = await dos();
-    expect(ana.de('juntosHay')).toEqual({ k: 'juntosHay', ids: [] });
+    expect(ana.de('juntosHay')).toEqual({ k: 'juntosHay', ids: [], mesa: true });
     await ana.invita();
     expect(ana.va()).toMatchObject({
       va: false,
@@ -128,6 +137,121 @@ describe('expedición con amigos, en el puente', () => {
     expect(entra.datos(ANA).get('juntos:x')).toBeNull();
   });
 
+  it('la mesa: lo que pone cada uno lo ven los demás; con todos listos la saca cualquiera', async () => {
+    const { ana, leo, eva } = await tres();
+    await ana.abre([LEO, EVA]);
+    expect(leo.va()).toMatchObject({
+      mesa: true,
+      va: false,
+      rumbo: 'bosque',
+      partes: ['', '', ''],
+    });
+    await leo.pone(2);
+    await ana.pone(3);
+    for (const x of [ana, leo, eva]) {
+      expect(x.va()).toMatchObject({ va: false, partes: ['los-3', 'los-2', ''] });
+      expect(x.va().gente.some((g) => g.listo)).toBe(false);
+    }
+    // Se le guarda un sitio a Eva: Leo no puede poner otro.
+    await leo.pone(3);
+    expect(leo.de('juntosNo')).toMatchObject({ por: 'caben' });
+    expect(ana.va().partes![1]).toBe('los-2');
+    await leo.pone(0);
+    expect(ana.va().partes![1]).toBe('');
+    await leo.pone(2, true);
+    await ana.pone(3, true);
+    // Falta Eva: solo Ana podría salir sin ella.
+    await leo.ya();
+    expect(ana.va().va).toBe(false);
+    await eva.pone(1, true);
+    expect(ana.va().va).toBe(false);
+    await leo.pone(2);
+    await eva.ya();
+    expect(ana.va()).toMatchObject({ va: false, gente: [{}, { listo: false }, {}] });
+    await leo.pone(2, true);
+    await eva.ya();
+    for (const x of [ana, leo, eva])
+      expect(x.va()).toMatchObject({ va: true, vivo: true, partes: ['los-3', 'los-2', 'los-1'] });
+  });
+
+  it('la mesa espera a quien no está: al entrar ve lo de los demás', async () => {
+    const { con, ana, leo } = await dos();
+    await leo.sale();
+    await ana.abre();
+    await ana.pone(2, true);
+    await ana.ya();
+    expect(ana.va().va).toBe(false);
+    const vuelve = await con('Leo', LEO, [ANA]);
+    expect(vuelve.va()).toMatchObject({
+      va: false,
+      partes: ['los-2', ''],
+      gente: [{ listo: true }, {}],
+    });
+    await ana.sale();
+    await vuelve.pone(1, true);
+    await vuelve.ya();
+    expect(vuelve.va()).toMatchObject({ va: true, vivo: false });
+  });
+
+  it('cambiar a dónde van: solo quien invita, y hay que volver a decir que se está listo', async () => {
+    const { ana, leo } = await dos();
+    await ana.abre();
+    await leo.pone(2, true);
+    await leo.rumbo('sierra');
+    expect(ana.va()).toMatchObject({ rumbo: 'bosque', gente: [{}, { listo: true }] });
+    await ana.rumbo('sierra');
+    expect(leo.va()).toMatchObject({ rumbo: 'sierra', gente: [{}, { n: 2, listo: false }] });
+  });
+
+  it('quien invita sale sin los que faltan; al caducar, igual, y si no estaba listo no hay viaje', async () => {
+    const { entra, ana, leo, eva } = await tres();
+    await ana.abre([LEO, EVA]);
+    await eva.pone(1);
+    await leo.pone(2, true);
+    await ana.ya();
+    expect(ana.va().va).toBe(false);
+    await ana.pone(2, true);
+    await ana.ya();
+    expect(ana.va()).toMatchObject({ va: true, partes: ['los-2', 'los-2'] });
+    expect(eva.de('juntosNo')).toMatchObject({ id: 'x', por: 'nada' });
+    await ana.abre([LEO], 'y');
+    expect(entra.datos(ANA).get('juntos:y')).toBeTruthy();
+    await entra.pasa(DURA_INVITA);
+    expect(entra.datos(ANA).get('juntos:y')).toBeNull();
+  });
+
+  it('un juego de antes no ve la mesa hasta ponerse al día; las suyas siguen saliendo solas', async () => {
+    const { entra, ana, leo, con } = await dos();
+    await leo.sale();
+    const viejo = entra(LEO);
+    const soy = { k: 'soy' as const, llave: 'llave-Leo', nombre: 'Leo', aqui: true, amigos: [ANA] };
+    await viejo.di({ ...soy, compartidas: true });
+    await ana.abre();
+    await ana.pone(2);
+    expect(viejo.oye.some((x) => x.k === 'juntos')).toBe(false);
+    await viejo.di({ ...soy, compartidas: true, amigos: [ANA, EVA] });
+    expect(viejo.oye.filter((x) => x.k === 'juntosHay').at(-1)).toMatchObject({ ids: ['x'] });
+    expect(viejo.oye.some((x) => x.k === 'juntos')).toBe(false);
+    await viejo.sale();
+    expect((await con('Leo', LEO, [ANA])).va()).toMatchObject({ partes: ['los-2', ''] });
+    // Invita el de antes: el nuevo pone lo suyo, dice que está listo, y salen.
+    await viejo.di({
+      k: 'juntosInvita',
+      id: 'z',
+      a: [ANA],
+      rumbo: 'bosque',
+      racion: 8,
+      ...parte(2),
+    });
+    await ana.di({ k: 'juntosPone', id: 'z', en: LEO, listo: true, ...parte(1) });
+    expect(ana.va()).toMatchObject({ id: 'z', va: true });
+  });
+
+  it('el paso del puente es el del juego: si cambia lo que dura un día, hay que cambiar los dos', () => {
+    expect(DIA_VIVO).toBe(DAY_SECONDS);
+    expect(LENTO).toBe(DAY_SECONDS / AWAY_DAY_SECONDS);
+  });
+
   it('con todos jugando corre como la taberna; si falta uno, a tiempo real', async () => {
     const { entra, con, ana, leo } = await va();
     await entra.pasa(60_000);
@@ -139,7 +263,7 @@ describe('expedición con amigos, en el puente', () => {
     // Un día de verdad, un día de viaje.
     await con('Leo', LEO, [ANA]);
     expect(ana.va().vivo).toBe(true);
-    expect(ana.va().seg).toBeCloseTo(60 + 360);
+    expect(ana.va().seg).toBeCloseTo(60 + DIA_VIVO);
     // Detrás de otra app es como no estar.
     await ana.soy_(false);
     expect(leo.va().seg).toBeGreaterThan(0);
@@ -279,6 +403,35 @@ describe('expedición con amigos, en el puente', () => {
     expect(ana.va()).toMatchObject({ id: 'y', gente: [{ id: ANA }, { id: LEO }] });
   });
 
+  it('a quien se queda fuera se le dice por qué, también si no estaba', async () => {
+    const { entra, con, ana, leo } = await dos();
+    await ana.soy_(true, [LEO, EVA]);
+    const eva = await con('Eva', EVA, [ANA]);
+    await ana.abre([LEO, EVA]);
+    await ana.pone(2, true);
+    await leo.pone(1, true);
+    await eva.sale();
+    await ana.ya();
+    expect(ana.va().va).toBe(true);
+    const tarde = { id: 'x', de: ANA, rumbo: 'bosque', por: 'salieron' };
+    const vuelve = await con('Eva', EVA, [ANA]);
+    expect(vuelve.de('juntosHay')).toMatchObject({ ids: [], tarde: [tarde] });
+    // Una vez.
+    expect(entra.datos(EVA).get('juntosTarde')).toEqual([]);
+  });
+
+  it('cancelada: lo sabe quien aún no estaba listo; quien sí, no', async () => {
+    const { ana, leo } = await dos();
+    await ana.abre();
+    await ana.fuera();
+    expect(leo.de('juntosNo')).toMatchObject({ id: 'x', tarde: { por: 'cancelada', de: ANA } });
+    // Listo: los suyos vuelven y ya se le dice.
+    await ana.abre();
+    await leo.pone(2, true);
+    await ana.fuera();
+    expect(leo.de('juntosNo')!.tarde).toBeUndefined();
+  });
+
   it('nadie más entra, ni invita quien no es amigo', async () => {
     const { entra, con, ana } = await va();
     const eva = await con('Eva', EVA, [ANA]);
@@ -389,9 +542,15 @@ describe('expedición con amigos, en los juegos', () => {
         conecta(si: boolean) {
           amigos.conCompartidas = si;
         },
-        sale: (x: Parameters<Parameters<typeof compartidas.invita>[5]>[0]) => {
-          g.s = reduce(g.s, { type: 'compartidaSale', c: x });
-        },
+        /** Pone a esos; con `listo`, los aparta. */
+        pone: (ids: string[], raciones: number, listo = true, pociones = 0) =>
+          compartidas.pone(
+            g.s,
+            g.mia,
+            ids,
+            { raciones, pociones },
+            listo ? (c) => void (g.s = reduce(g.s, { type: 'compartidaSale', c })) : undefined,
+          ),
         get mia() {
           return compartidas.de(g.s)[0]!;
         },
@@ -433,22 +592,41 @@ describe('expedición con amigos, en los juegos', () => {
 
   it('de la invitación a la vuelta: los dos ven lo mismo y cada uno recoge lo suyo', async () => {
     const { a, b, asienta, pasa } = await mundo();
-    expect(await a.yo.invita(a.s, [LEO], 'sierra', 3, ['h1', 'h2', 'h3'], a.sale)).toBe(true);
+    expect(a.yo.abre(a.s, [LEO], 'sierra')).toBeTruthy();
     await asienta();
-    expect(a.s.compartidas).toMatchObject([{ con: 'Leo', raciones: 9 }]);
+    // Lo que va tocando Ana lo ve Bea, y nadie se aparta.
+    await a.pone(['h1', 'h2', 'h3'], 9, false);
+    await asienta();
+    expect(b.mia.mesa[0]).toMatchObject({ raciones: 9, heroes: [{ id: 'h1' }, {}, {}] });
+    expect(a.s.compartidas ?? []).toEqual([]);
+    a.s.potions = 2;
+    expect(await a.pone(['h1', 'h2', 'h3'], 9, true, 2)).toBe(true);
+    await asienta();
+    expect(a.s.compartidas).toMatchObject([{ con: 'Leo', raciones: 9, pociones: 2 }]);
+    expect(a.s).toMatchObject({ food: 71, potions: 0 });
+    // Se lo piensa: vuelven a casa con lo suyo, pero sigue puesto.
+    a.yo.cambiaDeIdea(a.s, a.mia);
+    expect(a.yo.toca(a.s)).toBeNull();
+    for (let i = 0; i < 3; i++) await asienta();
+    expect(a.s).toMatchObject({ food: 80, potions: 2, compartidas: [] });
+    expect(b.mia.mesa[0]!.heroes).toHaveLength(3);
+    await a.pone(['h1', 'h2', 'h3'], 9);
+    expect(await b.pone(['h1', 'h2'], 6)).toBe(true);
+    await asienta();
     expect(a.s.compartidas![0]!.va).toBeUndefined();
     expect(b.mia.vista.rumbo).toBe('sierra');
-    expect(await b.yo.acepta(b.s, b.mia, ['h1', 'h2'], b.sale)).toBe(true);
+    b.yo.ya(b.mia);
     await asienta();
+    expect(b.mia.viaje!.e.took).toBe(15);
     for (const g of [a, b]) {
       expect(g.s.compartidas![0]!.va).toBe(true);
       expect(g.mia.viaje!.e.heroIds).toEqual(['0.h1', '0.h2', '0.h3', '1.h1', '1.h2']);
     }
-    // Una hora de viaje cada 15 s, y la ven los dos.
-    await pasa(15_000);
+    // Hora a hora, y la ven los dos.
+    await pasa(HOUR * 1000);
     expect(a.mia.viaje!.e.hours).toBe(1);
     expect(b.mia.viaje).toEqual(a.mia.viaje);
-    for (let i = 0; i < 400 && a.s.compartidas!.length; i++) await pasa(15_000);
+    for (let i = 0; i < 400 && a.s.compartidas!.length; i++) await pasa(HOUR * 1000);
     for (const g of [a, b]) {
       expect(g.s.compartidas).toEqual([]);
       expect(g.s.heroes.every((h) => h.status === 'ok' || h.status === 'herido')).toBe(true);
@@ -460,14 +638,38 @@ describe('expedición con amigos, en los juegos', () => {
     expect(a.lineas.at(-1)!.k).toBe('llegada');
   }, 20_000);
 
+  /** Uno de cada, y en marcha. */
+  type Mundo = Awaited<ReturnType<typeof mundo>>;
+  async function salen(a: Mundo['a'], b: Mundo['b'], asienta: () => Promise<void>) {
+    a.yo.abre(a.s, [LEO], 'bosque');
+    await asienta();
+    await a.pone(['h1'], 6);
+    await b.pone(['h1'], 6);
+    await asienta();
+    a.yo.ya(a.mia);
+    await asienta();
+  }
+
+  it('si cambian a dónde van, quien estaba listo vuelve a casa y se le dice', async () => {
+    const { a, b, asienta } = await mundo();
+    a.yo.abre(a.s, [LEO], 'bosque');
+    await asienta();
+    await b.pone(['h1'], 6);
+    await asienta();
+    expect(b.s.food).toBe(74);
+    a.yo.rumbo(a.mia, 'sierra');
+    for (let i = 0; i < 12; i++) await new Promise((r) => setTimeout(r, 2));
+    expect(b.yo.toca(b.s)).toMatchObject({ que: 'suelta', por: 'cambio' });
+    await asienta();
+    expect(b.s).toMatchObject({ food: 80, compartidas: [] });
+    expect(b.mia.mesa[1]!.heroes).toHaveLength(1);
+  });
+
   it('si conduce quien va delante y se cuelga, sigue el otro', async () => {
     const { a, b, asienta, pasa } = await mundo();
-    await a.yo.invita(a.s, [LEO], 'bosque', 6, ['h1'], a.sale);
-    await asienta();
-    await b.yo.acepta(b.s, b.mia, ['h1'], b.sale);
-    await asienta();
+    await salen(a, b, asienta);
     a.yo.tic = () => {};
-    await pasa(15_000);
+    await pasa(HOUR * 1000);
     expect(b.mia.viaje!.e.hours).toBe(0);
     await pasa(6000);
     expect(b.mia.viaje!.e.hours).toBe(1);
@@ -475,7 +677,11 @@ describe('expedición con amigos, en los juegos', () => {
 
   it('retirada, rechazada o sin llegar: vuelven con sus raciones', async () => {
     const { entra, a, b, asienta } = await mundo();
-    const invita = () => a.yo.invita(a.s, [LEO], 'bosque', 5, ['h1'], a.sale);
+    const invita = async () => {
+      a.yo.abre(a.s, [LEO], 'bosque');
+      await asienta();
+      if (a.yo.de(a.s).length) await a.pone(['h1'], 5);
+    };
     await invita();
     await asienta();
     expect(a.s.food).toBe(75);
@@ -502,10 +708,12 @@ describe('expedición con amigos, en los juegos', () => {
     const eva = await con('Eva', EVA, [ANA]);
     const sin: string[][] = [];
     a.yo.onSin = (_, xs) => void sin.push(xs);
-    await a.yo.invita(a.s, [LEO, EVA], 'bosque', 5, ['h1'], a.sale);
+    a.yo.abre(a.s, [LEO, EVA], 'bosque');
+    await asienta();
+    await a.pone(['h1'], 5);
     await asienta();
     expect(a.s.compartidas![0]!.con).toMatch(/^Leo \S+ Eva$/);
-    await b.yo.acepta(b.s, b.mia, ['h1', 'h2'], b.sale);
+    await b.pone(['h1', 'h2'], 10);
     await asienta();
     // (Leo no conoce a Eva, que aún no ha contestado.)
     expect(b.yo.con(b.mia)).toBe('Ana');
@@ -513,6 +721,9 @@ describe('expedición con amigos, en los juegos', () => {
     await eva.di({ k: 'juntosFuera', id: a.mia.id, en: ANA });
     await asienta();
     expect(sin).toEqual([['Eva']]);
+    expect(a.yo.faltan(a.mia)).toEqual([]);
+    a.yo.ya(a.mia);
+    await asienta();
     expect(a.s.compartidas![0]).toMatchObject({ va: true, con: 'Leo' });
     expect(a.mia.viaje!.e.heroIds).toEqual(['0.h1', '1.h1', '1.h2']);
   });
@@ -520,10 +731,7 @@ describe('expedición con amigos, en los juegos', () => {
   it('sin conexión no se toca nada; una partida que ya no los tiene fuera, se sale', async () => {
     const { entra, a, b, asienta } = await mundo();
     const antes = a.s;
-    await a.yo.invita(a.s, [LEO], 'bosque', 5, ['h1'], a.sale);
-    await asienta();
-    await b.yo.acepta(b.s, b.mia, ['h1'], b.sale);
-    await asienta();
+    await salen(a, b, asienta);
     a.conecta(false);
     expect(a.yo.toca(a.s)).toBeNull();
     a.conecta(true);

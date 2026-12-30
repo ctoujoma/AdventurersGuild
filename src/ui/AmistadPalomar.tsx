@@ -11,6 +11,8 @@ import type { Pide } from '../duelo/DueloApp';
 import { copia } from '../duelo/Codigo';
 import { LARGO_APODO, amigos } from '../platform/amigos';
 import { t } from '../textos';
+import type { GameState } from '../core/model';
+import { useAvisoJuntos, type Abre } from './Juntos';
 import { useAvisoPractica } from './Practicar';
 import { useAvisoPendiente } from './RetoPendiente';
 
@@ -32,7 +34,7 @@ function enlaceAmigo(codigo: string): string | null {
 }
 
 /** Con el nombre de su taberna, si se sabe. */
-const conCasa = (nombre: string, casa: string) =>
+export const conCasa = (nombre: string, casa: string) =>
   t('palomar.amistad.de', { nombre, casa, hay: !!casa && casa !== nombre });
 
 export function CampoApodo({ valor, onCambia }: { valor: string; onCambia: (x: string) => void }) {
@@ -271,7 +273,7 @@ export function TuCodigo({ casa }: { casa: string }) {
 }
 
 /**
- * Encima de la taberna: un reto pendiente, alguien pide amistad o la ha aceptado, o se ha abierto el juego con la invitación de alguien.
+ * Encima de la taberna: una expedición a la que le invitan, un reto pendiente, alguien pide amistad o la ha aceptado, o se ha abierto el juego con la invitación de alguien.
  * «Ahora no» solo lo quita de delante: sigue en El Palomar. La invitación se dice una vez sin tener la torre y otra al
  * tenerla.
  */
@@ -280,18 +282,25 @@ export function AvisoAmistad({
   beta,
   onVer,
   onDuelo,
+  game,
+  onJuntos,
 }: {
   online: boolean;
   beta: boolean;
   onVer: () => void;
   onDuelo: (p: Pide) => void;
+  game: GameState;
+  /** (Null: ya tiene abierta una expedición con amigos.) */
+  onJuntos: ((a: Abre) => void) | null;
 }) {
   useAmigos();
   const [luego, setLuego] = useState<readonly string[]>([]);
   const quita = (id: string) => setLuego((x) => [...x, id]);
   const pendiente = useAvisoPendiente((amigo) => onDuelo({ que: 'reta', amigo }));
   const practica = useAvisoPractica(onDuelo);
+  const juntos = useAvisoJuntos(game, (a) => onJuntos?.(a));
   if (amigos.reto) return null;
+  if (online && onJuntos && juntos) return juntos;
   if (online && pendiente) return pendiente;
   const { invita } = amigos;
   const vista = online ? 2 : 1;

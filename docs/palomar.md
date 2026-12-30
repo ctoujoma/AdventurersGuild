@@ -186,16 +186,50 @@ decidió el usuario:
   puede verla, sin jugarla.
 - **Sin final fijado:** siguen hasta que algo o una decisión los hace volver.
 - **El paso:** con todos en el juego, como a x1 (un día, seis minutos). Si falta alguno, a tiempo real (un día, un día de
-  verdad), y se dice.
+  verdad), y se dice. Sale de `DAY_SECONDS`; el puente lleva su copia (`DIA_VIVO`) y una prueba avisa si no coinciden.
+  Si algún día se cambia, mirar los viajes en marcha: su reloj va en segundos.
 - **Encuentros y decisiones:** se avisa a quien esté; si están varios, votan, y si empatan, al azar.
 - **Seis héroes entre todos**, los que cada uno quiera o pueda. Mientras tanto están fuera, como en cualquier otra.
 - **Con varios amigos** (usuario: «añade tres amigos»): se invita hasta a tres (`MAX_INVITADOS`), cuatro tabernas en
   total. Van con quien invita; entre ellos no hace falta que sean amigos.
   - A quien no ha contestado se le guarda un sitio (`libres`).
   - Un «no» solo quita a esa persona, y se avisa a quien invitó. Si no queda nadie más, no hay viaje.
-  - Salen al contestar todos. Quien invitó puede sacarlos antes con los que se hayan apuntado («Que salgan ya»), y a los
-    dos días salen solos con los que haya.
+- **Se prepara entre todos, en una mesa** (30 de diciembre; usuario: «deberían ver el menú de selección en tiempo real
+  entre todos»). Quien invita solo dice con quién y a dónde; luego todos ven la misma hoja:
+  - Arriba, en el paisaje, los héroes de cada uno según los pone, con sus raciones y pociones (ver «Los paneles y la
+    campana»). Debajo, los suyos. Cada uno lleva **las
+    raciones y pociones que quiera** de lo suyo; lo que sobre vuelve en la misma proporción (`Viaje.pone`).
+  - Al decir **«Listo»**, los suyos y sus provisiones se apartan de casa; antes, no se toca nada. Con «Cambiar lo mío»
+    vuelven. Con todos listos, **la pone en marcha cualquiera**. Quien invitó puede salir sin los que falten.
+  - **No hace falta coincidir:** la mesa espera dos días. Quien entra más tarde ve lo que han puesto los demás. A los dos
+    días salen los que estén listos, si entre ellos está quien invitó.
+  - Quien invitó puede cambiar a dónde van, y entonces hay que volver a decir «Listo».
+  - A quien no ha contestado y no es amigo suyo se le llama «alguien más»: su apodo no se dice hasta que conteste.
+- **Los avisos:** la invitación se queda encima de la taberna hasta que se diga algo, y vuelve a salir al abrir el juego.
+  Lo demás (estáis todos, solo faltas tú, una pelea, algo que decidir) espera si se está en un combate, un duelo o de
+  visita, y sale al acabar, de cada expedición solo lo último de cada cosa. Si tiene el viaje abierto, no se avisa: ya lo está viendo.
   - Probado con tres navegadores y el puente en local: invitar, votar, uno se va (a tiempo real) y la vuelta.
+
+**Los paneles y la campana, hechos** (30 de diciembre; usuario: «el panel podría mejorar mucho visualmente, y el de duelo
+también», «aprovechar el sistema de avisos actual»):
+
+- **La escena de los grupos** (`ui/EscenaGrupos.tsx`): el paisaje del visor y, delante, cada jugador con los suyos junto
+  al letrero de su taberna, que **sube cuando está listo**. Quien entra da un salto; lo que no se sabe, en silueta. Debajo,
+  una columna por jugador. Quieta con «menos movimiento». La usan la expedición, el duelo y «Llegas tarde»; vale para lo
+  siguiente que se haga entre varios.
+- **La expedición:** el destino se ve en el paisaje y se cambia ahí; raciones y pociones, al pie, siempre a mano (apretado,
+  sigue); «Cómo funciona», plegado.
+- **La sala del duelo:** los dos equipos frente a frente con el marcador. **Lo que elige el otro no se enseña**, solo si está
+  listo; tras una pelea, el equipo con el que ha salido. Cuatro puestos y el detalle de uno en uno; igualados, las
+  habilidades se tocan en vez de elegirse en listas. Fuera «Prototipo» y los ms: solo se dice si la conexión va lenta.
+- **La campana** (`ui/avisosPalomar.ts`, con los de siempre en `ui/alerts.ts`): expediciones a las que le invitan, a
+  medias, listas o con algo que votar; retos dejados y los que ya se pueden jugar; peticiones de amistad. Se quedan hasta
+  que se resuelven o se descartan. Los que ya tienen su cartel o su aviso no suenan otra vez (`callado`).
+- **Llegar tarde** (`platform/tardes.ts`): si la expedición sale sin él, la cancelan o caduca, el puente le dice por qué,
+  también si no estaba (se lo guarda hasta que vuelva, los cinco últimos). Sale en la campana y lleva a una hoja que lo
+  cuenta y deja preparar otra. Con la mesa abierta, la misma hoja al momento. Un reto en directo que se pasa sin contestar
+  (dos minutos, o lo retiran, o estaba en otro duelo) también queda, y lleva a la hoja del amigo. Se olvida al mirarlo o en
+  una semana.
 
 Lo que propuse y no se ha discutido: vuelven heridos pero **no muere nadie**; a partes iguales, y una pieza para cada uno
 si cae el guardián; se invita con la torre a nivel 3 y al otro le basta el 1.
@@ -208,7 +242,8 @@ si cae el guardián; se invita con la torre a nivel 3 y al otro le basta el 1.
   alguno, y **lo que nadie contesta se resuelve solo**, como en las demás.
 - **En la partida** solo va `compartidas` (quiénes y con quién). `platform/compartidas.ts` la cuadra con el puente: salen,
   se quedan o vuelven con su parte.
-- **A un juego de antes** no se le invita (`compartidas` en `soy`).
+- **A un juego de antes** no se le invita (`compartidas` en `soy`). La mesa no la ve quien no la entiende (`mesa` en
+  `soy`) hasta ponerse al día; las que él abre (`juntosInvita`, `juntosSi`) siguen valiendo y salen solas al contestar todos.
 - Pantallas: `ui/Juntos.tsx` y las de siempre (`ExpeditionView`, `ExpeditionCard`, la mochila).
 - Con seis, el botín crece con el grupo: cada taberna saca casi lo mismo que con tres héroes suyos (16 viajes: 1132 y 1071
   monedas).

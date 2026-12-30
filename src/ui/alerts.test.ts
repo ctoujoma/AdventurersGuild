@@ -239,4 +239,21 @@ describe('avisos de la campanita', () => {
     expect(pruneHushed(hushed, all)).toBe(hushed);
     expect(pruneHushed(hushed, [all[0]!])).toEqual({ 'pago:10': 5 });
   });
+
+  it('los de El Palomar: entran por gravedad, y descartarlos no se olvida aunque aún no haya conexión', () => {
+    const uno: Notice = {
+      id: 'palomar:juntos:x:invita',
+      text: 'Ana te invita a una expedición.',
+      k: 'warn',
+      icon: 'mapa',
+      go: { juntos: { que: 'une', id: 'x' } },
+      callado: true,
+    };
+    const s = newGame('palomar');
+    const con = gatherAlerts(s, [], [uno]);
+    expect(con).toContain(uno);
+    const callados = { [uno.id]: s.day, 'vacia:r1': s.day };
+    expect(shownAlerts(con, callados, s.day)).not.toContain(uno);
+    expect(pruneHushed(callados, gatherAlerts(s))).toEqual({ [uno.id]: s.day });
+  });
 });

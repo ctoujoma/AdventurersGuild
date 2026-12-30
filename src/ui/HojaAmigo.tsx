@@ -15,6 +15,7 @@ import { carasACara, mvpDe, sanadorDe, type Cara, type Gesta } from '../duelo/ca
 import type { Pide } from '../duelo/DueloApp';
 import { Escudo } from '../duelo/Tablon';
 import { amigos, type Amigo } from '../platform/amigos';
+import { tardes } from '../platform/tardes';
 import { miraTablon } from '../platform/tablon';
 import { currentLang, t, tx } from '../textos';
 import { nidoDe } from '../world/rooms/palomar/nidos';
@@ -46,6 +47,9 @@ export function HojaAmigo({
   const [seguro, setSeguro] = useState(false);
   const esta = amigos.aqui.has(a.id);
   const cara = carasACara()[a.id];
+  /** Le ha retado y no le dio tiempo a contestar: se dice esta vez. */
+  const [tarde] = useState(() => !!tardes.una('reto', a.id) && !amigos.pendiente(a.id));
+  useEffect(() => tardes.quita('reto', a.id), [a.id]);
   return (
     <>
       <div class="palomar-quien">
@@ -65,6 +69,7 @@ export function HojaAmigo({
       <BloqueJuntos game={game} amigo={a} onAbre={onJuntos} />
       <section class="palomar-bloque">
         <h3>{t('palomar.hoja.duelo')}</h3>
+        {tarde && <p class="palomar-nov">{t('palomar.hoja.tarde', { esta })}</p>}
         <Reta amigo={a} onReta={() => onDuelo({ que: 'reta', amigo: a })} />
         {nivel >= 3 && (
           <>

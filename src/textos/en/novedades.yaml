@@ -421,7 +421,7 @@ juntos:
   nombre: "Expedition with friends (Beta)"
   invita:
     titulo: "Go exploring with your friends"
-    texto: "With the Pigeon Post at level 3 you can invite up to three, under “Party”; to join, a repaired tower is enough. Six heroes fit between all of you. Everyone on it sees each other's nickname, tavern and heroes."
+    texto: "With the Pigeon Post at level 3 you can invite up to three, under “Party”. Each of you puts in heroes, food and potions for the rest to see, and you leave when you're all ready. Everyone on it sees each other's nickname, tavern and heroes."
   pelea:
     titulo: "They fight on their own, and you can watch"
     texto: "If you're in the game, we'll tell you when a fight starts: tap the notice to watch it. They may come back hurt, but nobody dies."

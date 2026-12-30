@@ -1,5 +1,6 @@
-import { useMemo } from 'preact/hooks';
-import { ATK_ICON, FAMILY_HEX, RESP_ICON } from '../art/intenciones';
+import { useMemo, useState } from 'preact/hooks';
+import { audio } from '../audio/audio';
+import { ATK_ICON, FAMILY_HEX, RESP_ICON, type IconId } from '../art/intenciones';
 import { generateLook } from '../art/heroes/hero';
 import { ARMAS_DE, type ArmaId } from '../core/armas';
 import { RESPUESTAS, delArbol, type AtaqueId, type RespuestaId } from '../core/clases';
@@ -14,6 +15,7 @@ import type { Hero } from '../core/model';
 import { itemName } from '../data/items';
 import { CLASS_NAMES } from '../data/labels';
 import { t } from '../textos';
+import { Icon } from '../ui/icons';
 import { EtiquetaPoder } from '../ui/EtiquetaPoder';
 import { PixIcon } from '../ui/PixIcon';
 import { Portrait } from '../ui/Portrait';
@@ -35,10 +37,12 @@ export const poderEquipo = (hs: readonly Elegido[]) =>
 const colorAtaque = (a: AtaqueId) => FAMILY_HEX[COLOR_ESPECIAL[a] ?? 'golpe'];
 const colorReaccion = (r: RespuestaId) => FAMILY_HEX[RESPUESTAS[r].color];
 
+/** Desde cuántos héroes suyos los de prueba se quedan plegados. */
+const BASTAN = POR_BANDO;
+
 /**
- * El equipo: todos los de su taberna (y uno de prueba de cada clase), que se tocan para ponerlos o
- * quitarlos, y debajo los elegidos. Con todo, lo que trae cada uno; igualados, se eligen sus
- * habilidades y su arma.
+ * El equipo: los cuatro puestos (tocar uno enseña lo que lleva) y debajo a quién poner, los de su taberna y uno
+ * de prueba de cada clase. Con todo, cada uno pelea con lo suyo; igualados, se eligen su arma y sus habilidades.
  */
 export function EligeEquipo({
   heroes,
@@ -56,40 +60,66 @@ export function EligeEquipo({
   quieto: boolean;
 }) {
   const lleno = heroes.length >= POR_BANDO;
+  /** El que se mira (igualados, de entrada el primero: hay que elegirle cosas). */
+  const [mira, setMira] = useState<string | null>(null);
+  const clave = (h: Elegido) => h.quien?.id ?? h.cls;
+  const visto = heroes.findIndex((h) => clave(h) === mira);
+  const i = visto < 0 && !real && !quieto && heroes.length ? 0 : visto;
+  const h = heroes[i];
   // Con todo, de más a menos Poder; igualados no cuenta.
   const poder = useMemo(
-    () => new Map(real && casa ? casa.heroes.map((h) => [h.id, poderDe(h, casa)]) : []),
+    () => new Map(real && casa ? casa.heroes.map((x) => [x.id, poderDe(x, casa)]) : []),
     [casa, real],
   );
   const suyos = (casa ? batibles(casa.heroes) : []).sort(
     (a, b) => (poder.get(b.id) ?? 0) - (poder.get(a.id) ?? 0),
   );
-  const alterna = (i: number, nuevo: () => Elegido) =>
-    onCambia(i >= 0 ? heroes.filter((_, j) => j !== i) : [...heroes, nuevo()]);
-  const ficha = (
+  const nombre = (x: Elegido) => x.quien?.name ?? CLASS_NAMES[x.cls].f;
+  const quita = (k: number) => {
+    audio.play('deselect');
+    onCambia(heroes.filter((_, j) => j !== k));
+  };
+  const opcion = (
     key: string,
-    i: number,
     nuevo: () => Elegido,
     nombre: string,
-    nota?: string,
+    lvl?: number,
     suPoder?: number,
-  ) => (
-    <li key={key}>
-      <button
-        class="duelo-opcion"
-        aria-pressed={i >= 0}
-        disabled={quieto || (i < 0 && lleno)}
-        onClick={() => alterna(i, nuevo)}
-      >
-        <Portrait {...retrato(i >= 0 ? heroes[i]! : nuevo())} scale={1} />
-        <span>
-          <b>{nombre}</b>
-          {nota && <small>{nota}</small>}
+  ) => {
+    const k = heroes.findIndex((x) => clave(x) === key);
+    return (
+      <li key={key}>
+        <button
+          class="duelo-opcion"
+          aria-pressed={k >= 0}
+          disabled={k < 0 && lleno}
+          onClick={() => {
+            if (k >= 0) return quita(k);
+            audio.play('select');
+            onCambia([...heroes, nuevo()]);
+          }}
+        >
+          <Portrait {...retrato(k >= 0 ? heroes[k]! : nuevo())} scale={1} alive={false} />
+          <b>{nombre.split(' ')[0]}</b>
+          {lvl !== undefined && (
+            <span class="pick-lvl">{t('paneles.questsheet.nv', { nivel: lvl })}</span>
+          )}
           {suPoder !== undefined && <EtiquetaPoder n={suPoder} />}
-        </span>
-      </button>
-    </li>
+          {k >= 0 && (
+            <span class="check" aria-hidden="true">
+              <Icon name="check" size={12} />
+            </span>
+          )}
+        </button>
+      </li>
+    );
+  };
+  const dePrueba = (
+    <ul class="duelo-opciones">
+      {CLASSES.map((c) => opcion(c, () => deClase(c), CLASS_NAMES[c].f))}
+    </ul>
   );
+  const suyo = h && suyos.find((x) => x.id === h.quien?.id);
   return (
     <section class="duelo-elige" aria-label={t('duelo.sala.tu_equipo')}>
       <h2>
@@ -99,68 +129,111 @@ export function EligeEquipo({
           <EtiquetaPoder n={poderEquipo(heroes)} cuantos={heroes.length} />
         )}
       </h2>
-      {suyos.length > 0 && (
-        <>
-          <h3>{t('duelo.sala.tus_heroes')}</h3>
-          <ul class="duelo-opciones">
-            {suyos.map((h) =>
-              ficha(
-                h.id,
-                heroes.findIndex((x) => x.quien?.id === h.id),
-                () => deHeroe(h, casa?.arbol),
-                h.name,
-                t('duelo.sala.clase_nivel', { clase: CLASS_NAMES[h.cls][h.sex], n: h.lvl }),
-                poder.get(h.id),
-              ),
-            )}
-          </ul>
-          <h3>{t('duelo.sala.de_prueba')}</h3>
-        </>
-      )}
-      <ul class="duelo-opciones">
-        {CLASSES.map((c) =>
-          ficha(
-            c,
-            heroes.findIndex((x) => !x.quien && x.cls === c),
-            () => deClase(c),
-            CLASS_NAMES[c].f,
-          ),
-        )}
-      </ul>
-      <div class="duelo-equipo">
-        {heroes.map((h, i) => {
-          const suyo = suyos.find((x) => x.id === h.quien?.id);
+      <ul class="duelo-puestos">
+        {Array.from({ length: POR_BANDO }, (_, k) => {
+          const x = heroes[k];
           return (
-            <fieldset key={h.quien?.id ?? h.cls} class="duelo-heroe" disabled={quieto}>
-              <div class="duelo-quien">
-                <Portrait {...retrato(h)} scale={1} />
-                <b>{h.quien?.name ?? CLASS_NAMES[h.cls].f}</b>
-                <small>
-                  {real && h.ficha
-                    ? t('duelo.sala.clase_nivel', {
-                        clase: CLASS_NAMES[h.cls][h.quien?.sex ?? 'f'],
-                        n: h.ficha.lvl,
-                      })
-                    : CLASS_NAMES[h.cls][h.quien?.sex ?? 'f']}
-                </small>
-                {real && h.ficha?.poder !== undefined && <EtiquetaPoder n={h.ficha.poder} />}
-              </div>
-              {real && h.ficha ? (
-                <DeVerdad ficha={h.ficha} suyo={suyo} />
+            <li key={x ? clave(x) : `hueco${k}`}>
+              {x ? (
+                <button
+                  aria-expanded={k === i}
+                  aria-label={t('duelo.sala.mira', { nombre: nombre(x) })}
+                  onClick={() => {
+                    audio.play('click', 0.5);
+                    setMira(k === visto ? null : clave(x));
+                  }}
+                >
+                  <Portrait {...retrato(x)} scale={1} alive={false} />
+                  <b>{nombre(x).split(' ')[0]}</b>
+                  <span class="duelo-iconos" aria-hidden="true">
+                    {habilidades(x, real).map(({ icono, color }, n) => (
+                      <PixIcon key={n} id={icono} color={color} />
+                    ))}
+                  </span>
+                </button>
               ) : (
-                <AMano
-                  h={h}
-                  onCambia={(patch) =>
-                    onCambia(heroes.map((x, j) => (j === i ? { ...x, ...patch } : x)))
-                  }
-                />
+                <span class="duelo-hueco" aria-hidden="true">
+                  +
+                </span>
               )}
-            </fieldset>
+            </li>
           );
         })}
-      </div>
+      </ul>
+      {h ? (
+        <div class="duelo-ve">
+          <div class="duelo-ve-cab">
+            <span>
+              <b>{nombre(h)}</b>
+              <small>
+                {real && h.ficha
+                  ? t('duelo.sala.clase_nivel', {
+                      clase: CLASS_NAMES[h.cls][h.quien?.sex ?? 'f'],
+                      n: h.ficha.lvl,
+                    })
+                  : CLASS_NAMES[h.cls][h.quien?.sex ?? 'f']}
+              </small>
+            </span>
+            {!quieto && (
+              <button class="linklike" onClick={() => quita(i)}>
+                {t('duelo.sala.quita')}
+              </button>
+            )}
+          </div>
+          {real && h.ficha ? (
+            <DeVerdad ficha={h.ficha} suyo={suyo} />
+          ) : (
+            <AMano
+              h={h}
+              quieto={quieto}
+              onCambia={(patch) => {
+                setMira(clave(h));
+                onCambia(heroes.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+              }}
+            />
+          )}
+        </div>
+      ) : (
+        heroes.length > 0 && <p class="duelo-pista">{t('duelo.sala.toca')}</p>
+      )}
+      {!quieto &&
+        (suyos.length > 0 ? (
+          <>
+            <h3>
+              {t('duelo.sala.tus_heroes')}
+              {lleno && <small> {t('duelo.sala.llenos')}</small>}
+            </h3>
+            <ul class="duelo-opciones">
+              {suyos.map((x) =>
+                opcion(x.id, () => deHeroe(x, casa?.arbol), x.name, x.lvl, poder.get(x.id)),
+              )}
+            </ul>
+            <details
+              class="duelo-prueba"
+              open={suyos.length < BASTAN || heroes.some((x) => !x.quien)}
+            >
+              <summary>{t('duelo.sala.de_prueba')}</summary>
+              {dePrueba}
+            </details>
+          </>
+        ) : (
+          dePrueba
+        ))}
     </section>
   );
+}
+
+/** Sus especiales y su reacción, con su color. */
+function habilidades(h: Elegido, real: boolean) {
+  const u = real ? h.ficha?.u : undefined;
+  const ataques = u ? [u.ability, u.ability2] : [h.ataque];
+  const r = u?.response ?? h.respuesta;
+  return [
+    ...ataques
+      .filter((a): a is AtaqueId => !!a)
+      .map((a) => ({ icono: ATK_ICON[a], color: colorAtaque(a) })),
+    { icono: RESP_ICON[r], color: colorReaccion(r) },
+  ];
 }
 
 /** Lo que trae de su partida: cifras, habilidades, equipo y rasgos (no se toca). */
@@ -180,11 +253,7 @@ function DeVerdad({ ficha, suyo }: { ficha: FichaDuelo; suyo?: Hero }) {
       </p>
       <ul class="duelo-trae">
         {ataques.map((a) => (
-          <li
-            key={a}
-            style={{ '--c': colorAtaque(a) }}
-            title={a === 'trampa' ? t('duelo.sala.trampa') : textoAtaque(a)}
-          >
+          <li key={a} style={{ '--c': colorAtaque(a) }} title={queHace(a)}>
             <PixIcon id={ATK_ICON[a]} color={colorAtaque(a)} />
             {ABILITIES[a].name}
           </li>
@@ -208,57 +277,82 @@ function DeVerdad({ ficha, suyo }: { ficha: FichaDuelo; suyo?: Hero }) {
   );
 }
 
+const queHace = (a: AtaqueId) => (a === 'trampa' ? t('duelo.sala.trampa') : textoAtaque(a));
+
 /** Igualados: el arma, el especial y la reacción, a elegir. */
-function AMano({ h, onCambia }: { h: Elegido; onCambia: (patch: Partial<Elegido>) => void }) {
+function AMano({
+  h,
+  quieto,
+  onCambia,
+}: {
+  h: Elegido;
+  quieto: boolean;
+  onCambia: (patch: Partial<Elegido>) => void;
+}) {
   const pool = delArbol(h.cls);
-  const [ca, cr] = [colorAtaque(h.ataque), colorReaccion(h.respuesta)];
+  const fila = <T extends string>(
+    titulo: string,
+    xs: readonly T[],
+    vale: T,
+    pinta: (x: T) => { nombre: string; icono?: IconId; color?: string },
+    pon: (x: T) => void,
+    nota?: string,
+  ) => (
+    <div class="duelo-fila">
+      <h4>{titulo}</h4>
+      <div role="radiogroup" aria-label={titulo}>
+        {xs.map((x) => {
+          const { nombre, icono, color } = pinta(x);
+          return (
+            <button
+              key={x}
+              role="radio"
+              aria-checked={x === vale}
+              disabled={quieto}
+              style={color ? { '--c': color } : undefined}
+              onClick={() => {
+                audio.play('select', 0.6);
+                pon(x);
+              }}
+            >
+              {icono && <PixIcon id={icono} color={color!} />}
+              {nombre}
+            </button>
+          );
+        })}
+      </div>
+      {nota && <small>{nota}</small>}
+    </div>
+  );
   return (
     <>
-      <select
-        aria-label={t('duelo.sala.arma')}
-        value={h.arma}
-        onChange={(e) => onCambia({ arma: e.currentTarget.value as ArmaId })}
-      >
-        {ARMAS_DE[h.cls].map((a) => (
-          <option key={a} value={a}>
-            {t(`peleas.armas.nombre.${a}`)}
-          </option>
-        ))}
-      </select>
-      <label style={{ '--c': ca }}>
-        <span>
-          <PixIcon id={ATK_ICON[h.ataque]} color={ca} />
-          {t('duelo.sala.especial')}
-        </span>
-        <select
-          value={h.ataque}
-          onChange={(e) => onCambia({ ataque: e.currentTarget.value as AtaqueId })}
-        >
-          {pool.ataques.map((a) => (
-            <option key={a} value={a}>
-              {ABILITIES[a].name}
-            </option>
-          ))}
-        </select>
-        <small>{h.ataque === 'trampa' ? t('duelo.sala.trampa') : textoAtaque(h.ataque)}</small>
-      </label>
-      <label style={{ '--c': cr }}>
-        <span>
-          <PixIcon id={RESP_ICON[h.respuesta]} color={cr} />
-          {t('duelo.sala.reaccion')}
-        </span>
-        <select
-          value={h.respuesta}
-          onChange={(e) => onCambia({ respuesta: e.currentTarget.value as RespuestaId })}
-        >
-          {pool.respuestas.map((r) => (
-            <option key={r} value={r}>
-              {t(`peleas.respuestas.${r}.nombre`)}
-            </option>
-          ))}
-        </select>
-        <small>{textoRespuesta(h.respuesta)}</small>
-      </label>
+      {fila(
+        t('duelo.sala.especial'),
+        pool.ataques,
+        h.ataque,
+        (a) => ({ nombre: ABILITIES[a].name, icono: ATK_ICON[a], color: colorAtaque(a) }),
+        (ataque) => onCambia({ ataque }),
+        queHace(h.ataque),
+      )}
+      {fila(
+        t('duelo.sala.reaccion'),
+        pool.respuestas,
+        h.respuesta,
+        (r) => ({
+          nombre: t(`peleas.respuestas.${r}.nombre`),
+          icono: RESP_ICON[r],
+          color: colorReaccion(r),
+        }),
+        (respuesta) => onCambia({ respuesta }),
+        textoRespuesta(h.respuesta),
+      )}
+      {fila<ArmaId>(
+        t('duelo.sala.arma'),
+        ARMAS_DE[h.cls],
+        h.arma,
+        (a) => ({ nombre: t(`peleas.armas.nombre.${a}`) }),
+        (arma) => onCambia({ arma }),
+      )}
     </>
   );
 }

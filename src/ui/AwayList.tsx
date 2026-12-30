@@ -35,22 +35,21 @@ export function awayRows(s: GameState): Row[] {
   for (const c of s.compartidas ?? []) {
     const m = compartidas.una(c.id);
     const e = c.va ? m?.viaje?.e : undefined;
-    const wait = !!m && c.va === true && esperaTuya(m);
+    const wait = !!m && esperaTuya(m);
     rows.push({
       key: `juntos:${c.id}`,
       hero: c.heroIds.map(byId).find((h) => !!h),
-      title: t(c.va ? 'compartida.fila.va' : 'compartida.fila.espera', {
+      title: t(c.va ? 'compartida.fila.va' : 'compartida.fila.prepara', {
         rumbo: c.heading,
         con: m ? compartidas.con(m) : c.con,
-        n: 1,
       }),
       sub: wait
-        ? t('barra.lateral.pregunta')
+        ? t(c.va ? 'barra.lateral.pregunta' : 'compartida.mesa.todos')
         : e
           ? t('barra.lateral.exp_estado', { vuelta: !!e.turn, dias: Math.floor(distAt(e)) })
           : '',
       wait,
-      go: e ? { juntos: { que: 've', id: c.id } } : { panel: 'fuera' },
+      go: e || (m && !c.va) ? { juntos: { que: 've', id: c.id } } : { panel: 'fuera' },
     });
   }
   for (const m of s.missions)

@@ -41,6 +41,8 @@ import { HoldHelp } from './HoldHelp';
 import { setFpsCap } from '../platform/frames';
 import { haptic, setHaptics } from '../platform/haptics';
 import { loadHushed, saveHushed } from '../platform/hushed';
+import { tardes } from '../platform/tardes';
+import { useAvisosPalomar } from './avisosPalomar';
 import { audio, type Mood, type Sting } from '../audio/audio';
 import { catchUp, waitText } from '../core/away';
 import { dawnIn } from './when';
@@ -160,7 +162,15 @@ import { UncleNote } from './UncleNote';
 import { TripSheet } from './TripSheet';
 import { ExpeditionSheet } from './ExpeditionSheet';
 import { ExpeditionView } from './ExpeditionView';
-import { HojaJuntos, VisorJuntos, esperaTuya, useJuntos, type Abre } from './Juntos';
+import {
+  HojaInvita,
+  HojaMesa,
+  HojaTarde,
+  VisorJuntos,
+  esperaTuya,
+  useJuntos,
+  type Abre,
+} from './Juntos';
 import { compartidas } from '../platform/compartidas';
 import { NextStep } from './NextStep';
 import { RoomCard } from './RoomCard';
@@ -420,6 +430,8 @@ export function App() {
   } | null>(null);
   /** La expedición con un amigo que se prepara, a la que se une o que se mira. */
   const [juntos, setJuntos] = useState<Abre | null>(null);
+  /** Lo que han contado las expediciones con amigos y aún no se ha dicho. */
+  const [espera, setEspera] = useState<{ texto: string; go?: Go }[]>([]);
   const [card, setCard] = useState<string | null>(null);
   /** La ventana de El Roble (con Beta), con la clase y el nodo que enseña. */
   const [roble, setRoble] = useState<RobleEntrada | null>(null);
@@ -602,12 +614,14 @@ export function App() {
   useJuntos({
     game,
     gameRef,
-    mira: juntos?.que === 've' ? juntos.id : null,
+    mira: juntos && 'id' in juntos ? juntos.id : null,
     dispatch: (a) => dispatch(a),
-    toast: (texto, go) => {
-      audio.play('open', 0.5);
-      toast(texto, go);
-    },
+    // De cada expedición, lo último: si está en un combate (o en la portada), se dice al salir.
+    toast: (texto, go) =>
+      setEspera((xs) => [
+        ...xs.filter((x) => !go || JSON.stringify(x.go) !== JSON.stringify(go)),
+        { texto, go },
+      ]),
   });
   const conTablon = online && nivelPalomar(game) > 1;
   useGaceta();
@@ -2028,10 +2042,28 @@ export function App() {
   const openTrip = game.missions.find((m) => m.id === tripId) ?? null;
   const openExp = game.expeditions?.find((x) => x.id === expId) ?? null;
   const juntosM = juntos && 'id' in juntos ? compartidas.una(juntos.id) : undefined;
-  // (Ha vuelto, o la han retirado.)
+  const juntosVa = juntosM?.vista.va && !!juntosM.viaje;
   useEffect(() => {
-    if (juntos && 'id' in juntos && !juntosM) setJuntos(null);
-  }, [juntos, juntosM]);
+    if (!juntos || !('id' in juntos)) return;
+    // Preparándola, han salido: a verla.
+    if (juntos.que === 'une' && juntosVa) setJuntos({ que: 've', id: juntos.id });
+    // Ha vuelto, o la han retirado.
+    if (juntosM || juntos.que === 'tarde') return;
+    // (Si ha salido sin él, o la han cancelado: qué ha sido de ella.)
+    if (tardes.una('juntos', juntos.id)) return setJuntos({ que: 'tarde', id: juntos.id });
+    if (juntos.que === 'une') toast(t('compartida.aviso.cerrada'));
+    setJuntos(null);
+  }, [juntos, juntosM, juntosVa]);
+  const tapado = screen !== 'game' || raidLive || !!watching || dueloOpen || fuera;
+  useEffect(() => {
+    const [x, ...resto] = espera;
+    if (!x || tapado || notice) return;
+    setEspera(resto);
+    // (La expedición de la que hablaba puede haber acabado.)
+    if (x.go && 'juntos' in x.go && 'id' in x.go.juntos && !compartidas.una(x.go.juntos.id)) return;
+    audio.play('open', 0.5);
+    toast(x.texto, x.go);
+  }, [espera, tapado, notice]);
   // Lo que tapa la taberna entera por fuera de ella (lo de dentro lo mide `coverOf`): casi no se pinta.
   const oculta = (dueloOpen && !recado) || campoOpen || (!!watching && settings.beta);
   useEffect(() => {
@@ -2459,7 +2491,11 @@ export function App() {
   };
 
   const shown = passing ? sceneGame : game;
-  const allAlerts = useMemo(() => gatherAlerts(shown, worksDone), [shown, worksDone]);
+  const dePalomar = useAvisosPalomar(game, online);
+  const allAlerts = useMemo(
+    () => gatherAlerts(shown, worksDone, dePalomar),
+    [shown, worksDone, dePalomar],
+  );
   // Los descartados, por partida. Se olvidan cuando el aviso deja de estar.
   const [hushed, setHushed] = useState<Hushed>(() => loadHushed(game.seed));
   useEffect(() => setHushed(loadHushed(game.seed)), [game.seed]);
@@ -2520,10 +2556,17 @@ export function App() {
     } else if ('juntos' in g) {
       audio.play('open');
       const m = 'id' in g.juntos ? compartidas.una(g.juntos.id) : undefined;
-      if ('id' in g.juntos && !m) return;
-      setJuntos(g.juntos);
+      if ('id' in g.juntos && !m) {
+        // Un aviso de antes: ya no está.
+        const { id } = g.juntos;
+        if (tardes.una('juntos', id)) setJuntos({ que: 'tarde', id });
+        else if (g.juntos.que !== 'tarde') toast(t('compartida.aviso.cerrada'));
+        return;
+      }
+      setJuntos(m ? { que: m.vista.va ? 've' : 'une', id: m.id } : g.juntos);
       if (g.pelea && m?.viaje) veJuntos(m.id);
-    } else if ('quest' in g) {
+    } else if ('amigo' in g) openPalomar('nidos', g.amigo);
+    else if ('quest' in g) {
       openPanel('tablon');
       setQuestId(g.quest);
     } else if ('stranger' in g) {
@@ -3600,22 +3643,35 @@ export function App() {
                 }}
               />
             )}
-            {(juntos.que === 'prepara' || (juntos.que === 'une' && juntosM)) && (
-              <HojaJuntos
+            {juntos.que === 'prepara' && (
+              <HojaInvita
                 game={game}
-                {...(juntos.que === 'prepara'
-                  ? juntos.amigo
-                    ? { amigo: juntos.amigo }
-                    : {}
-                  : { m: juntosM! })}
-                onSale={(c) => dispatch({ type: 'compartidaSale', c })}
+                {...(juntos.amigo ? { amigo: juntos.amigo } : {})}
                 onClose={() => setJuntos(null)}
-                onHecho={(bien, con) => {
-                  audio.play(bien ? 'select' : 'thud');
-                  if (!bien || juntos.que === 'prepara')
-                    toast(t(`compartida.aviso.${bien ? 'invitado' : 'fallo'}`, { con }));
+                onAbierta={(id) => setJuntos({ que: 'une', id })}
+                onFallo={() => {
+                  audio.play('thud');
+                  toast(t('compartida.aviso.fallo'));
                   setJuntos(null);
                 }}
+              />
+            )}
+            {juntos.que === 'tarde' && (
+              <HojaTarde
+                key={juntos.id}
+                game={game}
+                id={juntos.id}
+                onOtra={(amigo) => setJuntos({ que: 'prepara', amigo })}
+                onClose={() => setJuntos(null)}
+              />
+            )}
+            {juntos.que === 'une' && juntosM && !juntosM.vista.va && (
+              <HojaMesa
+                key={juntosM.id}
+                game={game}
+                m={juntosM}
+                onSale={(c) => dispatch({ type: 'compartidaSale', c })}
+                onClose={() => setJuntos(null)}
               />
             )}
           </>
@@ -4206,6 +4262,8 @@ export function App() {
             beta={settings.beta}
             onVer={() => openPalomar('nidos', ANADE)}
             onDuelo={duelo}
+            game={game}
+            onJuntos={juntos ? null : (x) => goTo({ juntos: x })}
           />
         )}
       {dueloOpen && settings.beta && (

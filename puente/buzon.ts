@@ -86,8 +86,9 @@ export interface Ficha {
   gestos?: boolean;
   /** Y los regalos (`regalo` y `gracias`). */
   regalos?: boolean;
-  /** Y las expediciones con amigos. */
+  /** Y las expediciones con amigos; `mesa`: y prepararlas entre todos. */
   compartidas?: boolean;
+  mesa?: boolean;
   /** En qué taberna está de visita. */
   visita?: string;
 }
@@ -145,6 +146,7 @@ export type ABuzon =
       gestos?: boolean;
       regalos?: boolean;
       compartidas?: boolean;
+      mesa?: boolean;
     }
   | AVisitas
   | APracticas
@@ -348,6 +350,7 @@ export class Buzon {
       ...(m.gestos === true ? { gestos: true } : {}),
       ...(m.regalos === true ? { regalos: true } : {}),
       ...(m.compartidas === true ? { compartidas: true } : {}),
+      ...(m.mesa === true ? { mesa: true } : {}),
       ...(antes?.visita && amigos.includes(antes.visita) ? { visita: antes.visita } : {}),
     };
     c.pon(c.ficha);
@@ -679,7 +682,8 @@ function topeDe(f: Ficha | null, texto: string): number {
   if (f?.visitas && es('casa')) return MAX_FOTO + 100;
   if (f?.practicas && es('grupo')) return MAX_GRUPO + 100;
   if (f?.practicas && es('practica')) return MAX_PELEA + 200;
-  if (f?.compartidas && (es('juntosInvita') || es('juntosSi'))) return MAX_PARTE + 400;
+  if (f?.compartidas && (es('juntosInvita') || es('juntosSi') || es('juntosPone')))
+    return MAX_PARTE + 400;
   if (f?.compartidas && es('juntosPaso')) return MAX_VIAJE + 400;
   return 4000;
 }

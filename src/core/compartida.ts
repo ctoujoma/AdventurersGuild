@@ -43,8 +43,10 @@ import { Rng } from './rng';
 import { EXP_EVENTS } from '../data/expEvents';
 import { msg } from '../textos';
 
-/** Las raciones por cabeza que se pueden llevar. */
-export const RACIONES = { min: 3, max: 20, serie: 8 } as const;
+/** Los minutos de un día de viaje con todos jugando: los de la taberna a x1 (el puente lleva el suyo, `DIA_VIVO`). */
+export const DIA_MIN = Math.round(DAY_SECONDS / 60);
+/** Las raciones: las que se proponen por cabeza, y las que puede poner cada taberna como mucho. */
+export const RACIONES = { serie: 8, max: 300 } as const;
 /** Las peleas que se guardan enteras (para verlas); de las de antes queda su línea del diario. */
 const CON_PELEA = 6;
 /** Lo que se espera a que conteste el otro si alguien pide volver (horas de viaje). */
@@ -57,6 +59,9 @@ export interface Aporta {
   arbol?: ArbolState;
   /** El nivel de su sala de mapas (para la pista de riesgo). */
   mapas: number;
+  /** Lo que pone de su despensa. (Un juego de antes no lo dice: las mismas por cabeza para todos.) */
+  raciones?: number;
+  pociones?: number;
 }
 
 /** El viaje, como se guarda. Los héroes de cada uno llevan delante su puesto («0.h12»). */
@@ -68,6 +73,8 @@ export interface Viaje {
   arbol: ArbolState;
   mapas: number;
   bestiary?: GameState['bestiary'];
+  /** Lo que puso cada taberna: lo que sobre vuelve en la misma proporción. */
+  pone?: { r: number; p: number }[];
 }
 
 // ---------- Salir ----------
@@ -104,11 +111,16 @@ const viajero = (h: Hero): Hero => {
   };
 };
 
-export const aporta = (s: GameState, ids: readonly string[]): Aporta => ({
+export const aporta = (
+  s: GameState,
+  ids: readonly string[],
+  lleva: Pick<Aporta, 'raciones' | 'pociones'> = {},
+): Aporta => ({
   heroes: s.heroes.filter((h) => ids.includes(h.id)).map(viajero),
   fac: s.fac,
   ...(s.arbol ? { arbol: s.arbol } : {}),
   mapas: s.building.rooms.find((r) => r.type === 'mapas')?.level ?? 0,
+  ...lleva,
 });
 
 /** De cada mejora, la mejor de las tabernas; de los árboles, lo que sepa cualquiera. */
@@ -132,7 +144,12 @@ function suma(xs: readonly Aporta[]): Pick<Viaje, 'fac' | 'arbol' | 'mapas'> {
 /** Salen: los de todos, juntos. Con lo mismo sale siempre lo mismo (lo hace el juego de cualquiera). */
 export function sale(id: string, heading: Heading, racion: number, xs: readonly Aporta[]): Viaje {
   const heroes = xs.flatMap((x, i) => x.heroes.map((h) => ({ ...h, id: `${i}.${h.id}` })));
-  const rations = racion * heroes.length;
+  const pone = xs.map((x) => ({
+    r: num(x.raciones ?? racion * x.heroes.length, RACIONES.max),
+    p: num(x.pociones, 99),
+  }));
+  const rations = pone.reduce((n, x) => n + x.r, 0);
+  const potions = pone.reduce((n, x) => n + x.p, 0);
   const e: Expedition = {
     id,
     heading,
@@ -142,6 +159,7 @@ export function sale(id: string, heading: Heading, racion: number, xs: readonly 
     hours: 0,
     rations,
     took: rations,
+    ...(potions ? { potions } : {}),
     bag: { gold: 0, mats: {} },
     log: [],
     warned: 0,
@@ -159,7 +177,7 @@ export function sale(id: string, heading: Heading, racion: number, xs: readonly 
       raciones: rations,
     }),
   });
-  return { e, heroes, uid: 1, ...suma(xs) };
+  return { e, heroes, uid: 1, pone, ...suma(xs) };
 }
 
 // ---------- El texto ----------
@@ -216,7 +234,12 @@ export function leeAporta(texto: string): Aporta | null {
     const x = JSON.parse(texto) as Partial<Aporta> | null;
     if (!x?.fac || !Array.isArray(x.heroes) || !x.heroes.length || !x.heroes.every(esHeroe))
       return null;
-    return { ...(x as Aporta), mapas: Number(x.mapas) || 0 };
+    return {
+      ...(x as Aporta),
+      mapas: Number(x.mapas) || 0,
+      ...(x.raciones === undefined ? {} : { raciones: num(x.raciones, RACIONES.max) }),
+      ...(x.pociones === undefined ? {} : { pociones: num(x.pociones, 99) }),
+    };
   } catch {
     return null;
   }
@@ -422,7 +445,16 @@ export function mochila(
   };
 }
 
-/** Salen de casa los suyos y sus raciones. Muta `s`. */
+/**
+ * Lo que le toca al de un puesto de lo que sobra: en proporción a lo que puso (o a sus héroes, `parte`, si no puso nadie).
+ */
+function sobra(v: Viaje, puesto: number, que: 'r' | 'p', n: number, parte: number): number {
+  const xs = (Array.isArray(v.pone) ? v.pone : []).map((x) => num(x?.[que], 9999));
+  const todo = xs.reduce((a, x) => a + x, 0);
+  return Math.floor(num(n, 9999) * (todo ? (xs[puesto] ?? 0) / todo : parte));
+}
+
+/** Salen de casa los suyos, sus raciones y sus pociones. Muta `s`. */
 export function parten(s: GameState, c: Compartida): void {
   if (s.compartidas?.some((x) => x.id === c.id)) return;
   const van = s.heroes.filter(
@@ -440,15 +472,26 @@ export function parten(s: GameState, c: Compartida): void {
   }
   const raciones = Math.min(s.food, c.raciones);
   s.food -= raciones;
-  (s.compartidas ??= []).push({ ...c, heroIds: van.map((h) => h.id), raciones });
+  const { pociones: pide = 0, ...resto } = c;
+  const pociones = Math.min(s.potions ?? 0, pide);
+  if (pociones) s.potions = s.potions! - pociones;
+  (s.compartidas ??= []).push({
+    ...resto,
+    heroIds: van.map((h) => h.id),
+    raciones,
+    ...(pociones ? { pociones } : {}),
+  });
 }
 
-/** Vuelven sin haber salido (con sus raciones), o sin nada: el viaje ya no existe. Muta `s`; dice quiénes. */
+/** Vuelven sin haber salido (con lo que llevaban), o sin nada: el viaje ya no existe. Muta `s`; dice quiénes. */
 export function sueltan(s: GameState, id: string): string[] {
   const c = s.compartidas?.find((x) => x.id === id);
   if (!c) return [];
   s.compartidas = s.compartidas!.filter((x) => x !== c);
-  if (!c.va) s.food += c.raciones;
+  if (!c.va) {
+    s.food += c.raciones;
+    if (c.pociones) s.potions = (s.potions ?? 0) + c.pociones;
+  }
   const van = s.heroes.filter((h) => c.heroIds.includes(h.id) && h.status === 'mision');
   for (const h of van) {
     h.status = 'ok';
@@ -511,8 +554,8 @@ export function recogen(
       ...e,
       heroIds: suyos.map((h) => h.id),
       bag,
-      rations: Math.floor(num(e.rations, 999) * parte),
-      potions: Math.floor(num(e.potions, 99) * parte),
+      rations: sobra(v, puesto, 'r', e.rations, parte),
+      potions: sobra(v, puesto, 'p', e.potions ?? 0, parte),
       gana: repite(
         s,
         ganado.filter((g) => g.id.startsWith(marca)).map((g) => ({ ...g, id: aqui(g.id) })),

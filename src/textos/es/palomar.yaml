@@ -173,6 +173,7 @@ practica:
   varios_que: "{quienes}. Cómo les fue, en la hoja de cada uno."
 # La hoja de un amigo (ui/HojaAmigo.tsx).
 hoja:
+  tarde: "{esta, select, si {Te ha retado y no te ha dado tiempo a contestar. Ahora está: puedes retarle tú.} other {Te retó y no te dio tiempo a contestar. Puedes dejarle uno para cuando vuelva.}}"
   # Con la torre a menos nivel.
   con_mesa: "Con El Palomar a nivel 3 verás aquí vuestro marcador, y podrás practicar contra su grupo cuando no esté."
   duelo: "Duelo en directo"
@@ -268,3 +269,14 @@ invitado:
   cerrado: "El Palomar está desconectado. Vuelve a conectarte en el juego y abre otra vez este enlace."
   sin_partida: "Aún no tienes taberna en este navegador."
   va: "Al juego"
+# Los avisos de la campana. {con}: el amigo, o los amigos.
+campana:
+  invita: "{con} te invita a una expedición."
+  prepara: "La expedición con {con} está a medio preparar."
+  solo_tu: "Solo faltas tú para salir de expedición con {con}."
+  listos: "Estáis todos listos para la expedición con {con}: ya podéis salir."
+  vota: "La expedición con {con} espera tu voto."
+  tarde: "{por, select, salieron {{con} ha salido de expedición sin ti.} cancelada {{con} ha cancelado la expedición a la que te invitaba.} other {Ha caducado la expedición a la que te invitaba {con}.}}"
+  reto: "{con} te ha dejado un reto a duelo."
+  juega: "{con} está en el juego: podéis jugar el duelo pendiente."
+  reto_tarde: "{con} te ha retado a un duelo y no te ha dado tiempo a contestar."

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import type { Duelo, Elegido, Equipo } from '../core/duelo';
+import { customOf } from '../core/custom';
+import { POR_BANDO, type Duelo, type Elegido, type Equipo } from '../core/duelo';
 import type { Casa } from '../core/duelo-ficha';
 import type { GameState } from '../core/model';
 import { deCodigo } from '../platform/online-codigo';
@@ -29,8 +30,9 @@ import { enPie, type Pelea as Guardada } from './pelea-guardada';
 import { Tablon } from './Tablon';
 import { entrega, recibe } from '../platform/entrega';
 import { Codigo, PegaCodigo, admiteEnlace } from './Codigo';
-import { EligeEquipo } from './EligeEquipo';
-import { Partida, Repeticion, practica, practicaContra } from './partida';
+import { EscenaGrupos } from '../ui/EscenaGrupos';
+import { EligeEquipo, retrato } from './EligeEquipo';
+import { LENTA, Partida, Repeticion, practica, practicaContra } from './partida';
 import { finalDe, Pelea, queda } from './Pelea';
 import './duelo.css';
 
@@ -513,7 +515,6 @@ export function DueloApp({
                 : 'duelo.titulo',
           )}
         </h1>
-        <span class="duelo-chapa">{t('duelo.prototipo')}</span>
         {(donde.en !== 'menu' || onSalir) && (
           <button class="btn btn-wood" onClick={donde.en === 'menu' ? onSalir : vuelve}>
             {t('duelo.menu.volver')}
@@ -649,6 +650,7 @@ export function DueloApp({
           partida={partida}
           equipo={equipo}
           casa={casa ?? null}
+          escudo={juego ? [customOf(juego).color, customOf(juego).symbol] : undefined}
           vencido={contra ? practicas.vencido(contra.amigo.id, quienesSon(contra.grupo)) : null}
           onEquipo={(heroes) => guarda({ heroes })}
         />
@@ -716,12 +718,15 @@ function Sala({
   partida: p,
   equipo,
   casa,
+  escudo: miEscudo,
   vencido,
   onEquipo,
 }: {
   partida: Partida;
   equipo: Equipo;
   casa: Casa | null;
+  /** El de su taberna. */
+  escudo?: readonly [string, string] | undefined;
   /** Las veces que ha vencido a ese grupo, si se practica contra el de un amigo. */
   vencido: number | null;
   onEquipo: (h: Elegido[]) => void;
@@ -729,7 +734,7 @@ function Sala({
   const [, pinta] = useReducer((n: number) => n + 1, 0);
   // Cada uno con su ficha; los de prueba, al nivel de los suyos.
   const heroes = useMemo(() => fichados(equipo.heroes, casa), [equipo.heroes, casa]);
-  // Aquí también se sondea la red (los ms).
+  // Aquí también se sondea la red (si va lenta).
   useEffect(() => {
     const id = setInterval(() => {
       p.mueve(performance.now());
@@ -749,23 +754,65 @@ function Sala({
   const gano = !!final?.gano;
   const listo = p.estaListo(p.yo);
   const nombre = p.otro;
+  const suyo = amigos.lista.find((x) => x.id === p.otroId);
+  // Sus elegidos no se enseñan: solo los de la última pelea, o el grupo contra el que se practica.
+  const visto = p.montada?.[p.rival].heroes ?? (p.practica ? p.equipoRival?.heroes : null) ?? [];
+  const suListo = !p.practica && p.estaListo(p.rival);
+  const gente = (hs: readonly Elegido[]) =>
+    hs.map((h) => ({ id: h.quien?.id ?? h.cls, ...retrato(h) }));
+  const lema = (como: string, lento = false) => (
+    <small class="grupos-estado">
+      {como}
+      {lento && ` · ${t('duelo.sala.lenta')}`}
+    </small>
+  );
   return (
     <>
-      <div class="duelo-marcador">
-        {vencido === null ? (
-          <>
-            <span>{p.nombre}</span>
+      <EscenaGrupos
+        heading="bosque"
+        hour={13}
+        cara
+        label={t('duelo.sala.escena', { yo: p.nombre, el: nombre })}
+        grupos={[
+          {
+            id: 'yo',
+            gente: gente(heroes),
+            sombras: 1,
+            escudo: miEscudo,
+            listo,
+            festeja: gano,
+            pie: (
+              <>
+                <b>{p.nombre}</b>
+                {lema(t('duelo.sala.estado', { listo }))}
+              </>
+            ),
+          },
+          {
+            id: 'el',
+            gente: gente(visto),
+            sombras: POR_BANDO,
+            escudo: suyo?.escudo ?? (p.practica ? undefined : ['noche', 'jarra']),
+            listo: suListo,
+            festeja: !!fin && fin.gana === p.rival,
+            pie: (
+              <>
+                <b>{nombre}</b>
+                {p.practica
+                  ? vencido !== null && lema(t('duelo.practica.vencido', { n: vencido }))
+                  : lema(t('duelo.sala.estado', { listo: suListo }), (p.ms ?? 0) > LENTA)}
+              </>
+            ),
+          },
+        ]}
+      >
+        {vencido === null && (
+          <div class="duelo-marcador">
             <b>{t('duelo.sala.marcador', { yo: p.marcador[p.yo], el: p.marcador[p.rival] })}</b>
-            <span>{nombre}</span>
-          </>
-        ) : (
-          <>
-            <span>{nombre}</span>
-            <small>{t('duelo.practica.vencido', { n: vencido })}</small>
-          </>
+            {p.ganaCon > 1 && <small>{t('duelo.sala.gana_con', { n: p.ganaCon })}</small>}
+          </div>
         )}
-        {!p.practica && p.ms !== null && <small>{t('duelo.sala.ping', { ms: p.ms })}</small>}
-      </div>
+      </EscenaGrupos>
       {fin && (
         <section class={`duelo-fin ${gano ? 'is-bien' : ''}`} role="status">
           <h2>{final!.texto}</h2>
@@ -784,11 +831,10 @@ function Sala({
       {p.otraVersion && <p class="duelo-mal">{t('duelo.sala.otra_version')}</p>}
       <div class="duelo-modo">
         {p.yo === 'a' ? (
-          <div class="duelo-botones" role="radiogroup" aria-label={t('duelo.sala.modo')}>
+          <div class="duelo-segmentos" role="radiogroup" aria-label={t('duelo.sala.modo')}>
             {([true, false] as const).map((r) => (
               <button
                 key={String(r)}
-                class="btn btn-wood"
                 role="radio"
                 aria-checked={p.real === r}
                 disabled={listo}
@@ -815,6 +861,17 @@ function Sala({
       />
       <p class="duelo-lema">{t('duelo.sala.consejo')}</p>
       <div class="duelo-listo">
+        <span role="status">
+          {!heroes.length
+            ? t('duelo.sala.nadie')
+            : p.practica
+              ? ''
+              : listo
+                ? t('duelo.sala.esperando', { nombre })
+                : p.estaListo(p.rival)
+                  ? t('duelo.sala.el_listo', { nombre })
+                  : t('duelo.sala.el_no', { nombre })}
+        </span>
         <button
           class="btn btn-gold"
           disabled={listo || !heroes.length}
@@ -830,17 +887,6 @@ function Sala({
                   : 'duelo.fin.otra',
           )}
         </button>
-        <span role="status">
-          {!heroes.length
-            ? t('duelo.sala.nadie')
-            : p.practica
-              ? ''
-              : listo
-                ? t('duelo.sala.esperando', { nombre })
-                : p.estaListo(p.rival)
-                  ? t('duelo.sala.el_listo', { nombre })
-                  : t('duelo.sala.el_no', { nombre })}
-        </span>
       </div>
     </>
   );
