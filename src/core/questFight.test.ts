@@ -3,7 +3,7 @@ import { DAY_SECONDS } from './balance';
 import { bossOf } from './chains';
 import { replayCombat } from './motor';
 import { newGame, reduce, tickMissions } from './game';
-import { foeCount, journey } from './journey';
+import { journey } from './journey';
 import type { GameState } from './model';
 
 /** Pone el reloj en el punto `t` (0–1) del viaje del primer grupo fuera. */
@@ -35,7 +35,7 @@ describe('la pelea de los encargos, de verdad', () => {
       s = tickMissions(at(s, j.fight.from + 0.001)).next;
       const fight = s.missions[0]!.fight;
       expect(fight).toBeDefined();
-      expect(fight!.setup.units.filter((u) => u.side === 'e')).toHaveLength(foeCount(j));
+      expect(fight!.setup.units.filter((u) => u.side === 'e')).toHaveLength(j.cuantos);
       expect(s.missions[0]!.done).toBeUndefined();
       // Al acabar: el informe dice lo mismo que la pelea.
       s = tickMissions(at(s, j.fight.to + 0.001)).next;

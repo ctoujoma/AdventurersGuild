@@ -11,8 +11,7 @@
  * las pruebas del camino (`core/pruebas.ts`). Lo de la tirada (`fightLike`, `previewOutcome`) se
  * conserva sin Beta hasta cerrar F4.
  */
-import type { BossKind } from '../data/bosses';
-import type { FoeId } from '../data/enemigos';
+import { BICHOS } from '../data/bichos';
 import { bossOf } from './chains';
 import { packUnits, setupCombat, templeRoll, type CombatSetup } from './combat';
 import { CUENTA, pideUnits } from './poder';
@@ -20,32 +19,12 @@ import { crewOf, fightEdges, fightPide, lifeAtFight, luckUsed, questPlan } from 
 import { replayCombat } from './motor';
 import { heroUnit } from './ficha';
 import { hpOf } from './health';
-import { foeCount, journey, type FoeKind } from './journey';
+import { journey } from './journey';
 import { DAY_SECONDS, PRUEBA } from './balance';
 import type { BossFight, GameState, Mission, Outcome } from './model';
 import { msg } from '../textos';
 import { equip, resolveMission } from './resolve';
 import { Rng } from './rng';
-
-/** Con qué golpes pelea cada familia en el motor (las mismas criaturas de las expediciones). */
-const FOE_ENGINE: Record<FoeKind, BossKind> = {
-  bestia: 'bestia',
-  trasgo: 'bestia',
-  bandido: 'bestia',
-  muerto: 'ahogado',
-  alimana: 'sierpe',
-  grande: 'jabali',
-};
-
-/** Su ficha (T3.1, desde la v2): la de un enemigo de las expediciones de esa familia. */
-const FOE_DEF: Record<FoeKind, FoeId> = {
-  bestia: 'lobos',
-  trasgo: 'trasgos',
-  bandido: 'contrabandistas',
-  muerto: 'ahogado_suelto',
-  alimana: 'culebra',
-  grande: 'trol',
-};
 
 /** Semillas que se prueban antes de conformarse con la más parecida. */
 const TRIES = 60;
@@ -91,8 +70,8 @@ function setupFor(s: GameState, m: Mission, mult: number, k: number): CombatSetu
   const j = journey(m);
   const n = Math.max(1, m.quest.challenges.length);
   const diff = m.quest.challenges.reduce((a, c) => a + c.diff, 0) / n;
-  const engine = FOE_ENGINE[j.foe];
-  const foes = packUnits(engine, diff, foeCount(j), 0, { foe: FOE_DEF[j.foe] }).map((u) => ({
+  const { engine, foe } = BICHOS[j.bicho];
+  const foes = packUnits(engine, diff, j.cuantos, 0, { foe }).map((u) => ({
     ...u,
     max: Math.max(1, Math.round(u.max * mult)),
     atk: u.atk * mult,
@@ -162,12 +141,12 @@ export function questBattle(s: GameState, m: Mission): { setup: CombatSetup; won
     heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol, paga: q.reward }),
   );
   const j = journey(m);
-  const engine = FOE_ENGINE[j.foe];
+  const { engine, foe } = BICHOS[j.bicho];
   const seed = `pelea-${m.id}`;
-  const n = foeCount(j);
+  const n = j.cuantos;
   // (La alarma: uno más y algo más fuerte.)
   const pide = fightPide(q, plan) * (CUENTA[n] ?? 1) * (j.more ? 1 + PRUEBA.alarma : 1);
-  const foes = pideUnits(engine, pide, n, templeRoll(seed), { foe: FOE_DEF[j.foe] });
+  const foes = pideUnits(engine, pide, n, templeRoll(seed), { foe });
   const setup = setupCombat(seed, engine, heroes, foes);
   const edge = fightEdges(q, plan, armed);
   for (const u of setup.units) {
@@ -203,12 +182,14 @@ export function questFightRecord(m: Mission, roster: BossFight['heroes']): BossF
     won: f.won,
     heroes: roster,
     sim: { setup: f.setup, orders: [], auto: true },
-    foe: msg('expediciones.pelea.nombre', { enemigos: msg(`viaje.enemigos.${j.foe}`) }),
+    foe: msg('expediciones.pelea.nombre', { enemigos: msg(`viaje.enemigos.${j.bicho}`) }),
     where: m.quest.title,
     terrain: j.terrain,
     quest: {
       seed: j.seed,
       foe: j.foe,
+      bicho: j.bicho,
+      cuantos: j.cuantos,
       terrain: j.terrain,
       ...(j.wet ? { wet: true } : {}),
       at: f.at ?? 0,

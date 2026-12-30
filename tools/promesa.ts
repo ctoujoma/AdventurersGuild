@@ -17,7 +17,7 @@ import { catalogo } from '../src/core/hilos';
 import { suggestParty } from '../src/core/suggest';
 import { fightPide, planFights, rollPlan } from '../src/core/pruebas';
 import { fightChance, poderGrupo } from '../src/core/poder';
-import { foeCount, journey } from '../src/core/journey';
+import { journey } from '../src/core/journey';
 import { questBattle } from '../src/core/questFight';
 import type { ClassId } from '../src/core/party';
 import type { GameState, Hero, Item, Mission } from '../src/core/model';
@@ -116,7 +116,8 @@ for (let k = 0; k < N; k++) {
       n: van.length,
       cls: van.map((h) => h.cls),
       foe: journey(m).foe,
-      cuantos: foeCount(journey(m)),
+      bicho: journey(m).bicho,
+      cuantos: journey(m).cuantos,
       vida: van.reduce((a, h) => a + (h.hp ?? 1), 0) / van.length,
       dif: pide,
       poder: poderGrupo(equip(van, s.fac), s.fac, st),

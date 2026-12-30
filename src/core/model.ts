@@ -39,6 +39,7 @@ import type { Mats } from './materials';
 import type { Txt } from '../textos';
 import type { ExpEvent } from '../data/expEvents';
 import type { Terrain } from '../data/places';
+import type { BichoId } from '../data/bichos';
 import type { FoeKind } from '../data/journey';
 
 /**
@@ -682,6 +683,9 @@ export interface BossFight {
   quest?: {
     seed: string;
     foe: FoeKind;
+    /** Cuál y cuántos (los informes de antes de `data/bichos.ts` no los traen). */
+    bicho?: BichoId;
+    cuantos?: number;
     terrain: Terrain;
     wet?: boolean;
     /** El momento de la pelea (segundos de juego), para la luz. */

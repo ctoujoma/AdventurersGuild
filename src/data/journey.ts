@@ -41,7 +41,7 @@ export const WORK: Record<QuestType, readonly string[]> = {
 
 /**
  * Familias de enemigos de la tira (y, más adelante, de asaltos y esbirros). Cada una, un dibujo
- * con sus poses. Se saca del texto del encargo; si no dice nada, del tipo.
+ * con sus poses. En los encargos, cada amenaza lleva el suyo (`data/bichos.ts`).
  */
 export type FoeKind = 'bandido' | 'trasgo' | 'bestia' | 'alimana' | 'muerto' | 'grande';
 
@@ -54,15 +54,21 @@ export const FOE_NAMES: Record<FoeKind, string> = {
   grande: t('viaje.enemigos.grande'),
 };
 
-/** Palabras del encargo que dicen contra qué se pelea (la primera que case manda). */
+/**
+ * Palabras que dicen contra qué se pelea (la primera que case manda), solo para los textos que no
+ * salen de una plantilla: los pasos de historia y los encargos de partidas viejas.
+ */
 export const FOE_WORDS: readonly (readonly [RegExp, FoeKind])[] = [
-  [/trasgo|orco|kobold|duende/i, 'trasgo'],
-  [/esquelet|espectro|esp[ií]ritu|cripta|maldici|espejo|imita voces|guardi[aá]n/i, 'muerto'],
-  [/trol|grifo/i, 'grande'],
-  [/huargo|warg|lobo|oso|jabal[ií]|perro|gato/i, 'bestia'],
-  [/rata|babosa|limo|avispa|murci[eé]lago|serpiente|ara[ñn]a|se arrastra/i, 'alimana'],
+  [/\b(trasgo|orco|kobold|duende)/i, 'trasgo'],
   [
-    /bandid|salteador|Cardo|desertor|cobrador|Mano Negra|contrabandist|ladr[oó]n|guardias|culto|brujo|bruja|ermita/i,
+    /\b(esquelet|espectro|esp[ií]ritu|muertos|cripta|maldici|espejo|imita voces|guardi[aá]n)/i,
+    'muerto',
+  ],
+  [/\b(trol|grifo)/i, 'grande'],
+  [/\b(huargo|warg|lobos?\b|osos?\b|jabal[ií]|perros?\b|gatos?\b)/i, 'bestia'],
+  [/\b(ratas?\b|babosa|limos?\b|avispa|murci[eé]lago|serpiente|ara[ñn]a|se arrastra)/i, 'alimana'],
+  [
+    /\b(bandid|salteador|hermanos Cardo|desertor|cobrador|Mano Negra|contrabandist|ladr[oó]n|guardias|culto|encapuchad|brujo|bruja|ermitaño)/i,
     'bandido',
   ],
 ];

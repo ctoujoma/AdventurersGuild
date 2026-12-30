@@ -34,7 +34,7 @@ plantillas:
       - "a bad-tempered bear"
       - "a boar the size of a cart"
       - "a wolf pack"
-      - "a young griffin"
+      - "a wolf the size of a colt"
       - "a bridge troll"
       - "a brown bear with an arrow stuck in it"
       - "a pair of wargs"
@@ -66,7 +66,7 @@ plantillas:
       - "the Cardo brothers"
       - "a goblin band"
       - "some deserters"
-      - "an orc war party"
+      - "a goblin war party"
       - "some toll collectors nobody appointed"
       - "the Black Hand lot"
   Explorar:
@@ -124,12 +124,12 @@ plantillas:
     amenazas:
       - "some bored guards"
       - "some ancient traps"
-      - "a huge dog"
+      - "some half-tamed wolves"
       - "a dwarven lock"
       - "a thief very jealous of his things"
       - "a family of bears"
       - "some smugglers"
-      - "a cat that isn't just a cat"
+      - "some rats the size of a cat"
   Investigar:
     titulos:
       - "What rings at {lugar}"

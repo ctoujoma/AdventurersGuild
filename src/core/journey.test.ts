@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { DAY_SECONDS } from './balance';
 import { endDay, newGame, reduce } from './game';
-import { BOSS_T, eventText, foeOf, journey, journeyNow, LEGS, RESOLVE_T, wetOf } from './journey';
+import {
+  BOSS_T,
+  bichoOf,
+  eventText,
+  foeOf,
+  journey,
+  journeyNow,
+  LEGS,
+  RESOLVE_T,
+  wetOf,
+} from './journey';
 import type { GameState, Mission, QuestType } from './model';
+import { AMENAZA_BICHO } from '../data/bichos';
+import { placeMsg } from '../data/places';
+import { TEMPLATES } from '../data/quests';
+import { msg } from '../textos';
 
 /** Manda el primer encargo del tablón con los primeros héroes libres. */
 function send(seed: string): GameState {
@@ -22,12 +36,39 @@ const trips = (s: GameState) => s.reports.filter((r) => r.heroIds.length).length
 
 describe('contra qué se pelea', () => {
   const q = (type: QuestType, text: string) =>
-    ({ type, title: '', text }) as unknown as Mission['quest'];
+    ({ type, title: '', text, place: 'el molino' }) as unknown as Mission['quest'];
   it('lo dice el texto del encargo y, si no, el tipo', () => {
     expect(foeOf(q('Escoltar', 'Dicen que son una banda de trasgos.'))).toBe('trasgo');
     expect(foeOf(q('Limpiar', 'Hay esqueletos que no se están quietos.'))).toBe('muerto');
     expect(foeOf(q('Cazar', 'Las huellas son de una manada de lobos.'))).toBe('bestia');
     expect(foeOf(q('Escoltar', 'Un peregrino rico quiere ir a rezar.'))).toBe('bandido');
+  });
+  it('cada amenaza tiene su enemigo, y un trozo de palabra o el sitio no cuentan', () => {
+    for (const type of Object.keys(TEMPLATES) as QuestType[])
+      expect(AMENAZA_BICHO[type]).toHaveLength(TEMPLATES[type].threats.length);
+    const hecho = (type: QuestType, texto: string, amenaza: number, place = 'el molino') => {
+      const p = {
+        lugar: placeMsg(place),
+        amenaza: msg(`encargos.plantillas.${type}.amenazas.${amenaza}`),
+      };
+      const k = `encargos.plantillas.${type}.`;
+      return bichoOf({
+        id: 'q',
+        type,
+        place,
+        title: msg(`${k}titulos.${type === 'Cazar' ? 1 : 0}`, p),
+        text: msg(`${k}${texto}`, p),
+      } as unknown as Mission['quest']);
+    };
+    expect(hecho('Cazar', 'textos.0', 1)).toBe('oso');
+    // «Un ladrón muy celoso de lo suyo»: en el molino, con agua, contrabandistas; nunca osos.
+    expect(hecho('Recuperar', 'textos.0', 4)).toBe('contrabandistas');
+    expect(hecho('Recuperar', 'textos.0', 4, 'la torre caída')).toBe('saqueadores');
+    // Si la frase no la dice, la amenaza no cuenta.
+    expect(hecho('Limpiar', 'historias.4.1', 0)).toBe('esqueletos');
+    // «La ermita» no trae bandidos.
+    expect(['ratas', 'aranas', 'limos']).toContain(hecho('Explorar', 'textos.0', 5, 'la ermita'));
+    expect(foeOf(q('Investigar', 'El alcalde está muy nervioso.'))).toBe('muerto');
   });
   it('con agua de por medio, los muertos son ahogados y los bandidos contrabandistas', () => {
     expect(wetOf(q('Investigar', 'Una cripta sellada.'), 'pantano')).toBe(true);

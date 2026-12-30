@@ -4,7 +4,7 @@ import { bossOf } from './chains';
 import { replayCombat } from './motor';
 import { setBeta } from './motor/beta';
 import { newGame, reduce, tickMissions } from './game';
-import { foeCount, journey } from './journey';
+import { journey } from './journey';
 import type { GameState } from './model';
 import { fightChance, pideUnits, poderGrupo } from './poder';
 import { planFights } from './pruebas';
@@ -54,7 +54,7 @@ describe('encargos con el motor (T4.2, con Beta)', () => {
       if (j.fight) {
         s = tickMissions(at(s, j.fight.from + 0.001)).next;
         const fight = s.missions[0]!.fight!;
-        expect(fight.setup.units.filter((u) => u.side === 'e')).toHaveLength(foeCount(j));
+        expect(fight.setup.units.filter((u) => u.side === 'e')).toHaveLength(j.cuantos);
         s = tickMissions(at(s, j.fight.to + 0.001)).next;
         const done = s.missions[0]!.done!;
         const bad = done.outcome === 'Fracaso' || done.outcome === 'Desastre';

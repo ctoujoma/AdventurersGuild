@@ -1114,12 +1114,13 @@ la tabla):
   Maqueta creada (30 dic), esperando respuestas: https://claude.ai/artifact/91xK9LcBPu7EF51Y7m5CtR. Medido (3.683
   encargos simulados, niveles 3–15, mismos héroes cambiando solo el tipo de arma): en las peleas igualadas (promesa del 25
   al 90 %) se gana el 85 % a favor, el 76 igual y el 60 en contra; en las fáciles, 99,9, 99,4 y 97,5.
-  **Enemigo y texto no siempre casan** (30 dic, 6.000 encargos generados; propuesto, sin decidir): `foeOf` lo saca buscando
-  palabras en el título y el texto. De los encargos con pelea segura (73 %), el 7 % saca otra familia («celoso» da «oso»,
-  «mañana» da «araña», «los Cardo» y la palabra «ermita» del lugar dan bandidos, «los muertos del cementerio» da alimañas)
-  y el 17 % otra especie (osos, jabalí, perro y gato salen como lobos; el grifo, como trol; avispas y murciélagos, como
-  ratas, arañas o limos). Propuesta: que cada amenaza lleve apuntado su enemigo y que el lugar no cuente. Con hoja ya
-  hecha: oso, oso pardo, jabalí y culebra. Sin ella: grifo, avispas, murciélagos, perro, gato y orcos.
+  **Cada encargo, con el enemigo de su texto** (30 dic, usuario; hecho en la rama, sin PR): `src/data/bichos.ts` apunta el
+  de cada amenaza, y `bichoOf` (`core/journey.ts`) lo da para la hoja, la pelea y la tira. Antes se buscaban palabras sueltas
+  y uno de cada cuatro con pelea segura salía cambiado. Los orcos pasan a trasgos (usuario); grifo, perro y gato, a lobos y
+  ratas (textos por aprobar). Medido con las mismas 14.000 salidas (niveles 1–15): se gana el 95,7 % (antes 95,6) y, en las
+  igualadas, el 69,1 (antes 67,7).
+  **Falta:** el dibujo de murciélagos, avispas y espectro (sesión hija «Enemigos que faltan»; mientras, el de ratas, arañas y
+  esqueletos). Al llegar: `BICHO_ART` en `world/tripStrip.ts` y, si gustan, su ficha y su rumbo en las expediciones.
 - **Asaltar nosotros** (usuario, 30 dic): bases de bandidos con sus salas y, después, tabernas de amigos; de paso, pulir el
   asalto de hoy. Es la F5 de `encargos/combate.md`. Lo lleva otra sesión, desde la propuesta.
 - **Maestrías de arma:** hechas (PR #440, en `main`). Efectos, ficha
