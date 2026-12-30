@@ -23,7 +23,10 @@ export interface Aviso {
   viejo?: boolean;
 }
 
-/** El que invita a entrenar el combate a quien ya jugaba (`core/entreno.ts`). */
+/**
+ * El que invita a entrenar el combate (`core/entreno.ts`). Está hecho, pero aún no sale: es para cuando la
+ * Beta llegue a todos (usuario, 30 dic); entonces, a `AVISOS`.
+ */
 export const AVISO_ENTRENO = 'entreno';
 
 /** Del más viejo al más nuevo; un id no se cambia nunca (se guarda en las partidas). */
@@ -86,8 +89,6 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'guia' },
   // La expedición con amigos: a quien ya puede unirse a una, con la torre reparada (solo con Beta).
   { id: 'juntos', when: (s) => nivelPalomar(s) > 0 },
-  // El entrenamiento del combate: invita a probarlo a quien ya jugaba (solo con Beta).
-  { id: AVISO_ENTRENO, when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

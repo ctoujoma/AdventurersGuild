@@ -13,8 +13,8 @@
   pasos: elegir blanco, el especial, parar un golpe, la ficha (dejar el dedo), arrastrar a otro rival y acabarla. En cada
   uno la pelea se para del todo hasta que se hace; se puede saltar y repetir, y **no toca la partida**.
 - **Cuándo sale:** solo, justo antes de la primera pelea que se vaya a jugar (jefe, expedición, emboscada o asalto); al
-  acabar o saltarlo, empieza la suya. Una vez por navegador. A quien ya jugaba le invita su aviso de novedades
-  (`entreno`); si dice «Ahora no», ya no le salta.
+  acabar o saltarlo, empieza la suya. Una vez por navegador, también
+  a quien ya jugaba. Sin aviso de novedades por ahora (usuario, 30 dic).
 - **Para repetirlo:** Guía del gremio › «El combate», ocho tarjetas para releer que acaban en «Entrenar».
 - **El arma del muñeco** (usuario, 30 dic): el saco de arena parecía una bola; ahora, un **palo largo** con la punta
   acolchada. Y los brazos, por detrás del cuerpo: el listón que le cruzaba el pecho le chirriaba.
@@ -33,4 +33,5 @@
 
 - Que el usuario lo pruebe en un móvil de verdad.
 - **Al llegar la Beta a todos:** un solo aviso del combate nuevo que invite a entrenar; los demás del combate quedan en la
-  Guía del gremio. Enseñárselo al usuario antes de hacerlo.
+  Guía del gremio. El de invitar a entrenar ya está hecho (`AVISO_ENTRENO`, con su foto y sus
+  textos): falta ponerlo en `AVISOS`. Enseñárselo al usuario antes.

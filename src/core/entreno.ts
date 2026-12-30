@@ -7,7 +7,6 @@ import { msg } from '../textos';
 import { grupoMano, peleaPrueba } from './campo';
 import type { BossFight, GameState } from './model';
 import { newGame } from './game';
-import { AVISO_ENTRENO } from './novedades';
 
 /** La vida de cada muñeco: que dé tiempo a todos los pasos. */
 const VIDA = 210;
@@ -43,9 +42,5 @@ export function peleaEntreno(vez = 0): { fight: BossFight; game: GameState } {
 /** Entrenado (o saltado): ya no sale solo antes de pelear (`ui/leyenda.ts`, en este navegador). */
 export const LECCION_ENTRENO = 'entreno';
 
-/**
- * Si toca entrenar antes de la pelea que se va a jugar: la primera de una partida nueva. A quien ya
- * jugaba le invita su aviso de novedades (al cerrarlo queda visto): no le salta encima.
- */
-export const tocaEntreno = (s: GameState, vistas: ReadonlySet<string>): boolean =>
-  !vistas.has(LECCION_ENTRENO) && !!s.seenNews?.includes(AVISO_ENTRENO);
+/** Si toca entrenar antes de la pelea que se va a jugar: la primera en este navegador. */
+export const tocaEntreno = (vistas: ReadonlySet<string>): boolean => !vistas.has(LECCION_ENTRENO);

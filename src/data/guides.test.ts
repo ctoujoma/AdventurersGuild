@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { newGame } from '../core/game';
 import { setBeta } from '../core/motor/beta';
-import { avisosGuia } from '../core/novedades';
+import { AVISO_ENTRENO, avisosGuia } from '../core/novedades';
 import { TIPS } from '../ui/tips';
 import marcos from '../assets/guia/marcos.json';
 import { GUIDES, GUIDES_BETA, GUIDE_GROUPS, type GuideId } from './guides';
@@ -62,7 +62,9 @@ describe('la guía del gremio', () => {
     expect(nueva.length).toBeLessThan(ids.length);
     for (const id of ['obras-cajon', 'obras-lateral', 'fluidez', 'fluidez-heroes'])
       expect(ids).not.toContain(id);
-    expect(ids.length).toBe(Object.keys(NEWS_DECKS).length - 4);
+    // Los cuatro de antes, y el del entrenamiento, que aún no sale (`AVISO_ENTRENO`).
+    expect(ids).not.toContain(AVISO_ENTRENO);
+    expect(ids.length).toBe(Object.keys(NEWS_DECKS).length - 5);
     setBeta(false);
     expect(avisosGuia(s).length).toBeLessThan(ids.length);
   });

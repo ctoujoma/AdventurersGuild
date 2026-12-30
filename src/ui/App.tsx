@@ -888,7 +888,7 @@ export function App() {
   };
   /** La primera pelea que se va a jugar: antes, el entrenamiento. False si ya está visto (o no toca). */
   const antesEntrena = (luego: () => void): boolean => {
-    if (!settings.beta || !tocaEntreno(gameRef.current, leccionesVistas())) return false;
+    if (!settings.beta || !tocaEntreno(leccionesVistas())) return false;
     entrena(luego);
     return true;
   };
