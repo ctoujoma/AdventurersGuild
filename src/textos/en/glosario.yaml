@@ -59,3 +59,6 @@ terminos:
   el_palomar:
     termino: "The Pigeon Post"
     texto: "The tower behind the tavern. Once repaired, you can challenge your friends, read their news and visit their taverns."
+  tipos_de_arma:
+    termino: "Weapon types"
+    texto: "Heavy beats light, light beats magic and magic beats heavy. With the advantage (▲) a hero hits {favor}% harder; against it (▼), {contra}% weaker. The bestiary shows each enemy's type."

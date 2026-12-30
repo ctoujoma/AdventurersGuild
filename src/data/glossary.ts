@@ -1,3 +1,4 @@
+import { VENTAJA_PCT } from '../core/armas';
 import { rarityList } from './items';
 import { t } from '../textos';
 
@@ -87,6 +88,11 @@ export const GLOSSARY: readonly { term: string; text: string; beta?: boolean }[]
   {
     term: t('glosario.terminos.el_palomar.termino'),
     text: t('glosario.terminos.el_palomar.texto'),
+    beta: true,
+  },
+  {
+    term: t('glosario.terminos.tipos_de_arma.termino'),
+    text: t('glosario.terminos.tipos_de_arma.texto', VENTAJA_PCT),
     beta: true,
   },
 ];

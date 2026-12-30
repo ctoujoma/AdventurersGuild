@@ -1,4 +1,7 @@
 ui:
+  # El «?» de una pantalla, para lectores: a qué tarjeta lleva.
+  ir: "Guide: {paso}"
+  ir_texto: "See guide"
   nombre: "Guild guide"
   corto: "Guide"
   recuerda: "If you forget anything, the guide is in the Guild tab."
@@ -192,6 +195,10 @@ combate:
   blanco:
     titulo: "Choose who to attack"
     texto: "If there are several enemies, the fight waits. Tap a hero, then an enemy, and press “Ready!”. If you don't choose, they spread out on their own."
+  # También sale en las guías de talleres y de habilidades.
+  tipos:
+    titulo: "Heavy, light and magic"
+    texto: "These are the three weapon types: heavy beats light, light beats magic and magic beats heavy. With the advantage (▲) you hit {favor}% harder; against it (▼), {contra}% weaker. The bestiary tells you each enemy's type."
   tocar:
     titulo: "The glowing button"
     texto: "Heroes strike on their own. Their special is up to you: the button under their feet is dark while it recharges and glows when it's ready. Tap it."
@@ -263,6 +270,9 @@ habilidades:
   rama:
     titulo: "Their branch, at level 5"
     texto: "Each class has two branches. At level 5 the hero picks one, and can change it any time outside a fight."
+  arma:
+    titulo: "Abilities and their weapon"
+    texto: "Some improve with a certain weapon. An icon next to the ability tells you which, and it lights up if the hero already carries it."
   roble:
     titulo: "Repair the Old Oak"
     texto: "It is the ruined house to the right of the guild. Once the debt is paid, repair it in building mode like any other room. Each level lets you research higher-level skills."
