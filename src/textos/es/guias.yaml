@@ -1,5 +1,8 @@
 # La guía del gremio (ui/GuiaGremio.tsx) y sus guías: tarjetas con una captura y lo que hay que hacer.
 ui:
+  # El «?» de una pantalla, para lectores: a qué tarjeta lleva.
+  ir: "Guía: {paso}"
+  ir_texto: "Verlo en la guía"
   nombre: "Guía del gremio"
   corto: "Guía"
   recuerda: "Si algo se te olvida, la guía está en el Gremio."
@@ -194,6 +197,10 @@ combate:
   blanco:
     titulo: "Elige a quién atacar"
     texto: "Si hay varios enemigos, la pelea espera. Toca a un héroe y luego a un enemigo, y pulsa «¡Listo!». Si no eliges, se reparten solos."
+  # También sale en las guías de talleres y de habilidades.
+  tipos:
+    titulo: "Pesada, ligera y mágica"
+    texto: "Son los tres tipos de arma: la pesada gana a la ligera, la ligera a la mágica y la mágica a la pesada. Con ventaja (▲) pegas un {favor} % más; en contra (▼), un {contra} % menos. El bestiario dice el tipo de cada enemigo."
   tocar:
     titulo: "El botón que brilla"
     texto: "Los héroes pegan solos. Su especial lo lanzas tú: el botón bajo sus pies está oscuro mientras recarga y brilla cuando está listo. Tócalo."
@@ -265,6 +272,9 @@ habilidades:
   rama:
     titulo: "Su rama, al nivel 5"
     texto: "Cada clase tiene dos ramas. Al nivel 5 el héroe elige una, y la puede cambiar siempre que no esté en una pelea."
+  arma:
+    titulo: "Habilidades con su arma"
+    texto: "Algunas mejoran con un arma concreta. Junto a la habilidad, un icono te dice con cuál, y se enciende si el héroe ya la lleva."
   roble:
     titulo: "Arregla El Roble"
     texto: "Es la casa en ruinas a la derecha del gremio. Con la deuda pagada se arregla en el modo obras, como cualquier sala. Cada nivel deja investigar habilidades de más nivel."

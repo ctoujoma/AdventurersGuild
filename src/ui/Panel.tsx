@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Icon } from './icons';
+import type { Enlace } from '../data/guides';
+import { GuiaLink } from './GuiaLink';
 import { Luego } from './Luego';
 import { SheetGrip } from './SheetGrip';
 import { t } from '../textos';
@@ -25,6 +27,8 @@ interface Props {
    * el panel use `Luego` debajo de ellas; no en los que toman el alto de lo de dentro, que saltarían.)
    */
   luego?: boolean;
+  /** A qué punto de la guía lleva su «?». */
+  guia?: Enlace;
   children: ComponentChildren;
 }
 
@@ -38,6 +42,7 @@ export function Panel({
   half,
   back,
   luego,
+  guia,
   children,
 }: Props) {
   // Al cerrar, baja antes de desaparecer.
@@ -70,6 +75,7 @@ export function Panel({
           </button>
         )}
         <h2>{title}</h2>
+        {guia && <GuiaLink a={guia} />}
         <button
           class="btn-icon"
           data-tut="cerrar"

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { GuiaLink } from './GuiaLink';
 import { unsupported, upgradeCostOf } from '../core/rooms';
 import type { GameState } from '../core/model';
 import { ROOMS } from '../data/rooms';
@@ -114,6 +115,7 @@ export function RoomMenu({
             <Icon name="info" size={12} />
           </button>
         )}
+        {!bare && <GuiaLink a="obrasSala" class="room-menu-x" />}
         <button
           class="btn-icon room-menu-x"
           data-tut="cerrar"

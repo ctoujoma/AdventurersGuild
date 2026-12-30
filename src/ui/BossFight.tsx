@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { GuiaLink, guiaPunto } from './GuiaLink';
 import type { TraitId } from '../core/party';
 import { bossStill } from '../art/bossCalco';
 import { bufferCanvas } from '../art/canvas';
@@ -687,7 +688,8 @@ export function BossFight({
       if (!pz.done && at >= 0) {
         at = 0;
         if (!pz.on) empiezaPausa();
-        if (!pz.hold && !tutor) pz.left -= real;
+        // (Mientras se lee la guía, la cuenta espera.)
+        if (!pz.hold && !tutor && !guiaPunto.abierta) pz.left -= real;
         if (pz.left <= 0) listo();
       }
       // La pista de la cámara, la primera pelea (al empezar de verdad).
@@ -1237,6 +1239,7 @@ export function BossFight({
             <s style={{ width: `${Math.round((colocar / PAUSA) * 100)}%` }} />
           </i>
         </span>
+        {!tutor && <GuiaLink a="combate" />}
         <button class="btn btn-gold fpausa-listo" onClick={() => listoRef.current()}>
           {t('peleas.pausa.listo')}
         </button>

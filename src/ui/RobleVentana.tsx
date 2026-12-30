@@ -12,6 +12,8 @@
  * Lo que enseña lo decide `robleVista.ts`; las reglas y los porqués, `core/roble.ts`.
  */
 import { useState } from 'preact/hooks';
+import { faltaCronista } from '../core/cronista';
+import { GuiaLink } from './GuiaLink';
 import { ARBOLES, alcanzadoDe, nodo, ramasDe, type Nodo, type RamaId } from '../core/arboles';
 import { ROBLE_AYUDA, ROBLE_DEVUELVE, ROBLE_TOPE } from '../core/balance';
 import { RESPUESTAS } from '../core/clases';
@@ -174,6 +176,10 @@ export function RobleVentana({
           {t('roble.ventana.sala')}
         </button>
       )}
+      <GuiaLink
+        a={nivel === 0 ? 'roble' : faltaCronista(game) ? 'cronista' : 'investigar'}
+        class="hab-b-x"
+      />
       <button
         type="button"
         class="hab-b-x"

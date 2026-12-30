@@ -126,6 +126,11 @@ const GANA: Readonly<Record<TipoArma, TipoArma>> = {
 };
 /** Lo que multiplica el golpe normal a favor y en contra (por revisar al medir el equilibrio). */
 export const VENTAJA = { favor: 1.2, contra: 0.9 } as const;
+/** Lo mismo en tantos por ciento, para contarlo. */
+export const VENTAJA_PCT = {
+  favor: Math.round(100 * (VENTAJA.favor - 1)),
+  contra: Math.round(100 * (1 - VENTAJA.contra)),
+};
 
 /** El tipo que gana a ese. */
 export const ganaA = (x: TipoArma): TipoArma =>

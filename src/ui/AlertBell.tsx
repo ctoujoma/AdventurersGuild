@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { GuiaLink } from './GuiaLink';
 import { audio } from '../audio/audio';
 import type { Report } from '../core/model';
 import { hushRule, type Notice } from './alerts';
@@ -194,6 +195,7 @@ export function AlertBell({
             {/* U1: el mismo marco que los paneles (título y X). */}
             <header class="panel-head alerts-head">
               <h2>{t('barra.alertbell.buzon')}</h2>
+              <GuiaLink a="informes" />
               <button
                 class="btn-icon"
                 aria-label={t('barra.panel.cerrar')}

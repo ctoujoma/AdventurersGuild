@@ -40,3 +40,9 @@ Página donde decidió: https://claude.ai/artifact/5EzPgqPAnqYZsWTBePoJqu
 - **Escape y «atrás»** dan un paso: la tarjeta, el apartado, la guía (`atras`).
 - **Capturas:** `tools/shots/guia-nuevos.mjs` (las dos de alguien nuevo) y `tools/shots/guia.mjs` (obras y
   expediciones). Las de Beta usan las imágenes de sus avisos de novedades. Son en español en los dos idiomas.
+- **El «?» de las pantallas** (pedido por el usuario, 30 dic): `GuiaLink.tsx` abre la guía en su tarjeta, encima y sin
+  cerrar nada; al cerrarla (×, fuera, Escape o «atrás») se vuelve a donde se estaba. A qué tarjeta va cada una está en
+  `ENLACES` (`src/data/guides.ts`). Los paneles y las hojas lo ponen con `guia` en `Panel` y `SheetBar`; el resto, con
+  `<GuiaLink a="…" />` (o `texto`, dentro de una explicación más corta, como la de los iconos del equipo). **Una
+  pantalla nueva que salga en la guía lleva el suyo.** No sale en el tutorial ni, si su guía es de Beta, sin Beta.
+- **Una tarjeta en varias guías** (el triángulo de las armas): `de` dice de qué guía salen sus textos.

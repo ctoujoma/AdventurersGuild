@@ -681,6 +681,9 @@ export function HeroCard({
       >
         {!joined && <SheetGrip onDown={onClose} />}
         <SheetBar
+          guia={
+            joined ? undefined : view === 'tacticas' ? 'tacticas' : dressing ? undefined : 'moral'
+          }
           title={
             onRename && !candidate && !naming ? (
               <button

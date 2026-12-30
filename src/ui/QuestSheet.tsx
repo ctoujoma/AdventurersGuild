@@ -171,6 +171,7 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
           title={tx(q.title)}
           back={from ? { label: from, onBack: onClose } : undefined}
           onClose={onCloseAll ?? onClose}
+          guia="encargo"
           closeLabel={t('paneles.questsheet.cerrar')}
         />
         <div class="qs-scroll">

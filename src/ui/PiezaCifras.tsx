@@ -4,6 +4,7 @@
  * (`ItemTip`).
  */
 import { createPortal } from 'preact/compat';
+import { GuiaLink } from './GuiaLink';
 import { useEffect, useState } from 'preact/hooks';
 import type { IconId } from '../art/intenciones';
 import type { TipoArma } from '../core/armas';
@@ -138,6 +139,7 @@ export function LeyendaEquipo() {
                 ))}
               </ul>
               <small>{t('ficha.leyenda.manten')}</small>
+              <GuiaLink a="tipos" texto />
             </div>
           </div>,
           document.body,

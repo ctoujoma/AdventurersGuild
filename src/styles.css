@@ -19228,3 +19228,45 @@ body:has(.tut-focus) > .confirm-backdrop {
 .ligero[data-estilo='cristal'] :is(.btn-wood, .btn-icon):not(.panel *) {
   background-color: rgb(17 14 28 / 0.72);
 }
+
+/* El «?» de las pantallas: abre la guía del gremio por su punto, encima de todo. */
+.guia-link b {
+  font: var(--t-l) / 1 var(--pixel);
+  color: var(--text-light);
+}
+.panel-head .guia-link {
+  flex: none;
+  margin-left: auto;
+}
+.herocard-x.is-guia {
+  margin-right: 46px;
+}
+@media (max-width: 720px) {
+  .herocard-x.is-guia {
+    margin-right: 52px;
+  }
+}
+.hab .guia-link {
+  border: 0;
+}
+@media (max-width: 480px) {
+  .hab-cab {
+    gap: 6px;
+  }
+  .hab .guia-link {
+    width: 36px;
+  }
+}
+.hab .guia-link b {
+  color: currentColor;
+}
+.hud-pop h5:has(.guia-link) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.guia-punto {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+}

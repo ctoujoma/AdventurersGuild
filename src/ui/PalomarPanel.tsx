@@ -99,6 +99,15 @@ export function PalomarPanel(props: Props) {
           ? amigo.nombre
           : t(anade ? 'palomar.amistad.anade' : pinta ? 'palomar.paloma.tuya' : 'palomar.nombre')
       }
+      guia={
+        amigo
+          ? 'visita'
+          : !abierto || dentro
+            ? 'torre'
+            : props.pestana === 'posta'
+              ? 'gaceta'
+              : 'nidos'
+      }
       variant="cork"
       half
       {...(dentro ? { back: { label: t('palomar.nombre'), onBack: () => onHoja('') } } : {})}
