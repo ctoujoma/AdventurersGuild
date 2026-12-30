@@ -78,6 +78,29 @@ export function put(
 }
 
 /**
+ * El contorno de un dibujo pegado con `put` (mismas señas): un píxel por fuera de su silueta. Se pinta
+ * antes que él.
+ */
+export function contorno(
+  dst: PixelBuffer,
+  src: PixelBuffer,
+  x: number,
+  feet: number,
+  fx: number,
+  fy: number,
+  left: boolean,
+  color: number,
+): void {
+  for (const [dx, dy] of [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+  ] as const)
+    put(dst, src, x + dx, feet + dy, fx, fy, left, color);
+}
+
+/**
  * Pega `src` girado `deg` grados (sentido del reloj) con su punto (`px`, `py`) en (`x`, `y`);
  * con `left`, en espejo.
  */

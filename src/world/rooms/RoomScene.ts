@@ -6929,6 +6929,7 @@ export class RoomScene {
       }
       this.raidWon = undefined;
       this.raid = null;
+      this.crowd.elegido = null;
       if (this.raidZoom !== null && this.cssW) this.zoomTo(this.raidZoom);
       this.raidZoom = null;
     }

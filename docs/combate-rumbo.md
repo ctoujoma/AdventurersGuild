@@ -1085,6 +1085,7 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 | **Duelo: 15 s de preparación** (usuario, 28 dic; eran 6; en las demás peleas, 30). `PREVIA` en `duelo/partida.ts`. | hecho (#490) |
 | **Ver morir bien al último enemigo** (usuario, 27 dic: «hay que dejarlos morir en el slow time que de tiempo a verlos bien morir»): en la cámara lenta del golpe final, que sus cuadros de muerte pasen más despacio y se vean enteros. La cámara lenta acababa justo antes de que cayera; ahora dura 2,5 s y llega hasta que está en el suelo (`SLOW` en `src/ui/impact.ts`; también en el duelo). | hecho |
 | **Tutorial del combate nuevo** (idea del usuario, 27 dic): un entrenamiento con las notas de Fausto contra muñecos de paja, antes de la primera pelea que se juegue; se repite desde la Guía del gremio › «El combate». Sin aviso de novedades por ahora. Cómo es y dónde está: [`encargos/tutorial-combate.md`](encargos/tutorial-combate.md). | hecho (30 dic); falta que el usuario lo pruebe en un móvil de verdad |
+| **Mandar en la preparación de un duelo y ver a quién has elegido** (usuario, 30 dic): en la preparación se arrastra a un héroe (él o su tarjeta) hasta un rival; la flecha va con el dedo, también peleando. Al elegido o arrastrado le late el contorno en duelos, jefes, expediciones, entrenamiento y asaltos (`resalta` en `visor/marcha.ts`, `elegido` en `rooms/crowd.ts`). | hecho (30 dic); falta probarlo entre dos teléfonos |
 | **Los muñecos del entrenamiento, también en «Practicar» de El Palomar** (idea del usuario, 30 dic): el rival ya se llama «El muñeco de paja», pero sale con héroes normales. Decidido con maqueta: todo de paja, sin pelo, con la banda del color de su clase, las armas de madera y el nombre de su clase («Guerrero de paja»). Solo cambia el dibujo (`src/art/heroes/paja.ts`, `munecos` en `src/duelo/partida.ts`). | hecho (30 dic) |
 | **Un solo aviso del combate al llegar la Beta a todos** (usuario, 29 dic): uno que invite a entrenar; los demás, en la Guía del gremio. Enseñárselo antes. | falta (al salir de la Beta) |
 | **Icono de cómo pelea** (la clase del enemigo): solo los acechadores llevan marca, la del salto, en su cara de la barra (usuario, 25 dic; https://claude.ai/artifact/9RPZAGAgKzZJtU5j9PaUGs). `acecha` en `ui/FightHud.tsx`. En rojo, el color de lo que lo para. | hecho |
@@ -1138,10 +1139,12 @@ a 10 días: de 37 a 87 %), así que se subió el golpe de los enemigos (`FOE_TUN
 `manada` 1,06) y el de los acechadores. Jefes de historia: 40 → 42 % (1.400 peleas). Expediciones a 10 días, 96
 por fila: lobos 53 → 64, oso 41 → 42, trasgos 36 → 44, contrabandistas 43 → 50. «Auto» para la mitad de los saltos.
 
+**Decidido (usuario, 30 dic): no se suaviza nada.** Lo que sigue queda como dato.
+
 **Ojo, medido por Armas el 25 dic:** contra una manada de tres con acechador, los tríos con dos de lejos ganan
 bastante menos que contra un enemigo solo (nivel 8, rara +3, 1.000 peleas, «Auto»: explorador, guerrero y mago,
 36 % frente a 57; clérigo, 41 frente a 53; mago, 24 frente a 30). Con guerrero o pícaro, no (56 frente a 52 y 53).
-**Por decidir** si es la gracia (llevar a alguien delante, Provocar, la Trampa) o hay que suavizarlo.
+Es la gracia: llevar a alguien delante, Provocar, la Trampa.
 
 Aparcado a propósito, no perdido: el mensaje de Fausto y los avisos de jefe en los encargos, el campamento, el asedio
 y los parajes de las expediciones (CB12, «no olvidar»), el multijugador

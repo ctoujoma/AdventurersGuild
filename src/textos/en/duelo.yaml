@@ -155,7 +155,7 @@ pelea:
   cortado: "The connection dropped. Trying to get back: waiting {s} s more."
   dejar: "Leave the duel"
   empieza: "Choose who each hero goes for"
-  empieza_que: "Tap one of yours, then a rival. With nobody chosen, tapping a rival sends everyone."
+  empieza_que: "Tap one of yours, then a rival, or drag them there. With nobody chosen, tapping a rival sends everyone."
   espera: "Waiting for {nombre}…"
   distinto: "You are no longer seeing the same fight. Finish it and report this bug (step {paso})."
   rendirse: "Give up"

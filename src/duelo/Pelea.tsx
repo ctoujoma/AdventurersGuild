@@ -97,7 +97,13 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
   // Los mandos en la escena: cómo se colocan, lo que prepara cada uno, el que se pulsa y su ficha.
   const pon = useRef<PonMandos | null>(null);
   const prepara = useRef(new Map<string, number>());
-  const pulsado = useRef<{ id: string; x: number; y: number; reloj: number } | null>(null);
+  const pulsado = useRef<{
+    id: string;
+    x: number;
+    y: number;
+    carta: boolean;
+    reloj: number;
+  } | null>(null);
   const [ficha, setFicha] = useState<string | null>(null);
   const [eco, setEco] = useState<{ n: number; id: string; color: string } | null>(null);
   const lienzo = useRef<HTMLCanvasElement>(null);
@@ -109,6 +115,8 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
   // Al empezar, las de la preparación se quedan un momento más.
   useEffect(() => {
     if (enPausa) return;
+    // (Peleando, tocar a uno lanza lo suyo: que no se quede elegido el de antes.)
+    setElegido(null);
     for (const who of escena.mandados.keys())
       if (!quita.current.has(who)) quita.current.set(who, borra(who));
   }, [enPausa, escena]);
@@ -289,21 +297,26 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
     usa(id, a);
     if (a.ready) setEco({ n: Date.now(), id, color: (a.now && a.color) || colorEspecial(a.id) });
   };
-  const aLienzo = (e: PointerEvent) => {
+  const punto = (e: PointerEvent): [number, number] => {
     const c = lienzo.current!;
     const r = c.getBoundingClientRect();
-    return escena.en(
+    return [
       ((e.clientX - r.left) / r.width) * c.width,
       ((e.clientY - r.top) / r.height) * c.height,
-    );
+    ];
   };
-  const pulsa = (id: string, e: PointerEvent) => {
+  const aLienzo = (e: PointerEvent) => escena.en(...punto(e));
+  /** Se pulsa a uno de los tuyos, en la escena o (`carta`) en su tarjeta de la preparación. */
+  const pulsa = (id: string, e: PointerEvent, carta = false) => {
+    if (p.mira) return;
     clearTimeout(pulsado.current?.reloj);
     pulsado.current = {
       id,
       x: e.clientX,
       y: e.clientY,
-      reloj: window.setTimeout(() => setFicha(id), MANTENER),
+      carta,
+      // (En la preparación, su tarjeta ya lo cuenta todo.)
+      reloj: enEscena ? window.setTimeout(() => setFicha(id), MANTENER) : 0,
     };
   };
   const suelta = useRef<(e: PointerEvent) => void>(() => {});
@@ -312,21 +325,28 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
     if (!x) return;
     const lejos = Math.hypot(e.clientX - x.x, e.clientY - x.y) >= ARRASTRA;
     if (e.type === 'pointermove') {
-      // Arrastrarlo enseña a quién va (sus aros y su flecha) hasta que se suelta sobre otro.
-      if (lejos && !ficha) {
+      // Arrastrarlo saca su flecha, que va con el dedo y se engancha al rival que tenga cerca.
+      if ((lejos || escena.apunta) && !ficha) {
         clearTimeout(x.reloj);
-        setElegido(x.id);
+        const [px, py] = punto(e);
+        escena.apunta = { who: x.id, x: px, y: py, to: escena.rivalCerca(px, py) };
       }
       return;
     }
     clearTimeout(x.reloj);
     pulsado.current = null;
+    const ap = escena.apunta;
+    escena.apunta = null;
     if (ficha) setFicha(null);
-    else if (lejos) {
-      const id = e.type === 'pointerup' ? aLienzo(e) : null;
-      if (id && suyos.some((u) => u.id === id && alive(u))) mandaA([x.id], id);
-      setElegido(null);
-    } else if (e.type === 'pointerup') manda(x.id);
+    else if (ap) {
+      if (e.type === 'pointerup' && ap.to) {
+        mandaA([x.id], ap.to);
+        setElegido(null);
+      }
+    } else if (e.type !== 'pointerup') return;
+    else if (enEscena) manda(x.id);
+    // En la preparación, tocarlo lo elige (en su tarjeta, lo hace su botón).
+    else if (!x.carta) toca(x.id);
   };
   useEffect(() => {
     const f = (e: PointerEvent) => suelta.current(e);
@@ -384,7 +404,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
 
   const alTocar = (e: PointerEvent) => {
     const id = aLienzo(e);
-    if (id && enEscena && mios.some((u) => u.id === id && alive(u))) pulsa(id, e);
+    if (id && !p.mira && mios.some((u) => u.id === id && alive(u))) pulsa(id, e);
     else if (id) toca(id);
     else setElegido(null);
   };
@@ -509,6 +529,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
             onSkill={() => {}}
             onAct={usa}
             onPick={toca}
+            onPress={(id, e) => pulsa(id, e, true)}
             colocando={enPausa || p.previa > 0}
           />
         </div>

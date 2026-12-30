@@ -31,7 +31,7 @@ import { drawWord } from '../world/fightLook';
 import { AUMENTO, type Encuadre } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
 import { coloca, conFilas, foeFrame, type Caja } from '../world/visor/gente';
-import type { MarchNow } from '../world/visor/marcha';
+import type { MarchNow, Vivo } from '../world/visor/marcha';
 import { Guion, stubScript, type Script } from '../world/visor/replay';
 import type { PixelBuffer } from '../art/pixel';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
@@ -639,6 +639,11 @@ export function BossFight({
         });
       }
     };
+    /** El elegido o el que se arrastra: su contorno late. */
+    const resaltado = (): Pick<Vivo, 'resalta'> => {
+      const id = apunta.current?.who ?? ctl.current.chosen;
+      return id && isLive ? { resalta: { id, color: colorHeroe(heroIds.indexOf(id)) } } : {};
+    };
     /** La cámara de ahora (el zoom a mano por el del golpe; lo movido más el temblor). */
     let camNow = { z: 1, x: 0, y: 0 };
     let raf = 0;
@@ -739,6 +744,7 @@ export function BossFight({
             ...mandaDe(fight),
             atras: d.atras,
             filas: filasDe(ctl.current.wide),
+            ...resaltado(),
             ...(at >= T ? { fin: { won, at: T } } : {}),
           },
           suelo: (b) => suelo(b, at),

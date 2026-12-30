@@ -80,7 +80,7 @@ export function pocasLuces<
 /** Lo que se busca por el relieve la sombra de un saliente, en téxeles (0: sin esas sombras). */
 export const RELIEF_MARCH = 16;
 
-const rgb = (hex: string) =>
+export const rgb = (hex: string) =>
   new Vector3(
     parseInt(hex.slice(1, 3), 16) / 255,
     parseInt(hex.slice(3, 5), 16) / 255,

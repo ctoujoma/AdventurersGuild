@@ -149,6 +149,8 @@ export interface Vivo {
    * avances): cuántos px de la escena es un paso y si es el móvil (algo más juntos).
    */
   filas?: { paso: number; movil: boolean; huecos?: boolean };
+  /** El héroe elegido (o el que se arrastra) y su color: su contorno late, para saber a quién se manda. */
+  resalta?: { id: string; color: string };
   /** Acabada: cómo y cuándo (s de pelea). Ganada, lo celebran; perdida, se retiran. */
   fin?: { won: boolean; at: number };
   /**
