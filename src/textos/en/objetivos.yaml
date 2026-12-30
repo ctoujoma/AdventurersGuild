@@ -82,6 +82,7 @@ por_tipo:
   Limpiar: "Clear {n} lairs"
 construye: "Build: {sala}"
 sala_nivel: "{sala} to level {nivel}"
+ya_ganado: "You had already earned it: {cosas}."
 cumplido: "Goal achieved: {objetivo}. Reward: {premio}."
 fuente_hazana: "Feat “{nombre}” {nivel}"
 fuente: "Goal: {objetivo}"

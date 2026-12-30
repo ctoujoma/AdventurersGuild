@@ -108,7 +108,8 @@ su nivel (se marca cuáles están ya en el juego y cuáles son nuevos), sus colo
 - **El color sobrecarga cuando va en toda la pared** (dragón, brasa, oro y fiesta se comen la sala; noche la deja a
   oscuras). Se prueban tres maneras: toda la pared (lo de ahora), la pared con el tono oscuro del color, o solo telas.
 - **Las salas en su nivel nuevo ya van muy llenas**: los objetos lucen más en los niveles 2 y 3.
-- Los 16 colores nuevos están **sin confirmar** por el usuario; no abrir PR con ellos hasta que elija.
+- Los colores nuevos se repasaron el 30 dic: 5 colores y 7 temas (apartado 11 de [`decisiones.md`](decisiones.md)). Están
+  **sin confirmar** por el usuario; no abrir PR con ellos hasta que elija.
 
 ### Cuánto sitio hay (medido el 30 de diciembre, con los muebles puestos)
 

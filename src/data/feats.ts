@@ -18,7 +18,13 @@ export interface FeatDef {
 }
 
 /** Las que hoy solo se pueden hacer con Beta. */
-const CON_BETA: ReadonlySet<string> = new Set(['revanchas', 'visitas', 'regalos', 'juntos']);
+const CON_BETA: ReadonlySet<string> = new Set([
+  'revanchas',
+  'visitas',
+  'recibidas',
+  'regalos',
+  'juntos',
+]);
 
 export const FEATS: readonly FeatDef[] = [
   {
@@ -131,7 +137,7 @@ export const FEATS: readonly FeatDef[] = [
         [1, 3, 6, 10],
         [
           { gold: 100, rep: 3 },
-          { gold: 300, item: 3, unlock: 'tint:crepusculo' },
+          { gold: 300, item: 3 },
           { gold: 700, rep: 10, item: 4 },
           { gold: 1500, rep: 20, item: 4 },
         ],
@@ -163,11 +169,7 @@ export const FEATS: readonly FeatDef[] = [
         'revanchas',
         'revanchas',
         [1, 3, 7],
-        [
-          { gold: 200, unlock: 'tint:veneno' },
-          { gold: 800, item: 4 },
-          { gold: 1500, unlock: 'tint:dragon' },
-        ],
+        [{ gold: 200 }, { gold: 800, item: 4, unlock: 'tint:dragon' }, { gold: 1500, item: 4 }],
       ],
       [
         'visitas',
@@ -176,10 +178,16 @@ export const FEATS: readonly FeatDef[] = [
         [{ gold: 40 }, { unlock: 'tint:cielo' }, { gold: 900, item: 3 }],
       ],
       [
+        'recibidas',
+        'recibidas',
+        [1, 5, 20],
+        [{ gold: 40 }, { unlock: 'tint:fiesta' }, { gold: 900, item: 3 }],
+      ],
+      [
         'regalos',
         'regalos',
         [1, 5, 20],
-        [{ gold: 40 }, { unlock: 'tint:fiesta' }, { gold: 900, item: 3 }],
+        [{ gold: 40 }, { gold: 250, item: 2 }, { gold: 900, item: 3 }],
       ],
       [
         'juntos',
@@ -202,12 +210,7 @@ export const FEATS: readonly FeatDef[] = [
         'talleres',
         'crafted',
         [5, 20, 60, 150],
-        [
-          { gold: 60 },
-          { gold: 200, unlock: 'tint:brasa' },
-          { gold: 500, item: 3 },
-          { gold: 1200, item: 4 },
-        ],
+        [{ gold: 60 }, { gold: 200 }, { gold: 500, item: 3 }, { gold: 1200, item: 4 }],
       ],
       [
         'incidentes',

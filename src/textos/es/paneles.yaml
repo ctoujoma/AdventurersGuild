@@ -300,6 +300,7 @@ obras:
 roomcustom:
   de_la_casa: "De la casa"
   colores_de_las_telas: "Colores de las telas"
+  temas: "Temas: pintan también madera, suelo y techo"
   toca_un_color_para: "Toca un color para ver cómo quedaría."
   pintandola_de: "Pintándola de {color}: {estado, select, camino {el pintor va de camino.} parado {parado, el pintor no está en su taller.} other {acaba en {horas}.}}"
   cancelar_devuelve: "Cancelar · devuelve {oro}"

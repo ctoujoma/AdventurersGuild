@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { roomMax } from '../../../core/balance';
 import type { Room } from '../../../core/model';
-import { TINTS, TINT_FROM, TINT_IDS } from '../../../data/custom';
+import { TINTS, TINT_FROM, TINT_IDS, TINT_THEMES, isTheme } from '../../../data/custom';
 import { generateLook } from '../../../art/heroes/look';
 import { heroSprites } from '../../../art/heroes/hero';
 import { alpha, toHex } from '../../../art/pixel';
@@ -10,7 +10,7 @@ import { F, atlas } from '../crowd';
 import { ROOMS, type RoomType } from '../../../data/rooms';
 import { furnish } from '../furniture';
 import { CELL_W, PARTITION, ROOM_H } from '../layout';
-import { backWall, floorTex, sideTex, themeOf } from '../textures';
+import { backWall, ceilingTex, floorTex, sideTex, themeOf } from '../textures';
 import { dress } from './tintes';
 
 const room = (type: RoomType, r: Partial<Room> = {}): Room => ({
@@ -64,6 +64,38 @@ describe('los colores entre sí', () => {
   it('ninguno repite el tono de la pared (el segundo) de otro', () => {
     const walls = TINT_IDS.map((id) => TINTS[id].ramp[1]);
     expect(new Set(walls).size).toBe(walls.length);
+  });
+});
+
+describe('los temas', () => {
+  const partes = (r: Room) => {
+    const iw = r.w * CELL_W - PARTITION;
+    const theme = themeOf(r.floor);
+    return [
+      backWall(r, iw, ROOM_H),
+      sideTex(theme, ROOM_H, [], 's', [], 1, r),
+      floorTex(r, theme, iw, 's'),
+      ceilingTex(theme, iw, 's', r),
+    ].map((b) => b.data.join(','));
+  };
+  it('pintan pared, lados, suelo y techo, en cualquier planta; un color no toca el techo', () => {
+    for (const floor of [-3, -1, 0, 2]) {
+      const r = room('dormitorio', { level: 2, floor });
+      const casa = partes(r);
+      for (const tint of TINT_THEMES)
+        partes(dress(r, { x: tint })).forEach((p, k) =>
+          expect(p === casa[k], `${tint}, planta ${floor}, parte ${k}`).toBe(false),
+        );
+      expect(partes(dress(r, { x: 'mar' }))[3]).toBe(casa[3]);
+    }
+  });
+  it('una sala en ruinas se queda como está', () => {
+    const r = room('dormitorio', { level: 0 });
+    expect(partes(dress(r, { x: 'noche' }))).toEqual(partes(r));
+  });
+  it('los colores van delante de los temas', () => {
+    const uno = TINT_IDS.findIndex(isTheme);
+    expect(TINT_IDS.slice(uno)).toEqual([...TINT_THEMES]);
   });
 });
 

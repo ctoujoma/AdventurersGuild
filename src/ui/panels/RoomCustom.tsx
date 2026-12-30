@@ -9,6 +9,7 @@ import {
   FEAST_PRICE,
   TINTS,
   TINT_FROM,
+  isTheme,
   decorSlots,
   isFeastDay,
   type DecorId,
@@ -125,7 +126,15 @@ function RoomTint({
         aria-label={t('paneles.roomcustom.colores_de_las_telas')}
       >
         {swatch(null)}
-        {tints.map((id) => swatch(id, muestra(id)))}
+        {tints.filter((id) => !isTheme(id)).map((id) => swatch(id, muestra(id)))}
+      </div>
+      <h4 class="qs-sub">{t('paneles.roomcustom.temas')}</h4>
+      <div
+        class="tav-swatches tint-grid"
+        role="radiogroup"
+        aria-label={t('paneles.roomcustom.temas')}
+      >
+        {tints.filter(isTheme).map((id) => swatch(id, muestra(id)))}
       </div>
       {onPreview && <small class="row-sub">{t('paneles.roomcustom.toca_un_color_para')}</small>}
       {locked && (

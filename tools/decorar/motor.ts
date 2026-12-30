@@ -11,7 +11,7 @@ import { generateHero } from '../../src/core/generate';
 import { bedsPerCell } from '../../src/core/rooms';
 import { Rng } from '../../src/core/rng';
 import type { Room } from '../../src/core/model';
-import { TINTS, TINT_FROM, TINT_IDS, type TintId } from '../../src/data/custom';
+import { isTheme, TINTS, TINT_FROM, TINT_IDS, type TintId } from '../../src/data/custom';
 import { ROOMS, type RoomType } from '../../src/data/rooms';
 import { Icon } from '../../src/ui/icons';
 import { lookOf } from '../../src/ui/view';
@@ -130,7 +130,8 @@ function base(tipo: string, nivel: number, tint: TintId | null, modo: Modo): Bas
   const obra = <T>(pinta: (r: Room) => T): T => {
     // La alcoba (dormitorio 5) ya lleva su color apagado.
     const alcoba = tipo === 'dormitorio' && nivel >= 5 && modo === 'suave';
-    if (!tint || modo === 'pared' || alcoba) return pinta(room);
+    // Un tema pinta la obra entera a su manera: no hay mitades.
+    if (!tint || modo === 'pared' || alcoba || isTheme(tint)) return pinta(room);
     if (modo === 'telas') return pinta({ ...room, tint: undefined } as Room);
     const t = TINTS[tint] as { ramp: readonly string[] };
     const antes = t.ramp;
@@ -148,7 +149,7 @@ function base(tipo: string, nivel: number, tint: TintId | null, modo: Modo): Bas
   });
   const lado = obra((r) => sideTex(theme, ROOM_H, [], 's', [], 1, r));
   const fl = floorTex(room, theme, iw, 's');
-  const techo = ceilingTex(theme, iw, 's');
+  const techo = ceilingTex(theme, iw, 's', room);
   const px = new Uint32Array(iw * ROOM_H);
   const suelo = new Int32Array(iw * ROOM_H).fill(-1);
   const ex = iw / 2;
@@ -429,7 +430,12 @@ function edificio(): PixelBuffer {
       camas: Array.from({ length: 5 }, (_, k) => bedsPerCell(room.type, k + 1) * room.w),
     };
   }),
-  colores: TINT_IDS.map((id) => ({ id, nombre: TINTS[id].name, tonos: TINTS[id].ramp })),
+  colores: TINT_IDS.map((id) => ({
+    id,
+    nombre: TINTS[id].name,
+    tonos: TINTS[id].ramp,
+    tema: isTheme(id),
+  })),
   objetos: Object.entries(OBJETOS as Record<string, Objeto>).map(([id, o]) => ({
     id,
     nombre: o.nombre,

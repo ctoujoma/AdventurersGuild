@@ -6,8 +6,8 @@
 import { GOALS, GOAL_LOG, GOAL_SLOTS, type GoalDef } from '../data/goals';
 import { TINT_IDS, type TintId } from '../data/custom';
 import { FEATS } from '../data/feats';
-import { FREE, unlockName, type UnlockId } from '../data/unlocks';
-import { GOAL_RANK_GOLD, levelRank, rankIndex, roomMax } from './balance';
+import { FREE, unlockMsg, unlockName, type UnlockId } from '../data/unlocks';
+import { GOAL_RANK_GOLD, RANKS, levelRank, rankIndex, roomMax } from './balance';
 import { grant, statValue } from './feats';
 import type { ActiveGoal, ChipKind, GameState, Goals, Reward } from './model';
 import { isBeta } from './motor/beta';
@@ -166,7 +166,25 @@ export function hasUnlock(s: GameState, id: UnlockId): boolean {
   if ('feat' in from) return (s.feats?.[from.feat.id] ?? 0) > from.tier;
   if (s.goals?.done[from.id]) return true;
   if ('stat' in from) return false;
+  // El rango que ya se pisó cuenta, aunque la fama haya bajado.
+  if ('have' in from && from.have === 'rep' && from.n <= (RANKS[s.rankSeen ?? 0]?.at ?? 0))
+    return true;
   return measure(s, from) >= ('room' in from ? from.level : from.n);
+}
+
+/**
+ * Al amanecer: se guardan las piezas ya ganadas que nadie había apuntado (el premio llegó después que
+ * la hazaña, o la sala se mejoró sin que saliera su objetivo). Así se cuentan y no se pierden aunque
+ * luego baje la fama o se derribe la sala.
+ */
+export function guardaGanadas(s: GameState, news: { t: Txt; k?: ChipKind }[]): void {
+  const nuevas = [...SOURCES.keys()].filter((id) => !s.unlocks?.includes(id) && hasUnlock(s, id));
+  if (!nuevas.length) return;
+  s.unlocks = [...(s.unlocks ?? []), ...nuevas];
+  news.push({
+    t: msg('objetivos.ya_ganado', { cosas: msg('general.lista', { xs: nuevas.map(unlockMsg) }) }),
+    k: 'good',
+  });
 }
 
 /**

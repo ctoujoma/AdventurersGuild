@@ -47,6 +47,7 @@ export type Counter =
   | 'grandes'
   | 'regalos'
   | 'visitas'
+  | 'recibidas'
   | 'juntos'
   | 'bosses';
 
@@ -54,6 +55,18 @@ export type Counter =
 export function bump(s: GameState, key: Counter, n = 1): void {
   const st = s.stats ?? emptyStats();
   s.stats = { ...st, [key]: (st[key] ?? 0) + n };
+}
+
+/** Lo hecho con amigos, según lo que guarda el navegador (de antes de que lo contara la partida). */
+export type Amistad = Partial<Record<'visitas' | 'recibidas' | 'regalos', number>>;
+
+/** Pone los contadores, como poco, en lo que consta; null si ya estaban. */
+export function consta(s: GameState, a: Amistad): Stats | null {
+  const st = s.stats ?? emptyStats();
+  const mas = Object.entries(a).filter(
+    ([k, n]) => Number.isFinite(n) && n > (st[k as keyof Amistad] ?? 0),
+  );
+  return mas.length ? { ...st, ...Object.fromEntries(mas) } : null;
 }
 
 /** Valor de un contador: un campo de Stats, 'safeDays', 'revanchas' (jefes) o 'byType:<tipo>'. */

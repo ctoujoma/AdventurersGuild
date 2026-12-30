@@ -37,6 +37,9 @@ hazanas:
   visitas:
     nombre: "De taberna en taberna"
     texto: "Visita {n, plural, one {una vez} other {# veces}} la taberna de un amigo"
+  recibidas:
+    nombre: "La puerta abierta"
+    texto: "Recibe {n, plural, one {una visita} other {# visitas}} de amigos en tu taberna"
   regalos:
     nombre: "Buenos vecinos"
     texto: "Manda {n, plural, one {un regalo} other {# regalos}} a tus amigos"

@@ -430,6 +430,12 @@
       #cont h4:first-child {
         margin-top: 0;
       }
+      #cont h4 small {
+        font: inherit;
+        font-weight: 400;
+        color: var(--soft);
+        margin-left: 6px;
+      }
       .g4 {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -632,18 +638,23 @@
           hielo: '5 expediciones',
           oro: '10.000 monedas con encargos',
           nieve: '20 días seguidos sin bajas',
-          brasa: '20 objetos hechos en los talleres',
           primavera: 'Taller del pintor a nivel 2',
-          cacao: 'Bodega a nivel 2',
-          crepusculo: '3 historias completas',
-          noche: '5 grandes encargos',
-          veneno: 'Vencer a un jefe que ha vuelto más fuerte',
-          dragon: 'Vencer a los 7 jefes que vuelven',
+          noche: '5 grandes encargos cumplidos',
+          dragon: 'Vence a 3 jefes que han vuelto más fuertes',
           mitril: 'Rango Mitril',
           marfil: 'Rango Leyenda',
           cielo: '5 visitas a tabernas de amigos',
-          fiesta: '5 regalos a amigos',
+          fiesta: '5 visitas de amigos a tu taberna',
           blason: '3 expediciones con un amigo',
+        };
+        const TEMA = {
+          noche: 'Azul de madrugada, estrellas en pared y techo, y luz de luna',
+          dragon: 'Escamas oscuras, madera quemada y luz de brasa',
+          mitril: 'Planchas remachadas, vigas de metal y luz fría',
+          marfil: 'Pared marfil con flores, madera clara y techo claro',
+          cielo: 'Nubes en la pared, madera encalada y luz de día',
+          fiesta: 'Carpa a rayas con banderines, y el techo de lona',
+          blason: 'Azul noche con escudos partidos y madera oscura',
         };
         const RAYAS = 'repeating-linear-gradient(135deg,#e4a672 0 5px,#945a3c 5px 10px)';
         const fondo = (c) => {
@@ -659,9 +670,9 @@
           salon: ['vino', ['farolillos', 'retrato', 'escudo', 'gato']],
           cocina: ['mar', ['hierbas', 'jarras']],
           dormitorio: [null, ['paisaje', 'redonda']],
-          biblioteca: ['bosque', ['globo', 'retrato']],
-          armas: ['ceniza', ['escudo', 'trofeo']],
-          veteranos: ['cacao', ['reloj', 'oso', 'candelabro']],
+          biblioteca: ['noche', ['globo', 'retrato']],
+          armas: ['blason', ['escudo', 'trofeo']],
+          veteranos: ['ceniza', ['reloj', 'oso', 'candelabro']],
           recibidor: ['vino', ['tapiz', 'banderines']],
           enfermeria: ['primavera', ['hierbas', 'jaula']],
           bodega: ['ocre', ['jarras', 'flores']],
@@ -670,7 +681,7 @@
           alquimia: ['bosque', ['hierbas', 'planta']],
           capilla: ['vino', ['estrella']],
           mapas: ['mar', ['paisaje']],
-          forja: ['brasa', ['escudo']],
+          forja: ['ocre', ['escudo']],
           servicio: ['lino', ['banderines']],
         };
         const ejemplo = () => {
@@ -704,6 +715,12 @@
           } catch {}
         };
         const vale = (g) => g && g.salas && SALAS.every((s) => g.salas[s.id]);
+        // Lo guardado con un color que ya no está: la sala, de la casa.
+        const limpia = (g) => {
+          for (const s of SALAS)
+            if (!COL.some((x) => x.id === g.salas[s.id].color)) g.salas[s.id].color = null;
+          return g;
+        };
         let abierta = null,
           sel = null,
           colorVisto = null,
@@ -1000,8 +1017,14 @@
           if (a.n < s.desde)
             return `<p>A nivel ${a.n} esta sala aún no se pinta: se puede desde el ${s.desde}.</p>`;
           const ya = c && COL.findIndex((x) => x.id === c) < 7;
-          return `<div class="det col"><h3>${nom(c)}${c ? `<small class="${ya ? '' : 'n'}">${ya ? 'Ya en el juego' : 'Nuevo'}</small>` : ''}</h3><p>${!c ? 'Los colores de siempre de la sala.' : DE[c] ? (ya ? 'Se gana: ' : 'Se ganaría: ') + DE[c].toLowerCase() + '.' : 'Se tiene desde el principio.'}</p>${c ? voto('C', c) : ''}</div>
- <div class="g6" role="group" aria-label="Colores">${[null, ...COL.map((x) => x.id)].map((k) => `<button class="s ${c === k ? 'on' : ''} ${e.votoC[k] === 'no' ? 'no' : ''}" data-c="${k ?? ''}" aria-pressed="${c === k}" aria-label="${nom(k)}" title="${nom(k)}" style="background:${fondo(k)}">${marca(e.votoC[k])}</button>`).join('')}</div>
+          const muestras = (ids, q) =>
+            `<div class="g6" role="group" aria-label="${q}">${ids.map((k) => `<button class="s ${c === k ? 'on' : ''} ${e.votoC[k] === 'no' ? 'no' : ''}" data-c="${k ?? ''}" aria-pressed="${c === k}" aria-label="${nom(k)}" title="${nom(k)}" style="background:${fondo(k)}">${marca(e.votoC[k])}</button>`).join('')}</div>`;
+          return `<div class="det col"><h3>${nom(c)}${c ? `<small class="${ya ? '' : 'n'}">${ya ? 'Ya en el juego' : 'Nuevo'}</small>` : ''}</h3><p>${!c ? 'Los colores de siempre de la sala.' : DE[c] ? (ya ? 'Se gana: ' : 'Se ganaría: ') + DE[c].toLowerCase() + '.' : 'Se tiene desde el principio.'}</p>${TEMA[c] ? `<p>${TEMA[c]}.</p>` : ''}${c ? voto('C', c) : ''}</div>
+ <h4>Colores <small>pared y telas</small></h4>${muestras([null, ...COL.filter((x) => !x.tema).map((x) => x.id)], 'Colores')}
+ <h4>Temas <small>también madera, suelo, techo y luz</small></h4>${muestras(
+   COL.filter((x) => x.tema).map((x) => x.id),
+   'Temas',
+ )}
  <button class="tex" data-todas>Ponerlo en todas las salas</button>`;
         }
         function objetos() {
@@ -1239,7 +1262,7 @@
 
         // ---------- arranque ----------
         function empieza(g) {
-          if (vale(g)) e = { ...e, ...g };
+          if (vale(g)) e = { ...e, ...limpia(g) };
           else e.salas = ejemplo();
           sig = 1 + Math.max(0, ...Object.values(e.salas).flatMap((s) => s.d.map((o) => o.id)));
           mundo.innerHTML =

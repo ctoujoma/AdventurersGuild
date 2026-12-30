@@ -68,12 +68,8 @@ export type TintId =
   | 'hielo'
   | 'oro'
   | 'nieve'
-  | 'brasa'
   | 'primavera'
-  | 'cacao'
-  | 'crepusculo'
   | 'noche'
-  | 'veneno'
   | 'dragon'
   | 'mitril'
   | 'marfil'
@@ -106,32 +102,41 @@ export const TINTS: Record<
   hielo: { name: t('personalizar.tintes.hielo.nombre'), ramp: [P.ocean, P.sky, P.cyan, P.white] },
   oro: { name: t('personalizar.tintes.oro.nombre'), ramp: [P.brick, P.orange, P.gold, P.lemon] },
   nieve: { name: t('personalizar.tintes.nieve.nombre'), ramp: [P.steel, P.fog, P.mist, P.white] },
-  brasa: { name: t('personalizar.tintes.brasa.nombre'), ramp: [P.wine, P.brick, P.orange, P.gold] },
   primavera: {
     name: t('personalizar.tintes.primavera.nombre'),
     ramp: [P.forest, P.leaf, P.lime, P.lemon],
   },
-  cacao: { name: t('personalizar.tintes.cacao.nombre'), ramp: [P.ebony, P.umber, P.cocoa, P.tan] },
-  crepusculo: {
-    name: t('personalizar.tintes.crepusculo.nombre'),
-    ramp: [P.grape, P.coral, P.gold, P.lemon],
-  },
-  noche: { name: t('personalizar.tintes.noche.nombre'), ramp: [P.black, P.black, P.navy, P.lemon] },
-  veneno: {
-    name: t('personalizar.tintes.veneno.nombre'),
-    ramp: [P.black, P.deep, P.lime, P.lemon],
-  },
-  dragon: { name: t('personalizar.tintes.dragon.nombre'), ramp: [P.wine, P.hot, P.gold, P.lemon] },
+  noche: { name: t('personalizar.tintes.noche.nombre'), ramp: [P.black, P.navy, P.slate, P.lemon] },
+  dragon: { name: t('personalizar.tintes.dragon.nombre'), ramp: [P.black, P.plum, P.red, P.gold] },
   mitril: {
     name: t('personalizar.tintes.mitril.nombre'),
     ramp: [P.slate, P.steel, P.cyan, P.white],
   },
   marfil: { name: t('personalizar.tintes.marfil.nombre'), ramp: [P.clay, P.sand, P.white, P.gold] },
   cielo: { name: t('personalizar.tintes.cielo.nombre'), ramp: [P.steel, P.mist, P.sky, P.white] },
-  fiesta: { name: t('personalizar.tintes.fiesta.nombre'), ramp: [P.ocean, P.gold, P.hot, P.cyan] },
+  fiesta: {
+    name: t('personalizar.tintes.fiesta.nombre'),
+    ramp: [P.wine, P.coral, P.sand, P.white],
+  },
   blason: { name: t('personalizar.tintes.blason.nombre'), ramp: [P.navy, P.red, P.white, P.sky] },
 };
 export const TINT_IDS = Object.keys(TINTS) as TintId[];
+
+/**
+ * Los que son un tema: además de las telas y la pared, pintan la madera, el suelo, el techo y la luz
+ * (`world/rooms/salas/temas.ts`). Son los difíciles de ganar.
+ */
+export const TINT_THEMES = [
+  'noche',
+  'dragon',
+  'mitril',
+  'marfil',
+  'cielo',
+  'fiesta',
+  'blason',
+] as const satisfies readonly TintId[];
+export type ThemeId = (typeof TINT_THEMES)[number];
+export const isTheme = (id: TintId): boolean => (TINT_THEMES as readonly TintId[]).includes(id);
 
 /** Desde qué nivel lleva telas cada sala (las que no salen aquí no tienen tema de color). */
 export const TINT_FROM: Partial<Record<RoomType, number>> = {

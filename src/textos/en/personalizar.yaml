@@ -43,18 +43,10 @@ tintes:
     nombre: "Gold"
   nieve:
     nombre: "Snow"
-  brasa:
-    nombre: "Ember"
   primavera:
     nombre: "Spring"
-  cacao:
-    nombre: "Cocoa"
-  crepusculo:
-    nombre: "Twilight"
   noche:
     nombre: "Night"
-  veneno:
-    nombre: "Venom"
   dragon:
     nombre: "Dragon"
   mitril:
@@ -200,3 +192,4 @@ premio:
   paredes: "{nombre, minus} walls"
   rotulo: "{nombre, minus} sign"
   tinte: "{nombre, minus} cloth"
+  tema: "{nombre, minus} room theme"

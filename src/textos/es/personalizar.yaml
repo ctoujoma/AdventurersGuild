@@ -45,18 +45,10 @@ tintes:
     nombre: "Oro"
   nieve:
     nombre: "Nieve"
-  brasa:
-    nombre: "Brasa"
   primavera:
     nombre: "Primavera"
-  cacao:
-    nombre: "Cacao"
-  crepusculo:
-    nombre: "Crepúsculo"
   noche:
     nombre: "Noche"
-  veneno:
-    nombre: "Veneno"
   dragon:
     nombre: "Dragón"
   mitril:
@@ -202,3 +194,4 @@ premio:
   paredes: "paredes de {nombre}"
   rotulo: "rótulo {nombre}"
   tinte: "telas color {nombre}"
+  tema: "tema {nombre} para las salas"

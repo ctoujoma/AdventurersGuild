@@ -8,6 +8,7 @@ import { endDay, newGame, reduce } from './game';
 import {
   checkGoals,
   goalProgress,
+  guardaGanadas,
   hasUnlock,
   tintsToShow,
   unlockProgress,
@@ -19,7 +20,7 @@ import { TINT_IDS } from '../data/custom';
 import type { GameState } from './model';
 import { RANKS } from './balance';
 import { Rng } from './rng';
-import { tx } from '../textos';
+import { tx, type Txt } from '../textos';
 
 const cumplir = (s: GameState, id: string) => {
   const g = s.goals!.active.find((a) => a.id === id)!;
@@ -246,9 +247,9 @@ describe('cosas que se ven', () => {
 
   it('lo ganado antes de que tuviera premio también se tiene', () => {
     // Una hazaña ya cobrada a la que luego se le añadió una pieza…
-    const s = { ...newGame('viejo'), unlocks: [], feats: { historias: 2 } };
-    expect(hasUnlock(s, 'tint:crepusculo')).toBe(true);
-    expect(hasUnlock({ ...s, feats: { historias: 1 } }, 'tint:crepusculo')).toBe(false);
+    const s = { ...newGame('viejo'), unlocks: [], feats: { expediciones: 2 } };
+    expect(hasUnlock(s, 'tint:hielo')).toBe(true);
+    expect(hasUnlock({ ...s, feats: { expediciones: 1 } }, 'tint:hielo')).toBe(false);
     // …y una sala mejorada sin que saliera su objetivo.
     const up = structuredClone(s);
     const bed = up.building.rooms.find((r) => r.type === 'dormitorio')!;
@@ -256,6 +257,37 @@ describe('cosas que se ven', () => {
     expect(hasUnlock(up, 'tint:mar')).toBe(false);
     bed.level = 2;
     expect(hasUnlock(up, 'tint:mar')).toBe(true);
+    // …que al amanecer se apuntan, y así no se pierden.
+    const news: { t: Txt }[] = [];
+    guardaGanadas(up, news);
+    expect(up.unlocks).toEqual(expect.arrayContaining(['tint:hielo', 'tint:mar']));
+    expect(news).toHaveLength(1);
+    bed.level = 1;
+    expect(hasUnlock(up, 'tint:mar')).toBe(true);
+    guardaGanadas(up, news);
+    expect(news).toHaveLength(1);
+  });
+
+  it('el rango que ya se pisó da su color aunque la fama haya bajado', () => {
+    const s = { ...structuredClone(newGame('bajon')), rep: 10 };
+    expect(hasUnlock({ ...s, rankSeen: 1 }, 'tint:ceniza')).toBe(false);
+    expect(hasUnlock({ ...s, rankSeen: 2 }, 'tint:ceniza')).toBe(true);
+  });
+
+  it('lo hecho con amigos antes de contarlo sube el contador, y nunca lo baja', () => {
+    const a = reduce(structuredClone(newGame('antes')), {
+      type: 'amistad',
+      llegan: 0,
+      consta: { visitas: 1, recibidas: 4, regalos: 2 },
+    });
+    expect(a.stats).toMatchObject({ visitas: 1, recibidas: 4, regalos: 2 });
+    // Llega una más, ya apuntada en el libro: se cuenta una vez.
+    const b = reduce(a, { type: 'amistad', llegan: 1, consta: { recibidas: 5 } });
+    expect(b.stats!.recibidas).toBe(5);
+    // En otro móvil el libro empieza vacío: sigue sumando.
+    const c = reduce(b, { type: 'amistad', llegan: 1, consta: { recibidas: 1 } });
+    expect(c.stats!.recibidas).toBe(6);
+    expect(reduce(c, { type: 'amistad', llegan: 0, consta: { visitas: 0 } })).toBe(c);
   });
 
   it('dice qué falta para un color y cuánto lleváis', () => {
@@ -272,7 +304,7 @@ describe('cosas que se ven', () => {
   it('los colores: primero los que se tienen, y sin Beta no salen los que piden Beta', () => {
     const s = structuredClone(newGame('colores'));
     s.unlocks = ['tint:nieve'];
-    const online = ['cielo', 'fiesta', 'blason', 'veneno', 'dragon'];
+    const online = ['cielo', 'fiesta', 'blason', 'dragon'];
     const sin = tintsToShow(s);
     expect(sin.slice(0, 4)).toEqual(['vino', 'bosque', 'lino', 'nieve']);
     for (const id of online) expect(sin).not.toContain(id);
@@ -289,9 +321,10 @@ describe('cosas que se ven', () => {
 
   it('las hazañas con amigos y de revanchas dan su color, solo con Beta', () => {
     const s = structuredClone(newGame('amigos'));
-    for (let i = 0; i < 5; i++) bump(s, 'regalos');
-    s.trophies.push({ jefe: { boss: 'bestia', vez: 1 } } as never);
-    expect(statValue(s, 'revanchas')).toBe(1);
+    for (let i = 0; i < 5; i++) bump(s, 'recibidas');
+    for (const boss of ['bestia', 'sierpe', 'dragona'])
+      s.trophies.push({ jefe: { boss, vez: 1 } } as never);
+    expect(statValue(s, 'revanchas')).toBe(3);
     checkFeats(s, new Rng(1), []);
     expect(hasUnlock(s, 'tint:fiesta')).toBe(false);
     setBeta(true);
@@ -301,8 +334,8 @@ describe('cosas que se ven', () => {
       setBeta(false);
     }
     expect(hasUnlock(s, 'tint:fiesta')).toBe(true);
-    expect(hasUnlock(s, 'tint:veneno')).toBe(true);
-    expect(hasUnlock(s, 'tint:dragon')).toBe(false);
+    expect(hasUnlock(s, 'tint:dragon')).toBe(true);
+    expect(hasUnlock(s, 'tint:cielo')).toBe(false);
   });
 
   it('cada pieza que no es de serie sale de algún sitio', () => {

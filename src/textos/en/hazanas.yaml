@@ -35,6 +35,9 @@ hazanas:
   visitas:
     nombre: "From tavern to tavern"
     texto: "Visit a friend’s tavern {n, plural, one {once} other {# times}}"
+  recibidas:
+    nombre: "Open door"
+    texto: "Receive {n, plural, one {one visit} other {# visits}} from friends at your tavern"
   regalos:
     nombre: "Good neighbors"
     texto: "Send your friends {n, plural, one {one gift} other {# gifts}}"

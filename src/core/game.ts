@@ -124,9 +124,9 @@ import { abreRegalo, mandaRegalo } from './regalo';
 import type { Regalo } from '../../puente/visitas';
 import { daCopa, type Premio } from './temporada';
 import type { RoomType } from '../data/rooms';
-import { arrival, bump, checkFeats, emptyStats } from './feats';
+import { arrival, bump, checkFeats, consta, emptyStats, type Amistad } from './feats';
 import { beatenBy, defeated } from './bestiary';
-import { checkGoals, tickGoals } from './goals';
+import { checkGoals, guardaGanadas, tickGoals } from './goals';
 import { stepRumors, takeRumor } from './rumors';
 import {
   advanceTutorial,
@@ -348,6 +348,8 @@ export type Action =
   | { type: 'visitaVuelve'; hero: string }
   | { type: 'visitaDeja'; n: number }
   | { type: 'visitaRecoge'; n: number }
+  /** Han venido `llegan` amigos o se ha ido a ver a `van`, y lo que consta en el navegador de antes. */
+  | { type: 'amistad'; llegan?: number; van?: number; consta?: Amistad }
   | { type: 'visitaInvita' }
   /** Un regalo para un amigo que ya va de camino (`item`, la pieza), y abrir el que mandan. */
   | { type: 'regaloManda'; r: Regalo; item?: string }
@@ -1671,7 +1673,15 @@ function reduceAction(state: GameState, action: Action): GameState {
         ? { ...state, palomar: { ...palomarDe(state), paloma: action.paloma } }
         : state;
     case 'visitaVuelve':
-      return suma(vuelveDeVisita(state, action.hero), 'visitas');
+      return vuelveDeVisita(state, action.hero);
+    case 'amistad': {
+      const { llegan = 0, van = 0 } = action;
+      const s = llegan > 0 || van > 0 ? { ...state } : state;
+      if (llegan > 0) bump(s, 'recibidas', llegan);
+      if (van > 0) bump(s, 'visitas', van);
+      const stats = consta(s, action.consta ?? {});
+      return stats ? { ...s, stats } : s;
+    }
     case 'visitaDeja':
       return dejaPropina(state, action.n);
     case 'visitaRecoge':
@@ -2711,6 +2721,7 @@ export function endDay(state: GameState, away = false): GameState {
   if (!s.over) {
     checkFeats(s, rng, events);
     checkGoals(s, rng, events);
+    guardaGanadas(s, events);
     // Los sucesos al azar esperan a que acabe el tutorial.
     if (!tutorialOn(s)) maybeEvent(s, rng);
   }

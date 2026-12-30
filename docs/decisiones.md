@@ -786,11 +786,33 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
 - **Panel de colores — Decidido (30 dic) y hecho:** entre el de antes y la A: seis por fila (cuatro filas), con
   aire y sin nombres; primero los que se tienen; los que faltan, a todo color con un candado. Al tocar uno se ve en la
   sala y debajo sale qué hay que hacer y cuánto se lleva (`unlockProgress`).
-- **Colores que no se parezcan — Hecho (30 dic):** crepúsculo era casi igual que morado: ahora es una puesta de sol. En
+- **Colores que no se parezcan — Hecho (30 dic):** crepúsculo era casi igual que morado (al final, fuera). En
   las salas manda el segundo tono (la pared) y ninguno lo repite (`tintes.test.ts`).
-- **Los 16 colores nuevos — Sin confirmar:** el usuario no tiene claro que le gusten todos y ve sobrecargadas las salas
-  con algunos (30 dic). Elige en el prototipo (https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT, código en
-  `tools/decorar`), donde también se prueba el color en toda la pared, en la pared oscura o solo en las telas.
+- **Colores nuevos, repasados (30 dic) — Pendiente de aprobar:** el usuario pidió que no repitan los de antes, que algunos
+  pinten más que la pared y que los requisitos tiren también de lo que se hace con amigos. Quedan 19: los siete de
+  siempre, cinco nuevos y siete **temas**, que pintan además madera, suelo, techo y luz (`salas/temas.ts`). Fuera cacao
+  (era ocre), brasa (lino), crepúsculo (oro) y veneno (verde de neón sobre negro). Requisitos:
+
+  | Color | Se gana con |
+  | --- | --- |
+  | Vino, bosque, lino | De serie |
+  | Mar, primavera | Dormitorio a 2; taller del pintor a 2 |
+  | Ocre, oro | 1500 y 10 000 monedas con encargos |
+  | Morado, rosa, nieve, hielo | 25 encargos; 15 curados; 20 días sin bajas; 5 expediciones |
+  | Ceniza | Rango de Plata |
+  | Tema Noche | 5 grandes encargos |
+  | Tema Dragón | 3 jefes que han vuelto más fuertes (Beta) |
+  | Tema Mitril, tema Marfil | Rango de Mitril; rango de Leyenda |
+  | Tema Cielo | 5 visitas a tabernas de amigos (Beta) |
+  | Tema Fiesta | 5 visitas de amigos a la propia (Beta) |
+  | Tema Blasón | 3 expediciones con un amigo (Beta) |
+
+- **Lo ya hecho cuenta — Hecho (30 dic):** al amanecer se apuntan las piezas ya ganadas (`guardaGanadas`); el rango
+  que se pisó vale aunque baje la fama; y las visitas recibidas y los regalos de antes salen del libro de visitas del
+  navegador (`consta`). Las idas cuentan una al día por amigo, como las que hacen ellos. Lo que no dejó rastro: las idas
+  de antes (consta una, como mucho), las expediciones con amigos y los grandes encargos.
+- **Dónde va el color — Sin decidir:** toda la pared, pared oscura o solo telas (se prueba en el prototipo,
+  https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT, código en `tools/decorar`). Los temas no dependen de esto.
 - **Decorar no va aún en el juego (30 dic):** primero, el prototipo en su página aparte.
 - **Documento para validar todo lo de salas, colores y decoración:** https://claude.ai/artifact/3oVy91JzErZqzosJchA2A3.
 - **DE1–DE16 — Pendiente:** un solo modo «Decorar» (salas, fachada y jardín) que sustituye a Personalizar, a Gremio ›

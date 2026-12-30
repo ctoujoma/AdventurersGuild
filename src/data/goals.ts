@@ -67,7 +67,7 @@ const ROOM_GOALS: [RoomType, number, Reward][] = [
   ['cocina', 3, { gold: 80, unlock: 'roof:tablilla' }],
   ['salon', 2, { gold: 50, unlock: 'walls:entramado' }],
   ['salon', 3, { gold: 100, rep: 3 }],
-  ['bodega', 2, { gold: 40, unlock: 'tint:cacao' }],
+  ['bodega', 2, { gold: 40 }],
   ['bodega', 3, { gold: 80 }],
   ['despensa', 2, { gold: 40 }],
   ['dormitorio', 2, { gold: 40, unlock: 'tint:mar' }],
