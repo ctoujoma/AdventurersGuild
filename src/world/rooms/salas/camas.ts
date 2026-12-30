@@ -37,7 +37,7 @@ import {
   type WallCtx,
 } from './kit';
 import { grandLamp } from './lamparas';
-import { tone } from './maestras-kit';
+import { restful, tone } from './maestras-kit';
 import * as Grand from './maestras-muebles';
 import * as Last from './cuatro-muebles';
 import { candleOn, web } from './piezas';
@@ -59,7 +59,8 @@ function perCell(room: Room): { n: number; tiers: 1 | 2 | 3 } {
   const lvl = room.level;
   if (room.type === 'servicio')
     return lvl < 2 ? { n: 2, tiers: 1 } : { n: 2, tiers: lvl >= 3 ? 3 : 2 };
-  return { n: lvl >= 2 ? 2 : 1, tiers: 2 };
+  // La obra maestra del dormitorio, de tres pisos: seis camas por hueco (`bedsPerCell`).
+  return { n: lvl >= 2 ? 2 : 1, tiers: room.type === 'dormitorio' && lvl >= 5 ? 3 : 2 };
 }
 
 /** Ancho de una litera (o un jergón), en el mundo. */
@@ -246,7 +247,7 @@ function bunkShelf(seed: number, style: Style): PixelBuffer {
 }
 
 /** Perchas de pared: un zurrón y, con nivel, una capa y un sombrero (o la espada del veterano). */
-function pegs(level: number, style: Style): PixelBuffer {
+function pegs(level: number, style: Style, q?: Ramp): PixelBuffer {
   return Prop.piece(11, 22, (b) => {
     b.hline(0, 0, 11, W[3]!);
     b.hline(0, 1, 11, W[2]!);
@@ -277,8 +278,8 @@ function pegs(level: number, style: Style): PixelBuffer {
       return;
     }
     if (level >= 2) {
-      b.rect(6, 3, 4, 15, level >= 3 ? P.ocean : P.wine);
-      b.vline(6, 3, 15, level >= 3 ? P.sky : P.red);
+      b.rect(6, 3, 4, 15, q?.[1] ?? (level >= 3 ? P.ocean : P.wine));
+      b.vline(6, 3, 15, q?.[2] ?? (level >= 3 ? P.sky : P.red));
       b.hline(6, 17, 4, P.plum);
     }
   });
@@ -494,11 +495,14 @@ function diceTable(): PixelBuffer {
 
 // ---------- Pared, suelo y sala ----------
 
-/** Nivel de la manta (el de `bedsOf`); en la obra maestra, la azul, a juego con su cielo. */
+/** Nivel de la manta (el de `bedsOf`); en la obra maestra, la azul. */
 const quiltOf = (room: Room) =>
   room.type === 'veteranos' || room.level >= 5 ? 3 : room.type === 'servicio' ? 1 : room.level;
-/** Los colores de esa manta: los de su nivel o los del tema de la sala. */
-export const quiltRamp = (room: Room): Ramp => cloth(room, Prop.bunkQuilt(quiltOf(room)));
+/** El dormitorio de los héroes en su nivel de obra maestra: la alcoba. */
+const isAlcove = (room: Room) => room.type === 'dormitorio' && room.level >= 5;
+/** Los colores de esa manta: los de su nivel o los del tema de la sala (apagados en la alcoba). */
+export const quiltRamp = (room: Room): Ramp =>
+  isAlcove(room) ? restful(room) : cloth(room, Prop.bunkQuilt(quiltOf(room)));
 
 function styleOf(room: Room): Style {
   return room.type === 'servicio' ? 'servicio' : room.type === 'veteranos' ? 'veterano' : 'tropa';
@@ -515,13 +519,13 @@ function wall(b: PixelBuffer, room: Room, look: SalonLook, { cells, ruin }: Wall
       if (style === 'veterano' && (lvl >= 2 || k === 0)) {
         const t = trophy(k, look.crest);
         b.blit(t, bx(x) - Math.floor(t.w / 2), 30 - t.h);
-        // (Las literas de la obra maestra llevan dosel de corona: taparían la repisa.)
-      } else if (style !== 'veterano' && lvl < 5) b.blit(bunkShelf(k, style), bx(x) - 7, 22);
+      } else if (style !== 'veterano') b.blit(bunkShelf(k, style), bx(x) - 7, 22);
     });
   // Las perchas, en el tramo de la derecha.
   const last = cells.at(-1)!;
   const winR = bx(last.win + WIN_HALF);
-  if (bx(last.x1) - winR >= 12) b.blit(pegs(lvl, style), winR + 1, 16);
+  if (bx(last.x1) - winR >= 12)
+    b.blit(pegs(lvl, style, isAlcove(room) ? quiltRamp(room) : undefined), winR + 1, 16);
   // Sin ventana: un cuadro (un paisaje) donde iría.
   for (const c of cells)
     if (!c.glass) {
@@ -537,21 +541,23 @@ function wall(b: PixelBuffer, room: Room, look: SalonLook, { cells, ruin }: Wall
 
 /**
  * Alfombra delante de cada grupo de camas desde el nivel 2 (los veteranos, piel de oso). En la
- * obra maestra no: el suelo es la tarima de estrellas.
+ * obra maestra, lisa y apagada.
  */
 function floor(b: PixelBuffer, room: Room): void {
-  if (room.level >= 5) return;
   if (room.level < 2 || room.type === 'servicio') return;
   const vet = room.type === 'veteranos';
   // La de la casa, del color de las mantas del nivel (granate, azul, morada); o la del tema.
-  const c = cloth(room, Prop.bunkQuilt(room.level));
+  const alcove = isAlcove(room);
+  const c = alcove ? quiltRamp(room) : cloth(room, Prop.bunkQuilt(room.level));
   const [edge, base, dot] = vet
     ? [P.bark, P.umber, P.cocoa]
-    : room.level >= 4
-      ? [P.gold, c[1], P.lemon]
-      : room.level >= 3
-        ? [c[0], c[1], P.gold]
-        : [c[0], c[1], c[2]];
+    : alcove
+      ? [c[2], c[1], c[1]]
+      : room.level >= 4
+        ? [P.gold, c[1], P.lemon]
+        : room.level >= 3
+          ? [c[0], c[1], P.gold]
+          : [c[0], c[1], c[2]];
   for (const s of stretchesOf(room, b.w)) {
     if (s.kind === 'right') continue;
     const x0 = Math.round(s.x0 + 6);
@@ -560,7 +566,7 @@ function floor(b: PixelBuffer, room: Room): void {
     b.rect(x0 + 1, 10, x1 - x0 - 2, FLOOR_D - 20, base);
     for (let x = x0 + 3; x < x1 - 2; x += 4) b.set(x, FLOOR_D / 2, dot);
     // En el nivel 4, con una cenefa dentro y flecos en las puntas.
-    if (room.level >= 4 && !vet) {
+    if (room.level >= 4 && !vet && !alcove) {
       b.rect(x0 + 3, 12, x1 - x0 - 6, 1, c[2]);
       b.rect(x0 + 3, FLOOR_D - 13, x1 - x0 - 6, 1, c[2]);
       for (let y = 10; y < FLOOR_D - 10; y += 2) {
@@ -581,13 +587,13 @@ function feature(
   // La chimenea, con volumen (ver `solid`).
   const grand = lvl >= 5 && style === 'tropa';
   const hearth = {
-    img: grand ? Grand.marbleHearth(tone(room)) : smallHearth(style),
+    img: grand ? Grand.alcoveHearth() : smallHearth(style),
     light: fire(6, 60, FIRE, false),
     box: true,
   };
   if (style === 'veterano') return k === 1 ? { img: weaponStand() } : hearth;
   if (style === 'servicio') return k === 1 ? { img: wardrobe(lvl, style) } : { img: washstand() };
-  return k === 1 ? { img: grand ? Grand.mirrorWardrobe() : wardrobe(lvl, style) } : hearth;
+  return k === 1 ? { img: grand ? Grand.nutWardrobe() : wardrobe(lvl, style) } : hearth;
 }
 
 /** Lo de debajo de cada ventana (bajo), según cuál sea. */
@@ -607,7 +613,6 @@ function underWindow(style: Style, j: number, room: Room): PixelBuffer {
     if (lvl >= 4) return Last.folkChest(tone(room));
     return j === 0 && lvl < 2 ? bucket() : chest(1);
   }
-  if (lvl >= 5) return j === 1 ? Grand.silverBasin() : Grand.starChest(quiltRamp(room));
   return j === 1 ? basinTable() : chest(lvl, quiltRamp(room));
 }
 
@@ -626,7 +631,7 @@ function things(room: Room, w: number): Thing[] {
         tiers === 1
           ? mat()
           : grand
-            ? Grand.canopyBunk(quiltRamp(room))
+            ? Grand.alcoveBunk(quiltRamp(room))
             : lvl >= 4 && style === 'veterano'
               ? Last.oakBunk(quiltRamp(room))
               : lvl >= 4 && style === 'servicio' && tiers === 3
@@ -650,7 +655,7 @@ function things(room: Room, w: number): Thing[] {
     if (tiers === 2 && bunks.length) t.push(wallLight(room, bx(bunks[0]!) + 3, 24, 0.4, 34));
   } else if (lvl >= 2)
     t.push(
-      at(grand ? Grand.moonTable(quiltRamp(room)) : nightstand(lvl), rx, WALL - 2, 0, {
+      at(grand ? Grand.alcoveTable() : nightstand(lvl), rx, WALL - 2, 0, {
         ...candle(14, lvl >= 4 ? 40 : 30, lvl >= 4 ? 0.6 : 0.4),
         color: CANDLE,
       }),

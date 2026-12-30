@@ -8,6 +8,7 @@ import { PixelBuffer } from '../../src/art/pixel';
 import { heroSprites } from '../../src/art/heroes/hero';
 import { roomMax } from '../../src/core/balance';
 import { generateHero } from '../../src/core/generate';
+import { bedsPerCell } from '../../src/core/rooms';
 import { Rng } from '../../src/core/rng';
 import type { Room } from '../../src/core/model';
 import { TINTS, TINT_FROM, TINT_IDS, type TintId } from '../../src/data/custom';
@@ -127,7 +128,9 @@ function base(tipo: string, nivel: number, tint: TintId | null, modo: Modo): Bas
   const theme = themeOf(room.floor);
   // La obra (pared y lados) lleva el color entero, su sombra o el de la casa.
   const obra = <T>(pinta: (r: Room) => T): T => {
-    if (!tint || modo === 'pared') return pinta(room);
+    // La alcoba (dormitorio 5) ya lleva su color apagado.
+    const alcoba = tipo === 'dormitorio' && nivel >= 5 && modo === 'suave';
+    if (!tint || modo === 'pared' || alcoba) return pinta(room);
     if (modo === 'telas') return pinta({ ...room, tint: undefined } as Room);
     const t = TINTS[tint] as { ramp: readonly string[] };
     const antes = t.ramp;
@@ -422,6 +425,8 @@ function edificio(): PixelBuffer {
       desde: TINT_FROM[room.type] ?? 9,
       juego: roomMax(room.type),
       max: Math.max(roomMax(room.type), artMax(room.type)),
+      // Las camas de cada nivel (solo en los dormitorios de héroes).
+      camas: Array.from({ length: 5 }, (_, k) => bedsPerCell(room.type, k + 1) * room.w),
     };
   }),
   colores: TINT_IDS.map((id) => ({ id, nombre: TINTS[id].name, tonos: TINTS[id].ramp })),

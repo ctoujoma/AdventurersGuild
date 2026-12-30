@@ -68,7 +68,7 @@ rango suben uno; precio, algo más del doble del nivel de antes.
 | Sala | Precio | Rango | Efecto propuesto |
 | --- | --- | --- | --- |
 | Cámara del tesoro | 2800 | Mitril | `VAULT_STORE` 80000 y `LOCK_TIME` 26 s. |
-| Dormitorio | 2300 | Platino | `DORM_REST` 4 (+4 de moral por noche en casa). Camas, las mismas. |
+| Dormitorio | 2300 | Platino | 6 camas por hueco (4 en el nivel 4), en literas de tres pisos; la moral, como en el 4 (pedido del usuario, 30 dic). |
 | Cocina | 2300 | Platino | `KITCHEN_STORE` 160 y `COOK_QUEUE` 36. |
 | Bodega | 2300 | Platino | `CELLAR_STORE` 240 y `BREW_QUEUE` 18. |
 | Sala de armas | 2700 | Mitril | `TRAIN_CAP` 13. |

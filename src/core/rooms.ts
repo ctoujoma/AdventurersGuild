@@ -283,11 +283,12 @@ export const syncFac = (s: GameState) => {
 };
 
 /**
- * Camas por hueco en un dormitorio (nivel + 1, hasta 4: dos literas) o en los cuartos de
- * veteranos (2 por nivel, hasta 4). Los niveles de arriba dan otras cosas (ver `DORM_REST`).
+ * Camas por hueco en un dormitorio (nivel + 1, hasta 4: dos literas; en el 5, que aún no se puede
+ * construir, seis: las mismas dos, de tres pisos) o en los cuartos de veteranos (2 por nivel, hasta
+ * 4). El 4 da otra cosa (ver `DORM_REST`).
  */
 export function bedsPerCell(type: RoomType, level: number): number {
-  if (type === 'dormitorio') return level > 0 ? Math.min(level + 1, 4) : 0;
+  if (type === 'dormitorio') return level >= 5 ? 6 : level > 0 ? Math.min(level + 1, 4) : 0;
   if (type === 'veteranos') return 2 * Math.min(level, 2);
   return 0;
 }

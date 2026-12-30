@@ -21,34 +21,21 @@ function links(p: PixelBuffer, x: number, y: number, n: number, light: string = 
   for (let k = 0; k < n; k++) p.set(x, y + k, k % 2 ? light : P.black);
 }
 
-/** La luna y las estrellas del dormitorio, colgadas de hilos de oro. */
+/** La luna del dormitorio, sola, con su llama en el hueco. */
 function moonLamp(): PixelBuffer {
   return Prop.piece(
-    27,
+    11,
     11,
     (p) => {
       for (let y = 1; y < 10; y++)
-        for (let x = 8; x < 19; x++) {
-          const d = Math.hypot(x + 0.5 - 13, y + 0.5 - 5.5);
-          const inner = Math.hypot(x + 0.5 - 15.6, y + 0.5 - 4) < 3.7;
-          if (d < 4.9 && !inner) p.set(x, y, d > 4 ? P.amber : x < 11 ? P.lemon : P.gold);
+        for (let x = 0; x < 11; x++) {
+          const d = Math.hypot(x + 0.5 - 5, y + 0.5 - 5.5);
+          const inner = Math.hypot(x + 0.5 - 7.6, y + 0.5 - 4) < 3.7;
+          if (d < 4.9 && !inner) p.set(x, y, d > 4 ? P.cocoa : x < 3 ? P.gold : P.amber);
         }
-      p.set(13, 0, P.amber);
-      // La estrella que arde en el hueco de la luna y otras dos a los lados.
-      for (const [x, y, n] of [
-        [16, 4, 0],
-        [4, 5, 5],
-        [23, 6, 6],
-        [1, 2, 2],
-        [26, 2, 2],
-      ] as const) {
-        p.vline(x, 0, n, P.amber);
-        p.set(x, y, P.white);
-        if (n === 2) continue;
-        p.hline(x - 1, y, 3, P.lemon);
-        p.vline(x, y - 1, 3, P.lemon);
-        p.set(x, y, P.white);
-      }
+      p.set(5, 0, P.cocoa);
+      p.set(8, 5, P.gold);
+      p.set(8, 4, P.lemon);
     },
     'none',
   );

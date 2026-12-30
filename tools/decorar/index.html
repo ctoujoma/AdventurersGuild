@@ -658,7 +658,7 @@
         const EJEMPLO = {
           salon: ['vino', ['farolillos', 'retrato', 'escudo', 'gato']],
           cocina: ['mar', ['hierbas', 'jarras']],
-          dormitorio: ['morado', ['paisaje', 'estrella', 'redonda']],
+          dormitorio: [null, ['paisaje', 'redonda']],
           biblioteca: ['bosque', ['globo', 'retrato']],
           armas: ['ceniza', ['escudo', 'trofeo']],
           veteranos: ['cacao', ['reloj', 'oso', 'candelabro']],
@@ -1044,7 +1044,7 @@
                   .join('')
               : '';
           pan.innerHTML = `<div class="tit"><button class="b" data-va="-1" aria-label="Sala anterior">‹</button><h2>${s.nombre}</h2><button class="b" data-va="1" aria-label="Sala siguiente">›</button><button class="b" data-x aria-label="Cerrar">×</button></div>
- <div class="niv">${bloque('Ya en el juego', 1, s.juego, a.n)}${s.max > s.juego ? bloque('Nuevo', s.juego + 1, s.max, a.n, 'n') : '<p>No tiene<br>nivel nuevo</p>'}</div>
+ <div class="niv">${bloque('Ya en el juego', 1, s.juego, a.n)}${s.max > s.juego ? bloque('Nuevo', s.juego + 1, s.max, a.n, 'n') : '<p>No tiene<br>nivel nuevo</p>'}${s.camas[a.n - 1] ? `<p class="camas">${s.camas[a.n - 1]} camas</p>` : ''}</div>
  <div class="tabs" role="tablist"><button role="tab" data-tab="color" aria-selected="${e.tab === 'color'}">Colores</button><button role="tab" data-tab="obj" aria-selected="${e.tab === 'obj'}">Objetos</button></div>
  <div id="cont" role="tabpanel">${e.tab === 'color' ? colores() : objetos()}</div>`;
           pan.querySelectorAll('.o').forEach((b) => {

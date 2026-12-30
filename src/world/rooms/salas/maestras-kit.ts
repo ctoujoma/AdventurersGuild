@@ -10,7 +10,7 @@ import { TINTS, type TintId } from '../../../data/custom';
 import type { RoomType } from '../../../data/rooms';
 import { BACK } from '../view3d';
 import { WIN_HALF, cellsOf } from './kit';
-import { cloth, type Cloth } from './tintes';
+import { cloth, tintOf, type Cloth } from './tintes';
 
 export const DARK: Ramp = [P.black, P.plum, P.bark, P.rust];
 /** Piedra clara de columnas y arcos (de la sombra a la luz). */
@@ -44,6 +44,15 @@ const HOUSE: Partial<Record<RoomType, TintId>> = {
 };
 /** Los cuatro tonos de la sala: los del tema elegido o los de la casa. */
 export const tone = (room: Room): Cloth => cloth(room, TINTS[HOUSE[room.type] ?? 'vino'].ramp);
+
+/**
+ * Los tonos del cuarto de dormir: los de la sala un paso más oscuros (el cuerpo de la tela es la
+ * sombra del color, no su brillo), y pizarra si no la han pintado. Para dormir, nada vivo.
+ */
+export function restful(room: Room): Cloth {
+  const [d, m, l] = cloth(room, [P.navy, P.slate, P.steel, P.fog]);
+  return tintOf(room) ? [P.navy, d, m, l] : [P.navy, P.slate, P.steel, P.fog];
+}
 
 /** Lo que tiene pintado cada una: la pared del fondo, las de los lados y el suelo. */
 export interface Finish {
@@ -275,90 +284,7 @@ export function lemons(b: PixelBuffer, x0: number, x1: number, y: number, dip: n
   }
 }
 
-// ---------- El dormitorio: el cielo de estrellas ----------
-
-/** Constelaciones: puntos (dentro de 24 × 16) y los trazos que los unen. */
-const SIGNS: { at: [number, number][]; lines: [number, number][] }[] = [
-  // El carro.
-  {
-    at: [
-      [0, 4],
-      [5, 2],
-      [10, 4],
-      [14, 7],
-      [21, 6],
-      [20, 13],
-      [13, 13],
-    ],
-    lines: [
-      [0, 1],
-      [1, 2],
-      [2, 3],
-      [3, 4],
-      [4, 5],
-      [5, 6],
-      [6, 3],
-    ],
-  },
-  // La jarra.
-  {
-    at: [
-      [3, 1],
-      [13, 1],
-      [14, 13],
-      [4, 13],
-      [19, 4],
-      [18, 10],
-    ],
-    lines: [
-      [0, 1],
-      [1, 2],
-      [2, 3],
-      [3, 0],
-      [1, 4],
-      [4, 5],
-      [5, 2],
-    ],
-  },
-  // El dragón.
-  {
-    at: [
-      [1, 12],
-      [5, 7],
-      [10, 9],
-      [13, 4],
-      [18, 6],
-      [22, 1],
-      [17, 13],
-    ],
-    lines: [
-      [0, 1],
-      [1, 2],
-      [2, 3],
-      [3, 4],
-      [4, 5],
-      [2, 6],
-    ],
-  },
-];
-
-/** Una constelación de oro: los trazos punteados y las estrellas en los cruces. */
-export function sign(b: PixelBuffer, x: number, y: number, k: number, ink: string = P.amber) {
-  const { at, lines } = SIGNS[k % SIGNS.length]!;
-  for (const [i, j] of lines) {
-    const [ax, ay] = at[i]!;
-    const [bx, by] = at[j]!;
-    const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
-    for (let s = 1; s < n; s++)
-      if (s % 2)
-        b.set(
-          x + Math.round(ax + ((bx - ax) * s) / n),
-          y + Math.round(ay + ((by - ay) * s) / n),
-          ink,
-        );
-  }
-  at.forEach(([sx, sy], i) => star(b, x + sx, y + sy, i % 3 === 0));
-}
+// ---------- El cielo de estrellas ----------
 
 /** Una estrella: un punto o, si es grande, con sus cuatro puntas. */
 export function star(b: PixelBuffer, x: number, y: number, big: boolean) {
@@ -383,39 +309,6 @@ export function nightSky(b: PixelBuffer, y0: number, y1: number, ramp: Ramp) {
       const h = speck(x, y);
       if (h < 0.016 * (1.1 - t)) b.set(x, y, h < 0.006 ? P.white : P.fog);
     }
-}
-
-/** La luna en cuarto, de oro. */
-export function moon(b: PixelBuffer, cx: number, cy: number, r: number) {
-  b.ellipse(cx, cy, r, r, (x, y) => {
-    const inner = Math.hypot(x + 0.5 - cx - r * 0.55, y + 0.5 - cy + r * 0.25) < r * 0.85;
-    return inner ? b.get(x, y) : x < cx - r * 0.45 ? P.lemon : P.gold;
-  });
-}
-
-/** Festones de tela de lado a lado bajo la viga, con sus borlas. */
-export function swags(b: PixelBuffer, y: number, xs: number[], [d, m, l, h]: Cloth, drop = 7) {
-  for (let k = 0; k + 1 < xs.length; k++) {
-    const [x0, x1] = [xs[k]!, xs[k + 1]!];
-    const w = x1 - x0;
-    for (let x = x0; x < x1; x++) {
-      const s = (x - x0) / Math.max(1, w - 1);
-      const dip = Math.round(2 + 4 * (drop - 2) * s * (1 - s));
-      for (let j = 0; j < dip; j++) {
-        // Los pliegues siguen la curva: bandas claras y oscuras.
-        const u = dip > 1 ? j / (dip - 1) : 0;
-        b.set(x, y + j, j === 0 ? d : u > 0.86 ? h : u > 0.6 ? l : u > 0.45 ? d : u > 0.2 ? l : m);
-      }
-      b.set(x, y + dip, P.gold);
-    }
-  }
-  for (const x of xs) {
-    if (x <= 0 || x >= b.w - 1) continue;
-    b.rect(x - 1, y, 3, 6, l);
-    b.vline(x + 1, y, 6, d);
-    b.hline(x - 1, y + 6, 3, P.gold);
-    b.vline(x, y + 7, 2, P.amber);
-  }
 }
 
 /** Zócalo de paneles pintados del color de la sala, con su filete de oro. */

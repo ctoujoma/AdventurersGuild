@@ -2,8 +2,8 @@
  * Obras maestras: el acabado del último nivel de cada sala (el 5 en estas siete; el 4 en las
  * demás, que están en `maestras-cuatro.ts`). Hasta entonces, el material lo pone la planta (yeso, madera, piedra o cueva: ver `acabados.ts`); aquí ya no: cada
  * sala tiene su propia arquitectura, esté en la planta que esté, para que se la reconozca de
- * lejos. La cocina, una galería de arcos con azulejo pintado; el dormitorio, un cielo de
- * estrellas; la bodega, una nave de arcos apuntados llena de barricas; la cámara del tesoro, de
+ * lejos. La cocina, una galería de arcos con azulejo pintado; el dormitorio, una
+ * alcoba de nogal y tela oscura; la bodega, una nave de arcos apuntados llena de barricas; la cámara del tesoro, de
  * lapislázuli y oro; la sala de armas, la de los campeones, con su friso de guerreros; la galería
  * de tiro, un bosque pintado entre troncos labrados; y la biblioteca, un muro de libros bajo un
  * cielo de constelaciones.
@@ -19,6 +19,7 @@ import { beam, planksV, plaster, stoneWall } from '../../paint';
 import { ROOM_H, PITCH } from '../layout';
 import { frame, goldCornice, goldPanels } from './acabados';
 import { cellsOf } from './kit';
+import type { Cloth } from './tintes';
 import { LAST } from './maestras-cuatro';
 import {
   DARK,
@@ -35,11 +36,7 @@ import {
   talavera,
   whiteTile,
   lemons,
-  sign,
-  star,
   nightSky,
-  moon,
-  swags,
   painted,
   dado,
   caskHead,
@@ -55,6 +52,7 @@ import {
   books,
   masterLevel,
   tone,
+  restful,
   type Finish,
 } from './maestras-kit';
 
@@ -149,61 +147,58 @@ const cocina: Finish = {
   },
 };
 
-// ---------- El dormitorio: el cielo de estrellas ----------
+// ---------- El dormitorio: la alcoba ----------
 
+/** Nogal del zócalo y de la tarima de la alcoba. */
+const NUT = [P.ebony, P.plum, P.bark, P.umber];
+
+/** El zócalo de tablas anchas con su moldura, de `y0` a `y1`. */
+function boards(b: PixelBuffer, y0: number, y1: number) {
+  b.rect(0, y0, b.w, y1 - y0, P.bark);
+  for (let x = 0; x < b.w; x += 12) {
+    b.vline(x, y0, y1 - y0, P.plum);
+    b.vline(x + 1, y0, y1 - y0, P.umber);
+  }
+  b.level = 2;
+  b.hline(0, y0, b.w, P.cocoa);
+  b.hline(0, y0 + 1, b.w, P.umber);
+  b.level = 0;
+  b.hline(0, y0 + 2, b.w, P.ebony);
+}
+
+/**
+ * El cuarto de dormir, tranquilo: tela lisa y oscura del color de la sala, que se apaga hacia el
+ * techo, unas pocas estrellas arriba y nogal hasta media altura. Ni columnas ni oro.
+ */
 const dormitorio: Finish = {
   wall(b, room, wain) {
-    const c = tone(room);
-    const [bw, rail] = [b.w, b.h - wain];
-    const bays = baysOf(room, bw);
-    nightSky(b, 3, rail - 3, [P.black, P.navy, c[0], c[1]]);
-    // Montes a lo lejos, sobre el listón: dos sierras, la de atrás más clara.
-    for (let x = 0; x < bw; x++) {
-      const far = Math.round(7 + Math.sin(x * 0.11) * 3 + Math.sin(x * 0.29 + 1) * 2);
-      const near = Math.round(4 + Math.sin(x * 0.17 + 2) * 2 + Math.sin(x * 0.41) * 1.4);
-      b.vline(x, rail - 3 - far, far, P.slate);
-      b.vline(x, rail - 3 - near, near, P.navy);
+    const c = restful(room);
+    const rail = b.h - wain;
+    nightCloth(b, 3, rail, c);
+    // Unas pocas estrellas entre las camas y el techo, y alguna más abajo.
+    for (let x = 5; x < b.w - 4; x += 9) {
+      const h = speck(x, 7);
+      b.set(x + Math.round(h * 5), 8 + Math.round(speck(x, 3) * 9), h > 0.7 ? P.tan : c[3]);
     }
-    let k = 0;
-    for (const s of bays) {
-      if (s.win || s.x1 - s.x0 < 26) continue;
-      const mid = Math.round((s.x0 + s.x1) / 2);
-      if (k % 2 === 0 && s.x1 - s.x0 > 40) moon(b, s.x0 + 9, 20, 5);
-      sign(b, mid - (s.x1 - s.x0 > 40 ? 5 : 12), 14, k++);
-    }
-    // Paneles pintados del color, con su filete de oro.
-    painted(b, rail - 3, bw, wain + 3, c);
-    for (const x of edgesOf(bays))
-      column(b, x, 6, rail - 2, [P.steel, P.mist, P.white, P.white], GILT);
-    goldCornice(b, 2, bw);
-    swags(b, 6, [0, ...edgesOf(bays), bw], c, 6);
+    boards(b, rail - 4, b.h);
+    beam(b, 0, 2, b.w, 4, NUT);
   },
   side(b, yt, yb, room) {
-    const c = tone(room);
-    const y = yb - 21;
-    for (let j = yt; j < y; j++)
-      for (let x = 0; x < b.w; x++)
-        b.set(x, j, rampAt([P.black, P.navy, c[0], c[1]], ((j - yt) / (y - yt)) * 0.95, x, j, 0.8));
-    for (let k = 0; k < 14; k++)
-      star(b, (k * 23 + 7) % b.w, yt + 16 + ((k * 17) % 44), k % 4 === 0);
-    b.rect(0, yt + 6, b.w, 7, c[1]);
-    b.hline(0, yt + 6, b.w, c[2]);
-    b.hline(0, yt + 13, b.w, P.gold);
-    goldCornice(b, yt + 2, b.w);
-    dado(b, y, yb, c);
+    nightCloth(b, yt, yb - 24, restful(room));
+    boards(b, yb - 24, yb);
+    beam(b, 0, yt + 2, b.w, 5, NUT);
   },
   floor(b) {
-    // Tarima oscura con estrellas de taracea.
-    planksV(b, 0, 0, b.w, b.h, 'estrellas', [P.black, P.plum, P.bark, P.umber], 6);
-    for (let y = 5; y < b.h - 3; y += 6)
-      for (let x = 10 + ((y - 5) % 12 ? 12 : 0); x < b.w - 6; x += 24) {
-        b.hline(x - 2, y, 5, P.amber);
-        b.vline(x, y - 1, 3, P.amber);
-        b.set(x, y, P.lemon);
-      }
-    frame(b, b.w, b.h, P.black, P.gold);
+    planksV(b, 0, 0, b.w, b.h, 'alcoba', [P.plum, P.bark, P.umber, P.mocha], 8);
   },
 };
+
+/** Tela lisa, de la sombra de arriba al color apagado de abajo. */
+function nightCloth(b: PixelBuffer, y0: number, y1: number, c: Cloth) {
+  for (let y = y0; y < y1; y++)
+    for (let x = 0; x < b.w; x++)
+      b.set(x, y, bayer(x, y) < ((y - y0) / (y1 - y0)) * 1.5 - 0.2 ? c[1] : c[0]);
+}
 
 // ---------- La bodega: la nave del vino ----------
 
@@ -681,20 +676,20 @@ export function masterWindow(b: PixelBuffer, x: number, y: number, room: Room): 
       );
   };
   // Las cortinas, por fuera del marco: la caída y el recogido con su lazo de oro.
-  const drape = () => {
+  const drape = (c: Cloth = tone(room), trim: string = P.gold) => {
     b.rect(L - 3, T - 2, W2 + 6, 3, c[1]);
-    b.hline(L - 3, T - 2, W2 + 6, P.gold);
+    b.hline(L - 3, T - 2, W2 + 6, trim);
     for (let i = 0; i < W2 + 6; i++) {
       const k = Math.round(1.4 * Math.sin(((i % 7) / 6) * Math.PI));
       b.vline(L - 3 + i, T + 1, k + 1, i % 7 < 3 ? c[2] : c[1]);
-      b.set(L - 3 + i, T + 1 + k, P.gold);
+      b.set(L - 3 + i, T + 1 + k, trim);
     }
     for (const s of [0, 1])
       for (let j = 0; j < 22; j++) {
         const w = j < 13 ? 4 - Math.floor(j / 6) : 2 + (j > 16 ? 1 : 0);
         const X = s ? L + W2 - 1 + (3 - w) : L - 2;
         for (let i = 0; i < w; i++)
-          b.set(X + i, T + 2 + j, j === 13 ? P.gold : [c[2], c[1], c[0], c[1]][(i + s) % 4]!);
+          b.set(X + i, T + 2 + j, j === 13 ? trim : [c[2], c[1], c[0], c[1]][(i + s) % 4]!);
       }
   };
   switch (room.type) {
@@ -725,9 +720,9 @@ export function masterWindow(b: PixelBuffer, x: number, y: number, room: Room): 
       break;
     }
     case 'dormitorio':
-      rim(P.amber, P.gold, P.rust);
-      drape();
-      sill(P.gold, P.amber, P.rust);
+      rim(P.umber, P.cocoa, P.plum);
+      drape(restful(room), restful(room)[2]);
+      sill(P.cocoa, P.umber, P.plum);
       break;
     case 'biblioteca': {
       // Arco de madera labrada con un sol naciente.

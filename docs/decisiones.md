@@ -767,6 +767,9 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   Jardín queda un resumen y el botón que lleva allí; en Obras se dice que la fachada está en Adornos.
 - **Obras maestras — Pendiente:** activar el último nivel de cada sala, con qué precio, rango y efecto
   ([`salas/niveles-nuevos.md`](salas/niveles-nuevos.md)).
+- **Dormitorio 5 — Rehecho (30 dic):** el usuario lo vio sobrecargado y con colores muy vivos para dormir. Ahora es una
+  alcoba de nogal y tela oscura (el color de la sala, un paso más apagado: `restful`), sin oro ni columnas, y con literas
+  de tres pisos: 6 camas por hueco en vez de 4. Falta su visto bueno.
 - **Panel de colores — Decidido (30 dic) y hecho:** entre el de antes y la A: seis por fila (cuatro filas), con
   aire y sin nombres; primero los que se tienen; los que faltan, a todo color con un candado. Al tocar uno se ve en la
   sala y debajo sale qué hay que hacer y cuánto se lleva (`unlockProgress`).

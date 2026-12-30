@@ -357,230 +357,117 @@ export function copperColumn(b: PixelBuffer, x: number, y: number) {
 
 // ---------- Dormitorio ----------
 
+/** Madera de nogal de la alcoba, de la sombra a la luz. */
+const NUT: Ramp = [P.ebony, P.plum, P.bark, P.umber, P.cocoa];
+
 /**
- * La litera con dosel de corona: columnillas de oro, el techo bordado de estrellas y las cortinas
- * recogidas. Los colchones, a la altura de siempre (contando desde el suelo).
+ * La litera de la alcoba: tres pisos de nogal, con el fondo cerrado, una cortina corrida a los pies
+ * y la escalerilla. Sin oro ni bordados: es para dormir. (Los colchones, donde los de `ROWS`.)
  */
-export function canopyBunk(quilt: Ramp): PixelBuffer {
-  const up = 8;
-  const h = 40 + up;
-  return Prop.piece(24, h, (b) => {
-    // Columnas torneadas, con anillos de oro.
+export function alcoveBunk(q: Ramp): PixelBuffer {
+  return Prop.piece(24, 60, (b) => {
+    b.rect(3, 3, 18, 55, NUT[0]!);
     for (const px of [0, 21]) {
-      b.rect(px, 4, 3, h - 4, W[2]!);
-      b.vline(px, 4, h - 4, W[4]!);
-      b.vline(px + 2, 4, h - 4, W[1]!);
-      for (let y = 8; y < h; y += 6) b.hline(px, y, 3, P.amber);
-      b.rect(px, h - 3, 3, 3, P.gold);
-      b.hline(px, h - 1, 3, P.rust);
+      b.rect(px, 1, 3, 59, NUT[3]!);
+      b.vline(px, 1, 59, NUT[4]!);
+      b.vline(px + 2, 1, 59, NUT[1]!);
     }
-    // El fondo del cabecero: la noche, con sus estrellas.
-    b.rect(3, 8, 18, h - 12, P.navy);
-    for (const [x, y] of [
-      [5, 11],
-      [12, 10],
-      [18, 12],
-      [15, 28],
-      [6, 29],
-      [19, 30],
-    ] as const)
-      b.set(x, y, P.lemon);
-    for (const my of [6 + up, 26 + up]) {
-      b.rect(3, my + 6, 18, 3, W[3]!);
-      b.hline(3, my + 6, 18, P.gold);
-      b.hline(3, my + 8, 18, W[1]!);
-      b.rect(3, my + 1, 18, 5, P.white);
-      b.hline(3, my + 5, 18, P.mist);
-      // Dos almohadas, la de atrás de color.
-      b.rect(3, my - 2, 5, 4, quilt[2]!);
-      b.rect(4, my - 1, 5, 4, P.white);
-      b.hline(4, my + 2, 5, P.mist);
-      b.rect(9, my, 12, 6, quilt[1]!);
-      b.hline(9, my, 12, quilt[3]!);
-      b.hline(9, my + 1, 12, quilt[2]!);
-      b.hline(9, my + 5, 12, P.gold);
-      // Una luna bordada.
-      b.set(14, my + 2, P.gold);
-      b.set(13, my + 3, P.gold);
-      b.set(14, my + 4, P.gold);
-      b.set(18, my + 3, P.lemon);
+    // La cornisa, con una luna tallada.
+    b.rect(0, 0, 24, 4, NUT[3]!);
+    b.hline(0, 0, 24, NUT[4]!);
+    b.hline(0, 3, 24, NUT[1]!);
+    b.vline(11, 1, 2, P.tan);
+    b.set(12, 1, P.tan);
+    for (const my of [6, 26, 46]) {
+      b.rect(3, my + 6, 18, 3, NUT[3]!);
+      b.hline(3, my + 6, 18, NUT[4]!);
+      b.hline(3, my + 8, 18, NUT[1]!);
+      b.rect(3, my + 2, 18, 4, P.mist);
+      b.hline(3, my + 5, 18, P.fog);
+      // La almohada y la manta lisa, con el embozo.
+      b.rect(3, my, 6, 4, P.mist);
+      b.hline(3, my, 5, P.white);
+      b.hline(3, my + 3, 6, P.fog);
+      b.rect(9, my, 12, 6, q[2]!);
+      b.hline(9, my, 12, q[3]!);
+      b.hline(9, my + 5, 12, q[1]!);
+      for (let x = 13; x < 20; x += 3) b.vline(x, my + 2, 3, q[1]!);
+      b.vline(9, my, 5, P.mist);
     }
-    // El dosel: la corona de tela con su remate y los festones.
-    for (let y = 0; y < 7; y++) {
-      const hw = Math.round(3 + 9 * (y / 6) ** 0.6);
-      b.hline(12 - hw, y, hw * 2, quilt[1]!);
-      b.hline(12 - hw, y, Math.round(hw * 0.7), quilt[2]!);
-      b.hline(12 + Math.round(hw * 0.5), y, hw - Math.round(hw * 0.5), quilt[0]!);
-    }
-    b.hline(9, 0, 6, P.gold);
-    b.set(12, 0, P.lemon);
-    b.hline(0, 6, 24, P.gold);
-    for (let x = 0; x < 24; x++) {
-      const k = 1 + Math.round(1.6 * Math.sin(((x % 8) / 7) * Math.PI));
-      b.vline(x, 7, k, quilt[2]!);
-      b.set(x, 7 + k, P.gold);
-    }
-    // Las cortinas, recogidas a los lados con su lazo de oro.
-    for (const [x, d] of [
-      [3, 1],
-      [20, -1],
+    // La escalerilla, en el larguero de los pies.
+    for (let y = 9; y < 56; y += 5) b.hline(21, y, 3, NUT[1]!);
+    // La cortina de cada piso, recogida a los pies.
+    for (const [y, h] of [
+      [4, 2],
+      [15, 11],
+      [35, 11],
     ] as const) {
-      b.vline(x, 9, h - 14, quilt[2]!);
-      b.vline(x + d, 9, 8, quilt[1]!);
-      b.hline(Math.min(x, x + d), 18, 2, P.gold);
-      b.set(x + d, 20, quilt[1]!);
+      b.rect(19, y, 2, h, q[1]!);
+      b.vline(19, y, h, q[2]!);
     }
   });
 }
 
-/** El arcón de las estrellas: lacado, con herrajes de oro y una colcha doblada encima. */
-export function starChest(q: Ramp): PixelBuffer {
-  return Prop.piece(24, 19, (p) => {
-    p.rect(0, 9, 24, 8, P.navy);
-    p.ellipse(12, 9, 12, 4.5, P.navy);
-    p.ellipse(11, 8, 9, 3, P.slate);
-    p.rect(0, 9, 24, 8, P.navy);
-    p.hline(0, 9, 24, P.gold);
-    p.hline(0, 10, 24, P.rust);
-    for (const x of [0, 5, 18, 23]) p.vline(x, 7, 10, P.amber);
-    p.rect(10, 8, 4, 5, P.gold);
-    p.set(11, 10, P.black);
-    p.set(12, 10, P.black);
-    for (const [x, y] of [
-      [3, 13],
-      [8, 14],
-      [16, 13],
-      [20, 14],
-    ] as const) {
-      p.set(x, y, P.lemon);
+/** El armario de la alcoba: nogal liso, con un espejo estrecho entre las dos puertas. */
+export function nutWardrobe(): PixelBuffer {
+  return Prop.piece(26, 46, (p) => {
+    p.rect(0, 2, 26, 42, NUT[2]!);
+    p.rect(0, 0, 26, 3, NUT[4]!);
+    p.hline(0, 2, 26, NUT[1]!);
+    p.vline(0, 3, 41, NUT[4]!);
+    p.vline(25, 3, 41, NUT[1]!);
+    for (const x of [2, 18]) {
+      p.rect(x, 5, 6, 36, NUT[3]!);
+      p.vline(x, 5, 36, NUT[4]!);
+      p.vline(x + 5, 5, 36, NUT[1]!);
+      p.hline(x + 1, 22, 4, NUT[1]!);
     }
-    p.rect(0, 17, 3, 2, P.gold);
-    p.rect(21, 17, 3, 2, P.gold);
-    p.rect(5, 1, 14, 4, q[2]!);
-    p.hline(5, 1, 14, q[3]!);
-    p.hline(5, 3, 14, P.gold);
-    p.hline(5, 4, 14, q[1]!);
+    // El espejo, apagado: el reflejo es la penumbra del cuarto.
+    p.rect(9, 5, 8, 36, NUT[1]!);
+    p.rect(10, 6, 6, 34, P.steel);
+    p.rect(10, 6, 6, 12, P.fog);
+    p.line(11, 16, 14, 9, P.mist);
+    p.set(7, 23, P.tan);
+    p.set(18, 23, P.tan);
+    p.rect(1, 44, 3, 2, NUT[1]!);
+    p.rect(22, 44, 3, 2, NUT[1]!);
   });
 }
 
-/** La mesilla redonda con su mantel y el candelabro de plata de tres velas. */
-export function moonTable(q: Ramp): PixelBuffer {
-  return Prop.piece(11, 21, (p) => {
-    p.ellipse(5.5, 11, 5.5, 1.6, q[2]!);
-    for (let y = 11; y < 20; y++) {
-      p.hline(0, y, 11, q[1]!);
-      for (const x of [1, 5, 9]) p.set(x, y, q[2]!);
-      for (const x of [3, 7]) p.set(x, y, q[0]!);
-    }
-    for (let x = 0; x < 11; x += 2) p.set(x, 20, P.gold);
-    p.hline(0, 11, 11, q[3]!);
-    p.hline(0, 18, 11, P.gold);
-    p.vline(5, 5, 5, P.fog);
-    p.hline(4, 9, 3, P.white);
-    p.hline(1, 6, 9, P.fog);
-    p.set(1, 5, P.white);
-    p.set(9, 5, P.white);
-    for (const [x, y] of [
-      [1, 5],
-      [5, 4],
-      [9, 5],
-    ] as const) {
-      p.vline(x, y - 2, 2, P.white);
-      p.set(x, y - 3, P.lemon);
-      p.set(x, y - 4, P.gold);
-    }
-  });
-}
-
-/** El armario de luna: dos espejos altos y el copete con el cielo tallado. */
-export function mirrorWardrobe(): PixelBuffer {
+/** La chimenea de la alcoba: piedra gris, repisa de nogal y el fuego bajo. */
+export function alcoveHearth(): PixelBuffer {
   return Prop.piece(26, 48, (p) => {
-    for (let x = 0; x < 26; x++) {
-      const k = Math.round(6 * Math.sin((x / 25) * Math.PI));
-      p.vline(x, 7 - k, k + 1, W[2]!);
-      p.set(x, 7 - k, P.gold);
-    }
-    p.ellipse(13, 5, 2.5, 2.5, P.lemon);
-    p.ellipse(14.2, 4.4, 2, 2, W[2]!);
-    p.set(7, 6, P.lemon);
-    p.set(19, 6, P.lemon);
-    p.rect(0, 7, 26, 39, W[2]!);
-    p.hline(0, 7, 26, P.gold);
-    p.hline(0, 8, 26, P.rust);
-    p.vline(0, 9, 37, W[4]!);
-    for (const x of [2, 14]) {
-      p.rect(x, 10, 10, 32, P.amber);
-      p.rect(x + 1, 11, 8, 30, P.fog);
-      p.rect(x + 1, 11, 8, 12, P.mist);
-      p.line(x + 2, 20, x + 7, 13, P.white);
-      p.line(x + 2, 22, x + 8, 14, P.white);
-      p.line(x + 3, 36, x + 7, 30, P.mist);
-      p.hline(x + 1, 40, 8, P.steel);
-    }
-    p.vline(12, 24, 4, P.gold);
-    p.vline(13, 24, 4, P.lemon);
-    p.rect(0, 44, 26, 2, P.amber);
-    p.rect(1, 46, 4, 2, P.gold);
-    p.rect(21, 46, 4, 2, P.gold);
+    const stone = [P.black, P.navy, P.slate, P.steel, P.fog];
+    stoneWall(p, 5, 0, 16, 25, 'tiro-alcoba', { ramp: stone, bw: 6, bh: 4 });
+    stoneWall(p, 1, 27, 24, 21, 'hogar-alcoba', { ramp: stone, bw: 6, bh: 4 });
+    p.rect(0, 24, 26, 3, NUT[3]!);
+    p.hline(0, 24, 26, NUT[4]!);
+    p.hline(0, 26, 26, NUT[1]!);
+    // En la repisa, dos libros y una vela.
+    p.rect(3, 19, 2, 5, P.wine);
+    p.rect(5, 20, 2, 4, P.forest);
+    candleOn(p, 20, 24, 3);
+    p.ellipse(13, 36, 7, 5, P.black);
+    p.rect(6, 36, 14, 12, P.black);
+    p.hline(8, 46, 10, W[3]!);
+    p.hline(9, 45, 8, P.orange);
+    p.set(12, 44, P.gold);
   });
 }
 
-/** La chimenea de mármol, con dos columnillas, el reloj en la repisa y el tiro pintado. */
-export function marbleHearth(c: Cloth): PixelBuffer {
-  return Prop.piece(26, 50, (p) => {
-    // El tiro, con un cuadro redondo del sol.
-    p.rect(5, 0, 16, 25, P.mist);
-    p.vline(5, 0, 25, P.white);
-    p.vline(20, 0, 25, P.fog);
-    for (let y = 6; y < 25; y += 8) p.hline(5, y, 16, P.fog);
-    p.ellipse(13, 11, 6, 6, P.gold);
-    p.ellipse(13, 11, 4.8, 4.8, c[1]);
-    p.ellipse(13, 11, 2.4, 2.4, P.lemon);
-    for (let k = 0; k < 8; k++) {
-      const a = (k * Math.PI) / 4;
-      p.set(Math.round(12.5 + Math.cos(a) * 4), Math.round(10.5 + Math.sin(a) * 4), P.gold);
-    }
-    // La repisa, con el reloj entre dos velas.
-    p.rect(0, 25, 26, 3, P.white);
-    p.hline(0, 27, 26, P.amber);
-    p.rect(11, 20, 5, 5, P.gold);
-    p.rect(12, 21, 3, 3, P.white);
-    p.set(13, 21, P.black);
-    p.set(13, 22, P.black);
-    candleOn(p, 2, 25, 3);
-    candleOn(p, 22, 25, 3);
-    // El cuerpo y las columnillas.
-    p.rect(1, 28, 24, 22, P.mist);
-    for (const x of [1, 21]) {
-      p.rect(x, 28, 4, 22, P.white);
-      p.vline(x + 3, 28, 22, P.fog);
-      p.rect(x, 28, 4, 2, P.gold);
-      p.rect(x, 48, 4, 2, P.gold);
-    }
-    p.ellipse(13, 36, 7, 5, P.amber);
-    p.ellipse(13, 36.5, 6, 4.5, P.black);
-    p.rect(7, 36, 12, 14, P.black);
-    p.hline(8, 48, 10, W[3]!);
-    p.hline(9, 47, 8, P.orange);
-    p.set(12, 46, P.gold);
-    p.set(15, 46, P.lemon);
-  });
-}
-
-/** El tocador bajo la ventana: jofaina de plata y jarra sobre mármol. */
-export function silverBasin(): PixelBuffer {
-  return Prop.piece(22, 18, (p) => {
-    marbleTop(p, 7, 22);
-    for (const x of [2, 17]) leg(p, x, 10, 18);
-    p.hline(5, 14, 12, W[2]!);
-    p.ellipse(9, 5.5, 6, 2, P.fog);
-    p.ellipse(9, 5, 4.5, 1.2, P.sky);
-    p.hline(5, 4, 5, P.white);
-    p.rect(17, 1, 3, 6, P.mist);
-    p.vline(17, 1, 6, P.white);
-    p.set(20, 2, P.fog);
-    p.set(20, 3, P.fog);
-    p.hline(17, 0, 3, P.gold);
+/** La mesilla: un cajón de nogal, un libro y una sola vela. */
+export function alcoveTable(): PixelBuffer {
+  return Prop.piece(11, 20, (p) => {
+    p.rect(0, 9, 11, 2, NUT[4]!);
+    p.rect(1, 11, 9, 9, NUT[3]!);
+    p.vline(1, 11, 9, NUT[4]!);
+    p.vline(9, 11, 9, NUT[1]!);
+    p.hline(2, 15, 7, NUT[1]!);
+    p.set(5, 13, P.tan);
+    p.rect(6, 7, 5, 2, P.slate);
+    p.hline(6, 8, 5, P.mist);
+    p.rect(1, 8, 4, 1, P.steel);
+    candleOn(p, 2, 8, 4);
   });
 }
 
