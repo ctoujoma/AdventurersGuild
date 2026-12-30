@@ -59,6 +59,21 @@ al último), `rampas` (`enemigo`, `ramp`) y `anims` (`enemigo`, `seq`: todas sus
 - **Colores de un mismo dibujo:** `calcoArt(..., { ramp })` cambiando solo una familia de color (la
   capa del contrabandista) y `ExpFoe.looks` para que cada uno del grupo lleve uno.
 
+## Por código (`src/art/bichos.ts`)
+
+Murciélago, avispa, espectro (tres colores cada uno) y orco (opción A, el trol calcado a tres cuartos;
+opción B, el trasgo crecido; dos pieles). **A la espera del visto bueno del usuario** (página
+«Enemigos nuevos: a decidir», https://claude.ai/artifact/JgummXX5NJaSes3Ego2tB5): aún no salen en ningún sitio.
+
+- Mismo contrato que los calcados. `bola` da volumen, `pieza` separa con contorno oscuro y cada pose
+  es una llamada con sus ángulos y su sitio.
+- **Los que vuelan** llevan la altura en el dibujo (aire por debajo): la sombra del visor ya queda
+  separada en el suelo. `FoeArt.vuela` dice a cuántos fps aletea, quieto y al andar (`foeFrame`).
+- **Orcos:** `aTamano` promedia, vuelve a la paleta, rehace el contorno y repone el ojo (a lo bruto,
+  se pierde).
+- Capturas: `tools/bichos-hoja.ts` (todos los fotogramas), `tools/bichos-visor.ts` (pelea de día y de
+  noche) y `tools/bichos-pagina.ts` (los datos de la página).
+
 ## Calco (`calco3.py`)
 
 - **`k`:** cuántos píxeles de la referencia caben en un píxel del juego. Se elige por el tamaño final;
