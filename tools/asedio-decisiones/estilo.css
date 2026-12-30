@@ -1,0 +1,371 @@
+/* Siempre de noche, como las capturas. */
+:root {
+  color-scheme: dark;
+  --bg: #1a2b2a;
+  --hondo: #10191d;
+  --hoja: #243a37;
+  --linea: #47625b;
+  --ink: #f6ead3;
+  --soft: #bccabb;
+  --fuego: #ff9a56;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  scroll-padding: 20px 0 110px;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    18px/1.5 'Alegreya Sans',
+    'Trebuchet MS',
+    sans-serif;
+  font-variant-numeric: lining-nums;
+  overflow-x: clip;
+  padding-bottom: 96px;
+}
+h1,
+h2,
+h3 {
+  font-family: 'Pixelify Sans', 'Courier New', monospace;
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(36px, 6vw, 54px);
+}
+h2 {
+  font-size: clamp(27px, 3.6vw, 36px);
+}
+h3 {
+  font-size: 23px;
+}
+p {
+  margin: 0.5em 0;
+  max-width: 64ch;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.ancho {
+  max-width: 1160px;
+  margin: auto;
+  padding: 0 20px;
+}
+main section.ancho,
+.franja {
+  padding-block: 52px;
+}
+.franja {
+  background: var(--hondo);
+}
+.pie {
+  color: var(--soft);
+  font-size: 16px;
+  max-width: 78ch;
+}
+header {
+  background: #14131f;
+  padding: 36px 0 28px;
+}
+header p:not(.pie) {
+  font-size: 20px;
+}
+/* El plano: en el móvil se desliza de lado. */
+#marco {
+  overflow-x: auto;
+  margin: 20px 0;
+}
+#plano {
+  position: relative;
+  width: max(720px, min(100%, 1240px));
+  margin: auto;
+}
+#plano img {
+  width: 100%;
+}
+#plano button {
+  position: absolute;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+#plano button span {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: #14131f;
+  font:
+    700 19px/1 'Alegreya Sans',
+    sans-serif;
+}
+#plano button.esta {
+  box-shadow: inset 0 0 0 3px var(--fuego);
+}
+#plano button.esta span {
+  background: var(--fuego);
+}
+#salas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 4px 20px;
+}
+#salas button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  width: 100%;
+  padding: 8px;
+  min-height: 44px;
+  line-height: 1.35;
+}
+#salas button.esta {
+  background: #2b2938;
+}
+#salas i {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--fuego);
+}
+#salas span {
+  color: var(--soft);
+  display: block;
+  font-size: 17px;
+}
+.fotos {
+  display: grid;
+  grid-template-columns: minmax(0, 3.45fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 20px;
+}
+figure {
+  margin: 0;
+}
+figcaption {
+  margin-top: 8px;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--soft);
+}
+figcaption b {
+  color: var(--ink);
+}
+.dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 56px;
+  margin: 24px 0;
+}
+.papeles > div {
+  background: var(--hoja);
+  padding: 20px 24px;
+}
+.barras > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  margin: 10px 0;
+  line-height: 1.3;
+}
+.barras b {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.barras s {
+  grid-column: 1/-1;
+  height: 12px;
+  background: #26353a;
+  margin-top: 4px;
+}
+.barras s::before {
+  content: '';
+  display: block;
+  height: 100%;
+  width: var(--n);
+  background: var(--fuego);
+}
+ul {
+  padding-left: 1.1em;
+  margin: 16px 0 0;
+}
+li + li {
+  margin-top: 6px;
+}
+.lista {
+  columns: 2 300px;
+}
+#salas li + li {
+  margin: 0;
+}
+.punto {
+  border-top: 2px solid var(--linea);
+}
+.bandas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+.bandas img {
+  width: 100%;
+  image-rendering: pixelated;
+}
+.decs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+.decs > :only-child {
+  grid-column: 1/-1;
+  max-width: 720px;
+}
+.dec {
+  background: var(--hoja);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+}
+fieldset {
+  border: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  flex: 1;
+}
+legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font:
+    600 22px/1.2 'Pixelify Sans',
+    monospace;
+}
+.op {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  padding: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  line-height: 1.35;
+  border: 2px solid transparent;
+}
+.op:hover {
+  background: #2d4642;
+}
+.op:has(:checked) {
+  background: #17272a;
+  border-color: var(--fuego);
+}
+.op input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--fuego);
+}
+.op em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--fuego);
+  margin-left: 8px;
+}
+.op span {
+  grid-column: 2;
+  color: var(--soft);
+  font-size: 17px;
+}
+textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  background: #14211f;
+  color: var(--ink);
+  border: 2px solid var(--linea);
+  border-radius: 0;
+  font: inherit;
+  font-size: 17px;
+  resize: vertical;
+}
+textarea::placeholder {
+  color: #9fb0a2;
+}
+.fin label {
+  display: block;
+  margin: 8px 0;
+}
+#barra {
+  position: fixed;
+  inset: auto 0 0;
+  background: #14131f;
+  border-top: 2px solid var(--linea);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 10px 16px;
+  font-size: 17px;
+}
+#barra button {
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--fuego);
+  color: #14131f;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#barra #copia {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--linea);
+}
+:focus-visible,
+.op:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .dos,
+  .decs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bandas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
+  }
+  .fotos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fotos .movil img {
+    width: min(270px, 100%);
+  }
+  main section.ancho,
+  .franja {
+    padding-block: 38px;
+  }
+  #cuenta {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  body {
+    padding-bottom: 130px;
+  }
+}

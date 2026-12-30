@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Asaltar nosotros: decisiones</title>
+    <meta
+      name="claude:search"
+      content="Propuesta para que el gremio también asalte bases de bandidos sala a sala. Lleva el plano de una base, capturas de cómo se vería en móvil y en ordenador, las cifras del asalto de hoy y las decisiones, con opciones, recomendación y notas. Es una encuesta de diseño de un juego, de noche y en pixel art."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Pixelify+Sans:wght@600&display=swap"
+    />
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <header>
+      <div class="ancho">
+        <h1>Asaltar nosotros</h1>
+        <p>
+          La banda que te robó tiene una casa. Vas de noche, con cuatro de los tuyos, y se la tomas
+          sala a sala hasta llegar a tus cosas. Nada de esto está hecho: son propuestas para que
+          elijas.
+        </p>
+      </div>
+      <div id="marco">
+        <div id="plano">
+          <img
+            src="img/plano.webp"
+            width="1500"
+            height="613"
+            alt="Corte de un caserón de noche: literas y armería arriba, entrada, comedor y cocina en medio, trampilla, almacén y guarida abajo"
+          />
+        </div>
+      </div>
+      <div class="ancho">
+        <ol id="salas"></ol>
+        <p class="pie">
+          Plano de ejemplo: la base del Tuerto Garra, hecha con salas que ya existen en el juego.
+          Tocando un número, se señala su sala.
+        </p>
+      </div>
+    </header>
+    <main>
+      <section class="ancho" id="verse">
+        <h2>Cómo se vería</h2>
+        <p>
+          La escena y la pelea son las del juego. La alarma, los sacos, las puertas y el respiro
+          están pintados encima.
+        </p>
+        <div class="fotos">
+          <figure class="pc">
+            <img
+              src="img/pc-pelea.webp"
+              width="1920"
+              height="1140"
+              loading="lazy"
+              alt="En ordenador: cuatro héroes pelean con dos bandidos en el comedor; las demás salas, a oscuras"
+            />
+            <figcaption>
+              <b>Pelea en el comedor.</b> Arriba, la alarma y los sacos. Las salas sin explorar, a
+              oscuras.
+            </figcaption>
+          </figure>
+          <figure class="movil">
+            <img
+              src="img/movil-pelea.webp"
+              width="840"
+              height="1720"
+              loading="lazy"
+              alt="Lo mismo en el móvil"
+            />
+            <figcaption>Lo mismo, en el móvil.</figcaption>
+          </figure>
+          <figure class="pc">
+            <img
+              src="img/pc-respiro.webp"
+              width="1920"
+              height="1140"
+              loading="lazy"
+              alt="En ordenador: sala tomada, con las puertas marcadas y tres botones: vendarse, registrar y seguir"
+            />
+            <figcaption>
+              <b>Sala tomada.</b> Cada puerta dice qué se sabe, y tú eliges: vendarse, registrar o
+              seguir.
+            </figcaption>
+          </figure>
+          <figure class="movil">
+            <img
+              src="img/movil-respiro.webp"
+              width="840"
+              height="1720"
+              loading="lazy"
+              alt="Lo mismo en el móvil"
+            />
+            <figcaption>Los tres botones quedan al alcance del pulgar.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="franja">
+        <div class="ancho">
+          <h2>Lo que he comprobado del asalto de hoy</h2>
+          <div class="dos">
+            <div>
+              <h3>Cuentan la gente y la empalizada; la casa, casi nada</h3>
+              <p>Noches sin saqueo, de cada 100, según cómo defiendes:</p>
+              <div class="barras" id="b-defensa"></div>
+              <ul>
+                <li>
+                  Se pelea en una sola sala: el patio si hay guardias, la cámara si no los hay.
+                </li>
+                <li>La primera pelea decide siempre, en unos 20 segundos.</li>
+                <li>
+                  No hay término medio: o los echas o abren la cámara. Perseguirlos no devolvió
+                  nada.
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3>Atacando, manda la alarma</h3>
+              <p>Cuatro héroes contra los mismos seis bandidos. Bases tomadas, de cada 100:</p>
+              <div class="barras" id="b-alarma"></div>
+              <ul>
+                <li>Repartirlos por salas ya hace un buen asalto con el motor de hoy.</li>
+                <li>Que acudan juntos o no es la mejor forma de ajustar la dificultad.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="pie">
+            200 asaltos por barra, con héroes de nivel 8 sin equipo y una banda de fuerza 56, dura
+            para ellos. Seis en casa al defender. <b>Lo que supongo:</b> que con equipo y mandando
+            tú se mantiene el orden de las barras. Las cifras de atacar son un tanteo, no el juego
+            terminado.
+          </p>
+        </div>
+      </section>
+      <section class="ancho">
+        <h2>Atacar y defender no son lo mismo</h2>
+        <div class="dos papeles">
+          <div>
+            <h3>Quien ataca</h3>
+            <p>
+              <b>Elige dónde y cuándo.</b> Va con pocos, no puede reponerse y cada minuto hace
+              ruido.
+            </p>
+            <p>
+              Decide la puerta, el orden de las salas, si parar a vendarse, cuánto cargar y cuándo
+              irse.
+            </p>
+          </div>
+          <div>
+            <h3>Quien defiende</h3>
+            <p>
+              <b>Conoce la casa y es más gente.</b> Pero está repartida, o dormida, y no sabe por
+              dónde vendrán.
+            </p>
+            <p>
+              Decide antes de dormir quién vigila qué y dónde van las trampas; durante, a quién
+              despierta, qué sala cede y a quién corta el paso.
+            </p>
+          </div>
+        </div>
+      </section>
+      <div id="puntos"></div>
+      <section class="franja">
+        <div class="ancho">
+          <h2>Lo que habría que dibujar</h2>
+          <p>
+            Con las salas, los bandidos y los lobos que ya hay se puede jugar la primera base. Esto
+            falta, por orden:
+          </p>
+          <ul class="lista">
+            <li>La fachada de un caserón abandonado y su patio</li>
+            <li>La campana de alarma</li>
+            <li>Bandidos dormidos</li>
+            <li>Un héroe que carga a otro, o un saco</li>
+            <li>La marca de la base en el mapa</li>
+            <li>El calabozo, con y sin preso</li>
+            <li>Trampas de sala y la trampilla</li>
+            <li>Un estandarte por banda</li>
+          </ul>
+        </div>
+      </section>
+      <section class="ancho fin">
+        <h2>¿Algo más?</h2>
+        <label for="nota-final">Lo que quieras cambiar, quitar o añadir</label>
+        <textarea id="nota-final" rows="4"></textarea>
+      </section>
+    </main>
+    <div id="barra">
+      <span id="cuenta" role="status"></span>
+      <button type="button" id="acepta">Recomendadas en lo que falta</button>
+      <button type="button" id="copia">Copiar</button>
+    </div>
+    <script type="module" src="pagina.js"></script>
+  </body>
+</html>
