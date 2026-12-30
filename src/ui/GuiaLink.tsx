@@ -10,7 +10,7 @@ export const guiaPunto: { abre: ((a: Enlace) => void) | null; abierta: boolean }
 
 /**
  * El «?» de una pantalla: abre la guía del gremio justo en lo suyo, encima; al cerrarla se vuelve a
- * donde se estaba. `texto`: como enlace escrito, dentro de una explicación más corta.
+ * donde se estaba. `texto`: un botón «Ver guía», dentro de una explicación más corta.
  */
 export function GuiaLink({
   a,
@@ -27,7 +27,7 @@ export function GuiaLink({
   return (
     <button
       type="button"
-      class={texto ? 'linklike guia-link-texto' : `btn-icon guia-link ${cls}`}
+      class={texto ? 'btn btn-wood guia-link-texto' : `btn-icon guia-link ${cls}`}
       aria-label={label}
       title={label}
       onClick={(e) => {

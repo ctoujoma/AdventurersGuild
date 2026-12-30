@@ -6,7 +6,6 @@
  * «Auto».
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { GuiaLink } from './GuiaLink';
 import { ATK_FAMILY, FAMILY_HEX } from '../art/intenciones';
 import type { ArbolState } from '../core/arboles';
 import {
@@ -194,9 +193,7 @@ export function HeroTacticas({ hero: h, onKit, arbol }: Props) {
 
   return (
     <section class="htac" aria-label={t('ficha.tacticas.pestana')}>
-      <p class="htac-intro">
-        {t('ficha.tacticas.intro', { nombre })} <GuiaLink a="tacticas" texto />
-      </p>
+      <p class="htac-intro">{t('ficha.tacticas.intro', { nombre })}</p>
 
       <h4 class="ficha-sec">{t('ficha.tacticas.ataque_titulo')}</h4>
       <p

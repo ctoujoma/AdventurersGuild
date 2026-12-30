@@ -2,7 +2,7 @@
 ui:
   # El «?» de una pantalla, para lectores: a qué tarjeta lleva.
   ir: "Guía: {paso}"
-  ir_texto: "Verlo en la guía"
+  ir_texto: "Ver guía"
   nombre: "Guía del gremio"
   corto: "Guía"
   recuerda: "Si algo se te olvida, la guía está en el Gremio."

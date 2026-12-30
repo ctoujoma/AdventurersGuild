@@ -19270,3 +19270,10 @@ body:has(.tut-focus) > .confirm-backdrop {
   inset: 0;
   z-index: 160;
 }
+/* «Ver guía», al pie de una explicación más corta. */
+.guia-link-texto {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+}

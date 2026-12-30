@@ -1,7 +1,7 @@
 ui:
   # El «?» de una pantalla, para lectores: a qué tarjeta lleva.
   ir: "Guide: {paso}"
-  ir_texto: "See it in the guide"
+  ir_texto: "See guide"
   nombre: "Guild guide"
   corto: "Guide"
   recuerda: "If you forget anything, the guide is in the Guild tab."
