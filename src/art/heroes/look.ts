@@ -2,6 +2,7 @@ import type { GarmentId, TintId } from '../../data/custom';
 import type { GearMarks } from './gear';
 import { Rng } from '../../core/rng';
 import { EYES, HAIR, SKIN } from '../palette';
+import { SEMILLA_PAJA } from './paja';
 
 export type Sex = 'm' | 'f';
 export type OutfitId =
@@ -53,6 +54,8 @@ export interface HeroLook {
   garment?: GarmentId;
   /** La ropa, más oscura (las bandas de los asaltos): lo que queda de su luz (0–1). */
   sombra?: number;
+  /** Un muñeco de paja, de los de practicar en el Palomar (`paja.ts`). */
+  paja?: true;
 }
 
 /** Marcas que dependen del estado, no del aspecto. */
@@ -100,7 +103,26 @@ export const cronistaLook = (): HeroLook => ({
   hairColor: 5,
 });
 
+/** Un muñeco de paja: de cada clase, siempre el mismo, con su sombrero y sin pelo. */
+const munecoLook = (outfit: OutfitId): HeroLook => ({
+  sex: 'm',
+  outfit,
+  skin: 0,
+  hairStyle: 'calvo',
+  hairColor: 0,
+  beard: false,
+  headgear: HEADGEAR[outfit]?.[0] ?? null,
+  eyes: 0,
+  face: 'redonda',
+  brow: 'recta',
+  mouth: 'neutra',
+  freckles: false,
+  scar: false,
+  paja: true,
+});
+
 export function generateLook(seed: string, outfit: OutfitId, sex: Sex): HeroLook {
+  if (seed.startsWith(SEMILLA_PAJA)) return munecoLook(outfit);
   const rng = new Rng(`look:${seed}`);
   const skin = rng.int(0, SKIN.length - 1);
   const hairColor = rng.weighted([

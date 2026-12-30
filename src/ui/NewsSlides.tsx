@@ -10,13 +10,15 @@ interface Props {
   id: string;
   /** Se cierra (visto); con `guide`, además, abrir esa guía. */
   onClose: (guide?: GuideId) => void;
+  /** Se cierra (visto) y se va a entrenar (`Entreno.tsx`), si el aviso invita. */
+  onEntrena: () => void;
 }
 
 /**
  * Aviso de novedades: diapositivas con imagen y texto que se pasan con los botones o
  * deslizando, como la guía. Al final, «Ver la guía» (si la hay) y «¡Entendido!».
  */
-export function NewsSlides({ id, onClose }: Props) {
+export function NewsSlides({ id, onClose, onEntrena }: Props) {
   const deck = NEWS_DECKS[id];
   const [at, setI] = useState(0);
   if (!deck) return null;
@@ -50,7 +52,11 @@ export function NewsSlides({ id, onClose }: Props) {
         </h4>
         <p class="guide-text">{t(`novedades.${id}.${s.key}.texto`)}</p>
         <footer class="guide-foot">
-          {last && deck.guide ? (
+          {last && deck.entreno ? (
+            <button class="btn btn-wood" onClick={() => onClose()}>
+              {t('novedades.ui.ahora_no')}
+            </button>
+          ) : last && deck.guide ? (
             <button class="btn btn-wood" onClick={() => onClose(deck.guide)}>
               {t('novedades.ui.ver_guia')}
             </button>
@@ -64,8 +70,13 @@ export function NewsSlides({ id, onClose }: Props) {
               <i key={k} class={k === i ? 'on' : ''} />
             ))}
           </span>
-          <button class="btn btn-gold" onClick={() => (last ? onClose() : go(i + 1))}>
-            {last ? t('novedades.ui.entendido') : t('guias.ui.sigue')}
+          <button
+            class="btn btn-gold"
+            onClick={() => (!last ? go(i + 1) : deck.entreno ? onEntrena() : onClose())}
+          >
+            {!last
+              ? t('guias.ui.sigue')
+              : t(deck.entreno ? 'guias.ui.entrenar' : 'novedades.ui.entendido')}
           </button>
         </footer>
       </article>

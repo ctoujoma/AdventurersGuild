@@ -187,4 +187,22 @@ describe('el duelo en el visor', () => {
     v.elegido = 'b0';
     expect(v.marcas().aros).toHaveLength(2);
   });
+
+  it('la flecha del que se acaba de mandar se queda, a su blanco nuevo, sin tenerlo elegido', () => {
+    const d = new Duelo('flecha', serie('ana'), serie('leo'));
+    const v = new DueloEnVisor(ESCRITORIO, d, 'a');
+    v.pinta(0, 0);
+    expect(v.marcas().flechas).toHaveLength(0);
+    const punta = (id: string) => {
+      const c = v.caja(id)!;
+      return [c.x, c.feet];
+    };
+    for (const to of ['b1', 'b2']) {
+      v.mandados.set('a0', to);
+      expect(v.marcas().flechas).toHaveLength(1);
+      expect(v.marcas().flechas[0]!.slice(2, 4)).toEqual(punta(to));
+    }
+    v.mandados.set('a1', 'b0');
+    expect(v.marcas().flechas).toHaveLength(2);
+  });
 });

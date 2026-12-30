@@ -202,6 +202,7 @@ movimientos_propios:
   mordisco: "Gnaw"
   piel_piedra: "Stone skin"
   levanta: "Raises its own"
+  palo: "Pole swing"
 
 fases:
   enfurecida: "It flies into a rage!"
@@ -514,3 +515,41 @@ armas:
     varita: "wand"
     punos: "fists"
     escudo: "shield"
+# El entrenamiento, el tutorial del combate (`ui/Entreno.tsx`): lo que dice Fausto en cada paso. Entre
+# asteriscos, en negrita.
+entreno:
+  muneco: "Dummy"
+  donde: "In the meadow behind the tavern"
+  saltar: "Skip the tutorial"
+  vamos: "Let's go"
+  repetir: "Again"
+  hecho: "Done"
+  blanco:
+    titulo: "Before you start"
+    texto: "These three, friends of mine, will lend you a hand. Tap one and then a dummy, and *that's who they'll go for*. When you're set, *Ready!*"
+  especial:
+    titulo: "The special"
+    texto: "They strike on their own, no need to shout at them. But when their button *glows*, their best trick is ready. *Tap it.*"
+  parar:
+    titulo: "Here comes the pole!"
+    texto: "See the ring closing in? That's the blow it's winding up. Whoever can stop it has a *shield of that same colour*. *Tap it before the ring closes!*"
+  ficha:
+    titulo: "What each one carries"
+    texto: "*Press and hold* one of yours and you'll see what they can do. Let go once you've read it."
+  arrastra:
+    titulo: "Switching targets"
+    texto: "You're in charge mid-fight too: *drag* a hero onto the dummy you want and they'll go for it."
+  libre:
+    titulo: "Finish it yourself"
+    texto: "You know all you need to know. And if one day you don't feel like giving orders, with *Auto* they manage on their own. Off you go, knock the straw out of them."
+  # Lo que suelta al acertar, sin parar la pelea.
+  bravo:
+    especial: "That's it! What a trick."
+    parar: "Stopped! That's how it's done."
+    arrastra: "That's it. All together."
+  gana:
+    titulo: "Well fought!"
+    texto: "Not even in my heyday. If you ever forget something, it's all in the *Guild guide*."
+  pierde:
+    titulo: "Better luck next time"
+    texto: "Knocked flat by a straw dummy… I won't tell a soul. Do it again whenever you like from the *Guild guide*."

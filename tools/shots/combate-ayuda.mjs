@@ -185,9 +185,9 @@ async function until(page, fn, ms = 60000) {
       .first()
       .click();
     await wait(500);
-    await page.getByRole('button', { name: 'Repetir tutoriales' }).click();
+    await page.getByRole('button', { name: 'Guía del gremio' }).click();
     await wait(400);
-    await page.getByRole('button', { name: 'Combate' }).click();
+    await page.locator('.guia-fila', { hasText: 'El combate' }).click();
     await wait(500);
     await shot(page, 'd-guia-combate');
     await page.close();

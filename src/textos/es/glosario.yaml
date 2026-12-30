@@ -18,13 +18,13 @@ terminos:
     texto: "Encargos encadenados que llegan por carta. Cada paso abre el siguiente; en el mapa el hilo rojo une los pasos hechos (✓) con el que falta (número). Si dejas uno esperando, la comarca se revuelve."
   jefes:
     termino: "Jefes"
-    texto: "Algunas historias acaban contra un jefe. Esa noche, al amanecer, sale un aviso para ver la pelea; si la dejas para luego, queda en el informe con «Ver la batalla»."
+    texto: "Algunas historias acaban contra un jefe. El grupo espera ante él a que decidas: pelear tú o que se las apañen. Luego la pelea queda en el informe, para volver a verla."
   amenaza_de_la_comarca:
     termino: "Amenaza de la comarca"
     texto: "Crece cada noche que un paso de historia espera en el tablón y baja si no hay ninguna en marcha. Alta, asaltan caravanas (sale un encargo para recuperar lo robado), los caminos dan miedo (viene menos gente a la taberna), llegan menos encargos y vienen bandidos."
   asaltos_y_chivatazos:
     termino: "Asaltos y chivatazos"
-    texto: "Desde el día 12, una banda puede atacar la taberna de noche. Con suerte alguien avisa antes (la bandera roja de arriba cuenta las noches). Se pelea sala a sala: los de guardia (dos como mucho) salen al patio y dan la alarma; si caen, rompen la puerta y van a por la cámara del tesoro. Los que duermen acuden corriendo, y la puerta, la cerradura y la distancia les dan tiempo. Lo que cargan los bandidos se recupera si caen antes de salir."
+    texto: "Desde el día 12, una banda puede atacar la taberna de noche. Con suerte alguien avisa antes (la bandera roja de arriba cuenta las noches). Se pelea sala a sala: los de guardia (dos, y hasta cuatro con la puerta mejorada) salen al patio y dan la alarma; si caen, rompen la puerta y van a por la cámara del tesoro. Los que duermen acuden corriendo, y la puerta, la cerradura y la distancia les dan tiempo. Tú mandas a los tuyos: tocas sus botones o los arrastras a otra sala. Lo que cargan los bandidos se recupera si caen antes de salir."
   camara_del_tesoro:
     termino: "Cámara del tesoro"
     texto: "Guarda todo el oro del gremio; cuanto más grande y mejor, más cabe. Lo que no cabe se pierde (el oro de arriba se pone en amarillo cuando está casi llena). Su nivel es también la cerradura que tienen que forzar los bandidos."

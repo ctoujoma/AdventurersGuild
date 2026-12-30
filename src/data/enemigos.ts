@@ -124,6 +124,8 @@ const EMBESTIDA_LARGA: MoveUse = {
   name: 'embestida_larga',
   atraviesa: true,
 };
+/** El muñeco del entrenamiento: gira y pega con el palo. */
+const PALO: MoveUse = { id: 'carga', name: 'palo' };
 const DENTELLADA: MoveUse = { id: 'carga', name: 'dentellada' };
 const ABRAZO: MoveUse = { id: 'agarre', name: 'abrazo' };
 const MORDISCO: MoveUse = { id: 'veneno', name: 'mordisco' };
@@ -292,6 +294,8 @@ export const FOES = {
     { id: 'barrido', first: LEADER_SPECIAL },
     { id: 'cura', name: 'venda', first: 6 },
   ]),
+  // El muñeco de paja del entrenamiento (`core/entreno.ts`): no sale en ningún otro sitio.
+  muneco_paja: def('gente', [PALO]),
 } satisfies Record<string, FoeDef>;
 
 export type FoeId = keyof typeof FOES;

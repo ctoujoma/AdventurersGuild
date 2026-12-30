@@ -7,6 +7,7 @@ ui:
   antes: "‹ Back"
   sigue: "Next ›"
   hecho: "Done"
+  entrenar: "Train"
   paso: "{n}/{de}"
   captura: "Game screenshot: {paso}"
 grupo:
@@ -185,6 +186,53 @@ expediciones:
   mochila:
     titulo: "The backpack"
     texto: "On arrival, what they bring, one by one; and in their report, the whole log and the fights to watch."
+combate:
+  nombre: "Combat"
+  lema: "Giving orders and stopping blows"
+  blanco:
+    titulo: "Choose who to attack"
+    texto: "If there are several enemies, the fight waits. Tap a hero, then an enemy, and press “Ready!”. If you don't choose, they spread out on their own."
+  tocar:
+    titulo: "The glowing button"
+    texto: "Heroes strike on their own. Their special is up to you: the button under their feet is dark while it recharges and glows when it's ready. Tap it."
+  parar:
+    titulo: "Stop the blows"
+    texto: "When an enemy winds up an attack, a ring closes in on it. If someone can stop it, their button turns into a shield. Tap it before the ring closes."
+  colores:
+    titulo: "Each colour, its reaction"
+    texto: "An attack can only be stopped by a reaction of its own colour. Bring different colours in the party."
+  ficha:
+    titulo: "Press and hold, or drag"
+    texto: "Press and hold a hero to see what each skill does. Drag them onto an enemy to send them after it."
+  lineas:
+    titulo: "Two lines"
+    texto: "Melee fighters stand in front and protect those behind. If they fall, enemies reach your mages and archers. Some leap right over."
+  auto:
+    titulo: "Auto"
+    texto: "With “Auto” they give their own orders, following each one's tactics. Turn it on or off mid-fight."
+  asaltos:
+    titulo: "When the tavern is raided"
+    texto: "Orders work the same, room by room. You can also drag a hero to another room to send them there."
+  # La tarjeta de los colores (en vez de una captura).
+  lista:
+    rojo:
+      nombre: "Red"
+      que: "Close-up blows"
+    naranja:
+      nombre: "Orange"
+      que: "Shots and projectiles"
+    azul:
+      nombre: "Blue"
+      que: "Blows that hit several"
+    verde:
+      nombre: "Green"
+      que: "Poison, bleeding and fire"
+    morado:
+      nombre: "Purple"
+      que: "What binds or stuns"
+    amarillo:
+      nombre: "Yellow"
+      que: "Help for their own"
 talleres:
   nombre: "Workshops and tempering"
   lema: "Make weapons, upgrade, dismantle"

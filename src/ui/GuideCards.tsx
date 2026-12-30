@@ -1,3 +1,4 @@
+import { FAMILY_HEX } from '../art/intenciones';
 import { useRef, useState } from 'preact/hooks';
 import { GUIDES, type GuideCard, type GuideId } from '../data/guides';
 import { t } from '../textos';
@@ -6,6 +7,8 @@ import { Icon } from './icons';
 interface Props {
   onClose: () => void;
   guide: GuideId;
+  /** La del combate acaba en «Entrenar» (`Entreno.tsx`). */
+  onEntrena?: () => void;
 }
 
 /**
@@ -13,11 +16,12 @@ interface Props {
  * que late y una flecha sobre lo que hay que tocar, y el texto abajo. Se abre desde la guía del
  * gremio (`GuiaGremio.tsx`) o desde un aviso de novedades.
  */
-export function GuideCards({ guide, onClose }: Props) {
+export function GuideCards({ guide, onClose, onEntrena }: Props) {
   const [i, setI] = useState(0);
   const cards: readonly GuideCard[] = GUIDES[guide];
   const c = cards[i]!;
   const go = (n: number) => setI(Math.max(0, Math.min(cards.length - 1, n)));
+  const entrena = guide === 'combate' ? onEntrena : undefined;
   const name = t(`guias.${guide}.nombre`);
   const title = t(`guias.${guide}.${c.key}.titulo`);
   return (
@@ -54,15 +58,36 @@ export function GuideCards({ guide, onClose }: Props) {
           </span>
           <button
             class="btn btn-gold"
-            onClick={() => (i === cards.length - 1 ? onClose() : go(i + 1))}
+            onClick={() => (i < cards.length - 1 ? go(i + 1) : entrena ? entrena() : onClose())}
           >
-            {i === cards.length - 1 ? t('guias.ui.hecho') : t('guias.ui.sigue')}
+            {t(
+              i < cards.length - 1
+                ? 'guias.ui.sigue'
+                : entrena
+                  ? 'guias.ui.entrenar'
+                  : 'guias.ui.hecho',
+            )}
           </button>
         </footer>
       </article>
     </div>
   );
 }
+
+/** Los seis colores de las reacciones y qué para cada uno (en vez de una captura). */
+const Colores = () => (
+  <ul class="guide-colores">
+    {(['rojo', 'naranja', 'azul', 'verde', 'morado', 'amarillo'] as const).map((c) => (
+      <li key={c}>
+        <i style={{ background: FAMILY_HEX[c] }} />
+        <span>
+          <b>{t(`guias.combate.lista.${c}.nombre`)}</b>
+          {t(`guias.combate.lista.${c}.que`)}
+        </span>
+      </li>
+    ))}
+  </ul>
+);
 
 /**
  * Una captura con el marco que late y la flecha sobre lo que hay que tocar; se desliza para
@@ -93,7 +118,7 @@ export function GuideShot({
         else if (d > 30) onSwipe(-1);
       }}
     >
-      <img src={c.img} alt={alt} draggable={false} />
+      {c.colores ? <Colores /> : <img src={c.img} alt={alt} draggable={false} />}
       {boxed && (
         <div
           class="guide-box"

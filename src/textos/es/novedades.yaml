@@ -4,6 +4,7 @@ ui:
   cerrar: "Cerrar las novedades"
   ver_guia: "Ver la guía"
   entendido: "¡Entendido!"
+  ahora_no: "Ahora no"
 obras-cajon:
   nombre: "Obras renovadas"
   ampliar:
@@ -432,3 +433,8 @@ juntos:
   ritmo:
     titulo: "Más deprisa si estáis todos"
     texto: "Con todos en el juego, un día de viaje dura seis minutos. Si falta alguien, un día de verdad. Al volver, el botín se reparte a partes iguales."
+entreno:
+  nombre: "Entrena el combate"
+  prado:
+    titulo: "Fausto te enseña a pelear"
+    texto: "Tres amigos suyos, tres muñecos de paja y lo que hay que saber para mandar en una pelea. No cambia nada de tu partida. Si ahora no te viene bien, está en la Guía del gremio."

@@ -16,13 +16,13 @@ terminos:
     texto: "Chained quests that arrive by letter. Each step opens the next; on the map the red thread joins the finished steps (✓) with the one left (number). If you leave one waiting, the county gets restless."
   jefes:
     termino: "Bosses"
-    texto: "Some stories end against a boss. That night, at dawn, a notice appears to watch the fight; if you leave it for later, it stays in the report with “Watch the battle”."
+    texto: "Some stories end against a boss. The party waits before it for you to decide: fight it yourself or let them manage. Afterwards the fight stays in the report, to watch again."
   amenaza_de_la_comarca:
     termino: "County threat"
     texto: "Grows every night a story step waits on the board and drops if none is under way. When high, caravans get raided (a quest appears to recover the stolen goods), the roads grow fearful (fewer people come to the tavern), fewer quests arrive and bandits come."
   asaltos_y_chivatazos:
     termino: "Raids and tip-offs"
-    texto: "From day 12, a gang may attack the tavern at night. With luck someone warns you first (the red flag at the top counts the nights). The fight goes room by room: those on guard (two at most) go out to the yard and raise the alarm; if they fall, the gang breaks down the door and goes for the treasure vault. Those asleep come running, and the door, the lock and the distance buy them time. Whatever the bandits carry is recovered if they fall before getting out."
+    texto: "From day 12, a gang may attack the tavern at night. With luck someone warns you first (the red flag at the top counts the nights). The fight goes room by room: those on guard (two, and up to four with a better door) go out to the yard and raise the alarm; if they fall, the gang breaks down the door and goes for the treasure vault. Those asleep come running, and the door, the lock and the distance buy them time. You lead your heroes: tap their buttons or drag them to another room. Whatever the bandits carry is recovered if they fall before getting out."
   camara_del_tesoro:
     termino: "Treasure vault"
     texto: "Holds all the guild's gold; the bigger and better, the more fits. Whatever doesn't fit is lost (the gold at the top turns yellow when it's almost full). Its level is also the lock the bandits have to pick."

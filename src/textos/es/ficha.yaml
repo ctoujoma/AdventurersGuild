@@ -449,8 +449,8 @@ habilidades:
 tacticas:
   pestana: "Tácticas"
   intro: "Son como las «macros» de {nombre}: si pasa esto, haz esto. Las sigue cuando no le tocas: en las peleas que se resuelven solas (encargos y expediciones) y con «Auto»."
-  ataque_titulo: "Su ataque · el botón de arriba"
-  respuesta_titulo: "Su respuesta · el de abajo"
+  ataque_titulo: "Su especial"
+  respuesta_titulo: "Su reacción"
   lleva: "Lo lleva"
   elegir: "Llevar este"
   para: "Para: {familias}"

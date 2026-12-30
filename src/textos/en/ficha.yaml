@@ -421,8 +421,8 @@ habilidades:
 tacticas:
   pestana: "Tactics"
   intro: "They're {nombre}'s «macros»: if this happens, do that. Followed whenever you don't touch them: in fights that resolve on their own (quests and expeditions) and with «Auto»."
-  ataque_titulo: "Their attack · the top button"
-  respuesta_titulo: "Their response · the bottom one"
+  ataque_titulo: "Their special"
+  respuesta_titulo: "Their reaction"
   lleva: "Equipped"
   elegir: "Take this"
   para: "Stops: {familias}"

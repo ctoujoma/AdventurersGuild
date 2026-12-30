@@ -33,7 +33,7 @@ import { Portrait } from '../ui/Portrait';
 import { aCola, actsOf, yaEnCola, type ActView } from '../ui/intenciones';
 import { bandas } from '../ui/impact';
 import { aumentoQueCabe, sigueHueco } from '../ui/lienzo';
-import { pintaCapa } from '../world/intenciones';
+import { pintaCapa, RECIEN } from '../world/intenciones';
 import { AUMENTO, ESCRITORIO } from '../world/visor/encuadre';
 import { DueloEnVisor } from './enVisor';
 import type { Partida } from './partida';
@@ -91,6 +91,9 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
   // Lo elegido en la pausa del principio: aún no ha llegado a la pelea, pero ya se enseña.
   const [antes, setAntes] = useState<Record<string, string>>({});
   const enPausa = d.step <= RETARDO;
+  /** Lo que falta para quitar la flecha de cada uno al que se acaba de mandar. */
+  const quita = useRef(new Map<string, number>());
+  const borra = (who: string) => window.setTimeout(() => escena.mandados.delete(who), RECIEN);
   // Los mandos en la escena: cómo se colocan, lo que prepara cada uno, el que se pulsa y su ficha.
   const pon = useRef<PonMandos | null>(null);
   const prepara = useRef(new Map<string, number>());
@@ -103,6 +106,13 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
   const [cartel, setCartel] = useState(false);
   const escena = useMemo(() => new DueloEnVisor(ESCRITORIO, d, p.yo), [d, p]);
   escena.elegido = elegido;
+  // Al empezar, las de la preparación se quedan un momento más.
+  useEffect(() => {
+    if (enPausa) return;
+    for (const who of escena.mandados.keys())
+      if (!quita.current.has(who)) quita.current.set(who, borra(who));
+  }, [enPausa, escena]);
+  useEffect(() => () => quita.current.forEach((x) => clearTimeout(x)), []);
   const mios = d.bando(p.yo);
   const suyos = d.bando(p.rival);
 
@@ -199,10 +209,19 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
     };
   }, [d, p, escena]);
 
+  /** Manda a esos a por `id`, y sus flechas se quedan un momento (en la pausa del principio, hasta el final). */
+  const mandaA = (quien: string[], id: string) => {
+    for (const who of quien) {
+      p.pide({ kind: 'target', who, to: id });
+      escena.mandados.set(who, id);
+      clearTimeout(quita.current.get(who));
+      if (!enPausa) quita.current.set(who, borra(who));
+    }
+    if (enPausa) setAntes((x) => ({ ...x, ...Object.fromEntries(quien.map((w) => [w, id])) }));
+  };
   const contra = (id: string) => {
     const quien = elegido ? [elegido] : mios.filter(alive).map((u) => u.id);
-    for (const who of quien) p.pide({ kind: 'target', who, to: id });
-    if (enPausa) setAntes((x) => ({ ...x, ...Object.fromEntries(quien.map((w) => [w, id])) }));
+    mandaA(quien, id);
     setElegido(null);
   };
   const toca = (id: string) => {
@@ -305,8 +324,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
     if (ficha) setFicha(null);
     else if (lejos) {
       const id = e.type === 'pointerup' ? aLienzo(e) : null;
-      if (id && suyos.some((u) => u.id === id && alive(u)))
-        p.pide({ kind: 'target', who: x.id, to: id });
+      if (id && suyos.some((u) => u.id === id && alive(u))) mandaA([x.id], id);
       setElegido(null);
     } else if (e.type === 'pointerup') manda(x.id);
   };

@@ -97,6 +97,8 @@ export interface FoeArt {
   leap?: { cols: readonly string[] };
   /** Va siempre en llamas (la Dragona de Ceniza): solo adorno (`world/visor/vfx-fuego.ts`). */
   arde?: true;
+  /** El recorte de su retrato en la barra, si el automático no da con la cara (el muñeco, con su palo). */
+  cara?: { x: number; y: number; w: number; h: number };
 }
 
 /** Recorta lo vacío alrededor (para la pose de caído). */
