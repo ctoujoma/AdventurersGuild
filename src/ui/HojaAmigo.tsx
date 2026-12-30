@@ -1,6 +1,6 @@
 /**
  * La hoja de un amigo en El Palomar: cómo está y un bloque por cosa que se puede hacer (visitar su taberna,
- * mandarle un regalo, el duelo en directo con su marcador y practicar contra su grupo): a la izquierda, lo suyo; a la derecha, su botón.
+ * mandarle un regalo, ir juntos de expedición, el duelo en directo con su marcador y practicar contra su grupo): a la izquierda, lo suyo; a la derecha, su botón.
  * Siempre en el mismo orden, y en dorado solo lo que se puede jugar ahora. Debajo, quién destaca y su mes.
  */
 import { useEffect, useState } from 'preact/hooks';
@@ -19,6 +19,7 @@ import { miraTablon } from '../platform/tablon';
 import { currentLang, t, tx } from '../textos';
 import { nidoDe } from '../world/rooms/palomar/nidos';
 import { BufferImage } from './BufferImage';
+import { BloqueJuntos, type Abre } from './Juntos';
 import { Portrait } from './Portrait';
 import { Practicar } from './Practicar';
 import { Reta } from './RetoPendiente';
@@ -33,11 +34,13 @@ export function HojaAmigo({
   amigo: a,
   onDuelo,
   onVisita,
+  onJuntos,
 }: {
   game: GameState;
   amigo: Amigo;
   onDuelo: (p: Pide) => void;
   onVisita: (h: Hero) => void;
+  onJuntos: (a: Abre) => void;
 }) {
   const { nivel } = palomarDe(game);
   const [seguro, setSeguro] = useState(false);
@@ -59,6 +62,7 @@ export function HojaAmigo({
       </div>
       <Visitar game={game} amigo={a} onVisita={onVisita} />
       {nivel >= DEJA_DESDE && <Regala game={game} amigo={a} />}
+      <BloqueJuntos game={game} amigo={a} onAbre={onJuntos} />
       <section class="palomar-bloque">
         <h3>{t('palomar.hoja.duelo')}</h3>
         <Reta amigo={a} onReta={() => onDuelo({ que: 'reta', amigo: a })} />

@@ -222,6 +222,8 @@ export interface Item {
   pieza?: PiezaId | ReliquiaId;
   /** Mejoras de taller (+1 a +3) a su habilidad principal. */
   plus?: number;
+  /** Con candado: ni se vende a mano ni se gasta en un taller, y de noche se vende la última. */
+  candado?: boolean;
 }
 
 /** Una pieza puesta, para dibujarla: con Beta, también su modelo (`art/heroes/gear.ts`). */
@@ -523,6 +525,24 @@ export interface Expedition {
   sky?: ExpWeather;
   /** Pociones que llevan (bloque 5). */
   potions?: number;
+  /** Con héroes de varias tabernas (`core/compartida.ts`): pelean solos y las decisiones se votan. */
+  juntos?: true;
+  /** Y ya está en casa, a falta de que cada uno recoja lo suyo. */
+  llego?: true;
+}
+
+/** Los suyos que están en una expedición con amigos (el viaje, en el puente: `core/compartida.ts`). */
+export interface Compartida {
+  /** La del puente. */
+  id: string;
+  heading: Heading;
+  heroIds: string[];
+  /** Lo que puso de la despensa (vuelve si no llegan a salir). */
+  raciones: number;
+  /** Con quién. */
+  con: string;
+  /** Ya han salido (si no, esperan a que conteste). */
+  va?: true;
 }
 
 /** Un encargo resuelto, para el historial (ver `GameState.questLog`). */
@@ -1427,6 +1447,8 @@ export interface GameState {
   nightCat?: NightCat | null;
   /** Expediciones fuera (ver `core/expedition.ts`). */
   expeditions?: Expedition[];
+  /** Los que están fuera con los de un amigo. */
+  compartidas?: Compartida[];
   /** Récord de lejanía (días) de cada rumbo. */
   expBest?: Partial<Record<Heading, number>>;
   /** Parajes vistos y fardos perdidos, en el mapa de rumbos (bloque 3). */

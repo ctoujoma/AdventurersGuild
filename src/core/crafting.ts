@@ -433,6 +433,7 @@ export function undoable(s: GameState, roomId: string): Item[] {
   const known = knownRecipes(s);
   const busy = new Set((s.crafts ?? []).map((c) => c.recipe).filter((r) => !!r));
   return s.inventory.filter((it) => {
+    if (it.candado) return false;
     if (seTempla(it)) return tallerDe(it) === r.type;
     const id = recipeOf(it);
     return !!id && RECIPES[id].room === r.type && !known.includes(id) && !busy.has(id);

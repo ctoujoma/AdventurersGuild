@@ -1,3 +1,4 @@
+import { goldCap } from '../core/vault';
 import { setBeta } from '../core/motor/beta';
 import { malArmados, sueltaEscudo } from '../core/equipar';
 import { armasViejas } from '../core/hilos';
@@ -67,6 +68,7 @@ import { fuerzaPosible, nuevaBanda } from '../core/raids';
 import { Rng } from '../core/rng';
 import { canHireWorker } from '../core/workers';
 import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, RONDA_MORAL, WORK_END } from '../core/balance';
+import { comoPartida } from '../core/compartida';
 import { brindan } from '../core/regalo';
 import { DECOR, FACADE, isDefaultName, PET_LINES } from '../data/custom';
 import { RUMORS, VISITORS, type VisitorKind } from '../data/visitors';
@@ -158,6 +160,8 @@ import { UncleNote } from './UncleNote';
 import { TripSheet } from './TripSheet';
 import { ExpeditionSheet } from './ExpeditionSheet';
 import { ExpeditionView } from './ExpeditionView';
+import { HojaJuntos, VisorJuntos, esperaTuya, useJuntos, type Abre } from './Juntos';
+import { compartidas } from '../platform/compartidas';
 import { NextStep } from './NextStep';
 import { RoomCard } from './RoomCard';
 import { miraEncargos, nextSteps } from './nextStep';
@@ -187,6 +191,7 @@ import { HistoryPanel } from './panels/HistoryPanel';
 import { TablonPanel } from './panels/TablonPanel';
 import { priceOf } from '../core/gear';
 import { TabernaPanel } from './panels/TabernaPanel';
+import type { PiezasProps } from './panels/PiezasArcon';
 import { ArconPanel, type ArconTab } from './panels/ArconPanel';
 import { QuestSheet } from './QuestSheet';
 import { SceneView, type GameScene } from './SceneView';
@@ -408,9 +413,13 @@ export function App() {
     sorpresa?: boolean;
     /** La han buscado ellos: se colocan siempre. */
     buscada?: boolean;
+    /** Es de una expedición con un amigo: quiénes peleaban (`comoPartida`). */
+    casa?: GameState;
     /** El entrenamiento (`Entreno.tsx`): al acabarlo o saltarlo, sigue lo que iba a pasar. */
     entreno?: { luego?: () => void };
   } | null>(null);
+  /** La expedición con un amigo que se prepara, a la que se une o que se mira. */
+  const [juntos, setJuntos] = useState<Abre | null>(null);
   const [card, setCard] = useState<string | null>(null);
   /** La ventana de El Roble (con Beta), con la clase y el nodo que enseña. */
   const [roble, setRoble] = useState<RobleEntrada | null>(null);
@@ -590,6 +599,16 @@ export function App() {
     recado ?? (deCamino || carga ? [palomarDe(game).paloma ? 'mia' : 'migas'] : NADIE),
     recado || deCamino ? undefined : carga?.que,
   );
+  useJuntos({
+    game,
+    gameRef,
+    mira: juntos?.que === 've' ? juntos.id : null,
+    dispatch: (a) => dispatch(a),
+    toast: (texto, go) => {
+      audio.play('open', 0.5);
+      toast(texto, go);
+    },
+  });
   const conTablon = online && nivelPalomar(game) > 1;
   useGaceta();
   /** Hay gaceta sin leer (la tiene Carbón, en la posta). */
@@ -742,9 +761,12 @@ export function App() {
     }
     // Vuelve una expedición con el juego abierto (EX20): la cámara les ve entrar por el patio y
     // luego, ronda en la barra (si no se está mirando otra cosa).
-    const back = (before.expeditions ?? []).filter(
-      (e) => !next.expeditions?.some((x) => x.id === e.id),
-    );
+    const back: { id: string; heroIds: string[] }[] = [
+      ...(before.expeditions ?? []).filter((e) => !next.expeditions?.some((x) => x.id === e.id)),
+      ...(before.compartidas ?? []).filter(
+        (c) => a.type === 'compartidaRecoge' && c.id === a.id && next !== before,
+      ),
+    ];
     // Su mochila sale sola, como aviso grande (espera a que no haya nada abierto). (El informe de
     // un encargo, al volver el grupo con la mañana: ver `homeFrom`.)
     if (back.length) {
@@ -1509,20 +1531,75 @@ export function App() {
     openPanel(to === 'candidatos' || to === 'trabajadores' || arcon ? 'heroes' : to);
   };
 
-  // Vender pregunta antes (nombre y precio); al confirmar, se vende.
-  const [selling, setSelling] = useState<string | null>(null);
-  const sell = (itemId: string) => {
+  // Vender pregunta antes (qué y por cuánto); al confirmar, se vende (y `hecho`, si algo espera).
+  const [selling, setSelling] = useState<{ ids: string[]; hecho?: () => void } | null>(null);
+  const sell = (ids: string[], hecho?: () => void) => {
     audio.play('open', 0.5);
-    setSelling(itemId);
+    setSelling({ ids, ...(hecho ? { hecho } : {}) });
   };
-  const sellNow = (itemId: string) => {
-    const it = game.inventory.find((i) => i.id === itemId);
-    setSelling(null);
-    dispatch({ type: 'sell', itemId });
+  const sellIts = selling ? game.inventory.filter((i) => selling.ids.includes(i.id)) : [];
+  const sellGold = sellIts.reduce((a, it) => a + priceOf(it), 0);
+  /** Lo que no cabría en la cámara: se dice antes de vender. */
+  const sellLost = Math.max(0, game.gold + sellGold - Math.max(game.gold, goldCap(game)));
+  const sellAsk =
+    sellIts.length === 1
+      ? t('pantallas.app.vender_pregunta', { objeto: tx(sellIts[0]!.name), oro: sellGold })
+      : t('pantallas.app.vender_varias', { n: sellIts.length, oro: sellGold });
+  const sellNow = () => {
+    dispatch({ type: 'sellMany', itemIds: sellIts.map((it) => it.id) });
     audio.play('coin');
-    if (it) toast(t('pantallas.app.vendido', { objeto: tx(it.name), oro: priceOf(it) }));
+    toast(
+      sellIts.length === 1
+        ? t('pantallas.app.vendido', { objeto: tx(sellIts[0]!.name), oro: sellGold })
+        : t('pantallas.app.vendidas', { n: sellIts.length, oro: sellGold }),
+    );
+    selling?.hecho?.();
+    setSelling(null);
   };
-  const sellIt = selling ? game.inventory.find((i) => i.id === selling) : undefined;
+  /** Lo que se hace con las piezas del arcón: en Héroes › Equipo y en la ficha de la armería. */
+  const piezas: Omit<PiezasProps, 'game'> = {
+    onEquip: (heroId, itemId) => {
+      const h = game.heroes.find((x) => x.id === heroId);
+      const it = game.inventory.find((x) => x.id === itemId);
+      const fuera = h && it && sueltaEscudo(h, it);
+      dispatch({ type: 'equip', heroId, itemId });
+      audio.play('select');
+      if (h && it)
+        toast(
+          [
+            t('pantallas.app.se_equipa', { nombre: h.name, nombre2: tx(it.name) }),
+            ...(fuera
+              ? [
+                  t('ficha.arma.escudo_fuera', {
+                    nombre: h.name.split(' ')[0]!,
+                    escudo: itemName(fuera),
+                  }),
+                ]
+              : []),
+          ].join(' '),
+        );
+    },
+    onUnequip: (heroId, slot) => {
+      dispatch({ type: 'unequip', heroId, slot });
+      audio.play('deselect');
+    },
+    onSell: sell,
+    onLock: (itemId, on) => {
+      dispatch({ type: 'lockItem', itemId, on });
+      audio.play(on ? 'select' : 'deselect');
+    },
+    onHero: (id) => {
+      audio.play('open');
+      setCard(id);
+    },
+  };
+  /** Abre las obras con una sala elegida (lista para ampliar). */
+  const obrasDe = (room?: { id: string }) => {
+    if (!worksOpen(works.view)) return toast(LOCKED);
+    openPanel(null);
+    if (!works.planning) works.startPlan();
+    if (room) works.select(room.id);
+  };
 
   /** Pagado lo que esperaba Merlo: el cobro de siempre y, al cerrarlo, lo que venía después. */
   const paidShort = (a: Action) => {
@@ -1650,6 +1727,7 @@ export function App() {
       repinta((n) => n + 1);
     } else if (settingsOpen) setSettingsOpen(false);
     else if (saveMenu) setSaveMenu(false);
+    else if (juntos && !card) setJuntos(null);
     else if (reportId) setReportId(null);
     else if (questId) setQuestId(null);
     else if (roble?.vuelve) backFromRoble();
@@ -1949,6 +2027,11 @@ export function App() {
   }, [visitaSuelta]);
   const openTrip = game.missions.find((m) => m.id === tripId) ?? null;
   const openExp = game.expeditions?.find((x) => x.id === expId) ?? null;
+  const juntosM = juntos && 'id' in juntos ? compartidas.una(juntos.id) : undefined;
+  // (Ha vuelto, o la han retirado.)
+  useEffect(() => {
+    if (juntos && 'id' in juntos && !juntosM) setJuntos(null);
+  }, [juntos, juntosM]);
   // Lo que tapa la taberna entera por fuera de ella (lo de dentro lo mide `coverOf`): casi no se pinta.
   const oculta = (dueloOpen && !recado) || campoOpen || (!!watching && settings.beta);
   useEffect(() => {
@@ -1970,10 +2053,13 @@ export function App() {
   const away =
     game.missions.length +
     game.heroes.filter((h) => h.status === 'desaparecido').length +
-    (game.expeditions?.length ?? 0);
+    (game.expeditions?.length ?? 0) +
+    (game.compartidas?.length ?? 0);
   // Alguien fuera espera respuesta: la chapa de la pestaña pasa a «!» dorado.
   const awayWaits =
-    game.missions.some((m) => m.waiting) || (game.expeditions ?? []).some((e) => !!e.pending);
+    game.missions.some((m) => m.waiting) ||
+    (game.expeditions ?? []).some((e) => !!e.pending) ||
+    compartidas.de(game).some((m) => m.vista.va && esperaTuya(m));
   // El jugador está con algo suyo abierto: lo que llega solo espera (ver `whenFree`).
   const busy =
     !!game.short ||
@@ -1991,6 +2077,7 @@ export function App() {
     saveMenu ||
     dueloOpen ||
     fuera ||
+    !!juntos ||
     !!watching;
   busyRef.current = busy;
   // El que se unió en una expedición: al volver (tras su informe y con nada más abierto), se le
@@ -2405,6 +2492,12 @@ export function App() {
     audio.play('open');
     setQuestId(q.id);
   };
+  /** La última pelea de una expedición con un amigo. */
+  const veJuntos = (id: string) => {
+    const viaje = compartidas.una(id)?.viaje;
+    const fight = viaje?.e.log.filter((l) => l.fight).at(-1)?.fight;
+    if (viaje && fight) setWatching({ fight, dawn: false, casa: comoPartida(viaje, 0) });
+  };
   const goTo = (g: Go) => {
     if ('room' in g) {
       setRoomId(g.room);
@@ -2424,6 +2517,12 @@ export function App() {
     } else if ('exp' in g) {
       audio.play('open');
       setExpId(g.exp);
+    } else if ('juntos' in g) {
+      audio.play('open');
+      const m = 'id' in g.juntos ? compartidas.una(g.juntos.id) : undefined;
+      if ('id' in g.juntos && !m) return;
+      setJuntos(g.juntos);
+      if (g.pelea && m?.viaje) veJuntos(m.id);
     } else if ('quest' in g) {
       openPanel('tablon');
       setQuestId(g.quest);
@@ -3121,48 +3220,15 @@ export function App() {
               }}
               onTask={setTask}
               onBeds={(type) => {
-                if (!worksOpen(works.view)) return toast(LOCKED);
-                const room = game.building.rooms.find((r) => r.type === type);
-                openPanel(null);
-                works.startPlan();
-                if (room) works.select(room.id);
+                obrasDe(game.building.rooms.find((r) => r.type === type));
               }}
               equipo={
                 <ArconPanel
                   game={game}
                   tab={arconTab}
                   onTab={setArconTab}
-                  onEquip={(heroId, itemId) => {
-                    const h = game.heroes.find((x) => x.id === heroId);
-                    const it = game.inventory.find((x) => x.id === itemId);
-                    const fuera = h && it && sueltaEscudo(h, it);
-                    dispatch({ type: 'equip', heroId, itemId });
-                    audio.play('select');
-                    if (h && it)
-                      toast(
-                        [
-                          t('pantallas.app.se_equipa', { nombre: h.name, nombre2: tx(it.name) }),
-                          ...(fuera
-                            ? [
-                                t('ficha.arma.escudo_fuera', {
-                                  nombre: h.name.split(' ')[0]!,
-                                  escudo: itemName(fuera),
-                                }),
-                              ]
-                            : []),
-                        ].join(' '),
-                      );
-                  }}
-                  onUnequip={(heroId, slot) => {
-                    dispatch({ type: 'unequip', heroId, slot });
-                    audio.play('deselect');
-                  }}
-                  onSell={sell}
                   onSellTrophy={sellTrophy}
-                  onHero={(id) => {
-                    audio.play('open');
-                    setCard(id);
-                  }}
+                  {...piezas}
                 />
               }
             />
@@ -3184,6 +3250,7 @@ export function App() {
             }}
             onAct={actPalomar}
             onDuelo={duelo}
+            onJuntos={(juntos) => goTo({ juntos })}
             onVisita={(amigo, h) => {
               openPanel(null);
               scene.current?.focus('palomar:nidos');
@@ -3232,6 +3299,8 @@ export function App() {
                   : upgradeRoom(id)
               }
               onLink={roomLink}
+              onGrow={() => obrasDe({ id: roomId })}
+              piezas={works.planning ? undefined : piezas}
               onTask={works.planning ? undefined : setTask}
               onOpen={(id) => setCard(id)}
               onTint={
@@ -3412,6 +3481,7 @@ export function App() {
                 audio.play('open');
                 setTripId(id);
               }}
+              onJuntos={(id) => goTo({ juntos: { que: 've', id } })}
               onExpedition={(id, heading) => {
                 audio.play('open');
                 setExpStart(heading);
@@ -3515,6 +3585,40 @@ export function App() {
               setWatching({ fight, dawn: false });
             }}
           />
+        )}
+        {settings.beta && juntos && (
+          <>
+            {juntos.que === 've' && juntosM?.viaje && (
+              <VisorJuntos
+                key={juntosM.id}
+                m={juntosM}
+                onHero={(id) => setCard(id)}
+                onClose={() => setJuntos(null)}
+                onWatch={(fight, casa) => {
+                  audio.play('open');
+                  setWatching({ fight, dawn: false, casa });
+                }}
+              />
+            )}
+            {(juntos.que === 'prepara' || (juntos.que === 'une' && juntosM)) && (
+              <HojaJuntos
+                game={game}
+                {...(juntos.que === 'prepara'
+                  ? juntos.amigo
+                    ? { amigo: juntos.amigo }
+                    : {}
+                  : { m: juntosM! })}
+                onSale={(c) => dispatch({ type: 'compartidaSale', c })}
+                onClose={() => setJuntos(null)}
+                onHecho={(bien, con) => {
+                  audio.play(bien ? 'select' : 'thud');
+                  if (!bien || juntos.que === 'prepara')
+                    toast(t(`compartida.aviso.${bien ? 'invitado' : 'fallo'}`, { con }));
+                  setJuntos(null);
+                }}
+              />
+            )}
+          </>
         )}
         {openTrip && (
           <TripSheet
@@ -3925,7 +4029,7 @@ export function App() {
                 ? watching.fight
                 : { ...watching.fight, exp: expOf(watching.fight)! }
             }
-            game={game}
+            game={watching.casa ?? game}
             onClose={closeWatch}
             sorpresa={watching.sorpresa}
             buscada={watching.buscada}
@@ -4177,27 +4281,19 @@ export function App() {
           </article>
         </div>
       )}
-      {sellIt && (
+      {selling && sellIts.length > 0 && (
         <div class="card-backdrop confirm-backdrop" onClick={() => setSelling(null)}>
           <article
             class="herocard confirm-card"
             role="alertdialog"
-            aria-label={t('pantallas.app.vender_pregunta', {
-              objeto: tx(sellIt.name),
-              oro: priceOf(sellIt),
-            })}
+            aria-label={sellAsk}
             onClick={(e) => e.stopPropagation()}
           >
-            <p>
-              {t('pantallas.app.vender_pregunta', {
-                objeto: tx(sellIt.name),
-                oro: priceOf(sellIt),
-              })}
-            </p>
+            <p>{sellAsk}</p>
+            {sellLost > 0 && <p>{t('pantallas.app.vender_no_cabe', { oro: sellLost })}</p>}
             <div class="herocard-actions">
-              <button class="btn btn-gold" onClick={() => sellNow(sellIt.id)}>
-                <Icon name="coin" size={12} />{' '}
-                {t('pantallas.app.vender_si', { oro: priceOf(sellIt) })}
+              <button class="btn btn-gold" onClick={sellNow}>
+                <Icon name="coin" size={12} /> {t('pantallas.app.vender_si', { oro: sellGold })}
               </button>
               <button class="btn btn-wood" onClick={() => setSelling(null)}>
                 {t('pantallas.app.vender_no')}

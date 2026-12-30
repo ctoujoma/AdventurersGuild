@@ -305,6 +305,8 @@ strangercard:
   vuelve_en_cama_dias: "Vuelve en cama {veil_bed} días, sin ánimo ({veil_days} días con la moral −{veil_cap} de tope) y con un rasgo para siempre:"
   que_se_vaya: "Que se vaya"
 mats:
+  # Los materiales en una línea, encima del arcón; {lista}: «Hierro: 12/40, Cuero: …».
+  linea: "Materiales. {lista}"
   vender: "Vender"
   vender_n: "Vender {n}: {oro} monedas"
   vender_todo: "Vender todos ({n}): {oro} monedas"

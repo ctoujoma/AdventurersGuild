@@ -121,6 +121,9 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   `src/assets/novedades/visitas-*.jpg`, de `tools/shots/visitas-novedades.mjs`.
 - `guia` (29 dic, sin `when`): la guía del gremio: dónde está, repasar los tutoriales y lo leído y sin leer (novedades y
   notas de Fausto). Imágenes propias `src/assets/novedades/guia-*.jpg`, de `tools/shots/guia-novedades.mjs`.
+- `juntos` (29 dic, solo con Beta y la torre reparada: `when: nivelPalomar > 0`): la expedición con amigos: invitar, ver las
+  peleas, votar, y el paso y el reparto (dice lo que ven los demás de uno). Imágenes propias
+  `src/assets/novedades/juntos-*.jpg`, de `tools/shots/juntos-novedades.mjs`.
 - `entreno` (30 dic, con Beta): invita a entrenar el combate con Fausto. Lleva `entreno: true`: acaba en «Entrenar» o
   «Ahora no». Fotos: `tools/shots/entreno-novedades.mjs`.
 

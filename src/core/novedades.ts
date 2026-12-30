@@ -84,6 +84,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'visitas', when: (s) => nivelPalomar(s) > 0 },
   // La guía del gremio: todo lo que explica el juego, para repasarlo.
   { id: 'guia' },
+  // La expedición con amigos: a quien ya puede unirse a una, con la torre reparada (solo con Beta).
+  { id: 'juntos', when: (s) => nivelPalomar(s) > 0 },
   // El entrenamiento del combate: invita a probarlo a quien ya jugaba (solo con Beta).
   { id: AVISO_ENTRENO, when: () => isBeta() },
 ];

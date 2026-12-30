@@ -1562,3 +1562,79 @@
 .envios li > span > span {
   display: block;
 }
+
+/* La expedición con un amigo (ui/Juntos.tsx). */
+.juntos-amigos {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 148px;
+  overflow-y: auto;
+}
+.juntos-amigos button {
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 12px 6px 10px;
+  overflow: hidden;
+  font: 16px var(--body);
+  color: var(--text);
+  background: rgb(255 255 255 / 6%);
+  border: 0;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 12%);
+  cursor: pointer;
+}
+.juntos-amigos button.is-on {
+  background: rgb(254 174 52 / 22%);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.juntos-amigos button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.juntos-como {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--t-s);
+}
+.juntos-paso {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin: 4px 0 0;
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+.juntos-paso::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: #8b9bb4;
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.juntos-paso.is-vivo::before {
+  background: #63c74d;
+}
+.juntos-de {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  color: var(--text-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.juntos-vuelta {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.exp-option.is-mio {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}

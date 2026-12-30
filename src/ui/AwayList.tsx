@@ -4,6 +4,8 @@ import type { Go } from './alerts';
 import { Portrait } from './Portrait';
 import { heroFrame, lookOf, marksOf } from './view';
 import { dawnIn } from './when';
+import { compartidas } from '../platform/compartidas';
+import { esperaTuya } from './Juntos';
 import { t, tx } from '../textos';
 
 interface Row {
@@ -30,6 +32,27 @@ export function awayRows(s: GameState): Row[] {
       wait: !!e.pending,
       go: { exp: e.id },
     });
+  for (const c of s.compartidas ?? []) {
+    const m = compartidas.una(c.id);
+    const e = c.va ? m?.viaje?.e : undefined;
+    const wait = !!m && c.va === true && esperaTuya(m);
+    rows.push({
+      key: `juntos:${c.id}`,
+      hero: c.heroIds.map(byId).find((h) => !!h),
+      title: t(c.va ? 'compartida.fila.va' : 'compartida.fila.espera', {
+        rumbo: c.heading,
+        con: m ? compartidas.con(m) : c.con,
+        n: 1,
+      }),
+      sub: wait
+        ? t('barra.lateral.pregunta')
+        : e
+          ? t('barra.lateral.exp_estado', { vuelta: !!e.turn, dias: Math.floor(distAt(e)) })
+          : '',
+      wait,
+      go: e ? { juntos: { que: 've', id: c.id } } : { panel: 'fuera' },
+    });
+  }
   for (const m of s.missions)
     rows.push({
       key: `trip:${m.id}`,

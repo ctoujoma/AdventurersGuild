@@ -3,6 +3,9 @@ app:
   vender_si: "Sell · {oro}"
   vender_no: "No"
   vendido: "Sold: {objeto} for {oro} coins."
+  vender_varias: "Sell {n} things for {oro} coins? This can't be undone."
+  vender_no_cabe: "The vault can't hold that much: {oro} would be lost."
+  vendidas: "Sold {n} things for {oro} coins."
   # Aviso fijo cuando se ha publicado una versión nueva del juego; al tocarlo se recarga.
   version_nueva: "A new version is out: tap to update"
   la_taberna_ha_seguido: "The tavern stayed open while you were away."

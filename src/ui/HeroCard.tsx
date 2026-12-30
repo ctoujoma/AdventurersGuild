@@ -622,7 +622,9 @@ export function HeroCard({
     !candidate && h.status === 'mision'
       ? t('ficha.herocard.equipo_fuera', {
           nombre: h.name.split(' ')[0]!,
-          exp: !!game.expeditions?.some((e) => e.heroIds.includes(h.id)),
+          exp: [...(game.expeditions ?? []), ...(game.compartidas ?? [])].some((e) =>
+            e.heroIds.includes(h.id),
+          ),
         })
       : null;
   // Equipo olvidado: lo mejor del arcón para sus ranuras (marca en el botón del equipo).

@@ -68,6 +68,12 @@ export interface GridEntry {
   /** Con Beta, al equipar: lo que gana con ella, y si es de las mejores para él (resaltada). */
   prov?: Provecho;
   mejor?: boolean;
+  /** Se vende esta noche si no se hace sitio (la luna) o lleva candado. */
+  noche?: boolean;
+  candado?: boolean;
+  /** Vendiendo varias: si está marcada, y lo que dan por ella (en vez de lo que sube). */
+  marca?: boolean;
+  precio?: number;
 }
 
 /**
@@ -153,7 +159,7 @@ export function ItemTile({
   onPick: () => void;
   onTip: (el: HTMLElement | null) => void;
 }) {
-  const { it, who, hero, aviso, no, prov, mejor } = e;
+  const { it, who, hero, aviso, no, prov, mejor, noche, candado, marca, precio } = e;
   const arma = isBeta() ? armaDeObjeto(it) : null;
   const tipo = arma && ARMAS[arma].tipo;
   const stats = itemStats(it);
@@ -175,16 +181,19 @@ export function ItemTile({
     aviso ?? '',
     no ?? '',
     prov ? ganaTexto(prov) : '',
+    noche ? t('paneles.arcon.se_va') : '',
+    candado ? t('paneles.arcon.lleva_candado') : '',
+    precio !== undefined ? t('ficha.itemgrid.vale_monedas', { price_of: precio }) : '',
   ]
     .filter(Boolean)
     .join(', ');
   return (
     <button
       ref={ref}
-      class={`item-tile tier-${tierOf(it.rarity)} ${selected ? 'is-sel' : ''} ${no ? 'is-no' : ''} ${mejor ? 'is-mejor' : ''}`}
+      class={`item-tile tier-${tierOf(it.rarity)} ${selected || marca ? 'is-sel' : ''} ${no ? 'is-no' : ''} ${mejor ? 'is-mejor' : ''}`}
       aria-label={label}
       aria-disabled={no ? true : undefined}
-      aria-pressed={selected}
+      aria-pressed={selected || !!marca}
       {...gesto}
       onClick={() => {
         // Lo que se mantuvo pulsado para leer no se elige al soltar.
@@ -214,7 +223,21 @@ export function ItemTile({
       {prov && <GanaChapa p={prov} />}
       {prov && <VaChapa p={prov} it={it} />}
       {no && <span class="item-no">{no}</span>}
-      {no ? null : isBeta() ? (
+      {(noche || candado) && (
+        <span class={`item-tag ${noche ? 'is-noche' : ''}`} aria-hidden="true">
+          <Icon name={noche ? 'moon' : 'candado'} size={12} />
+        </span>
+      )}
+      {marca !== undefined && (
+        <span class={`item-marca ${marca ? 'is-on' : ''}`} aria-hidden="true">
+          {marca && <Icon name="check" size={12} />}
+        </span>
+      )}
+      {precio !== undefined ? (
+        <span class="item-precio">
+          <Icon name="coin" size={10} /> {precio}
+        </span>
+      ) : no ? null : isBeta() ? (
         // Con Beta (T2.3): lo que da en la pelea, en iconos, o, si nada, su ventaja.
         <PiezaCifras it={it} size={12} />
       ) : (

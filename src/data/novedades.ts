@@ -38,6 +38,10 @@ import visitasIr from '../assets/novedades/visitas-ir.jpg';
 import visitasDentro from '../assets/novedades/visitas-dentro.jpg';
 import visitasFirma from '../assets/novedades/visitas-firma.jpg';
 import visitasCesta from '../assets/novedades/visitas-cesta.jpg';
+import juntosInvita from '../assets/novedades/juntos-invita.jpg';
+import juntosPelea from '../assets/novedades/juntos-pelea.jpg';
+import juntosVota from '../assets/novedades/juntos-vota.jpg';
+import juntosRitmo from '../assets/novedades/juntos-ritmo.jpg';
 import menus from '../assets/novedades/fluidez-menus.jpg';
 import carga from '../assets/novedades/fluidez-carga.jpg';
 import lista from '../assets/novedades/fluidez-heroes.jpg';
@@ -343,6 +347,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       { card: { img: guiaDonde, box: [36, 68, 27.9, 20], key: 'donde' }, key: 'donde' },
       own(guiaLista, 'lista'),
       own(guiaNotas, 'notas'),
+    ],
+  },
+  juntos: {
+    slides: [
+      own(juntosInvita, 'invita'),
+      own(juntosPelea, 'pelea'),
+      own(juntosVota, 'vota'),
+      own(juntosRitmo, 'ritmo'),
     ],
   },
   entreno: { slides: [own(entrenoPrado, 'prado')], entreno: true },

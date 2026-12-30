@@ -41,6 +41,7 @@ import { BufferImage } from './BufferImage';
 import { Envios } from './Envios';
 import { HojaAmigo } from './HojaAmigo';
 import { Icon, type IconName } from './icons';
+import { BloqueJuntos, FilasJuntos, type Abre } from './Juntos';
 import { guardados } from './nidos';
 import { MiPaloma, PintaPaloma } from './PintaPaloma';
 import { Panel } from './Panel';
@@ -72,6 +73,8 @@ interface Props {
   onVisita: (a: Amigo, h: Hero) => void;
   /** Abrir el regalo que manda un amigo. */
   onAbre: (x: Paquete) => void;
+  /** La expedición con un amigo: prepararla, unirse o verla. */
+  onJuntos: (a: Abre) => void;
   onClose: () => void;
 }
 
@@ -113,6 +116,7 @@ export function PalomarPanel(props: Props) {
             amigo={amigo}
             onDuelo={props.onDuelo}
             onVisita={(h) => props.onVisita(amigo, h)}
+            onJuntos={props.onJuntos}
           />
         ) : anade ? (
           <Anade {...props} />
@@ -147,7 +151,7 @@ function Ruina({ game, onAct }: Props) {
           {(
             [
               ...(['conecta', 'ven', 'visitan', 'grupo', 'guarda', 'codigo'] as const),
-              ...(['retos', 'mundo', 'cierra'] as const),
+              ...(['retos', 'juntos', 'mundo', 'cierra'] as const),
             ] as const
           ).map((k) => (
             <li key={k}>
@@ -283,7 +287,12 @@ function Abierto(props: Props) {
           <Tablon key={vez} juego={game} nombre={customOf(game).name} />
         </>
       )}
-      {vista === 'mesa' && <Grupo game={game} />}
+      {vista === 'mesa' && (
+        <>
+          <BloqueJuntos game={game} onAbre={props.onJuntos} />
+          <Grupo game={game} />
+        </>
+      )}
       {vista === 'envios' && <Envios game={game} onAct={onAct} onAbre={props.onAbre} />}
     </>
   );
@@ -389,7 +398,7 @@ function Sala({ game, onPestana, onAct }: Props) {
 }
 
 /** Un nido por amigo, encendido si está jugando; al tocarlo, su hoja. En el primero vacío, añadir. */
-function Nidos({ game, onHoja, onDuelo, onAct }: Props) {
+function Nidos({ game, onHoja, onDuelo, onAct, onJuntos }: Props) {
   usePracticas();
   const esta = (a: Amigo) => amigos.aqui.has(a.id);
   /** Ha practicado contra el suyo y aún no lo ha visto. */
@@ -404,6 +413,7 @@ function Nidos({ game, onHoja, onDuelo, onAct }: Props) {
   return (
     <>
       <Peticiones />
+      <FilasJuntos game={game} onAbre={onJuntos} />
       {faltaPrimerReto(game) && (
         <section class="palomar-aviso">
           <h3>{t('palomar.primero.titulo')}</h3>
