@@ -288,7 +288,7 @@ palomar:
     texto: "Si el nido está encendido, tu amigo está jugando. Tócalo para retarle a un duelo."
   gaceta:
     titulo: "La gaceta"
-    texto: "Con la primera mejora, un cuervo trae las noticias de tus amigos: jefes, asaltos, ascensos… Toca «¡Salud!» para brindar por una. De ti no se cuenta nada hasta que tocas «Contar lo mío»."
+    texto: "Con la primera mejora, un cuervo trae las noticias de tus amigos: jefes, asaltos, ascensos… Toca «¡Salud!» para brindar por una. De ti no se cuenta nada hasta que tocas «Contar», en «Qué ven de ti»."
   visita:
     titulo: "Visita a tus amigos"
     texto: "Toca el nido de un amigo y elige qué héroe va. Si tu amigo no está, verás su taberna como la dejó. La tuya se para mientras."

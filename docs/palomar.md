@@ -113,9 +113,18 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
 - **La hoja del amigo** (`ui/HojaAmigo.tsx`), en bloques, uno por cosa que se puede hacer: ver «Practicar contra su grupo»,
   abajo. Debajo, su MVP, su mejor sanador, tu MVP y sus cifras del mes. El MVP de un duelo es quien más vida ha quitado y
   curado de su grupo. Se apunta en cada duelo acabado, desde cualquier nivel; de los de antes solo hay ganados y perdidos.
+- **Todo en bloques** (30 de diciembre; usuario: «sigue estando todo muy apilado, puede ser agobiante para alguien
+  nuevo»). La regla de la hoja del amigo, en todas las pestañas (`ui/Bloque.tsx`):
+  - Un bloque por cosa, con su icono y su nombre; a la izquierda, lo suyo en una o dos líneas; a la derecha, su botón.
+  - En dorado, solo lo que toca ahora; lo que espera algo de uno, primero y con el filo dorado.
+  - Lo que se ajusta de vez en cuando o se lee una vez, plegado: cambiar el apodo o el código, qué se guarda de ti y, con
+    el grupo completo, la lista de héroes («Cambiar héroes»).
+  - En Noticias, lo que se comparte con los amigos va junto en «Qué ven de ti» (`ui/QueVen.tsx`); antes se pedía en dos
+    sitios. Mostrarse al mundo sigue en la Comarca.
+  - En Sala, cada pestaña es un botón entero que dice para qué sirve, también la Cesta.
 - **Los nombres** (28 de diciembre): dos palabras para todo. **Duelo en directo**, jugáis los dos; **Practicar**, juegas
   contra el juego (el muñeco de paja, con un grupo de muñecos con el arma de su clase, o el grupo de un amigo). Las plantas se llaman como sus pestañas (Amigos, Noticias,
-  Grupo y Cesta) y «echar los postigos» es «Desconectarme». En el código y en los apuntes de aquí siguen `nidos`,
+  Grupo y Cesta) y «echar los postigos» es «Desconectar». En el código y en los apuntes de aquí siguen `nidos`,
   `posta`, `mesa`, `envios` y `postigos`.
 
 Lo que hay que saber para tocar la torre:

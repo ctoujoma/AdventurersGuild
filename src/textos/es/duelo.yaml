@@ -142,6 +142,9 @@ sala:
   mira: "Ver lo que lleva {nombre}"
   toca: "Toca a uno para ver lo que lleva."
   quita: "Quitar"
+  # En El Palomar, abrir y cerrar la lista de héroes.
+  cambia: "Cambiar héroes"
+  hecho: "Hecho"
   llenos: "Quita a uno para poner a otro."
   # Bajo cada grupo.
   estado: "{listo, select, si {¡Listo!} other {Eligiendo}}"

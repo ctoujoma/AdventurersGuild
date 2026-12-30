@@ -129,6 +129,8 @@ sala:
   mira: "See what {nombre} carries"
   toca: "Tap one to see what they carry."
   quita: "Remove"
+  cambia: "Change heroes"
+  hecho: "Done"
   llenos: "Remove one to add another."
   estado: "{listo, select, si {Ready!} other {Choosing}}"
   lenta: "slow connection"

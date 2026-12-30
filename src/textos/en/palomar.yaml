@@ -2,24 +2,16 @@
 
 nombre: "Pigeon Post"
 que: "The tower for everything you play with others: your friends, the board and duels."
-plantas: "What's inside"
-planta:
-  nidos: "Friends"
-  posta: "News"
-  mesa: "Party"
 planta_que:
-  nidos: "Who's playing, visiting their taverns and live duels."
-  posta: "The gazette and the fame board, among friends and in the region."
-  mesa: "Your duel party, which also fights for you when you're away, and expeditions with friends."
-entera: "all three floors, with everything you play with others."
+  nidos: "Visit them, send them gifts and challenge them to a duel."
+  posta: "What's been going on in their taverns and who's ahead this month."
+  mesa: "Your duel party and expeditions with friends."
+  envios: "The gifts and tips they leave you, and your guest book."
 planta_luego: "At level {n}"
-ver: "See"
-ve_a: "Go to {planta}"
 conexion:
   titulo: "Connection"
   abierto: "Online"
   cerrado: "Offline"
-  visitas: "Your friends can visit your tavern and practise against your party whenever they like."
 veto:
   al_maximo: "The Pigeon Post is already whole."
   heroes: "It takes {n} level {nivel} heroes: you have {llevas}."
@@ -69,12 +61,13 @@ estado:
   cerrado: "Your friends can't see you or enter your tavern. They're still on your list."
 torre:
   cierra: "Go offline"
-  cierra_que: "If you go offline, your friends stop seeing you. You don't lose them, and coming back is free."
-  abre: "Go back online"
+  cierra_que: "Your friends can visit whenever they like. If you go offline, they stop seeing you: you don't lose them, and coming back is free."
+  abre: "Go online"
 nidos:
+  titulo: "Your friends"
   vacio: "Migas, your uncle's pigeon, minds the nests. Give someone your code or ask for theirs: you don't have to be around at the same time."
   sueltos: "One-off duels"
-  sueltos_que: "To play right now with someone who isn't your friend yet. The five-letter code is good for that duel only."
+  sueltos_que: "To play now with someone who isn't your friend yet, with a five-letter code."
   invita: "Invite to a duel"
   codigo: "Join a duel"
   practica: "Practise against the straw dummy"
@@ -119,11 +112,11 @@ primero:
   "no": "Not now"
   luego: "{n, plural, =0 {You challenge a friend the same way, from their nest. Ask for their code to add them.} other {You challenge a friend the same way: tap their nest, then “Challenge”.}}"
 mesa:
-  rapido_que: "Challenge the friends who are around and play the first to accept. If nobody is, the straw dummy."
+  rapido_que: "Quick duel challenges the friends who are around. Practise takes on the straw dummy."
   cara: "{g} to {p}"
   va: "{va, select, gana {You're ahead} pierde {They're ahead} other {You're even}}"
   grupo: "Your duel party"
-  grupo_que: "Leave it ready: it's the one you take into your next duel. It also fights for you: when you're away, your friends can practise against it, and each hero follows their tactics."
+  grupo_que: "It's the one you take into duels. When you're away, your friends can practise against it."
 pendiente:
   deja: "Ask"
   deja_que: "You both play. They'll see it when they open the game, and we'll let you know when you're both around."
@@ -210,6 +203,7 @@ amistad:
   tuyo_que: "Give it to your friends: it's always the same. They'll see you as {quien}."
   sacando: "Finding your code…"
   comparte: "I'm {apodo}. Send me a friend request in El Jarro Partido with my code: {codigo}{hay, select, si { {enlace}} other {}}"
+  ajusta: "Change your nickname or code"
   cambia: "Change nickname"
   otro: "New code"
   otro_que: "Your current code will stop working. You keep your friends."

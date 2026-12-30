@@ -15,6 +15,7 @@ import { paraVisitar } from '../core/visita';
 import { frasesPara, type FraseId } from '../data/frases';
 import { ROOMS } from '../data/rooms';
 import { useAmigos } from '../duelo/Amigos';
+import { Bloque } from './Bloque';
 import { Escudo } from '../duelo/Tablon';
 import { amigos, type Amigo } from '../platform/amigos';
 import { visitas, type Visita } from '../platform/visitas';
@@ -89,8 +90,7 @@ export function Visitar({
   const h = pueden.find((x) => x.id === quien) ?? pueden[0];
   const why = !h ? t('visitas.hoja.nadie') : !amigos.conVisitas ? t('visitas.hoja.sin_red') : '';
   return (
-    <section class="palomar-bloque">
-      <h3>{t('visitas.hoja.visita')}</h3>
+    <Bloque icono="home" titulo={t('visitas.hoja.visita')}>
       {h && (
         <div class="palomar-lado">
           <Portrait look={lookOf(h)} scale={1} alive={false} />
@@ -116,7 +116,7 @@ export function Visitar({
         </div>
       )}
       <small>{why || t(amigos.aqui.has(a.id) ? 'visitas.hoja.ahora' : 'visitas.hoja.dejo')}</small>
-    </section>
+    </Bloque>
   );
 }
 

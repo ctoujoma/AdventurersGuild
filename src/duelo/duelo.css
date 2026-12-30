@@ -914,8 +914,7 @@
   font: var(--t-s) var(--body);
   color: var(--letra-suave);
 }
-.palomar small,
-.palomar-estado {
+.palomar small {
   color: var(--letra-suave);
 }
 .palomar section {
@@ -1051,26 +1050,20 @@
 .palomar-nidos button:hover span {
   text-decoration: underline;
 }
-.palomar-fila,
-.palomar-plantas li,
 .palomar-heroe li {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.palomar-fila > span,
 .palomar-plantas span,
 .palomar-heroe li > span:last-child {
   flex: 1;
   min-width: 0;
 }
-.palomar-fila .btn {
-  flex: none;
-}
 .palomar-plantas,
 .palomar-heroe {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1081,16 +1074,94 @@
 .palomar-heroe small {
   display: block;
 }
-.palomar-plantas .is-luego {
-  opacity: 0.55;
+/* (Cada una, un botón entero.) */
+.palomar-plantas button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 12px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
 }
-/* La hoja de un amigo (ui/HojaAmigo.tsx): un bloque por cosa; lo suyo, a la izquierda, y su botón, a la derecha
+.palomar-plantas button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.palomar-plantas button:not(:disabled):hover {
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.palomar-plantas button > :first-child {
+  flex: none;
+}
+.palomar-plantas i {
+  flex: none;
+  color: var(--gold);
+  font: 700 24px/1 var(--body);
+}
+/* Los bloques (ui/Bloque.tsx): uno por cosa, con su icono; lo suyo, a la izquierda, y su botón, a la derecha
    (todos en la misma columna). */
 .palomar .palomar-bloque {
   gap: 10px;
   padding: 12px;
   background: rgba(58, 68, 102, 0.32);
   box-shadow: 0 0 0 1px var(--filo);
+}
+.palomar-bloque.is-aviso {
+  background: rgba(255, 177, 61, 0.12);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.palomar-bloque > h3 {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.palomar-bloque > h3 > :first-child {
+  flex: none;
+}
+.palomar-bloque > h3 > span {
+  flex: 1;
+  min-width: 0;
+}
+.palomar-bloque > h3 > small .poder-tag {
+  margin-left: 8px;
+}
+/* (Cuatro por fila, también en el móvil.) */
+.palomar-bloque .duelo-opciones {
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+}
+.palomar-bloque .duelo-lema {
+  font-size: var(--t-s);
+}
+.palomar-bloque > small {
+  line-height: 1.35;
+}
+/* Lo que se ajusta de vez en cuando, o se lee una vez. */
+.palomar-mas {
+  margin-bottom: -8px;
+  border-top: 1px solid var(--filo);
+}
+.palomar-mas summary {
+  min-height: 40px;
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.palomar-mas > div {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding-bottom: 12px;
+}
+.palomar-mas .palomar-botones {
+  width: 100%;
+}
+.palomar-pideme {
+  display: grid;
+  gap: 8px;
 }
 .palomar-bloque hr {
   width: 100%;
@@ -1111,8 +1182,8 @@
 }
 .palomar-lado > .btn {
   flex: none;
-  width: 112px;
-  padding-inline: 4px;
+  min-width: 112px;
+  padding-inline: 8px;
 }
 /* (Del mismo ancho todos: al cambiar de regalo, nada se mueve.) */
 .palomar-regalo {
@@ -1163,10 +1234,6 @@
 }
 .palomar-quien .tablon-escudo {
   margin-left: auto;
-}
-.palomar-fila > span > b,
-.palomar-fila > span > small {
-  display: block;
 }
 /* Pintar la paloma: cómo queda, la zona y los colores. */
 .paloma-vista {
@@ -1273,13 +1340,6 @@
 .palomar-campo {
   display: grid;
   gap: 4px;
-}
-.palomar-caja {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  box-shadow: 0 0 0 1px var(--gold);
 }
 .palomar-pide {
   display: flex;
@@ -1398,15 +1458,6 @@
 .gaceta footer p {
   font-style: italic;
 }
-.palomar .gaceta-falta {
-  flex-direction: row;
-  gap: 14px;
-  align-items: center;
-}
-.gaceta-falta h3,
-.gaceta-falta p {
-  margin: 0 0 6px;
-}
 .gaceta-carbon {
   flex: none;
   padding: 8px;
@@ -1429,7 +1480,7 @@
 .gaceta-van > :first-child {
   flex: none;
 }
-.gaceta-mio ul {
+.gaceta-mio {
   display: grid;
   gap: 10px;
   margin: 0;

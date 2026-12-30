@@ -12,6 +12,7 @@ import { amigos } from '../platform/amigos';
 import { t } from '../textos';
 import { LETRAS, TONOS, VUELO, palomaTira, pintada } from '../world/rooms/palomar/aves';
 import { nidoDe, razaDe } from '../world/rooms/palomar/nidos';
+import { Bloque } from './Bloque';
 import { BufferImage } from './BufferImage';
 
 const quien = (game: GameState) => ({ id: amigos.id ?? '', paloma: palomarDe(game).paloma });
@@ -20,16 +21,15 @@ const quien = (game: GameState) => ({ id: amigos.id ?? '', paloma: palomarDe(gam
 export function MiPaloma({ game, onPinta }: { game: GameState; onPinta: () => void }) {
   const yo = quien(game);
   return (
-    <div class="palomar-fila">
-      <BufferImage buf={nidoDe(yo, true)} scale={2} />
-      <span>
-        <b>{t('palomar.paloma.tuya')}</b>
+    <Bloque icono="brocha" titulo={t('palomar.paloma.tuya')}>
+      <div class="palomar-lado">
+        <BufferImage buf={nidoDe(yo, true)} scale={2} />
         <small>{t(yo.paloma ? 'palomar.paloma.asi' : 'palomar.paloma.sin_pintar')}</small>
-      </span>
-      <button class="btn btn-wood" onClick={onPinta}>
-        {t('palomar.paloma.pinta')}
-      </button>
-    </div>
+        <button class="btn btn-wood" onClick={onPinta}>
+          {t('palomar.paloma.pinta')}
+        </button>
+      </div>
+    </Bloque>
   );
 }
 

@@ -28,6 +28,7 @@ import { tardes } from '../platform/tardes';
 import { msg, t } from '../textos';
 import { nidoDe } from '../world/rooms/palomar/nidos';
 import type { Go } from './alerts';
+import { Bloque } from './Bloque';
 import { BufferImage } from './BufferImage';
 import { EscenaGrupos, paisaje } from './EscenaGrupos';
 import { ExpeditionView } from './ExpeditionView';
@@ -88,10 +89,13 @@ function votaciones(m: Mia): { clave: string; mio?: string }[] {
 export function FilasJuntos({
   game,
   amigo,
+  suelto,
   onAbre,
 }: {
   game: GameState;
   amigo?: string;
+  /** Fuera del bloque de la expedición: con el suyo. */
+  suelto?: boolean;
   onAbre: (a: Abre) => void;
 }) {
   useCompartidas(30_000);
@@ -100,12 +104,13 @@ export function FilasJuntos({
     .filter((m) => !amigo || m.vista.gente.some((x) => x.id === amigo))
     .sort((a, b) => Number(esperaTuya(b)) - Number(esperaTuya(a)));
   if (!xs.length) return null;
-  return (
-    <>
-      {xs.map((m) => (
-        <Fila key={m.id} game={game} m={m} onAbre={onAbre} />
-      ))}
-    </>
+  const filas = xs.map((m) => <Fila key={m.id} game={game} m={m} onAbre={onAbre} />);
+  return suelto ? (
+    <Bloque icono="mapa" titulo={t('compartida.titulo')}>
+      {filas}
+    </Bloque>
+  ) : (
+    <>{filas}</>
   );
 }
 
@@ -208,8 +213,7 @@ export function BloqueJuntos({
           ? t('compartida.otra', { n: MAX_COMPARTIDAS })
           : '';
   return (
-    <section class="palomar-bloque">
-      <h3>{t('compartida.titulo')}</h3>
+    <Bloque icono="mapa" titulo={t('compartida.titulo')}>
       <FilasJuntos game={game} onAbre={onAbre} {...(amigo ? { amigo: amigo.id } : {})} />
       <div class="palomar-lado">
         <small>{why || t('compartida.que')}</small>
@@ -223,7 +227,7 @@ export function BloqueJuntos({
           </button>
         )}
       </div>
-    </section>
+    </Bloque>
   );
 }
 

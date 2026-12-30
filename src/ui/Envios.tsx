@@ -22,6 +22,7 @@ import {
 } from '../platform/visitas';
 import { t } from '../textos';
 import type { SceneModel } from '../world/scene';
+import { Bloque } from './Bloque';
 import { halosDe } from './halo';
 import { Icon } from './icons';
 import { Portrait } from './Portrait';
@@ -227,11 +228,10 @@ export function Envios({
   });
   return (
     <>
-      <section>
-        <h3>{t('visitas.envios.cesta')}</h3>
-        {regalos.map((x) => (
-          <Llegado key={`${x.id}${x.t}`} game={game} x={x} onAbre={onAbre} />
-        ))}
+      {regalos.map((x) => (
+        <Llegado key={`${x.id}${x.t}`} game={game} x={x} onAbre={onAbre} />
+      ))}
+      <Bloque icono="cofre" titulo={t('visitas.envios.cesta')}>
         {cesta.length ? (
           <ul class="envios">
             {cesta.map((g) => (
@@ -239,7 +239,7 @@ export function Envios({
             ))}
           </ul>
         ) : (
-          !regalos.length && <p>{t('visitas.envios.nada')}</p>
+          <small>{t('visitas.envios.nada')}</small>
         )}
         {propinas.length > 0 &&
           (caben.length ? (
@@ -258,17 +258,16 @@ export function Envios({
           ) : (
             <p class="palomar-aviso">{t('visitas.envios.no_cabe')}</p>
           ))}
-      </section>
-      <section>
-        <h3>{t('visitas.envios.libro')}</h3>
-        <p>
+      </Bloque>
+      <Bloque icono="libro" titulo={t('visitas.envios.libro')}>
+        <small>
           {firmas.length
             ? t('visitas.envios.firmas', {
                 n: firmas.length,
                 amigos: new Set(firmas.map((x) => x.id)).size,
               })
             : t('visitas.envios.sin_firmas')}
-        </p>
+        </small>
         {firmas.length > 0 && (
           <ul class="envios">
             {agrupa(firmas)
@@ -283,7 +282,7 @@ export function Envios({
             {t('visitas.envios.todo')}
           </button>
         )}
-      </section>
+      </Bloque>
     </>
   );
 }

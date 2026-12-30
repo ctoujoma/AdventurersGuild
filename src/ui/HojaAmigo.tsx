@@ -19,6 +19,7 @@ import { tardes } from '../platform/tardes';
 import { miraTablon } from '../platform/tablon';
 import { currentLang, t, tx } from '../textos';
 import { nidoDe } from '../world/rooms/palomar/nidos';
+import { Bloque } from './Bloque';
 import { BufferImage } from './BufferImage';
 import { BloqueJuntos, type Abre } from './Juntos';
 import { Portrait } from './Portrait';
@@ -67,8 +68,7 @@ export function HojaAmigo({
       <Visitar game={game} amigo={a} onVisita={onVisita} />
       {nivel >= DEJA_DESDE && <Regala game={game} amigo={a} />}
       <BloqueJuntos game={game} amigo={a} onAbre={onJuntos} />
-      <section class="palomar-bloque">
-        <h3>{t('palomar.hoja.duelo')}</h3>
+      <Bloque icono="espadas" titulo={t('palomar.hoja.duelo')}>
         {tarde && <p class="palomar-nov">{t('palomar.hoja.tarde', { esta })}</p>}
         <Reta amigo={a} onReta={() => onDuelo({ que: 'reta', amigo: a })} />
         {nivel >= 3 && (
@@ -77,7 +77,7 @@ export function HojaAmigo({
             <Marcador cara={cara} />
           </>
         )}
-      </section>
+      </Bloque>
       <Practicar amigo={a} puede={nivel >= 3 && !esta} onDuelo={onDuelo} />
       {nivel < 3 && <p class="room-desc">{t('palomar.hoja.con_mesa')}</p>}
       {nivel >= 3 && cara && <Destacan cara={cara} />}
@@ -128,8 +128,7 @@ function Destacan({ cara: c }: { cara: Cara }) {
   const [mvp, sana, mio] = [mvpDe(c.el), sanadorDe(c.el), mvpDe(c.yo)];
   if (!mvp && !sana && !mio) return null;
   return (
-    <section>
-      <h3>{t('palomar.hoja.heroes')}</h3>
+    <Bloque icono="star" titulo={t('palomar.hoja.heroes')}>
       <ul class="palomar-heroe">
         {mvp && (
           <Destaca
@@ -153,7 +152,7 @@ function Destacan({ cara: c }: { cara: Cara }) {
           />
         )}
       </ul>
-    </section>
+    </Bloque>
   );
 }
 
@@ -191,11 +190,7 @@ function Mes({ game, id }: { game: GameState; id: string }) {
   }, [id]);
   const f = res && res !== 'mal' ? res.amigos.find((x) => x.id === id) : undefined;
   return (
-    <section>
-      <h3>
-        {t('palomar.hoja.mes')}
-        {f && <small>{tx(gradoMsg(f.grado))}</small>}
-      </h3>
+    <Bloque icono="trofeo" titulo={t('palomar.hoja.mes')} nota={f && tx(gradoMsg(f.grado))}>
       {f ? (
         <div class="chips">
           {CUALES.map((c) => (
@@ -205,10 +200,10 @@ function Mes({ game, id }: { game: GameState; id: string }) {
           ))}
         </div>
       ) : (
-        <p role="status">
+        <small role="status">
           {t(!res ? 'tablon.trayendo' : res === 'mal' ? 'tablon.fallo' : 'palomar.hoja.mes_nada')}
-        </p>
+        </small>
       )}
-    </section>
+    </Bloque>
   );
 }

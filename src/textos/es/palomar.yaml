@@ -3,24 +3,16 @@
 nombre: "El Palomar"
 # La pestaña de la sala.
 que: "La torre de lo que se juega con otros: tus amigos, el tablón y los duelos."
-plantas: "Qué hay dentro"
-planta:
-  nidos: "Amigos"
-  posta: "Noticias"
-  mesa: "Grupo"
 planta_que:
-  nidos: "Quién está jugando, visitar sus tabernas y los duelos en directo."
-  posta: "La gaceta y el tablón de fama, entre amigos y en la Comarca."
-  mesa: "Tu grupo de duelo, que también pelea por ti cuando no estás, y las expediciones con amigos."
-entera: "con sus tres plantas, todo lo que se juega con otros."
+  nidos: "Visitarlos, mandarles regalos y retarlos a un duelo."
+  posta: "Qué ha pasado en sus tabernas y quién va ganando este mes."
+  mesa: "Tu grupo de duelo y las expediciones con amigos."
+  envios: "Los regalos y propinas que te dejan, y tu libro de visitas."
 planta_luego: "Al nivel {n}"
-ver: "Ver"
-ve_a: "Ir a {planta}"
 conexion:
   titulo: "Conexión"
   abierto: "Con conexión"
   cerrado: "Sin conexión"
-  visitas: "Tus amigos pueden visitar tu taberna y practicar contra tu grupo cuando quieran."
 # Por qué no se puede reparar, mejorar o mover.
 veto:
   al_maximo: "El Palomar ya está entero."
@@ -80,14 +72,15 @@ estado:
   buscando: "Buscando a tus amigos…"
   cerrado: "Tus amigos no te ven ni pueden entrar en tu taberna. Siguen en tu lista."
 torre:
-  cierra: "Desconectarme"
-  cierra_que: "Si te desconectas, tus amigos dejan de verte. No los pierdes, y volver es gratis."
-  abre: "Volver a conectarme"
+  cierra: "Desconectar"
+  cierra_que: "Tus amigos pueden visitarte cuando quieran. Si te desconectas, dejan de verte: no los pierdes, y volver es gratis."
+  abre: "Conectar"
 nidos:
+  titulo: "Tus amigos"
   vacio: "Migas, la paloma del tío, guarda los nidos. Dale tu código a alguien o pídele el suyo: no hace falta que estéis a la vez."
   # Duelos con quien aún no es amigo (el código de cinco letras de una sala).
   sueltos: "Duelos sueltos"
-  sueltos_que: "Para jugar ahora mismo con quien aún no es tu amigo. El código, de cinco letras, vale para ese duelo."
+  sueltos_que: "Para jugar ahora con quien aún no es tu amigo, con un código de cinco letras."
   invita: "Invitar a un duelo"
   codigo: "Entrar en un duelo"
   practica: "Practicar contra el muñeco de paja"
@@ -134,11 +127,11 @@ primero:
   "no": "Ahora no"
   luego: "{n, plural, =0 {A un amigo se le reta igual, desde su nido. Pídele su código para añadirlo.} other {A un amigo se le reta igual: toca su nido y «Retar».}}"
 mesa:
-  rapido_que: "Reta a los amigos que estén y juega con el primero que acepte. Si no hay nadie, el muñeco de paja."
+  rapido_que: "El rápido reta a los amigos que estén. Practicar, al muñeco de paja."
   cara: "{g} a {p}"
   va: "{va, select, gana {Le vas ganando} pierde {Te va ganando} other {Vais empatados}}"
   grupo: "Tu grupo de duelo"
-  grupo_que: "Déjalo preparado: con él entras en el próximo duelo. También pelea por ti: si no estás, tus amigos pueden practicar contra él, y cada héroe sigue sus tácticas."
+  grupo_que: "Con él entras en los duelos. Si no estás, tus amigos pueden practicar contra él."
 # Un reto para quien no está (ui/RetoPendiente.tsx). {cuando}: «mañana», «dentro de 5 días».
 pendiente:
   deja: "Pedir"
@@ -238,6 +231,8 @@ amistad:
   sacando: "Buscando tu código…"
   # El mensaje que se manda al compartir.
   comparte: "Soy {apodo}. Pídeme amistad en El Jarro Partido con mi código: {codigo}{hay, select, si { {enlace}} other {}}"
+  # Plegado: lo de debajo.
+  ajusta: "Cambiar el apodo o el código"
   cambia: "Cambiar el apodo"
   otro: "Otro código"
   otro_que: "El código de ahora dejará de valer. Tus amigos se quedan."

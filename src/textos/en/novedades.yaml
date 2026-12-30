@@ -380,7 +380,7 @@ gaceta:
     texto: "“What they read about you” lists your own news, with the toasts each one has and who raised them. Everyone else only sees the number."
   tuyo:
     titulo: "You decide what gets told"
-    texto: "Nobody reads anything about your tavern until you tap “Share my news” on the News tab. You can stop whenever you like."
+    texto: "Nobody reads anything about your tavern until you tap “Share” on the News tab. You can stop whenever you like."
 paloma:
   nombre: "Paint your pigeon (Beta)"
   pinta:
