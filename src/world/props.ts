@@ -34,10 +34,12 @@ export const bunkQuilt = (level: number): readonly [string, string, string, stri
       [P.plum, P.bark, P.rust, P.oak],
       [P.plum, P.wine, P.red, P.coral],
       [P.navy, P.ocean, P.sky, P.mist],
-      // Nivel 4 (solo vista): morada.
-      [P.plum, P.grape, P.rose, P.coral],
+      // Nivel 4: lana morada, apagada.
+      [P.black, P.plum, P.grape, P.rose],
+      // Nivel 5 (la alcoba): gris azulado.
+      [P.navy, P.slate, P.steel, P.fog],
     ] as const
-  )[Math.max(0, Math.min(4, level))]!;
+  )[Math.max(0, Math.min(5, level))]!;
 
 export function bunk(level: number): PixelBuffer {
   const quilt = bunkQuilt(level);

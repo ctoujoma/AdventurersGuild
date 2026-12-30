@@ -6,7 +6,7 @@
  */
 import type { Sex } from '../../core/model';
 import { Group, PlaneGeometry, Vector3, type Mesh, type ShaderMaterial, type Texture } from 'three';
-import { P } from '../../art/palette';
+import { P, type Ramp } from '../../art/palette';
 import { PixelBuffer, alpha } from '../../art/pixel';
 import {
   FEET_Y,
@@ -557,6 +557,16 @@ export interface Hit {
 }
 const LEISURE = new Set<PoiKind>(['read', 'warm', 'pray']);
 
+/** Mantas de litera sin tema: la de cada nivel del dormitorio, de 0 a 5 (`bunkQuilt`). */
+const QUILTS = 6;
+/** Incorporado en la cama: una por manta, más el catre y el jergón. */
+const UPS = QUILTS + 2;
+
+/** Columnas del fotograma que tapa el poste de la cabecera (la litera empieza en la 2). */
+const POST = 5;
+/** Lo que se corre a quien duerme en una litera, para que quede dentro del marco. */
+const TUCK = 4;
+
 /** Cuántos fotogramas tiene cada cosa, en el orden del atlas. */
 const SIZES = {
   idle: 2,
@@ -565,7 +575,7 @@ const SIZES = {
   walk: WALK_STEPS,
   walkL: WALK_STEPS,
   sit: 1,
-  sleep: 4,
+  sleep: QUILTS,
   cot: 1,
   mat: 1,
   down: 1,
@@ -580,7 +590,7 @@ const SIZES = {
   aimL: 2,
   read: 2,
   /** Incorporado en la cama (al acostarse y al levantarse): litera de cada nivel, catre y jergón. */
-  up: 6,
+  up: UPS,
   /** Con la herramienta de su puesto: cada trabajo × (4 tiempos a la derecha y 4 a la izquierda). */
   tool: Object.keys(WORK).length * 8,
   /** Calentándose las manos (a la derecha y a la izquierda). */
@@ -615,7 +625,7 @@ const SIZES = {
    * Incorporado en la cama bebiendo (la pesadilla): los tres tiempos del trago (`Sip`) con cada
    * manta de `up` y de `upT`, en ese orden (ver `upSlot`). Al final, para no mover lo de antes.
    */
-  sip: 3 * (6 + TINT_IDS.length),
+  sip: 3 * (UPS + TINT_IDS.length),
   /** De frente, saludando con la mano: hacia fuera y hacia dentro. */
   wave: 2,
 } as const;
@@ -631,8 +641,8 @@ export const F = (() => {
   return out;
 })();
 const FRAMES = Object.values(SIZES).reduce((a, n) => a + n, 0);
-/** Qué manta de incorporado es el fotograma `up` (de `F.up` o de `F.upT`): 0 a 12. */
-const upSlot = (up: number) => (up - F.up < 6 ? up - F.up : 6 + up - F.upT);
+/** Qué manta de incorporado es el fotograma `up` (de `F.up` o, detrás, de `F.upT`). */
+const upSlot = (up: number) => (up - F.up < UPS ? up - F.up : UPS + up - F.upT);
 /**
  * El atlas va en `ROWS` filas (se dibuja en una tira y se pliega, ver `fold`): su ancho no puede
  * pasar de lo que aguanta una textura en cualquier móvil (4096).
@@ -982,6 +992,13 @@ function readCell(front: PixelBuffer, turn: boolean): PixelBuffer {
   return b;
 }
 
+/** La manta de una litera sobre quien duerme: de poste a poste, sin taparlos. */
+function cover(b: PixelBuffer, x: number, y: number, q: Ramp) {
+  b.rect(x + POST, y, 18, 6, q[2]!);
+  b.hline(x + POST, y, 18, q[3]!);
+  b.hline(x + POST, y + 5, 18, q[1]!);
+}
+
 /**
  * Sentado con los ojos cerrados: lo que cambia del fotograma quieto al de parpadear (los ojos),
  * puesto en el de sentado, con el párpado alargado en una rayita. La cabeza del sentado no está a la misma altura: se busca cuántas
@@ -1076,7 +1093,7 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
   // En la cama: la cabeza en la almohada y la manta por encima de los hombros. Las literas
   // tienen la manta del color del nivel; el catre, sábana blanca.
   // (El fotograma empieza 2 píxeles a la izquierda de la litera y 4 del catre.)
-  const quilts = [0, 1, 2, 3].map((lvl) => ({
+  const quilts = Array.from({ length: QUILTS }, (_, lvl) => ({
     i: F.sleep + lvl,
     up: F.up + lvl,
     q: bunkQuilt(lvl),
@@ -1085,10 +1102,8 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
   for (const { i, q } of quilts) {
     const x = i * CELL;
     // El herido, con su venda (aunque no quepa en un catre y duerma en una litera).
-    b.blit(h.marks.injured ? spr.bed : spr.sleep, x, 0);
-    b.rect(x + 2, 12, 21, 6, q[2]!);
-    b.hline(x + 2, 12, 21, q[3]!);
-    b.hline(x + 2, 17, 21, q[1]!);
+    b.blit(h.marks.injured ? spr.bed : spr.sleep, x + TUCK, 0);
+    cover(b, x, 12, q);
   }
   const x = F.cot * CELL;
   b.blit(spr.bed, x, 0);
@@ -1106,30 +1121,24 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
   // la figura, en el mismo sitio). Con la camisa de dormir (`upright`) y la cabeza en la misma
   // columna que en la almohada (la figura empieza una más a la izquierda que la celda: se le
   // quita esa columna, la del contorno).
-  const sitUp = (i: number, blanket: (x: number, y: number) => void, top: number) => {
+  const sitUp = (i: number, blanket: (x: number, y: number) => void, top: number, tuck = 0) => {
     const slot = upSlot(i);
     for (const [img, f] of [
       [spr.upright, i],
       ...spr.drink.map((d, k) => [d, F.sip + slot * 3 + k] as const),
     ] as const) {
       const x0 = f * CELL;
-      b.blit(img.crop(1, 0, img.w - 1, img.h), x0, top + UP_DROP + 5 - img.h);
+      b.blit(
+        img.crop(1, 0, Math.min(img.w - 1, CELL - tuck), img.h),
+        x0 + tuck,
+        top + UP_DROP + 5 - img.h,
+      );
       blanket(x0, UP_DROP);
     }
   };
-  for (const { up, q } of quilts) {
-    sitUp(
-      up,
-      (x, d) => {
-        b.rect(x + 2, 12 + d, 21, 6, q[2]!);
-        b.hline(x + 2, 12 + d, 21, q[3]!);
-        b.hline(x + 2, 17 + d, 21, q[1]!);
-      },
-      12,
-    );
-  }
+  for (const { up, q } of quilts) sitUp(up, (x, d) => cover(b, x, 12 + d, q), 12, TUCK);
   sitUp(
-    F.up + 4,
+    F.up + QUILTS,
     (x, d) => {
       b.rect(x + 4, 14 + d, 20, 4, P.white);
       b.hline(x + 4, 17 + d, 20, P.mist);
@@ -1137,7 +1146,7 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
     14,
   );
   sitUp(
-    F.up + 5,
+    F.up + QUILTS + 1,
     (x, d) => {
       b.rect(x + 4, 14 + d, 20, 4, P.clay);
       b.hline(x + 4, 14 + d, 20, P.tan);
@@ -1770,14 +1779,15 @@ export class Crowd {
     // más abajo.
     const bunk = a.goal?.bed?.kind === 'litera' || a.edge?.bed.kind === 'litera';
     const nudge = bunk ? 0 : 2;
+    const tuck = bunk ? TUCK : 0;
     return {
-      x: f.left + (up ? 8 : 6) / k,
+      x: f.left + ((up ? 8 : 6) + tuck) / k,
       y: f.bottom - TALL / k + (up ? UP_DROP + 6 : 8) / k,
       z: f.z,
       state,
       since,
       sip: state === 'drink' ? sipAt(since) : -1,
-      mug: { x: f.left + 7.5 / k, y: f.bottom - TALL / k + (16 + nudge) / k },
+      mug: { x: f.left + (7.5 + tuck) / k, y: f.bottom - TALL / k + (16 + nudge) / k },
     };
   }
 
@@ -1795,7 +1805,7 @@ export class Crowd {
     const f = bedFrame(bed, k, z, tint);
     const up =
       bed.kind !== 'litera'
-        ? F.up + (bed.kind === 'catre' ? 4 : 5)
+        ? F.up + QUILTS + (bed.kind === 'catre' ? 0 : 1)
         : tint
           ? F.upT + TINT_IDS.indexOf(tint)
           : F.up + bed.level;

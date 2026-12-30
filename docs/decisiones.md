@@ -770,6 +770,10 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
 - **Dormitorio 5 — Rehecho (30 dic):** el usuario lo vio sobrecargado y con colores muy vivos para dormir. Ahora es una
   alcoba de nogal y tela oscura (el color de la sala, un paso más apagado: `restful`), sin oro ni columnas, y con literas
   de tres pisos: 6 camas por hueco en vez de 4. Falta su visto bueno.
+- **Dormitorio 4 y 5 — Retocados (30 dic):** el usuario: «hemos mezclado el lujo con el confort». El 4 (ya en el juego)
+  pierde el dorado (pared, cornisa, literas, alfombra, armario y lámpara) y va en madera tallada, lana y hierro; en el 5, el
+  marco de la litera va por delante de los colchones. Quien duerme queda dentro del marco en todas las literas, y con su
+  manta también en el 4 (salía con la sábana del catre). Falta su visto bueno.
 - **Panel de colores — Decidido (30 dic) y hecho:** entre el de antes y la A: seis por fila (cuatro filas), con
   aire y sin nombres; primero los que se tienen; los que faltan, a todo color con un candado. Al tocar uno se ve en la
   sala y debajo sale qué hay que hacer y cuánto se lleva (`unlockProgress`).

@@ -35,6 +35,16 @@ const WHITEWASH: Ramp = [P.skinS, P.skin, P.sand, P.white, P.white];
 /** Ladrillo de la bóveda (bodega en el nivel 4). */
 const BRICK: Ramp = [P.plum, P.rust, P.brick, P.amber, P.tan];
 
+/**
+ * Las salas de descansar llevan el nivel alto en madera tallada y no en oro: el lujo es para el
+ * salón o el tesoro; aquí, confort (usuario, 30 dic).
+ */
+const homely = (room: Room) => room.type === 'dormitorio';
+/** Los tonos de un remate, de la sombra a la luz: dorado o de madera tallada. */
+type Trim = readonly [string, string, string];
+const GILDED: Trim = [P.rust, P.amber, P.gold];
+const CARVED: Trim = [P.bark, P.rust, P.oak];
+
 /** Lo que va encima del zócalo de la pared del fondo, por tema y nivel. */
 export function wallFinish(b: PixelBuffer, room: Room, theme: Theme, wain: number, seed: string) {
   const lvl = room.level;
@@ -42,6 +52,7 @@ export function wallFinish(b: PixelBuffer, room: Room, theme: Theme, wain: numbe
   const bw = b.w;
   const bh = b.h;
   const rail = bh - wain;
+  const trim = lvl >= 4 && homely(room) ? CARVED : GILDED;
   if (theme === 'yeso') {
     // Postes cada 36 (de la pared de siempre): la cenefa va entre ellos.
     if (lvl >= 4) {
@@ -67,16 +78,16 @@ export function wallFinish(b: PixelBuffer, room: Room, theme: Theme, wain: numbe
     // En el 3, entre los postes, la pared entelada (cada sala con su color) o enlucida.
     if (lvl >= 3) {
       const cloth = wallCloth(room);
-      if (cloth) damask(b, 6, rail - 1, bw, lvl >= 4 ? [cloth[0], cloth[1], P.gold] : cloth);
+      if (cloth) damask(b, 6, rail - 1, bw, ...woven(room, cloth, trim));
       else plaster(b, 0, 6, bw, rail - 7, seed, PLASTER_FINE);
     }
     if (lvl >= 4) {
       // Friso pintado (roleos dorados sobre madera oscura) y pilastras con capitel y basa.
-      frieze(b, 6, bw);
-      for (let x = 0; x < bw; x += 36) pilaster(b, x, 6, rail - 3);
-      goldPanels(b, y0, bw, bh - y0);
+      frieze(b, 6, bw, trim);
+      for (let x = 0; x < bw; x += 36) pilaster(b, x, 6, rail - 3, trim);
+      if (trim === GILDED) goldPanels(b, y0, bw, bh - y0);
     } else for (let x = 0; x < bw; x += 36) post(b, x, 3, 3, rail - 3, WOOD_DARK);
-    cornice(b, 3, bw, lvl >= 3);
+    cornice(b, 3, bw, lvl >= 3, trim[2]);
   } else if (theme === 'piedra') {
     if (lvl >= 4 && room.type === 'bodega') {
       vaults(b, bw, rail - 3, seed);
@@ -84,7 +95,7 @@ export function wallFinish(b: PixelBuffer, room: Room, theme: Theme, wain: numbe
       beam(b, 0, rail - 3, bw, 3, WOOD_DARK);
       return;
     }
-    if (lvl >= 4) {
+    if (lvl >= 4 && !homely(room)) {
       marble(b, 0, 0, bw, rail - 3);
       goldCornice(b, 3, bw);
       // Zócalo de mármol oscuro con su moldura.
@@ -119,6 +130,7 @@ export function sideFinish(b: PixelBuffer, room: Room, theme: Theme, seed: strin
   const lvl = room.level;
   if (lvl < 2) return;
   const w = b.w;
+  const trim = lvl >= 4 && homely(room) ? CARVED : GILDED;
   for (let f = 0; f * PITCH < b.h; f++) {
     const yb = b.h - f * PITCH;
     const yt = yb - ROOM_H;
@@ -130,24 +142,24 @@ export function sideFinish(b: PixelBuffer, room: Room, theme: Theme, seed: strin
     } else if (theme === 'madera') {
       if (lvl >= 3) {
         const cloth = wallCloth(room);
-        if (cloth) damask(b, yt + 7, yb - 17, w, lvl >= 4 ? [cloth[0], cloth[1], P.gold] : cloth);
+        if (cloth) damask(b, yt + 7, yb - 17, w, ...woven(room, cloth, trim));
         else plaster(b, 0, yt + 7, w, ROOM_H - 24, `${seed}${f}`, PLASTER_FINE);
         if (lvl >= 4) {
-          frieze(b, yt + 7, w);
-          goldPanels(b, yb - 14, w, 14);
+          frieze(b, yt + 7, w, trim);
+          (trim === GILDED ? goldPanels : panels)(b, yb - 14, w, 14);
         } else panels(b, yb - 14, w, 14);
       } else boardsH(b, yb - 14, w, 14);
       beam(b, 0, yb - 17, w, 3, WOOD_DARK);
-      cornice(b, yt + 3, w, lvl >= 3);
+      cornice(b, yt + 3, w, lvl >= 3, trim[2]);
     } else if (theme === 'piedra') {
-      if (lvl >= 4 && room.type !== 'bodega') {
+      if (lvl >= 4 && room.type !== 'bodega' && !homely(room)) {
         marble(b, 0, yt, w, ROOM_H - 21);
         goldCornice(b, yt + 3, w);
         b.rect(0, yb - 21, w, 21, P.navy);
         b.hline(0, yb - 21, w, P.gold);
         continue;
       }
-      if (lvl >= 4)
+      if (lvl >= 4 && room.type === 'bodega')
         stoneWall(b, 0, yt, w, ROOM_H - 21, `${seed}${f}s`, { ramp: BRICK, bw: 8, bh: 4 });
       else if (lvl >= 3) {
         stoneWall(b, 0, yt, w, ROOM_H - 21, `${seed}${f}s`, { ramp: ASHLAR, bw: 18, bh: 9 });
@@ -311,7 +323,14 @@ function wallCloth(room: Room): [string, string, string] | undefined {
 }
 
 /** Tela de damasco (rombos) de `y0` a `y1`, con filete de oro arriba y abajo. */
-function damask(b: PixelBuffer, y0: number, y1: number, w: number, [bg, ink, dot]: string[]) {
+function damask(
+  b: PixelBuffer,
+  y0: number,
+  y1: number,
+  w: number,
+  [bg, ink, dot]: string[],
+  edge: string = P.gold,
+) {
   for (let y = y0; y < y1; y++)
     for (let x = 0; x < w; x++) {
       const tx = x % 8;
@@ -319,17 +338,25 @@ function damask(b: PixelBuffer, y0: number, y1: number, w: number, [bg, ink, dot
       const d = Math.abs(tx - 4) + Math.abs(ty - 5);
       b.set(x, y, d === 3 ? ink! : d === 0 ? dot! : bg!);
     }
-  b.hline(0, y0, w, P.gold);
-  b.hline(0, y1 - 1, w, P.gold);
+  b.hline(0, y0, w, edge);
+  b.hline(0, y1 - 1, w, edge);
+}
+
+/** El dibujo de la tela (en el 4, con el centro de oro; en las de descansar, casi liso) y su filete. */
+function woven(room: Room, cloth: [string, string, string], trim: Trim): [string[], string] {
+  if (room.level < 4) return [cloth, P.gold];
+  return trim === GILDED
+    ? [[cloth[0], cloth[1], P.gold], P.gold]
+    : [[cloth[0], cloth[0], cloth[1]], trim[2]];
 }
 
 /** Moldura de madera bajo la viga de arriba; en el nivel 3, con dentellones y un filete de oro. */
-function cornice(b: PixelBuffer, y: number, w: number, rich: boolean) {
+function cornice(b: PixelBuffer, y: number, w: number, rich: boolean, edge: string = P.gold) {
   b.rect(0, y, w, 3, P.bark);
   b.hline(0, y, w, P.rust);
   b.hline(0, y + 2, w, P.black);
   if (!rich) return;
-  b.hline(0, y + 3, w, P.gold);
+  b.hline(0, y + 3, w, edge);
   for (let x = 0; x < w; x += 4) {
     b.rect(x, y + 4, 2, 2, P.rust);
     b.set(x, y + 4, P.oak);
@@ -346,30 +373,30 @@ function stoneCornice(b: PixelBuffer, y: number, w: number) {
   b.hline(0, y + 4, w, P.navy);
 }
 
-/** Friso pintado de 6 filas: roleos dorados sobre madera oscura, entre dos filetes. */
-function frieze(b: PixelBuffer, y: number, w: number) {
+/** Friso pintado de 6 filas: roleos (dorados o tallados) sobre madera oscura, entre dos filetes. */
+function frieze(b: PixelBuffer, y: number, w: number, [, mid, light]: Trim) {
   b.rect(0, y, w, 6, P.ebony);
-  b.hline(0, y, w, P.gold);
-  b.hline(0, y + 5, w, P.gold);
+  b.hline(0, y, w, light);
+  b.hline(0, y + 5, w, light);
   for (let x = 0; x < w; x++) {
     const k = x % 10;
     // Una ola que sube y baja, con un punto en cada vuelta.
     const wy = k < 5 ? y + 1 + Math.floor(k / 2) : y + 4 - Math.floor((k - 5) / 2);
-    b.set(x, wy, P.amber);
-    if (k === 2 || k === 7) b.set(x, k === 2 ? y + 4 : y + 1, P.gold);
+    b.set(x, wy, mid);
+    if (k === 2 || k === 7) b.set(x, k === 2 ? y + 4 : y + 1, light);
   }
 }
 
-/** Pilastra dorada de 5 de ancho, con capitel arriba y basa abajo (centrada en `x + 1`). */
-function pilaster(b: PixelBuffer, x: number, y0: number, y1: number) {
+/** Pilastra de 5 de ancho, con capitel arriba y basa abajo (centrada en `x + 1`). */
+function pilaster(b: PixelBuffer, x: number, y0: number, y1: number, [low, mid, light]: Trim) {
   b.rect(x - 1, y0, 5, y1 - y0, P.bark);
   b.vline(x - 1, y0, y1 - y0, P.rust);
   b.vline(x + 1, y0 + 3, y1 - y0 - 6, P.plum);
   b.vline(x + 3, y0, y1 - y0, P.black);
   for (const y of [y0, y1 - 3]) {
-    b.rect(x - 2, y, 7, 3, P.amber);
-    b.hline(x - 2, y, 7, P.gold);
-    b.hline(x - 2, y + 2, 7, P.rust);
+    b.rect(x - 2, y, 7, 3, mid);
+    b.hline(x - 2, y, 7, light);
+    b.hline(x - 2, y + 2, 7, low);
   }
 }
 
@@ -444,7 +471,7 @@ export function floorFinish(
   const w = b.w;
   const h = b.h;
   if (room.level >= 4) {
-    floor4(b, room.type === 'bodega' ? 'ladrillo' : kind);
+    floor4(b, room.type === 'bodega' ? 'ladrillo' : kind, homely(room) ? P.oak : P.gold);
     return;
   }
   if (kind === 'tablas') {
@@ -493,7 +520,11 @@ export function floorFinish(
  * El suelo del nivel 4: tablillas en espiga con cenefa y filete de oro, ajedrezado vidriado
  * (barro y azulejo), rombos de mármol con cenefa dorada, o ladrillo en espiga (la bodega).
  */
-function floor4(b: PixelBuffer, kind: 'tablas' | 'barro' | 'piedra' | 'roca' | 'ladrillo') {
+function floor4(
+  b: PixelBuffer,
+  kind: 'tablas' | 'barro' | 'piedra' | 'roca' | 'ladrillo',
+  edge: string = P.gold,
+) {
   const w = b.w;
   const h = b.h;
   for (let y = 0; y < h; y++)
@@ -534,7 +565,7 @@ function floor4(b: PixelBuffer, kind: 'tablas' | 'barro' | 'piedra' | 'roca' | '
     }
   if (kind === 'barro') frame(b, w, h, P.rust, P.tan);
   else if (kind === 'ladrillo') frame(b, w, h, P.plum, P.tan);
-  else frame(b, w, h, kind === 'tablas' ? P.plum : P.navy, P.gold);
+  else frame(b, w, h, kind === 'tablas' ? P.plum : P.navy, edge);
 }
 
 /** Marco de dos filas (oscura por fuera y un filete claro) alrededor de un suelo. */

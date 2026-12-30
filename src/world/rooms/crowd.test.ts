@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateLook, heroSprites } from '../../art/heroes/hero';
 import { rgba } from '../../art/pixel';
 import { P } from '../../art/palette';
+import { TINT_IDS } from '../../data/custom';
 import type { SceneHero } from '../scene';
 import { ATLAS_H, ATLAS_W, F, atlas, cellOf } from './crowd';
 
@@ -25,8 +26,10 @@ describe('atlas de la gente', () => {
     const h = { id: 'h', name: '', title: '', status: 'ok', look, marks: {}, guard: false };
     const img = atlas(heroSprites(look, {}), h as SceneHero);
     const foam = rgba(P.white);
-    for (let slot = 0; slot < 13; slot++) {
-      const up = cell(img, slot < 6 ? F.up + slot : F.upT + slot - 6).join();
+    // Las de sin tema (una por manta de litera, el catre y el jergón) y las de cada color.
+    const plain = F.tool - F.up;
+    for (let slot = 0; slot < plain + TINT_IDS.length; slot++) {
+      const up = cell(img, slot < plain ? F.up + slot : F.upT + slot - plain).join();
       const sips = [0, 1, 2].map((k) => cell(img, F.sip + slot * 3 + k));
       expect(new Set([up, ...sips.map((c) => c.join())]).size).toBe(4);
       for (const c of sips) expect(c.includes(foam)).toBe(true);

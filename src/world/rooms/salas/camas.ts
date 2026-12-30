@@ -25,6 +25,7 @@ import {
   bx,
   candle,
   cellsOf,
+  chandelier,
   fire,
   lampOver,
   solid,
@@ -41,7 +42,7 @@ import { restful, tone } from './maestras-kit';
 import * as Grand from './maestras-muebles';
 import * as Last from './cuatro-muebles';
 import { candleOn, web } from './piezas';
-import { cloth } from './tintes';
+import { cloth, tintOf } from './tintes';
 
 type Style = 'tropa' | 'servicio' | 'veterano';
 
@@ -49,6 +50,8 @@ type Style = 'tropa' | 'servicio' | 'veterano';
 const ROWS = [6, 26, 46] as const;
 /** Alto de una litera de dos pisos (a la que se refieren las filas de `Bed.top`). */
 const BUNK_H = 40;
+/** Lo que sube el dosel del nivel 4 por encima de la litera. */
+const CANOPY = 6;
 /** Las camas, separadas de la pared: así se nota la profundidad al mover la cámara. */
 const BED_Z = WALL - 12;
 
@@ -136,7 +139,10 @@ export function bunk(
       : style === 'servicio'
         ? [P.rust, P.oak, P.clay, P.tan, P.sand]
         : [P.black, P.plum, P.bark, P.rust, P.oak, P.clay];
-  return Prop.piece(24, h, (b) => {
+  // Con dosel (nivel 4), más alta: que quepa debajo la cabeza de quien duerme arriba.
+  const up = level >= 4 && style === 'tropa' ? CANOPY : 0;
+  return Prop.piece(24, h + up, (all) => {
+    const b = new PixelBuffer(24, h);
     for (const px of [0, 21]) {
       b.rect(px, 0, 3, h, wood[3]!);
       b.vline(px, 0, h, wood[4]!);
@@ -167,7 +173,7 @@ export function bunk(
       b.hline(8, my + 5, 13, quilt[1]!);
       b.vline(8, my, 6, quilt[1]!);
       if (level >= 2) for (let x = 10; x < 21; x += 4) b.vline(x, my + 1, 4, quilt[1]!);
-      if (level >= 3)
+      if (level === 3)
         for (let x = 9; x < 21; x += 4)
           for (let y = my + 1; y < my + 5; y += 2) b.set(x + ((y / 2) % 2), y, P.gold);
       if (style === 'servicio') {
@@ -177,21 +183,25 @@ export function bunk(
       }
     }
     for (let y = 8; y < h - 10; y += 5) b.hline(21, y, 3, wood[2]!);
-    // Nivel 4: dosel arriba con flecos dorados y las cortinas recogidas en los postes.
-    if (level >= 4 && style === 'tropa') {
-      b.rect(0, 0, 24, 3, quilt[1]!);
-      b.hline(0, 0, 24, quilt[2]!);
-      for (let x = 1; x < 24; x += 2) b.set(x, 3, P.gold);
-      for (const [x, dir] of [
-        [3, 1],
-        [20, -1],
-      ] as const) {
-        b.rect(x, 3, 1, h - 12, quilt[2]!);
-        b.rect(x + dir, 3, 1, 6, quilt[1]!);
-        b.set(x, 14, P.gold);
-        b.set(x, 15, P.gold);
-      }
+    all.blit(b, 0, up);
+    if (!up) return;
+    // Nivel 4: dosel de lana arriba, con su fleco, y las cortinas recogidas por detrás de los postes.
+    for (const [x, dir] of [
+      [3, 1],
+      [20, -1],
+    ] as const) {
+      all.rect(x, 3, 1, h + up - 12, quilt[2]!);
+      all.rect(x + dir, 3, 1, 6, quilt[1]!);
+      all.rect(x, 14, 1, 2, P.tan);
     }
+    for (const px of [0, 21]) {
+      all.rect(px, 0, 3, up, wood[3]!);
+      all.vline(px, 0, up, wood[4]!);
+      all.vline(px + 2, 0, up + 2, wood[2]!);
+    }
+    all.rect(0, 0, 24, 3, quilt[1]!);
+    all.hline(0, 0, 24, quilt[2]!);
+    for (let x = 1; x < 24; x += 2) all.set(x, 3, quilt[1]!);
   });
 }
 
@@ -302,8 +312,8 @@ function nightstand(level = 2): PixelBuffer {
   return Prop.piece(9, 16, (b) => {
     b.blit(Prop.stool(), 0, 6);
     if (level >= 4) {
-      b.rect(1, 4, 7, 1, P.gold);
-      b.vline(4, 4, 2, P.gold);
+      b.rect(1, 4, 7, 1, P.steel);
+      b.vline(4, 4, 2, P.steel);
       candleOn(b, 1, 4, 3);
       candleOn(b, 6, 4, 3);
       return;
@@ -365,7 +375,11 @@ function wardrobe(level: number, style: Style): PixelBuffer {
       p.rect(x + 1, 21, 6, 12, wood[1]!);
       p.vline(x, 4, 31, wood[3]!);
     }
-    if (level >= 4 && style !== 'servicio') {
+    if (level >= 4 && style === 'tropa') {
+      // Remate tallado, sin oro.
+      p.hline(0, 0, 22, P.oak);
+      for (const x of [2, 12]) p.hline(x + 1, 6, 6, P.rust);
+    } else if (level >= 4 && style !== 'servicio') {
       // Remate tallado con filete de oro.
       p.hline(0, 0, 22, P.gold);
       p.hline(0, 3, 22, P.amber);
@@ -374,7 +388,12 @@ function wardrobe(level: number, style: Style): PixelBuffer {
         p.hline(x + 1, 21, 6, P.amber);
       }
     }
-    const knob = level >= 3 && style !== 'servicio' ? P.gold : P.slate;
+    const knob =
+      level >= 3 && style !== 'servicio'
+        ? level >= 4 && style === 'tropa'
+          ? P.tan
+          : P.gold
+        : P.slate;
     p.set(9, 19, knob);
     p.set(12, 19, knob);
     p.rect(1, 36, 3, 4, wood[0]!);
@@ -495,9 +514,12 @@ function diceTable(): PixelBuffer {
 
 // ---------- Pared, suelo y sala ----------
 
-/** Nivel de la manta (el de `bedsOf`); en la obra maestra, la azul. */
+/** Nivel de la manta (el de `bedsOf`; ver `bunkQuilt`). */
 const quiltOf = (room: Room) =>
-  room.type === 'veteranos' || room.level >= 5 ? 3 : room.type === 'servicio' ? 1 : room.level;
+  room.type === 'veteranos' ? 3 : room.type === 'servicio' ? 1 : room.level;
+/** El dormitorio 4 lleva la araña de hierro del 3 (con más luz), no la de latón. */
+const softLamp = (room: Room) =>
+  room.type === 'dormitorio' && room.level >= 4 ? chandelier(2) : undefined;
 /** El dormitorio de los héroes en su nivel de obra maestra: la alcoba. */
 const isAlcove = (room: Room) => room.type === 'dormitorio' && room.level >= 5;
 /** Los colores de esa manta: los de su nivel o los del tema de la sala (apagados en la alcoba). */
@@ -519,7 +541,8 @@ function wall(b: PixelBuffer, room: Room, look: SalonLook, { cells, ruin }: Wall
       if (style === 'veterano' && (lvl >= 2 || k === 0)) {
         const t = trophy(k, look.crest);
         b.blit(t, bx(x) - Math.floor(t.w / 2), 30 - t.h);
-      } else if (style !== 'veterano') b.blit(bunkShelf(k, style), bx(x) - 7, 22);
+      } else if (style !== 'veterano')
+        b.blit(bunkShelf(k, style), bx(x) - 7, lvl >= 4 && style === 'tropa' ? 17 : 22);
     });
   // Las perchas, en el tramo de la derecha.
   const last = cells.at(-1)!;
@@ -554,7 +577,10 @@ function floor(b: PixelBuffer, room: Room): void {
     : alcove
       ? [c[2], c[1], c[1]]
       : room.level >= 4
-        ? [P.gold, c[1], P.lemon]
+        ? // Lana lisa, sin filete de oro (pintada, en el tono oscuro).
+          tintOf(room)
+          ? [c[0], c[1], c[1]]
+          : [c[1], c[2], c[2]]
         : room.level >= 3
           ? [c[0], c[1], P.gold]
           : [c[0], c[1], c[2]];
@@ -624,7 +650,7 @@ function things(room: Room, w: number): Thing[] {
   const { bunks, features } = plan(room, w);
   // El dormitorio de los héroes, en su nivel de obra maestra.
   const grand = lvl >= 5 && style === 'tropa';
-  const t: Thing[] = [lampOver(cells, w, lvl, grandLamp(room.type, lvl))];
+  const t: Thing[] = [lampOver(cells, w, lvl, grandLamp(room.type, lvl) ?? softLamp(room))];
   for (const x of bunks)
     t.push(
       at(
