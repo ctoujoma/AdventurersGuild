@@ -262,7 +262,8 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
     if (c.glass) return;
     const x = bx(c.win);
     if (tela) pano(b, x - 13, 11, 27, 32, tela);
-    b.ellipse(x, 24, 9, 9, (_x, _y, d) => (d > 0.82 ? tinta : 0));
+    // (Por dentro, la pared: con 0 se quedaba un agujero.)
+    b.ellipse(x, 24, 9, 9, (px, py, d) => (d > 0.82 ? tinta : b.get(px, py)));
     for (let k = 0; k < 5; k++) {
       const a0 = -Math.PI / 2 + (k * 4 * Math.PI) / 5;
       const a1 = -Math.PI / 2 + ((k + 1) * 4 * Math.PI) / 5;

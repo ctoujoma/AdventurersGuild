@@ -455,20 +455,20 @@ function spoolLamp(): PixelBuffer {
   );
 }
 
-/** Alquimia: tres matraces encendidos, cada uno de un color, colgados de un aro de oro. */
+/** Alquimia: tres matraces con su vela dentro, colgados de un aro de hierro. */
 function flaskLamp(): PixelBuffer {
   return Prop.piece(
     21,
     21,
     (p) => {
       links(p, 10, 0, 4);
-      hoop(p, 10, 5, 7, 1.6, [P.rust, P.gold]);
+      hoop(p, 10, 5, 7, 1.6, [P.slate, P.steel]);
       for (const [x, y, a, b] of [
-        [3, 12, P.lime, P.lemon],
-        [10, 16, P.cyan, P.white],
-        [17, 12, P.rose, P.coral],
+        [3, 12, P.tan, P.lemon],
+        [10, 16, P.tan, P.lemon],
+        [17, 12, P.tan, P.lemon],
       ] as const) {
-        p.vline(x, 6, y - 8, P.amber);
+        p.vline(x, 6, y - 8, P.steel);
         p.rect(x - 1, y - 4, 2, 2, P.mist);
         p.ellipse(x, y, 3, 3, P.mist);
         p.ellipse(x, y + 0.4, 2.2, 2, a);

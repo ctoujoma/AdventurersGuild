@@ -765,8 +765,10 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
 
 - **Jardín (hecho):** todo en Obras › Jardín (piezas, suelo, borde y faroles). En Gremio › Adornos ›
   Jardín queda un resumen y el botón que lleva allí; en Obras se dice que la fachada está en Adornos.
-- **Obras maestras — Pendiente:** activar el último nivel de cada sala, con qué precio, rango y efecto
-  ([`salas/niveles-nuevos.md`](salas/niveles-nuevos.md)).
+- **Niveles extra — En pausa (30 dic):** lo pidió el usuario: no se dibujan ni se activan más hasta avanzar con las otras
+  partes (colores, «Decorar»…). El arte hecho se queda como está, sin poderse construir. Al retomarlo falta decidir
+  precio, rango y efecto ([`salas/niveles-nuevos.md`](salas/niveles-nuevos.md)) y repasar lo que quede con la regla de
+  «cada nivel conserva lo del anterior».
 - **Dormitorio 5 — Seis camas por hueco (30 dic):** en vez de 4, con literas de tres pisos y colores apagados (`restful`):
   el usuario lo vio sobrecargado y muy vivo para dormir. El dibujo, en el punto siguiente.
 - **Dormitorio 4 y 5 — Aprobado (30 dic):** el usuario: «hemos mezclado el lujo con el confort», y al quitar el dorado, «el
@@ -778,6 +780,9 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   guardan la pared del 3 con madera tallada. Veteranos: roble, mantas de lana con pieles, respaldo, farolillo y armadura
   de gala. Servicio: pino con un corazón, colcha y jarapa de retales, visillos y guirnalda. Enfermería: blanca y limpia,
   catres con cabecero y un solo jardín pintado.
+- **Alquimia 4 — Rehecha (30 dic):** «demasiado estridente, duele a la vista». Fuera el azulejo morado, los tubos
+  encendidos, los círculos de neón y el oro: la piedra y la madera del 3 con cañería de cobre, serpentín, atril con el
+  dragón tallado y un círculo a tiza. El color vivo se queda en los frascos.
 - **Panel de colores — Decidido (30 dic) y hecho:** entre el de antes y la A: seis por fila (cuatro filas), con
   aire y sin nombres; primero los que se tienen; los que faltan, a todo color con un candado. Al tocar uno se ve en la
   sala y debajo sale qué hay que hacer y cuánto se lleva (`unlockProgress`).

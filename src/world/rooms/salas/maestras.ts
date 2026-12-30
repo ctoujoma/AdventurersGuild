@@ -873,11 +873,10 @@ export function masterWindow(b: PixelBuffer, x: number, y: number, room: Room): 
       sill(P.lemon, P.gold, P.amber);
       break;
     case 'alquimia':
-      rim(P.brick, P.amber, P.rust);
-      for (const j of [1, 7, 13, 19]) for (const i of [0, W2 - 1]) b.set(L + i, T + j, c[3]);
-      b.ellipse(x + 8, T, 3, 2.4, P.gold);
-      b.rect(x + 7, T - 1, 2, 2, c[2]);
-      sill(P.gold, P.amber, P.rust);
+      // Marco de madera con cantoneras de cobre.
+      rim(P.bark, P.rust, P.plum);
+      for (const j of [0, H - 5]) for (const i of [0, W2 - 2]) b.rect(L + i, T + j, 2, 2, P.clay);
+      sill(P.oak, P.rust, P.bark);
       break;
     case 'pintor':
       rim(P.tan, P.white, P.clay);

@@ -328,8 +328,8 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin, top }
     if (j % 2) {
       b.line(x - 6, 14, x + 4, 28, P.fog);
       b.line(x + 6, 14, x - 4, 28, P.mist);
-      b.ellipse(x - 5, 30, 2.5, 2.5, (_x, _y, d) => (d > 0.3 ? P.red : 0));
-      b.ellipse(x + 5, 30, 2.5, 2.5, (_x, _y, d) => (d > 0.3 ? P.red : 0));
+      b.ellipse(x - 5, 30, 2.5, 2.5, (px, py, d) => (d > 0.3 ? P.red : b.get(px, py)));
+      b.ellipse(x + 5, 30, 2.5, 2.5, (px, py, d) => (d > 0.3 ? P.red : b.get(px, py)));
     } else pattern(b, x - 6, 14, j + 1);
   });
 }

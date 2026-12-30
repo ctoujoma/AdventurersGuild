@@ -935,45 +935,44 @@ export function silkTable(c: Cloth): PixelBuffer {
 
 // ---------- Alquimia ----------
 
-/** El laboratorio de vidrio: el matraz grande, el serpentín de oro y tres redomas de color. */
+/** El laboratorio de vidrio: el matraz grande, el serpentín de cobre y tres redomas. */
 export function grandStill(c: Cloth): PixelBuffer {
   return Prop.piece(33, 38, (p) => {
-    p.rect(0, 26, 33, 3, P.slate);
-    p.hline(0, 26, 33, P.gold);
-    p.hline(0, 28, 33, P.black);
-    paw(p, 2, 29, 38);
-    paw(p, 28, 29, 38);
-    p.hline(5, 34, 23, P.amber);
+    p.rect(0, 26, 33, 3, W[4]!);
+    p.hline(0, 26, 33, W[5]!);
+    p.hline(0, 28, 33, W[2]!);
+    for (const x of [2, 28]) p.rect(x, 29, 3, 9, W[3]!);
+    p.hline(5, 34, 23, W[2]!);
     p.rect(9, 31, 5, 3, P.grape);
     p.rect(17, 30, 3, 4, P.sand);
     p.rect(23, 31, 5, 3, P.wine);
     // El hornillo y el matraz.
     p.rect(3, 22, 12, 4, P.brick);
-    p.hline(3, 22, 12, P.gold);
+    p.hline(3, 22, 12, P.clay);
     p.rect(6, 23, 6, 3, P.black);
     p.hline(7, 25, 4, P.orange);
     p.set(8, 24, P.lemon);
     p.ellipse(9, 15.5, 6.5, 6.5, P.mist);
-    p.ellipse(9, 16.5, 5.4, 4.8, c[1]);
-    p.ellipse(9, 15.6, 4.6, 3.2, c[2]);
-    p.ellipse(8, 14.8, 2.4, 1.4, c[3]);
+    p.ellipse(9, 16.5, 5.4, 4.8, c[0]);
+    p.ellipse(9, 16.2, 4.8, 3.8, c[1]);
+    p.ellipse(8, 15, 2.6, 1.6, c[2]);
     p.set(6, 12, P.white);
     p.set(5, 13, P.white);
     p.rect(8, 5, 3, 5, P.mist);
     p.vline(8, 5, 5, P.white);
     // El serpentín, que baja a la redoma del final.
-    p.ellipse(9.5, 4, 3, 2.4, P.gold);
-    p.line(12, 3, 18, 6, P.gold);
-    p.line(12, 4, 18, 7, P.amber);
+    p.ellipse(9.5, 4, 3, 2.4, P.clay);
+    p.line(12, 3, 18, 6, P.clay);
+    p.line(12, 4, 18, 7, P.rust);
     for (let y = 6; y < 20; y++) {
       const dx = Math.round(Math.sin(y * 0.9) * 3);
-      p.set(21 + dx, y, dx > 0 ? P.lemon : P.amber);
-      p.set(22 + dx, y, P.gold);
+      p.set(21 + dx, y, dx > 0 ? P.tan : P.rust);
+      p.set(22 + dx, y, P.clay);
     }
     for (const [x, q, l, h] of [
-      [17, P.rose, P.coral, 6],
-      [23, P.sky, P.cyan, 8],
-      [29, P.amber, P.lemon, 7],
+      [17, P.grape, P.rose, 6],
+      [23, P.ocean, P.sky, 8],
+      [29, P.rust, P.amber, 7],
     ] as const) {
       p.ellipse(x, 23, 3, 3, P.mist);
       p.ellipse(x, 23.4, 2.2, 2, q);
@@ -984,14 +983,14 @@ export function grandStill(c: Cloth): PixelBuffer {
   });
 }
 
-/** El caldero de oro negro, con runas que arden y el brebaje de tres colores. */
+/** El caldero grande de hierro con el borde de cobre y unas runas grabadas. */
 export function runeCauldron(c: Cloth): PixelBuffer {
   return Prop.piece(24, 20, (p) => {
     for (const [x0, x1] of [
       [3, 6],
       [20, 17],
     ] as const)
-      p.line(x0, 19, x1, 9, P.gold);
+      p.line(x0, 19, x1, 9, P.slate);
     p.ellipse(12, 18.5, 7, 1.5, P.black);
     for (let x = 7; x < 18; x += 2) p.set(x, 18, x % 4 === 1 ? P.lemon : P.orange);
     p.ellipse(12, 10.5, 10, 6.5, P.black);
@@ -1003,37 +1002,32 @@ export function runeCauldron(c: Cloth): PixelBuffer {
       [14, 12],
       [18, 11],
     ] as const) {
-      p.vline(x, y - 1, 3, c[3]);
-      p.set(x + 1, y - 1 + (x % 3), c[2]);
+      p.vline(x, y - 1, 3, c[1]);
+      p.set(x + 1, y - 1 + (x % 3), c[1]);
     }
-    p.rect(2, 5, 20, 2, P.amber);
-    p.hline(2, 5, 20, P.lemon);
-    p.rect(0, 6, 2, 3, P.gold);
-    p.rect(22, 6, 2, 3, P.gold);
+    p.rect(2, 5, 20, 2, P.rust);
+    p.hline(2, 5, 20, P.clay);
+    p.rect(0, 6, 2, 3, P.rust);
+    p.rect(22, 6, 2, 3, P.rust);
     p.hline(4, 4, 16, c[1]);
-    p.hline(5, 3, 7, c[2]);
-    p.hline(12, 3, 6, P.rose);
-    p.set(8, 2, c[3]);
-    p.set(13, 1, P.coral);
-    p.set(10, 0, c[3]);
-    p.line(17, 0, 14, 4, P.white);
+    p.hline(6, 3, 12, c[2]);
+    p.set(8, 2, c[2]);
+    p.set(13, 1, c[2]);
+    p.line(17, 0, 14, 4, W[4]!);
   });
 }
 
-/** El grimorio encadenado sobre el dragón de bronce, con las páginas que alumbran. */
+/** El grimorio, abierto sobre un atril con el dragón tallado en la madera. */
 export function grimoire(c: Cloth): PixelBuffer {
   return Prop.piece(22, 31, (p) => {
-    p.rect(1, 4, 9, 7, P.white);
+    p.rect(1, 4, 9, 7, P.sand);
     p.rect(12, 4, 9, 7, P.white);
-    p.rect(10, 5, 2, 6, P.fog);
-    p.rect(0, 11, 22, 2, P.grape);
-    p.hline(0, 11, 22, P.gold);
-    p.ellipse(5.5, 7.5, 2.8, 2.6, c[2]);
-    p.ellipse(5.5, 7.5, 1.6, 1.4, P.white);
-    for (const y of [5, 7, 9]) p.hline(13, y, 7, y === 7 ? c[2] : c[1]);
-    p.set(4, 2, c[3]);
-    p.set(8, 0, c[2]);
-    p.set(15, 1, c[3]);
+    p.rect(10, 5, 2, 6, P.tan);
+    p.rect(0, 11, 22, 2, P.wine);
+    p.hline(0, 11, 22, W[5]!);
+    p.ellipse(5.5, 7.5, 2.8, 2.6, c[1]);
+    p.ellipse(5.5, 7.5, 1.6, 1.4, P.sand);
+    for (const y of [5, 7, 9]) p.hline(13, y, 7, P.clay);
     // El pie: un dragón enroscado.
     stamp(
       p,
@@ -1054,11 +1048,11 @@ export function grimoire(c: Cloth): PixelBuffer {
         '...gggggggggg...',
         '...aaaaaaaaa....',
       ],
-      { g: P.amber, l: P.gold, a: P.rust, k: P.red },
+      { g: W[4]!, l: W[5]!, a: W[3]!, k: P.black },
     );
-    p.rect(3, 26, 16, 5, P.ebony);
-    p.hline(3, 26, 16, P.gold);
-    p.hline(3, 30, 16, P.rust);
+    p.rect(3, 26, 16, 5, W[3]!);
+    p.hline(3, 26, 16, W[5]!);
+    p.hline(3, 30, 16, W[1]!);
   });
 }
 

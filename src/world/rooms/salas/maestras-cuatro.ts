@@ -5,8 +5,8 @@
  * una nave de oro bajo la bóveda de estrellas; los mapas, una carta de marear de lado a lado; la
  * armería, un arsenal de hornacinas de terciopelo; la forja, de basalto con ríos de lava; los
  * veteranos, roble, lana y pieles; el servicio, pino y retales; la despensa, un
- * mercado bajo bóvedas de ladrillo; la sastrería, seda capitoné; la alquimia, tubos encendidos y
- * un círculo en el suelo; el pintor, un fresco a medio acabar; y el almacén, un depósito de hierro.
+ * mercado bajo bóvedas de ladrillo; la sastrería, seda capitoné; la alquimia, piedra y
+ * cobre con un círculo a tiza; el pintor, un fresco a medio acabar; y el almacén, un depósito de hierro.
  */
 import { P, type Ramp } from '../../../art/palette';
 import { type PixelBuffer, bayer, rampAt } from '../../../art/pixel';
@@ -1110,151 +1110,74 @@ function frameBox(
   b.vline(x + w - 1, y, h, l);
 }
 
-// ---------- La alquimia: tubos y círculos ----------
+// ---------- La alquimia: piedra y cobre ----------
 
-/** Un círculo de transmutación de radio `r`, con el triángulo y los astros. */
-export function sigil(b: PixelBuffer, cx: number, cy: number, r: number, k: number, ink: string) {
-  const ring = (q: number, dash: number, c: string) => {
-    const n = Math.round(q * 8);
-    for (let i = 0; i < n; i++) {
-      if (dash && i % dash === 0) continue;
-      const a = (i / n) * Math.PI * 2;
-      b.set(Math.round(cx + Math.cos(a) * q), Math.round(cy + Math.sin(a) * q), c);
-    }
-  };
-  ring(r, 0, ink);
-  ring(r - 2, 4, P.amber);
-  const pts = [0, 1, 2].map((i) => {
-    const a = -Math.PI / 2 + (i * Math.PI * 2) / 3 + (k % 2 ? Math.PI : 0);
-    return [
-      Math.round(cx + Math.cos(a) * (r - 1)),
-      Math.round(cy + Math.sin(a) * (r - 1)),
-    ] as const;
-  });
-  pts.forEach(([x, y], i) => {
-    const [u, v] = pts[(i + 1) % 3]!;
-    b.line(x, y, u, v, ink);
-  });
-  ring(r * 0.36, 0, P.gold);
-  b.set(cx, cy, P.lemon);
+/** Piedra parda de arriba y sillares fríos de abajo, como en el nivel 3. */
+const EARTH: Ramp = [P.black, P.ebony, P.plum, P.bark, P.umber];
+const COLD: Ramp = [P.navy, P.slate, P.steel, P.fog, P.mist];
+
+/** Una cañería de cobre a lo largo, con sus bridas cada `step`. */
+function copperPipe(b: PixelBuffer, y: number, step: number) {
+  b.hline(0, y, b.w, P.clay);
+  b.hline(0, y + 1, b.w, P.rust);
+  b.hline(0, y + 2, b.w, P.plum);
+  for (let x = Math.round(step / 2); x < b.w; x += step) {
+    b.rect(x, y - 1, 3, 5, P.rust);
+    b.vline(x, y - 1, 5, P.clay);
+    b.vline(x + 2, y - 1, 5, P.bark);
+  }
 }
 
+/**
+ * El laboratorio: la piedra y la madera del 3, con la cañería de cobre que lleva el vapor. El color
+ * vivo se queda en los frascos (usuario, 30 dic: «demasiado estridente, duele a la vista»).
+ */
 const alquimia: Finish = {
-  wall(b, room, wain) {
-    const c = tone(room);
+  wall(b, room, wain, seed) {
     const [bw, rail] = [b.w, b.h - wain];
-    const bays = baysOf(room, bw);
-    // Azulejo negro en rombos, con brillos violeta que suben de los fuegos.
-    for (let y = 3; y < rail; y++)
-      for (let x = 0; x < bw; x++) {
-        const row = Math.floor(y / 6);
-        const tx = (x + (row % 2) * 5) % 10;
-        const edge = tx === 0 || y % 6 === 0;
-        const t = (y - 20) / 60;
-        b.set(
-          x,
-          y,
-          edge ? P.black : tx === 1 || y % 6 === 1 ? P.grape : bayer(x, y) < t ? P.grape : P.plum,
-        );
-      }
-    let k = 0;
-    for (const s of bays) {
-      if (s.win || s.x1 - s.x0 < 26) continue;
-      const mid = Math.round((s.x0 + s.x1) / 2);
-      // Detrás de los estantes, el círculo de oro.
-      sigil(b, mid, 40, 14, k++, c[3]);
+    const mid = b.h - 33;
+    stoneWall(b, 0, 0, bw, mid, `${seed}t`, { ramp: EARTH, bw: 14, bh: 7 });
+    stoneWall(b, 0, mid, bw, b.h - mid, `${seed}s`, { ramp: COLD, bw: 12, bh: 7 });
+    for (const x of edgesOf(baysOf(room, bw))) {
+      // El poste, y el bajante de cobre que sale de él.
+      b.rect(x - 2, 3, 4, b.h - 3, P.bark);
+      b.vline(x - 2, 3, b.h - 3, P.rust);
+      b.vline(x + 1, 3, b.h - 3, P.plum);
+      b.vline(x + 3, mid + 3, rail - mid, P.rust);
+      b.vline(x + 4, mid + 3, rail - mid, P.bark);
     }
-    // Las cañerías de vidrio que recorren la sala, con el líquido encendido y sus burbujas.
-    const pipe = (y: number, [d, m, l]: readonly string[]) => {
-      b.hline(0, y, bw, P.mist);
-      b.hline(0, y + 1, bw, l!);
-      b.hline(0, y + 2, bw, m!);
-      b.hline(0, y + 3, bw, d!);
-      for (let x = 3; x < bw; x += 11) b.set(x, y + 1, P.white);
-      for (let x = 9; x < bw; x += 27) {
-        b.rect(x, y - 1, 3, 6, P.amber);
-        b.vline(x, y - 1, 6, P.gold);
-      }
-    };
-    pipe(9, c);
-    pipe(rail - 9, TINTS.mar.ramp);
-    // Los bajantes, de espiral, junto a cada columna.
-    for (const x of edgesOf(bays)) {
-      column(b, x, 3, rail - 1, [P.black, P.slate, P.steel, P.fog], GILT);
-      for (let y = 13; y < rail - 9; y++) {
-        const dx = Math.round(Math.sin(y * 0.7) * 3);
-        b.set(x + dx, y, dx > 0 ? c[3] : c[2]);
-        if (Math.abs(dx) < 2) b.set(x + dx + 1, y, c[1]);
-      }
-    }
-    // Los siete metales, en medallones, y el zócalo de cobre.
-    for (let x = 5, q = 0; x < bw - 3; x += 10, q++) {
-      b.rect(x - 1, 4, 3, 3, [P.gold, P.white, P.brick, P.steel, P.fog, P.lime, P.rose][q % 7]!);
-      b.set(x, 5, P.black);
-    }
-    b.rect(0, rail - 3, bw, wain + 3, P.black);
-    b.hline(0, rail - 3, bw, P.gold);
-    b.hline(0, rail - 2, bw, P.rust);
-    for (let x = 0; x < bw; x += 12) {
-      b.rect(x + 1, rail, 10, wain - 3, P.navy);
-      b.hline(x + 1, rail, 10, P.slate);
-      b.line(x + 2, rail + 5, x + 6, rail + 2, c[1]);
-      b.line(x + 6, rail + 2, x + 10, rail + 5, c[1]);
-      b.line(x + 2, rail + 5, x + 6, rail + 8, c[1]);
-      b.line(x + 6, rail + 8, x + 10, rail + 5, c[1]);
-      b.set(x + 6, rail + 5, c[3]);
-    }
+    beam(b, 0, mid - 3, bw, 3, WOOD_DARK);
+    copperPipe(b, mid + 1, 34);
+    beam(b, 0, 3, bw, 3, WOOD_DARK);
+    // El zócalo, de tablas oscuras.
+    planksV(b, 0, rail + 2, bw, wain - 2, seed, [P.ebony, P.plum, P.bark, P.umber], 8);
+    b.hline(0, rail + 2, bw, P.rust);
   },
-  side(b, yt, yb, room) {
-    const c = tone(room);
-    for (let y = yt; y < yb; y++)
-      for (let x = 0; x < b.w; x++) {
-        const row = Math.floor(y / 8);
-        const edge = (x + (row % 2) * 6) % 12 === 0 || y % 8 === 0;
-        b.set(x, y, edge ? P.black : bayer(x, y) < (y - yt - 30) / 70 ? P.grape : P.plum);
-      }
-    for (const [y, r] of [
-      [yt + 11, c],
-      [yb - 30, TINTS.mar.ramp],
-    ] as const) {
-      b.hline(0, y, b.w, P.mist);
-      b.rect(0, y + 1, b.w, 2, r[3]);
-      b.rect(0, y + 3, b.w, 2, r[2]);
-      for (let x = 10; x < b.w; x += 26) b.rect(x, y - 1, 4, 7, P.gold);
-    }
-    dado(b, yb - 21, yb, [P.black, P.navy, P.slate]);
+  side(b, yt, yb, _room, seed) {
+    stoneWall(b, 0, yt, b.w, yb - 40 - yt, `${seed}t`, { ramp: EARTH, bw: 14, bh: 7 });
+    stoneWall(b, 0, yb - 40, b.w, 40, `${seed}s`, { ramp: COLD, bw: 12, bh: 7 });
+    beam(b, 0, yb - 43, b.w, 3, WOOD_DARK);
+    copperPipe(b, yb - 38, 34);
+    beam(b, 0, yt + 3, b.w, 4, WOOD_DARK);
   },
   floor(b, room) {
-    // Baldosa negra con el círculo encendido delante del tramo del alambique.
+    // Losas oscuras, con el círculo a tiza delante de cada alambique.
     const c = tone(room);
-    checker(b, 10, [P.ebony, P.plum], [P.plum, P.bark]);
+    checker(b, 12, [P.navy, P.slate], [P.slate, P.steel]);
     const n = Math.max(1, Math.round(b.w / 120));
     for (let k = 0; k < n; k++) {
       const cx = (b.w * (k + 0.5)) / n;
       const cy = b.h / 2 - 0.5;
-      const [rx, ry] = [30, cy - 3];
-      const put = (a: number, r: number, q: string) =>
-        b.set(Math.round(cx + Math.cos(a) * rx * r), Math.round(cy + Math.sin(a) * ry * r), q);
-      for (let i = 0; i < 260; i++) {
-        const a = (i / 260) * Math.PI * 2;
-        put(a, 1, c[3]);
-        put(a, 0.97, c[2]);
-        put(a, 0.76, c[2]);
-        put(a, 0.3, P.gold);
-        if (i % 13 < 4) put(a, 0.87, P.gold);
-      }
-      for (let i = 0; i < 6; i++) {
-        const [a, d] = [(i * Math.PI) / 3, ((i + 2) * Math.PI) / 3];
-        b.line(
-          Math.round(cx + Math.cos(a) * rx * 0.76),
-          Math.round(cy + Math.sin(a) * ry * 0.76),
-          Math.round(cx + Math.cos(d) * rx * 0.76),
-          Math.round(cy + Math.sin(d) * ry * 0.76),
-          i % 2 ? c[2] : c[3],
-        );
+      const [rx, ry] = [28, cy - 4];
+      for (let i = 0; i < 240; i++) {
+        const a = (i / 240) * Math.PI * 2;
+        const put = (r: number, q: string) =>
+          b.set(Math.round(cx + Math.cos(a) * rx * r), Math.round(cy + Math.sin(a) * ry * r), q);
+        put(1, P.fog);
+        if (i % 12 < 7) put(0.8, c[2]);
       }
     }
-    frame(b, b.w, b.h, P.black, P.gold);
+    frame(b, b.w, b.h, P.black, P.steel);
   },
 };
 

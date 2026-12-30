@@ -1,5 +1,8 @@
 # Niveles nuevos de las salas (activados con los rangos)
 
+**Los niveles extra que aún no se pueden construir están en pausa** (30 dic, lo pidió el usuario) hasta avanzar con los colores y «Decorar»; ver el apartado 11
+de [`decisiones.md`](../decisiones.md).
+
 Estos niveles ya **están en el juego** y los abre el rango del gremio (`LEVEL_RANK` en
 `src/core/balance.ts`; ver también `core/ranks.ts`):
 
