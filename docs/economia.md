@@ -116,6 +116,24 @@ En la auditoría (5 partidas con Beta, 110 días libres) los encargos dan un 70 
 los mismos sueldos (~52.000). El simulador no investiga, templa ni para de mandar: le sobra más que a una
 persona. Si al jugar sobra, bajar `PAGA_RANGO` o `GRANDE.sale`.
 
+## Menos paga y el árbol más caro (30 de diciembre)
+
+El usuario: bajar un poco la subida de los encargos y subir bastante el precio del árbol. **Mandan estas cifras.**
+
+- **Paga:** +10 % por rango (era 13); los grandes sin rival, ×1,8 (era ×2); contra guardián o jefe, en torno a un 13 %
+  menos de Plata a Leyenda. Los de más de 2.000 siguen saliendo de vez en cuando (hasta ~2.800 en Leyenda).
+- **Árbol** (`ROBLE_PRECIO`): 150 / 350 / 600 / 1.000 / 2.000 → **200 / 600 / 1.100 / 2.000 / 4.000** según el nivel
+  (5, 8, 10, 12 y 15); las maestrías, la mitad. Entero, de 43.500 a 82.100; una clase, de 10.200 a 19.400. Días y
+  materiales, igual. Lo que ya estaba en la cola no cambia.
+
+| | Plata | Oro | Platino | Mitril | Leyenda |
+| --- | --- | --- | --- | --- | --- |
+| Corriente | 130 / 335 | 175 / 455 | 265 / 610 | 325 / 750 | 400 / 890 |
+| Grande | 405 / 545 | 600 / 785 | 815 / 1.080 | 1.045 / 1.395 | 1.280 / 1.705 |
+
+Auditoría (como la de arriba): encargos, 181.000. Con `sim --jugador` (6 partidas, investiga), nadie quiebra y el
+árbol va más despacio, pero a los 60 días libres la cámara sigue llena: a quien manda todos los días le sobra.
+
 ## Pendiente (apuntado, sin hacer)
 
 - **Vender lo fabricado da dinero sin fin** (talleres a nivel 3–4 con buen artesano: +7 a +19 por

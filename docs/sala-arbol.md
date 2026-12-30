@@ -241,6 +241,8 @@ B, el códice de fray Ovidio, en el de madera.
 
 ## Cuánto cuesta (24 dic, con Beta)
 
+**Desde el 30 de diciembre el oro es casi el doble** (82.100 el árbol entero; ver `docs/economia.md`). Lo de abajo es de antes.
+
 `node tools/textos/esbuild.mjs tools/roble-coste.ts roble-coste [auditoria.json]`: el árbol entero
 por clase y planta, y el tiempo con fray Ovidio (Maña 6) en cada nivel de la sala; con el JSON de
 `npm run auditoria -- <json>`, el oro y el nivel de los héroes por día (40 partidas). La auditoría

@@ -90,14 +90,14 @@ describe('El Roble', () => {
   });
 
   it('el precio va por umbral; la maestría, a mitad', () => {
-    expect(precioDe({ nivel: 5, k: 'especial' })).toEqual({ gold: 150, need: 1, mats: {} });
+    expect(precioDe({ nivel: 5, k: 'especial' })).toEqual({ gold: 200, need: 1, mats: {} });
     expect(precioDe({ nivel: 8, k: 'especial' })).toEqual({
-      gold: 350,
+      gold: 600,
       need: 2,
       mats: { hierbas: 3 },
     });
     expect(precioDe({ nivel: 12, k: 'maestria' })).toEqual({
-      gold: 500,
+      gold: 1000,
       need: 3,
       mats: { cristal: 1 },
     });
@@ -124,17 +124,17 @@ describe('El Roble', () => {
     let s = partida();
     s = reduce(s, { type: 'robleInvestiga', id: 'provocar' });
     s = reduce(s, { type: 'robleInvestiga', id: 'escudazo' });
-    expect(s.gold).toBe(20000 - 150 - 350);
+    expect(s.gold).toBe(20000 - 200 - 600);
     expect(s.mats?.hierbas).toBe(17);
     expect(porQueNo(s, 'provocar')).not.toBeNull(); // ya en cola
     const q = reduce(s, { type: 'robleQuita', i: 1 });
-    expect(q.gold).toBe(20000 - 150);
+    expect(q.gold).toBe(20000 - 200);
     expect(q.mats?.hierbas).toBe(20);
     // A media jornada, lo empezado devuelve la mitad.
     const mid = reduce(s, { type: 'tick', to: DAY_SECONDS * 0.3 } as never);
     expect(robleDe(mid).hecho).toBeGreaterThan(0);
     const q0 = reduce(mid, { type: 'robleQuita', i: 0 });
-    expect(q0.gold).toBe(mid.gold + 75);
+    expect(q0.gold).toBe(mid.gold + 100);
   });
 
   it('una sola a la vez: acaba en su tiempo y pasa a la siguiente', () => {
