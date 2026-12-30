@@ -35,9 +35,9 @@ describe('los grandes encargos y los humildes', () => {
   beforeAll(() => setBeta(true));
   afterAll(() => setBeta(false));
 
-  it('la paga sube con el rango; en Leyenda, casi el doble que en Cobre', () => {
+  it('la paga sube con el rango; en Leyenda, un 60 % más que en Cobre', () => {
     expect(pagaLibre(0)).toBe(0.5);
-    expect(pagaLibre(6)).toBeCloseTo(0.89, 2);
+    expect(pagaLibre(6)).toBeCloseTo(0.8, 2);
   });
 
   it('los grandes pagan mucho más que los corrientes', () => {

@@ -698,9 +698,9 @@ export const FREE_PAY = 0.5;
 /**
  * Y sube con el rango del gremio, por cada uno (con sus tercios): los veteranos cobran más de lo que
  * traían (usuario, 29 dic: «los sueldos son un estrés»; aprender en el árbol y templar también cuesta
- * oro). En Leyenda I, el doble que en Cobre.
+ * oro). En Leyenda I, un 60 % más que en Cobre (al principio, un 78 %: sobraba; usuario, 30 dic).
  */
-export const PAGA_RANGO = 0.13;
+export const PAGA_RANGO = 0.1;
 export const pagaLibre = (escalon: number) => FREE_PAY * (1 + PAGA_RANGO * Math.max(0, escalon));
 
 /** Los grandes encargos (`core/grandes.ts`), por rango (de Cobre a Leyenda) cuando hace falta. */
@@ -713,16 +713,16 @@ export const GRANDE = {
   rival: 0.65,
   /** Los demás: cuánto más duros y cuánto mejor pagados que uno corriente. */
   dureza: 1.12,
-  paga: 2,
+  paga: 1.8,
   /** Lo que paga uno contra un guardián, de menos a más. */
   oro: [
     [200, 300],
-    [250, 400],
-    [350, 550],
-    [500, 850],
-    [700, 1150],
-    [900, 1450],
-    [1150, 1800],
+    [225, 350],
+    [300, 475],
+    [450, 725],
+    [600, 1000],
+    [800, 1250],
+    [1000, 1550],
   ],
   /** Lo que pide un guardián, en partes del poder de los cuatro mejores de casa. */
   guardian: [0.75, 0.92],
@@ -1497,7 +1497,8 @@ export const ROBLE_TOPE = [0, 8, 12, 15] as const;
 /**
  * Lo que cuesta investigar un nodo según su nivel (usuario, 23 dic: «como la tabla»): el primer
  * umbral que lo cubre da oro, días de jornada (con un cronista de Maña 4 en la planta baja) y
- * materiales. Las maestrías, a mitad de oro y materiales.
+ * materiales. Las maestrías, a mitad de oro y materiales. El oro, casi el doble desde el 30 dic (usuario:
+ * «subir bastante»); lo primero, algo menos, que es cuando aprieta la caja.
  */
 export const ROBLE_PRECIO: readonly {
   hasta: number;
@@ -1506,11 +1507,11 @@ export const ROBLE_PRECIO: readonly {
   hierbas: number;
   cristal: number;
 }[] = [
-  { hasta: 5, oro: 150, dias: 1, hierbas: 0, cristal: 0 },
-  { hasta: 8, oro: 350, dias: 2, hierbas: 3, cristal: 0 },
-  { hasta: 10, oro: 600, dias: 2, hierbas: 5, cristal: 0 },
-  { hasta: 12, oro: 1000, dias: 3, hierbas: 0, cristal: 2 },
-  { hasta: Infinity, oro: 2000, dias: 4, hierbas: 0, cristal: 4 },
+  { hasta: 5, oro: 200, dias: 1, hierbas: 0, cristal: 0 },
+  { hasta: 8, oro: 600, dias: 2, hierbas: 3, cristal: 0 },
+  { hasta: 10, oro: 1100, dias: 2, hierbas: 5, cristal: 0 },
+  { hasta: 12, oro: 2000, dias: 3, hierbas: 0, cristal: 2 },
+  { hasta: Infinity, oro: 4000, dias: 4, hierbas: 0, cristal: 4 },
 ];
 export const ROBLE_MAESTRIA = 0.5;
 /** Investigaciones en espera, aparte de la que está en marcha (una sola a la vez). */
