@@ -71,8 +71,20 @@ export type TintId =
   | 'brasa'
   | 'primavera'
   | 'cacao'
-  | 'crepusculo';
+  | 'crepusculo'
+  | 'noche'
+  | 'veneno'
+  | 'dragon'
+  | 'mitril'
+  | 'marfil'
+  | 'cielo'
+  | 'fiesta'
+  | 'blason';
 
+/**
+ * Los tonos de cada color, de la sombra a la luz. En las salas manda el segundo, que es el de la
+ * pared: que no lo repitan dos, o no se distinguen (lo mira `tintes.test.ts`).
+ */
 export const TINTS: Record<
   TintId,
   { name: string; ramp: readonly [string, string, string, string] }
@@ -102,8 +114,22 @@ export const TINTS: Record<
   cacao: { name: t('personalizar.tintes.cacao.nombre'), ramp: [P.ebony, P.umber, P.cocoa, P.tan] },
   crepusculo: {
     name: t('personalizar.tintes.crepusculo.nombre'),
-    ramp: [P.navy, P.grape, P.rose, P.gold],
+    ramp: [P.grape, P.coral, P.gold, P.lemon],
   },
+  noche: { name: t('personalizar.tintes.noche.nombre'), ramp: [P.black, P.black, P.navy, P.lemon] },
+  veneno: {
+    name: t('personalizar.tintes.veneno.nombre'),
+    ramp: [P.black, P.deep, P.lime, P.lemon],
+  },
+  dragon: { name: t('personalizar.tintes.dragon.nombre'), ramp: [P.wine, P.hot, P.gold, P.lemon] },
+  mitril: {
+    name: t('personalizar.tintes.mitril.nombre'),
+    ramp: [P.slate, P.steel, P.cyan, P.white],
+  },
+  marfil: { name: t('personalizar.tintes.marfil.nombre'), ramp: [P.clay, P.sand, P.white, P.gold] },
+  cielo: { name: t('personalizar.tintes.cielo.nombre'), ramp: [P.steel, P.mist, P.sky, P.white] },
+  fiesta: { name: t('personalizar.tintes.fiesta.nombre'), ramp: [P.ocean, P.gold, P.hot, P.cyan] },
+  blason: { name: t('personalizar.tintes.blason.nombre'), ramp: [P.navy, P.red, P.white, P.sky] },
 };
 export const TINT_IDS = Object.keys(TINTS) as TintId[];
 

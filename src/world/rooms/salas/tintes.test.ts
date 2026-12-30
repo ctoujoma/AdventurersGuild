@@ -60,6 +60,13 @@ describe('colores por sala', () => {
   );
 });
 
+describe('los colores entre sí', () => {
+  it('ninguno repite el tono de la pared (el segundo) de otro', () => {
+    const walls = TINT_IDS.map((id) => TINTS[id].ramp[1]);
+    expect(new Set(walls).size).toBe(walls.length);
+  });
+});
+
 describe('la manta de quien duerme', () => {
   it('el atlas de cada persona tiene, acostado e incorporado, la manta de cada tema', () => {
     const look = generateLook('dormilon', 'guerrero', 'm');

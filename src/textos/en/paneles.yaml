@@ -297,6 +297,7 @@ roomcustom:
   cancelar_devuelve: "Cancel · refunds {oro}"
   pintar_de: "Paint it {color} · {coste}"
   el_pintor_ira_andando: "The painter will walk over and paint it in a few hours."
+  llevais: "{v} of {n}"
   ya_es_de_este: "It's already this colour. Pick another."
   pintar: "Paint · {coste}"
   probar_gratis_modo_prueba: "Try for free (test mode)"

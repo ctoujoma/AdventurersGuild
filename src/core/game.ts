@@ -812,6 +812,13 @@ function hero(s: GameState, rng: Rng, cls?: Hero['cls']): Hero {
 /** Si se puede quitar del tablón: las historias y los rescates, no (se perderían). */
 export const descartable = (q: Quest): boolean => !q.chain && !q.rescue;
 
+/** Suma uno a un contador, en una copia (lo que se cuenta de jugar con amigos). */
+const suma = (s: GameState, k: Parameters<typeof bump>[1]): GameState => {
+  const n = { ...s };
+  bump(n, k);
+  return n;
+};
+
 export function reduce(state: GameState, action: Action): GameState {
   const hecho = reduceAction(state, action);
   // Una acción rechazada devuelve el mismo estado, sin tocar.
@@ -1664,7 +1671,7 @@ function reduceAction(state: GameState, action: Action): GameState {
         ? { ...state, palomar: { ...palomarDe(state), paloma: action.paloma } }
         : state;
     case 'visitaVuelve':
-      return vuelveDeVisita(state, action.hero);
+      return suma(vuelveDeVisita(state, action.hero), 'visitas');
     case 'visitaDeja':
       return dejaPropina(state, action.n);
     case 'visitaRecoge':
@@ -1672,7 +1679,7 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'visitaInvita':
       return state.beer < 1 ? state : { ...state, beer: state.beer - 1 };
     case 'regaloManda':
-      return mandaRegalo(state, action.r, action.item);
+      return suma(mandaRegalo(state, action.r, action.item), 'regalos');
     case 'regaloAbre':
       return abreRegalo(state, action.r);
     case 'compartidaSale': {
@@ -1696,6 +1703,7 @@ function reduceAction(state: GameState, action: Action): GameState {
         action.type === 'compartidaSuelta'
           ? sueltan(s, action.id)
           : recogen(s, action.id, action.viaje, action.puesto, action.de, news);
+      if (action.type === 'compartidaRecoge') bump(s, 'juntos');
       alTajo(s, home, news);
       if (news.length) s.incidentNews = news.map((n) => ({ ...n, k: n.k ?? 'good' }));
       return s;

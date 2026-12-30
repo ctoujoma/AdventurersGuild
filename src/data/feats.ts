@@ -13,7 +13,12 @@ export interface FeatDef {
   stat: string;
   tiers: readonly number[];
   rewards: readonly Reward[];
+  /** Solo con Beta (lo que se cuenta no se puede hacer sin ella). */
+  beta?: true;
 }
+
+/** Las que hoy solo se pueden hacer con Beta. */
+const CON_BETA: ReadonlySet<string> = new Set(['revanchas', 'visitas', 'regalos', 'juntos']);
 
 export const FEATS: readonly FeatDef[] = [
   {
@@ -142,6 +147,46 @@ export const FEATS: readonly FeatDef[] = [
           { gold: 1800, rep: 15, item: 4 },
         ],
       ],
+      // Lo nuevo del combate y lo de jugar con amigos (30 de diciembre): dan colores que lo enseñan.
+      [
+        'grandes',
+        'grandes',
+        [1, 5, 15, 40],
+        [
+          { gold: 80 },
+          { gold: 250, unlock: 'tint:noche' },
+          { gold: 700, item: 4 },
+          { gold: 1500, rep: 12, item: 4 },
+        ],
+      ],
+      [
+        'revanchas',
+        'revanchas',
+        [1, 3, 7],
+        [
+          { gold: 200, unlock: 'tint:veneno' },
+          { gold: 800, item: 4 },
+          { gold: 1500, unlock: 'tint:dragon' },
+        ],
+      ],
+      [
+        'visitas',
+        'visitas',
+        [1, 5, 20],
+        [{ gold: 40 }, { unlock: 'tint:cielo' }, { gold: 900, item: 3 }],
+      ],
+      [
+        'regalos',
+        'regalos',
+        [1, 5, 20],
+        [{ gold: 40 }, { unlock: 'tint:fiesta' }, { gold: 900, item: 3 }],
+      ],
+      [
+        'juntos',
+        'juntos',
+        [1, 3, 10],
+        [{ gold: 60 }, { unlock: 'tint:blason' }, { gold: 900, item: 4 }],
+      ],
       [
         'expediciones',
         'expeditions',
@@ -201,5 +246,6 @@ export const FEATS: readonly FeatDef[] = [
     stat,
     tiers,
     rewards: rewards as readonly Reward[],
+    ...(CON_BETA.has(id) ? { beta: true } : {}),
   })),
 ];

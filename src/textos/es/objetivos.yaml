@@ -71,6 +71,10 @@ objetivos:
     texto: "Llega al rango de oro ({n} de fama)"
   leyenda:
     texto: "Llega al rango de platino ({n} de fama)"
+  mitril:
+    texto: "Llega al rango de mitril ({n} de fama)"
+  rango-leyenda:
+    texto: "Llega al rango de leyenda ({n} de fama)"
 por_tipo:
   Cazar: "Cumple {n} encargos de caza"
   Explorar: "Cumple {n} exploraciones"

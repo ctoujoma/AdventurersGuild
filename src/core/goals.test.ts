@@ -5,7 +5,17 @@ import { ROOMS } from '../data/rooms';
 import { FREE } from '../data/unlocks';
 import { roomMax } from './balance';
 import { endDay, newGame, reduce } from './game';
-import { checkGoals, goalProgress, hasUnlock, unlockSource } from './goals';
+import {
+  checkGoals,
+  goalProgress,
+  hasUnlock,
+  tintsToShow,
+  unlockProgress,
+  unlockSource,
+} from './goals';
+import { bump, checkFeats, statValue } from './feats';
+import { setBeta } from './motor/beta';
+import { TINT_IDS } from '../data/custom';
 import type { GameState } from './model';
 import { RANKS } from './balance';
 import { Rng } from './rng';
@@ -246,6 +256,53 @@ describe('cosas que se ven', () => {
     expect(hasUnlock(up, 'tint:mar')).toBe(false);
     bed.level = 2;
     expect(hasUnlock(up, 'tint:mar')).toBe(true);
+  });
+
+  it('dice qué falta para un color y cuánto lleváis', () => {
+    const s = structuredClone(newGame('progreso'));
+    for (let i = 0; i < 9; i++) bump(s, 'healed');
+    expect(unlockProgress(s, 'tint:rosa')).toMatchObject({ v: 9, n: 15 });
+    expect(unlockProgress(s, 'tint:rosa')!.text).toContain('15');
+    expect(unlockProgress(s, 'tint:mitril')).toMatchObject({ v: s.rep, n: 1650 });
+    expect(unlockProgress(s, 'tint:vino')).toBeNull();
+    s.rep = 99999;
+    expect(unlockProgress(s, 'tint:marfil')).toMatchObject({ v: 3800, n: 3800 });
+  });
+
+  it('los colores: primero los que se tienen, y sin Beta no salen los que piden Beta', () => {
+    const s = structuredClone(newGame('colores'));
+    s.unlocks = ['tint:nieve'];
+    const online = ['cielo', 'fiesta', 'blason', 'veneno', 'dragon'];
+    const sin = tintsToShow(s);
+    expect(sin.slice(0, 4)).toEqual(['vino', 'bosque', 'lino', 'nieve']);
+    for (const id of online) expect(sin).not.toContain(id);
+    expect(sin).toContain('noche');
+    // Ganado con Beta, se queda aunque se apague.
+    expect(tintsToShow({ ...s, unlocks: ['tint:cielo'] })).toContain('cielo');
+    setBeta(true);
+    try {
+      expect(tintsToShow(s)).toHaveLength(TINT_IDS.length);
+    } finally {
+      setBeta(false);
+    }
+  });
+
+  it('las hazañas con amigos y de revanchas dan su color, solo con Beta', () => {
+    const s = structuredClone(newGame('amigos'));
+    for (let i = 0; i < 5; i++) bump(s, 'regalos');
+    s.trophies.push({ jefe: { boss: 'bestia', vez: 1 } } as never);
+    expect(statValue(s, 'revanchas')).toBe(1);
+    checkFeats(s, new Rng(1), []);
+    expect(hasUnlock(s, 'tint:fiesta')).toBe(false);
+    setBeta(true);
+    try {
+      checkFeats(s, new Rng(1), []);
+    } finally {
+      setBeta(false);
+    }
+    expect(hasUnlock(s, 'tint:fiesta')).toBe(true);
+    expect(hasUnlock(s, 'tint:veneno')).toBe(true);
+    expect(hasUnlock(s, 'tint:dragon')).toBe(false);
   });
 
   it('cada pieza que no es de serie sale de algún sitio', () => {

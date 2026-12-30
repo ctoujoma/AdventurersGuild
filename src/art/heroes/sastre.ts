@@ -30,7 +30,15 @@ const CONTRAST: Record<TintId, TintId> = {
   brasa: 'ceniza',
   primavera: 'lino',
   cacao: 'ocre',
-  crepusculo: 'lino',
+  crepusculo: 'morado',
+  noche: 'lino',
+  veneno: 'morado',
+  dragon: 'noche',
+  mitril: 'mar',
+  marfil: 'vino',
+  cielo: 'mar',
+  fiesta: 'mar',
+  blason: 'mar',
 };
 
 /** Los tonos de la prenda: los suyos, o los de contraste si son los del tinte del traje. */

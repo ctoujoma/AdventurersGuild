@@ -26,6 +26,21 @@ hazanas:
   jefes:
     nombre: "Legend hunters"
     texto: "Defeat {n, plural, one {one boss} other {# bosses}}"
+  grandes:
+    nombre: "Thinking big"
+    texto: "Complete {n, plural, one {one big job} other {# big jobs}}"
+  revanchas:
+    nombre: "On their own ground"
+    texto: "Defeat {n, plural, one {one boss that came back stronger} other {# different bosses that came back stronger}}"
+  visitas:
+    nombre: "From tavern to tavern"
+    texto: "Visit a friend’s tavern {n, plural, one {once} other {# times}}"
+  regalos:
+    nombre: "Good neighbors"
+    texto: "Send your friends {n, plural, one {one gift} other {# gifts}}"
+  juntos:
+    nombre: "Under two banners"
+    texto: "Return from {n, plural, one {one expedition} other {# expeditions}} with a friend"
   expediciones:
     nombre: "Beyond the map"
     texto: "Return from {n, plural, one {one expedition} other {# expeditions}}"

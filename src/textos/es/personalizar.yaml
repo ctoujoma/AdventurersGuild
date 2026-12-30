@@ -53,6 +53,22 @@ tintes:
     nombre: "Cacao"
   crepusculo:
     nombre: "Crepúsculo"
+  noche:
+    nombre: "Noche"
+  veneno:
+    nombre: "Veneno"
+  dragon:
+    nombre: "Dragón"
+  mitril:
+    nombre: "Mitril"
+  marfil:
+    nombre: "Marfil"
+  cielo:
+    nombre: "Cielo"
+  fiesta:
+    nombre: "Fiesta"
+  blason:
+    nombre: "Blasón"
 escudo_simbolos:
   jarra: "Jarra partida"
   espada: "Espada"

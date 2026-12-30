@@ -19,7 +19,7 @@ Resumen en página: https://claude.ai/artifact/X6ixTDFUWMKwVmL4VkGLWP.
 
 | Qué | Dónde se toca | Cómo funciona |
 | --- | --- | --- |
-| Colores de las telas | Ficha de la sala › Personalizar | 15 colores; los pinta el pintor, que va andando. |
+| Colores de las telas | Ficha de la sala › Personalizar | 23 colores; los pinta el pintor, que va andando. |
 | Adornos del salón | Ficha del salón › Personalizar | 6 fijos, con efecto; cada uno en su sitio, no se mueven. |
 | Fachada, letrero, animales | Gremio › Adornos | Se eligen de una lista. |
 | Jardín | Obras › Jardín (**ya unificado**) | 15 piezas en tres huecos; suelo, borde, faroles y claustro. |

@@ -767,8 +767,13 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   Jardín queda un resumen y el botón que lleva allí; en Obras se dice que la fachada está en Adornos.
 - **Obras maestras — Pendiente:** activar el último nivel de cada sala, con qué precio, rango y efecto
   ([`salas/niveles-nuevos.md`](salas/niveles-nuevos.md)).
-- **Panel de colores — Pendiente:** cómo se ven los 16 colores en Personalizar: A (con nombre, tuyos y
-  por ganar; recomendada), B (la sala en cada color) o C (en una tira). Maqueta que se toca, y todas
-  las salas en cada color y nivel: https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT.
+- **Panel de colores — Decidido (30 dic) y hecho:** entre el de antes y la A: seis por fila (cuatro filas), con
+  aire y sin nombres; primero los que se tienen; los que faltan, a todo color con un candado. Al tocar uno se ve en la
+  sala y debajo sale qué hay que hacer y cuánto se lleva (`unlockProgress`).
+- **Colores que no se parezcan — Hecho (30 dic):** crepúsculo era casi igual que morado: ahora es una puesta de sol. En
+  las salas manda el segundo tono (la pared) y ninguno lo repite (`tintes.test.ts`).
+- **Ocho colores más — Por validar:** noche, veneno y dragón (grandes encargos y revanchas), mitril y marfil (rangos),
+  cielo, fiesta y blasón (con amigos). Se ven en https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT.
+- **Documento para validar todo lo de salas, colores y decoración:** https://claude.ai/artifact/3oVy91JzErZqzosJchA2A3.
 - **DE1–DE8 — Pendiente:** objetos que se ponen y se mueven, y el pintor
   ([`propuesta-decoracion.md`](propuesta-decoracion.md)).

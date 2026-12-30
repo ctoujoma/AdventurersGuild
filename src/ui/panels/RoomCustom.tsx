@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { customOf, type Action } from '../../core/game';
+import { tintsToShow, unlockProgress } from '../../core/goals';
 import type { GameState, Room } from '../../core/model';
 import { paintState, paintStatus, paintingOf, roomTint } from '../../core/paint';
 import {
@@ -8,13 +9,13 @@ import {
   FEAST_PRICE,
   TINTS,
   TINT_FROM,
-  TINT_IDS,
   decorSlots,
   isFeastDay,
   type DecorId,
   type TintId,
 } from '../../data/custom';
 import { help } from '../HoldHelp';
+import { muestra } from '../muestra';
 import { Icon } from '../icons';
 import { Buy } from './TabernaPanel';
 import { t } from '../../textos';
@@ -50,6 +51,8 @@ export const feastPending = (game: GameState, room: Room) =>
  * Los colores de las telas de la sala: se elige uno (los de la casa o un tema) y se encarga al
  * pintor del taller, que va andando y la pinta en unas horas. Cada color dice cómo está (candado,
  * sin dinero, sin taller, sin pintor, ocupado); el trabajo en marcha se ve y se puede cancelar.
+ * Van seis por fila, primero los que se tienen; los que faltan se ven con su color y un candado, y al
+ * tocarlos se dice debajo qué hay que hacer y cuánto se lleva.
  * `onTint` (gratis, al momento) solo llega en el modo prueba. Al tocar un color (se tenga o no),
  * la sala se ve unos segundos así en la escena (`onPreview`) y vuelve sola a la de verdad.
  */
@@ -69,27 +72,31 @@ function RoomTint({
   const cur = roomTint(game, room.id);
   const job = paintingOf(game, room.id);
   const [pick, setPick] = useState<TintId | null>(job ? job.tint : cur);
-  const [locked, setLocked] = useState<string | null>(null);
+  /** El que se mira sin tenerlo aún. */
+  const [locked, setLocked] = useState<TintId | null>(null);
+  const tints = tintsToShow(game);
+  const goal = locked && unlockProgress(game, `tint:${locked}`);
   const name = (id: TintId | null) => (id ? TINTS[id].name : t('paneles.roomcustom.de_la_casa'));
   const swatch = (id: TintId | null, bg?: string) => {
     const st = paintStatus(game, room.id, id);
     const lock = st.state === 'lock';
+    const on = (locked ?? pick) === id;
     const text = lock ? `${name(id)}. ${st.why}` : name(id);
     return (
       <button
         key={id ?? 'casa'}
         role="radio"
-        aria-checked={pick === id}
+        aria-checked={on}
         aria-disabled={lock}
         aria-label={text}
         title={text}
-        class={`tav-swatch room-swatch ${id ? '' : 'house'} ${pick === id ? 'on' : ''} ${lock ? 'locked' : ''} ${cur === id ? 'is-now' : ''}`}
+        class={`tav-swatch room-swatch ${id ? '' : 'house'} ${on ? 'on' : ''} ${lock ? 'locked' : ''} ${cur === id ? 'is-now' : ''}`}
         style={bg ? { background: bg } : undefined}
         onClick={() => {
           // Cómo quedaría: se ve unos segundos en la sala, aunque aún no se tenga.
           onPreview?.(room.id, id);
           // En el modo prueba se puede elegir igual, para probarlo gratis.
-          setLocked(lock ? `${name(id)}: ${st.why}` : null);
+          setLocked(lock ? id : null);
           if (lock && !onTint) return;
           setPick(id);
         }}
@@ -101,7 +108,7 @@ function RoomTint({
   const st = paintStatus(game, room.id, pick);
   // Sin taller o sin pintor, decirlo ya, aunque esté elegido el color de ahora.
   const gate = !job
-    ? ([null, ...TINT_IDS] as (TintId | null)[])
+    ? ([null, ...tints] as (TintId | null)[])
         .filter((t) => t !== cur)
         .map((t) => paintStatus(game, room.id, t))
         .find((x) => x.state !== 'lock')
@@ -113,18 +120,28 @@ function RoomTint({
       <h4 class="qs-sub">{t('paneles.roomcustom.colores_de_las_telas')}</h4>
       <span class="row-sub">{t('paneles.roomcustom.ahora', { nombre: name(cur) })}</span>
       <div
-        class="tav-swatches"
+        class="tav-swatches tint-grid"
         role="radiogroup"
         aria-label={t('paneles.roomcustom.colores_de_las_telas')}
       >
         {swatch(null)}
-        {TINT_IDS.map((id) => {
-          const [, d, m, l] = TINTS[id].ramp;
-          return swatch(id, `linear-gradient(${l} 0 30%, ${m} 30% 70%, ${d} 70%)`);
-        })}
+        {tints.map((id) => swatch(id, muestra(id)))}
       </div>
       {onPreview && <small class="row-sub">{t('paneles.roomcustom.toca_un_color_para')}</small>}
-      {locked && <small class="lock-why">{locked}</small>}
+      {locked && (
+        <div class="tint-goal" role="status">
+          <b>{name(locked)}</b>
+          {goal ? (
+            <>
+              <span>{goal.text}</span>
+              <span class="track">
+                <i style={{ width: `${(goal.v / goal.n) * 100}%` }} />
+              </span>
+              <small>{t('paneles.roomcustom.llevais', { v: goal.v, n: goal.n })}</small>
+            </>
+          ) : null}
+        </div>
+      )}
       {job && js ? (
         <div class="paint-job" role="status">
           <span class="row-sub">
@@ -146,7 +163,7 @@ function RoomTint({
             </button>
           )}
         </div>
-      ) : st.state === 'ok' ? (
+      ) : locked && !onTint ? null : st.state === 'ok' ? (
         <>
           <button
             class="btn btn-gold dress-go"

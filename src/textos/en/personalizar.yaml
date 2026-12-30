@@ -51,6 +51,22 @@ tintes:
     nombre: "Cocoa"
   crepusculo:
     nombre: "Twilight"
+  noche:
+    nombre: "Night"
+  veneno:
+    nombre: "Venom"
+  dragon:
+    nombre: "Dragon"
+  mitril:
+    nombre: "Mithril"
+  marfil:
+    nombre: "Ivory"
+  cielo:
+    nombre: "Sky"
+  fiesta:
+    nombre: "Festival"
+  blason:
+    nombre: "Heraldry"
 escudo_simbolos:
   jarra: "Broken jug"
   espada: "Sword"

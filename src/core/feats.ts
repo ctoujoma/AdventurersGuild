@@ -6,6 +6,7 @@ import { FEATS } from '../data/feats';
 import { botin, clasesDe } from './hilos';
 import { unlockMsg } from '../data/unlocks';
 import type { Arrival, DawnEvent, GameState, Reward, Stats } from './model';
+import { isBeta } from './motor/beta';
 import type { Rng } from './rng';
 import { priceOf } from './gear';
 import { type Msg, type Txt, msg, tx } from '../textos';
@@ -43,6 +44,10 @@ export type Counter =
   | 'potions'
   | 'tempered'
   | 'hardWins'
+  | 'grandes'
+  | 'regalos'
+  | 'visitas'
+  | 'juntos'
   | 'bosses';
 
 /** Suma `n` a un contador de la partida. */
@@ -51,10 +56,11 @@ export function bump(s: GameState, key: Counter, n = 1): void {
   s.stats = { ...st, [key]: (st[key] ?? 0) + n };
 }
 
-/** Valor de un contador: un campo de Stats, 'safeDays' o 'byType:<tipo>'. */
+/** Valor de un contador: un campo de Stats, 'safeDays', 'revanchas' (jefes) o 'byType:<tipo>'. */
 export function statValue(s: GameState, key: string): number {
   const st = s.stats ?? emptyStats();
   if (key === 'safeDays') return s.day - st.lastDeath;
+  if (key === 'revanchas') return s.trophies.filter((x) => x.jefe).length;
   if (key.startsWith('byType:')) return st.byType[key.slice(7) as keyof Stats['byType']] ?? 0;
   const v = st[key as keyof Stats];
   return typeof v === 'number' ? v : 0;
@@ -92,6 +98,7 @@ export function grant(s: GameState, rng: Rng, r: Reward): Txt {
 export function checkFeats(s: GameState, rng: Rng, events: DawnEvent[]): void {
   s.feats ??= {};
   for (const f of FEATS) {
+    if (f.beta && !isBeta()) continue;
     let got = s.feats[f.id] ?? 0;
     while (got < f.tiers.length && statValue(s, f.stat) >= f.tiers[got]!) {
       const what = grant(s, rng, f.rewards[got]!);

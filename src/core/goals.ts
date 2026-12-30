@@ -4,11 +4,13 @@
  * `data/goals.ts`; las piezas que se ganan, en `data/unlocks.ts`.
  */
 import { GOALS, GOAL_LOG, GOAL_SLOTS, type GoalDef } from '../data/goals';
+import { TINT_IDS, type TintId } from '../data/custom';
 import { FEATS } from '../data/feats';
 import { FREE, unlockName, type UnlockId } from '../data/unlocks';
 import { GOAL_RANK_GOLD, levelRank, rankIndex, roomMax } from './balance';
 import { grant, statValue } from './feats';
 import type { ActiveGoal, ChipKind, GameState, Goals, Reward } from './model';
+import { isBeta } from './motor/beta';
 import { Rng } from './rng';
 import { active } from './rooms';
 import { expeditionsOpen } from './materials';
@@ -165,6 +167,40 @@ export function hasUnlock(s: GameState, id: UnlockId): boolean {
   if (s.goals?.done[from.id]) return true;
   if ('stat' in from) return false;
   return measure(s, from) >= ('room' in from ? from.level : from.n);
+}
+
+/**
+ * Lo que falta para ganar una pieza, para enseñarlo al tocarla: qué hay que hacer, cuánto lleváis y
+ * cuánto pide. Null si es de serie.
+ */
+export function unlockProgress(
+  s: GameState,
+  id: UnlockId,
+): { text: string; v: number; n: number } | null {
+  const from = SOURCES.get(id);
+  if (!from) return null;
+  const [text, v, n] =
+    'feat' in from
+      ? [
+          t(from.feat.text, { n: from.feat.tiers[from.tier]! }),
+          statValue(s, from.feat.stat),
+          from.feat.tiers[from.tier]!,
+        ]
+      : [tx(goalMsg(from)), measure(s, from), 'room' in from ? from.level : from.n];
+  return { text, v: Math.max(0, Math.min(v, n)), n };
+}
+
+/**
+ * Los colores que se enseñan: los que se tienen, primero, y luego los que faltan. Los que solo se
+ * ganan con Beta no salen sin ella: no se enseña nada que no se pueda conseguir.
+ */
+export function tintsToShow(s: GameState): TintId[] {
+  const has = TINT_IDS.filter((id) => hasUnlock(s, `tint:${id}`));
+  const rest = TINT_IDS.filter((id) => {
+    const from = SOURCES.get(`tint:${id}`);
+    return !has.includes(id) && (isBeta() || !(from && 'feat' in from && from.feat.beta));
+  });
+  return [...has, ...rest];
 }
 
 /** De dónde sale una pieza, para decirlo junto al candado. */

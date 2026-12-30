@@ -305,6 +305,7 @@ roomcustom:
   cancelar_devuelve: "Cancelar · devuelve {oro}"
   pintar_de: "Pintar de {color} · {coste}"
   el_pintor_ira_andando: "El pintor irá andando y la pintará en unas horas."
+  llevais: "{v} de {n}"
   ya_es_de_este: "Ya es de este color. Elige otro."
   pintar: "Pintar · {coste}"
   probar_gratis_modo_prueba: "Probar gratis (modo prueba)"

@@ -618,6 +618,7 @@ export function resolveMission(
     stats.wins++;
     stats.byType[q.type] = (stats.byType[q.type] ?? 0) + 1;
     if (q.danger >= 3) stats.hardWins = (stats.hardWins ?? 0) + 1;
+    if (q.grande) stats.grandes = (stats.grandes ?? 0) + 1;
   }
   if (outcome === 'Éxito brillante') stats.brilliant++;
   // Explorar con éxito descubre los dos lugares más cercanos en el mapa.
