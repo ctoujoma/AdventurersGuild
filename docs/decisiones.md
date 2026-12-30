@@ -767,5 +767,8 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   Jardín queda un resumen y el botón que lleva allí; en Obras se dice que la fachada está en Adornos.
 - **Obras maestras — Pendiente:** activar el último nivel de cada sala, con qué precio, rango y efecto
   ([`salas/niveles-nuevos.md`](salas/niveles-nuevos.md)).
+- **Panel de colores — Pendiente:** cómo se ven los 16 colores en Personalizar: A (con nombre, tuyos y
+  por ganar; recomendada), B (la sala en cada color) o C (en una tira). Maqueta que se toca, y todas
+  las salas en cada color y nivel: https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT.
 - **DE1–DE8 — Pendiente:** objetos que se ponen y se mueven, y el pintor
   ([`propuesta-decoracion.md`](propuesta-decoracion.md)).
