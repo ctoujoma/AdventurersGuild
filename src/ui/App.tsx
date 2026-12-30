@@ -227,6 +227,7 @@ import { useWorks } from './works';
 import { nivelPalomar, palomarDe, palomarOnline } from '../core/palomar';
 import { nivelRoble, robleDe, salaRoble } from '../core/roble';
 import type { Estancia } from '../world/rooms/palomar/estancias';
+import { TORRE_ENTERA } from '../world/rooms/RoomScene';
 import { LOCKED, hasRoble, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
 import { AwayList } from './AwayList';
@@ -1237,36 +1238,50 @@ export function App() {
     setBubble(null);
   };
 
+  /** La vista a una planta de El Palomar (en PC, a la torre entera: sus ventanas van a los lados). */
+  const miraTorre = (p: Pestana) => {
+    const { nivel, cerrado } = palomarDe(gameRef.current);
+    scene.current?.focus(wide && nivel > 0 && !cerrado ? TORRE_ENTERA : enLaTorre(p));
+  };
   /** Abre el panel de El Palomar por una planta (o un amigo), con la vista en ella. */
   const openPalomar = (p: Pestana = 'nidos', hoja = '') => {
     setNido(hoja);
     setCardRoom(null);
     setPlanta(p);
     openPanel('palomar');
-    scene.current?.focus(enLaTorre(p));
+    miraTorre(p);
   };
+  // En PC, la torre entera entre las ventanas; al cerrarlas, el zoom de antes.
+  const enPalomar = panel === 'palomar';
+  useEffect(() => {
+    if (!enPalomar) return;
+    miraTorre(planta);
+    return () => scene.current?.sueltaTorre();
+  }, [enPalomar, wide]);
   // Un reto en camino: se aparta el panel y se mira a los nidos; luego, a donde se estaba.
   const enEspera = !!recado;
   useEffect(() => {
     if (!enEspera) return;
-    const mira = (p: Pestana) => setTimeout(() => scene.current?.focus(enLaTorre(p)), 60);
-    const id = mira('nidos');
+    const id = setTimeout(() => scene.current?.focus(enLaTorre('nidos')), 60);
     return () => {
       clearTimeout(id);
-      mira(planta);
+      setTimeout(() => miraTorre(planta), 60);
     };
   }, [enEspera]);
   const actPalomar = (a: Action) => {
     const antes = nivelPalomar(gameRef.current);
     const n = nivelPalomar(dispatch(a));
-    if (a.type === 'palomarPostigos') audio.play(a.cerrados ? 'close' : 'open');
+    if (a.type === 'palomarPostigos') {
+      audio.play(a.cerrados ? 'close' : 'open');
+      setTimeout(() => miraTorre('sala'), 60);
+    }
     if (n <= antes) return;
     audio.play('build');
     toast(t(`palomar.hecho.n${n as 1 | 2 | 3}`));
     const nueva = (['nidos', 'posta', 'mesa'] as const)[n - 1]!;
     setPlanta(nueva);
     // (La torre ya está más alta: con ella puesta.)
-    setTimeout(() => scene.current?.focus(`palomar:${nueva}`), 60);
+    setTimeout(() => miraTorre(nueva), 60);
   };
   const duelo = (p: Pide | null) => {
     visitaA.corta();
@@ -3279,13 +3294,16 @@ export function App() {
         )}
         {panel === 'palomar' && settings.beta && !recado && (
           <PalomarPanel
+            scene={scene}
             game={game}
             pestana={planta}
             hoja={nido}
             onPestana={(p) => {
               audio.play('select', 0.5);
               setPlanta(p);
-              scene.current?.focus(enLaTorre(p));
+              // (Desde un amigo abierto, tocar un cartel lo cierra.)
+              setNido('');
+              miraTorre(p);
             }}
             onHoja={(h) => {
               audio.play('select', 0.5);

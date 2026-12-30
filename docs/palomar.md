@@ -127,6 +127,19 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
   Grupo y Cesta) y «echar los postigos» es «Desconectar». En el código y en los apuntes de aquí siguen `nidos`,
   `posta`, `mesa`, `envios` y `postigos`.
 
+**En PC, la torre en medio** (elegida por el usuario el 31 de diciembre entre tres; página «El Palomar en PC: propuestas»,
+privada: https://claude.ai/artifact/MhdNzWC8mmrH8Xg4UUeSbS). Solo con `useWide()` y la torre abierta; en ruinas, desconectada
+y en móvil o tableta sigue el panel de siempre, sin cambios.
+
+- **Sin panel ni pestañas:** cada planta lleva su cartel (`Carteles`, `ui/Ventanas.tsx`), que sigue a la cámara y no se sale de lo
+  que se ve. A los lados, ventanas flotantes con los mismos bloques: a la izquierda, lo que se mira; a la derecha, lo que se
+  hace (`EnVentanas`, `ui/PalomarPanel.tsx`). Lo que espera algo, en «Te esperan», solo si lo hay.
+- Con un amigo abierto, tocar otro nido de la torre cambia de amigo.
+- **Un bloque nuevo en la hoja del amigo** va en `QueHacer` (o en `LoSuyo`, si es algo suyo): sale en los dos sitios.
+- **La vista:** `focus('palomar:entera')` (`RoomScene.focusTorre`) encuadra todas las plantas entre las ventanas, con el píxel nítido;
+  si el tejado no cabe, se corta. Al cerrar se vuelve al zoom de antes. Las ventanas no cuentan como tapado (`ui/cover.ts`).
+- `Ventanas` y `Ventana` valen para otras salas.
+
 Lo que hay que saber para tocar la torre:
 
 - **La forma:** cada pieza es un dibujo plano y la forma en que se dobla: cilindro, cono o disco (`piezas`). Muros,
@@ -168,7 +181,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 - [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
 - [x] **Expedición con amigos**, hasta cuatro tabernas (abajo).
-- [ ] **La interfaz en PC**, más ancha y con más aire: la lleva otro agente ([encargo](encargos/palomar-pc.md)).
+- [x] **La interfaz en PC**, más ancha y con más aire ([encargo](encargos/palomar-pc.md); abajo, «En PC»).
 - [ ] **Héroe prestado:** para un encargo; no puede morir.
 - [x] **Caravanas** (mandarle materiales): dentro de los regalos.
 - [ ] **Asaltar su taberna:** hoy el motor solo da órdenes a quien defiende (F5 del combate).

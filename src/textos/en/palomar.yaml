@@ -63,6 +63,13 @@ torre:
   cierra: "Go offline"
   cierra_que: "Your friends can visit whenever they like. If you go offline, they stop seeing you: you don't lose them, and coming back is free."
   abre: "Go online"
+# En PC, los títulos de las ventanas que no tienen ya el suyo.
+ventana:
+  con: "With {nombre}"
+  codigo: "Your code"
+  espera: "Waiting for you"
+  juega: "Play now"
+  dentro: "What's inside"
 nidos:
   titulo: "Your friends"
   vacio: "Migas, your uncle's pigeon, minds the nests. Give someone your code or ask for theirs: you don't have to be around at the same time."

@@ -31,40 +31,53 @@ import { Visitar } from './Visita';
 
 const cifra = (n: number) => new Intl.NumberFormat(currentLang()).format(n);
 
-export function HojaAmigo({
-  game,
-  amigo: a,
-  onDuelo,
-  onVisita,
-  onJuntos,
-}: {
+interface Props {
   game: GameState;
   amigo: Amigo;
   onDuelo: (p: Pide) => void;
   onVisita: (h: Hero) => void;
   onJuntos: (a: Abre) => void;
-}) {
-  const { nivel } = palomarDe(game);
-  const [seguro, setSeguro] = useState(false);
+}
+
+/** Entera, de arriba abajo (el panel de siempre). En PC, sus dos partes van cada una en su ventana. */
+export function HojaAmigo(p: Props) {
+  return (
+    <>
+      <QuienEs amigo={p.amigo} />
+      <QueHacer {...p} />
+      <LoSuyo game={p.game} amigo={p.amigo} />
+    </>
+  );
+}
+
+/** Su paloma, su taberna y si está. */
+export function QuienEs({ amigo: a }: { amigo: Amigo }) {
   const esta = amigos.aqui.has(a.id);
-  const cara = carasACara()[a.id];
+  return (
+    <div class="palomar-quien">
+      <BufferImage buf={nidoDe(a, esta, !!amigos.pendiente(a.id))} scale={4} />
+      <div>
+        {a.casa && <b>{a.casa}</b>}
+        <span class={esta ? 'is-aqui' : ''} role="status">
+          {!amigos.dentro
+            ? t('duelo.amigos.mirando')
+            : t(esta ? 'duelo.amigos.esta' : 'duelo.amigos.no_esta')}
+        </span>
+      </div>
+      {a.escudo && <Escudo escudo={a.escudo} scale={2} />}
+    </div>
+  );
+}
+
+/** Un bloque por cosa que se puede hacer con él. */
+export function QueHacer({ game, amigo: a, onDuelo, onVisita, onJuntos }: Props) {
+  const { nivel } = palomarDe(game);
+  const esta = amigos.aqui.has(a.id);
   /** Le ha retado y no le dio tiempo a contestar: se dice esta vez. */
   const [tarde] = useState(() => !!tardes.una('reto', a.id) && !amigos.pendiente(a.id));
   useEffect(() => tardes.quita('reto', a.id), [a.id]);
   return (
     <>
-      <div class="palomar-quien">
-        <BufferImage buf={nidoDe(a, esta, !!amigos.pendiente(a.id))} scale={4} />
-        <div>
-          {a.casa && <b>{a.casa}</b>}
-          <span class={esta ? 'is-aqui' : ''} role="status">
-            {!amigos.dentro
-              ? t('duelo.amigos.mirando')
-              : t(esta ? 'duelo.amigos.esta' : 'duelo.amigos.no_esta')}
-          </span>
-        </div>
-        {a.escudo && <Escudo escudo={a.escudo} scale={2} />}
-      </div>
       <Visitar game={game} amigo={a} onVisita={onVisita} />
       {nivel >= DEJA_DESDE && <Regala game={game} amigo={a} />}
       <BloqueJuntos game={game} amigo={a} onAbre={onJuntos} />
@@ -74,12 +87,23 @@ export function HojaAmigo({
         {nivel >= 3 && (
           <>
             <hr />
-            <Marcador cara={cara} />
+            <Marcador cara={carasACara()[a.id]} />
           </>
         )}
       </Bloque>
       <Practicar amigo={a} puede={nivel >= 3 && !esta} onDuelo={onDuelo} />
       {nivel < 3 && <p class="room-desc">{t('palomar.hoja.con_mesa')}</p>}
+    </>
+  );
+}
+
+/** Quién destaca en vuestros duelos, su mes y quitarlo. */
+export function LoSuyo({ game, amigo: a }: { game: GameState; amigo: Amigo }) {
+  const { nivel } = palomarDe(game);
+  const [seguro, setSeguro] = useState(false);
+  const cara = carasACara()[a.id];
+  return (
+    <>
       {nivel >= 3 && cara && <Destacan cara={cara} />}
       {nivel >= 2 && <Mes game={game} id={a.id} />}
       <div class="palomar-quita">

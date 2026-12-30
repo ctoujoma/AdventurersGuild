@@ -2,9 +2,9 @@ import type { Cover } from '../world/rooms/RoomScene';
 
 /**
  * Lo que tapa la escena: los paneles (menos el mapa, que la tapa entera), las fichas en hoja y la
- * barra de las obras.
+ * barra de las obras. Las ventanas flotantes (`Ventanas.tsx`) no cuentan: dejan la escena en medio.
  */
-export const SHEETS = '.panel:not(.panel-full), .card-backdrop.as-sheet > *, .worksbar';
+export const SHEETS = '.panel:not(.panel-full, .ventana), .card-backdrop.as-sheet > *, .worksbar';
 
 /**
  * El recuadro de `el` dentro de `root` según la maqueta, sin las transformaciones (así vale

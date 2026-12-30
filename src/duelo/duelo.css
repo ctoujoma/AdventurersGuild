@@ -1974,3 +1974,160 @@
   outline: 2px solid var(--gold);
   outline-offset: -2px;
 }
+/* En PC, ventanas flotantes a los lados y la torre en medio (ui/Ventanas.tsx). */
+.ventanas {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+/* (Sus botones quedarían detrás; con la rueda se acerca igual.) */
+.stage:has(> .ventanas) .stage-tools {
+  display: none;
+}
+.ventanas-lado {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(380px, 31%);
+}
+.ventanas-lado.is-der {
+  left: auto;
+  right: 16px;
+}
+.panel.ventana {
+  position: static;
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 0;
+  max-height: none;
+  transform: none;
+  pointer-events: auto;
+  border: 0;
+  box-shadow:
+    0 0 0 2px #0b0914,
+    0 0 0 3px rgb(254 174 52 / 0.55),
+    0 10px 30px #0008;
+  animation: ventana 0.16s ease-out;
+}
+[data-estilo='cristal'] .panel.ventana {
+  background: rgb(17 14 28 / 0.9);
+}
+@keyframes ventana {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.panel.ventana.is-abajo {
+  flex: none;
+  margin-top: auto;
+}
+.panel.ventana .panel-head {
+  flex: none;
+  margin: 0;
+  padding: 4px 6px 4px 16px;
+}
+.panel.ventana .panel-back {
+  margin-left: -8px;
+}
+.panel.ventana .panel-body {
+  padding: 16px;
+  scrollbar-width: thin;
+}
+.ventana .palomar {
+  gap: 16px;
+}
+.ventana .palomar-pie {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.palomar .palomar-mas .palomar-bloque,
+.ventana.is-sola .palomar > .palomar-bloque {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.palomar .palomar-mas .palomar-bloque {
+  width: 100%;
+}
+.palomar-mas .palomar-bloque > h3,
+.ventana.is-sola .palomar > .palomar-bloque > h3 > :not(small) {
+  display: none;
+}
+.ventana.is-sola .palomar > .palomar-bloque > h3 {
+  justify-content: flex-end;
+}
+.ventana.is-sola .palomar > .palomar-bloque > h3:not(:has(> small)) {
+  display: none;
+}
+.carteles {
+  visibility: hidden;
+}
+.carteles.is-puesto {
+  visibility: visible;
+}
+.carteles button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  font: 400 var(--t-s) / 1 var(--pixel);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #ead4aa;
+  pointer-events: auto;
+  cursor: pointer;
+  background: #3e2731;
+  border: 0;
+  box-shadow:
+    0 0 0 2px #181425,
+    0 0 0 4px #733e39,
+    0 5px 0 4px #0006;
+}
+.carteles button:hover {
+  color: #fff;
+  background: #733e39;
+}
+.carteles button.is-on {
+  color: #262b44;
+  background: var(--gold);
+}
+.carteles button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 5px;
+}
+/* (Las dos cadenas de las que cuelga.) */
+.carteles button::before,
+.carteles button::after {
+  position: absolute;
+  top: -14px;
+  width: 2px;
+  height: 10px;
+  content: '';
+  background: #8b9bb4;
+}
+.carteles button::before {
+  left: 16px;
+}
+.carteles button::after {
+  right: 16px;
+}
+.carteles b {
+  padding: 3px 5px;
+  font-weight: 400;
+  color: #fff;
+  background: #e43b44;
+}

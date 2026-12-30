@@ -198,15 +198,17 @@ export function Envios({
   game,
   onAct,
   onAbre,
+  sinLibro,
 }: {
   game: GameState;
   onAct: (a: Action) => void;
   onAbre: (x: Paquete) => void;
+  /** El libro va en su ventana (PC). */
+  sinLibro?: boolean;
 }) {
   useVisitas();
   // Lo que había sin leer al abrir se queda a la vista en la cesta.
   const [nuevas] = useState(() => new Set(visitas.libro.filter((x) => !x.visto).map((x) => x.t)));
-  const [todo, setTodo] = useState(false);
   const { libro, porVer } = visitas;
   useEffect(() => {
     for (const x of libro) if (!x.visto) nuevas.add(x.t);
@@ -218,7 +220,6 @@ export function Envios({
   const cesta = agrupa(
     libro.filter((x) => !sinAbrir(x) && (!x.visto || nuevas.has(x.t) || espera(x))),
   );
-  const firmas = libro.filter((x) => x.k === 'firma');
   // Las que caben, de una en una (si no caben todas, las demás se quedan).
   let oro = 0;
   const caben = propinas.filter((x) => {
@@ -259,30 +260,40 @@ export function Envios({
             <p class="palomar-aviso">{t('visitas.envios.no_cabe')}</p>
           ))}
       </Bloque>
-      <Bloque icono="libro" titulo={t('visitas.envios.libro')}>
-        <small>
-          {firmas.length
-            ? t('visitas.envios.firmas', {
-                n: firmas.length,
-                amigos: new Set(firmas.map((x) => x.id)).size,
-              })
-            : t('visitas.envios.sin_firmas')}
-        </small>
-        {firmas.length > 0 && (
-          <ul class="envios">
-            {agrupa(firmas)
-              .slice(0, todo ? undefined : POCAS)
-              .map((g) => (
-                <Fila key={g.clave} g={g} solo="firma" />
-              ))}
-          </ul>
-        )}
-        {!todo && agrupa(firmas).length > POCAS && (
-          <button class="linklike" onClick={() => setTodo(true)}>
-            {t('visitas.envios.todo')}
-          </button>
-        )}
-      </Bloque>
+      {!sinLibro && <LibroVisitas />}
     </>
+  );
+}
+
+/** El libro de visitas: lo que han firmado en la taberna. */
+export function LibroVisitas() {
+  useVisitas();
+  const [todo, setTodo] = useState(false);
+  const firmas = visitas.libro.filter((x) => x.k === 'firma');
+  return (
+    <Bloque icono="libro" titulo={t('visitas.envios.libro')}>
+      <small>
+        {firmas.length
+          ? t('visitas.envios.firmas', {
+              n: firmas.length,
+              amigos: new Set(firmas.map((x) => x.id)).size,
+            })
+          : t('visitas.envios.sin_firmas')}
+      </small>
+      {firmas.length > 0 && (
+        <ul class="envios">
+          {agrupa(firmas)
+            .slice(0, todo ? undefined : POCAS)
+            .map((g) => (
+              <Fila key={g.clave} g={g} solo="firma" />
+            ))}
+        </ul>
+      )}
+      {!todo && agrupa(firmas).length > POCAS && (
+        <button class="linklike" onClick={() => setTodo(true)}>
+          {t('visitas.envios.todo')}
+        </button>
+      )}
+    </Bloque>
   );
 }

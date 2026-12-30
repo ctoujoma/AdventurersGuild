@@ -434,6 +434,11 @@ const TAPADA_MS = 500;
 /** Montando el edificio en un móvil lento y con la cámara quieta, cada cuánto se pinta (ms). */
 const MONTA_MS = 260;
 
+/** `focus` de El Palomar con todas sus plantas a la vista, entre las ventanas de PC. */
+export const TORRE_ENTERA = 'palomar:entera';
+/** Lo que ocupa a cada lado una columna de ventanas flotantes (`.ventanas-lado`), con su margen. */
+const VENTANA_W = 396;
+
 /** Lo que tapan los paneles y fichas abiertos, en píxeles CSS desde cada borde de la escena. */
 export interface Cover {
   right: number;
@@ -825,6 +830,8 @@ export class RoomScene {
     | null = null;
   /** Al alejar para que una sala quepa sobre un panel: el zoom de antes y el puesto. */
   private zoomBack: { from: number; to: number } | null = null;
+  /** El zoom que había antes de mirar la torre entera. */
+  private torreAntes: number | null = null;
   private world = new Group();
   private lamps: Lamp[] = [];
   /** Bocas de las chimeneas del tejado (en el mundo 2D), por donde sale el humo. */
@@ -2367,6 +2374,7 @@ export class RoomScene {
   private focusPalomar(id: string): void {
     const eje = this.palomar.eje;
     if (eje === null) return;
+    if (id === TORRE_ENTERA) return this.focusTorre(eje);
     // Se corre al moverse la cámara: se busca dónde caerá con ella ya en su sitio.
     const { right, bottom } = this.covered;
     const zoom = this.zoomAnim?.to ?? this.camera.zoom;
@@ -2382,6 +2390,62 @@ export class RoomScene {
       });
     this.aim = { room: id };
     this.aimAt({ x: z.x + z.w / 2, y: z.y + z.h / 2 }, z);
+  }
+
+  /**
+   * La torre entera en medio, entre las ventanas flotantes (PC): todas sus plantas y, si cabe, el
+   * tejado; si no, las plantas pegadas abajo. Al dejarla (`sueltaTorre`) se vuelve al zoom de antes.
+   */
+  private focusTorre(eje: number): void {
+    const { cssW, cssH } = this;
+    const mide = (y: number) => {
+      const zonas = this.palomar.zonas({ x: eje, y: y - LIFT }).filter((z) => z.id !== 'polea');
+      const plantas = zonas.filter((z) => z.id !== 'tejado');
+      return {
+        tejado: Math.min(...zonas.map((z) => z.y)),
+        arriba: Math.min(...plantas.map((z) => z.y)),
+        pie: Math.max(...plantas.map((z) => z.y + z.h)),
+        ancho: Math.max(...plantas.map((z) => z.w)),
+      };
+    };
+    const m = mide(0);
+    const libre = Math.max(cssW * 0.36, cssW - 2 * VENTANA_W);
+    const cabe = Math.min(libre / (m.ancho * 0.9), (cssH - 16) / (m.pie - m.arriba));
+    const min = this.minZoom(cssW, cssH);
+    const z = Math.max(min, Math.min(MAX_ZOOM, crispBelow(cabe)));
+    this.torreAntes ??= this.zoomBack?.from ?? this.zoomAnim?.to ?? this.camera.zoom;
+    this.zoomBack = null;
+    this.zoomTo(z);
+    // Se corre al moverse la cámara: se busca dónde caerá con ella ya en su sitio.
+    let y = 0;
+    for (let i = 0; i < 12; i++) {
+      const { tejado, pie } = mide(y);
+      const entera = (pie - tejado) * z <= cssH - 24;
+      y = entera ? (tejado + pie) / 2 : pie + 30 / z - cssH / 2 / z;
+    }
+    this.aim = { room: TORRE_ENTERA };
+    // (Con otra cosa abierta al lado, en lo que queda libre.)
+    const { right, bottom } = this.covered;
+    this.camera.setLift(right / 2, bottom / 2, z);
+    this.camera.centerOn(eje + right / 2 / z, y + bottom / 2 / z);
+  }
+
+  /** Se deja de mirar la torre entera: al zoom de antes, si nadie lo ha tocado. */
+  sueltaTorre(): void {
+    const from = this.torreAntes;
+    this.torreAntes = null;
+    if (!this.aim || !('room' in this.aim) || this.aim.room !== TORRE_ENTERA) return;
+    this.aim = null;
+    if (from !== null) this.zoomTo(from);
+  }
+
+  /** Dónde se ve en la pantalla cada parte de El Palomar (para colgar sus carteles). */
+  torreEnPantalla(): { id: string; x: number; y: number; w: number; h: number }[] {
+    const { px, py, vw, vh, zoom } = this.camera;
+    return this.palomar.zonas(eyeOf({ px, py, vw, vh })).map((r) => {
+      const p = this.screenOf(r.x, r.y);
+      return { id: r.id, x: p.x, y: p.y, w: r.w * zoom, h: r.h * zoom };
+    });
   }
 
   /**

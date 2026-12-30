@@ -75,6 +75,13 @@ torre:
   cierra: "Desconectar"
   cierra_que: "Tus amigos pueden visitarte cuando quieran. Si te desconectas, dejan de verte: no los pierdes, y volver es gratis."
   abre: "Conectar"
+# En PC, los títulos de las ventanas que no tienen ya el suyo.
+ventana:
+  con: "Con {nombre}"
+  codigo: "Tu código"
+  espera: "Te esperan"
+  juega: "Jugar ya"
+  dentro: "Qué hay dentro"
 nidos:
   titulo: "Tus amigos"
   vacio: "Migas, la paloma del tío, guarda los nidos. Dale tu código a alguien o pídele el suyo: no hace falta que estéis a la vez."
