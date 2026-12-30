@@ -206,7 +206,7 @@ decidió el usuario:
   - A quien no ha contestado y no es amigo suyo se le llama «alguien más»: su apodo no se dice hasta que conteste.
 - **Los avisos:** la invitación se queda encima de la taberna hasta que se diga algo, y vuelve a salir al abrir el juego.
   Lo demás (estáis todos, solo faltas tú, una pelea, algo que decidir) espera si se está en un combate, un duelo o de
-  visita, y sale al acabar, de cada expedición solo lo último de cada cosa.
+  visita, y sale al acabar, de cada expedición solo lo último de cada cosa. Si tiene el viaje abierto, no se avisa: ya lo está viendo.
   - Probado con tres navegadores y el puente en local: invitar, votar, uno se va (a tiempo real) y la vuelta.
 
 Lo que propuse y no se ha discutido: vuelven heridos pero **no muere nadie**; a partes iguales, y una pieza para cada uno
