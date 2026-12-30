@@ -51,7 +51,7 @@ import type { Encima, MarchNow } from './marcha';
 import type { Encuadre } from './encuadre';
 import { RASGO_HEX, dichoRasgo } from '../rasgos';
 import type { DespiertaId } from '../../core/despertar';
-import { digits, palabra, put, putRot, tinted } from './pintar';
+import { contorno, digits, palabra, put, putRot, tinted } from './pintar';
 import { t } from '../../textos';
 import { hash } from './tonos';
 import { drawEscondidos, hiding } from './sucesos';
@@ -1676,7 +1676,12 @@ export class Gente {
       cajas.heroes[i] = { x: x0, feet: hf, top: hf - FEET_Y + 4, half: 6 };
       if (ga?.vuelta)
         putRot(b, himg, x, hf - (ga.vuelta % 360 === 90 ? 4 : 10), 9, FEET_Y - 9, ga.vuelta, izq);
-      else if (!ga?.oculto)
+      else if (!ga?.oculto) {
+        // El elegido: su contorno, entre su color y el blanco (late con la pelea parada también).
+        if (primero && end === undefined && m.vivo?.resalta?.id === h.crew.id) {
+          const late = Math.floor(c.time * 5) % 2 === 0;
+          contorno(b, himg, x, hf, 9, FEET_Y, izq, late ? white : rgba(m.vivo.resalta.color));
+        }
         put(
           b,
           himg,
@@ -1687,6 +1692,7 @@ export class Gente {
           izq,
           struck && hitNow!.p < 0.44 && flash ? white : undefined,
         );
+      }
       // (Girado o desaparecido, no hay silueta que alumbrar.)
       if (!ga?.vuelta && !ga?.oculto)
         this.sprs.push({ img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq });

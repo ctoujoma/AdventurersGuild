@@ -39,6 +39,9 @@ const TARDE = 0.4;
 const TRAS = 1.6;
 const CARTEL = 1.3;
 
+/** A cuánto se engancha la flecha a un rival (px de la escena), como en las demás peleas. */
+const ENGANCHA = 14;
+
 /** Cómo está cada uno en un paso (la escena lo enseña cuando llega ahí). */
 interface Foto {
   at: number;
@@ -150,18 +153,46 @@ export class DueloEnVisor {
   /** A quién va cada uno de los que se acaban de mandar (la orden tarda en llegar a la pelea). */
   readonly mandados = new Map<string, string>();
 
+  /** El que se arrastra: dónde va el dedo (px del lienzo) y el rival al que se engancha. */
+  apunta: { who: string; x: number; y: number; to: string | null } | null = null;
+
+  /** El rival en pie más cerca de ese punto, si está a mano (la flecha se engancha a él). */
+  rivalCerca(x: number, y: number): string | null {
+    let mejor: string | null = null;
+    let d = Infinity;
+    for (const u of this.duelo.bando(this.el)) {
+      const s = alive(u) ? this.caja(u.id) : null;
+      if (!s) continue;
+      const dx = Math.max(0, Math.abs(s.x - x) - s.half);
+      const dy = Math.max(0, Math.abs((s.top + s.feet) / 2 - y) - (s.feet - s.top) / 2);
+      const lejos = Math.hypot(dx, dy);
+      // (Con dos montados, el que tiene el centro más cerca.)
+      const k = lejos + Math.abs(s.x - x) / 100;
+      if (lejos <= ENGANCHA && k < d) [mejor, d] = [u.id, k];
+    }
+    return mejor;
+  }
+
   /** A quién va el elegido y los recién mandados: los aros y las flechas de las demás peleas (`pintaCapa`). */
   marcas(): { flechas: FlechaCapa[]; aros: AroCapa[] } {
     const out: { flechas: FlechaCapa[]; aros: AroCapa[] } = { flechas: [], aros: [] };
     const quienes = new Set(this.mandados.keys());
     if (this.elegido) quienes.add(this.elegido);
+    const ap = this.apunta;
+    if (ap) quienes.add(ap.who);
     for (const id of quienes) {
       const u = this.duelo.unit(id);
       const me = u && alive(u) ? this.caja(u.id) : null;
       if (!u || !me) continue;
       const color = colorHeroe(this.duelo.heroesDe[this.yo].findIndex((h) => h.id === u.id));
       out.aros.push([me.x, me.feet, 7, color, false]);
-      const va = this.duelo.unit(this.mandados.get(id) ?? u.target ?? '');
+      const suya = ap?.who === id;
+      // Arrastrándolo, la flecha va con el dedo hasta que se engancha a un rival.
+      if (suya && !ap.to) {
+        out.flechas.push([me.x, me.feet, ap.x, ap.y, color, false]);
+        continue;
+      }
+      const va = this.duelo.unit((suya && ap.to) || (this.mandados.get(id) ?? u.target ?? ''));
       const to = va && alive(va) ? this.caja(va.id) : null;
       if (!to) continue;
       out.aros.push([to.x, to.feet, Math.max(8, to.half + 3), color, false]);
@@ -272,6 +303,12 @@ export class DueloEnVisor {
     return this.visor.frame(this.escena(this.va, this.movil), ahora);
   }
 
+  private resalta(): Pick<NonNullable<MarchNow['vivo']>, 'resalta'> {
+    const id = this.apunta?.who ?? this.elegido;
+    const i = this.duelo.heroesDe[this.yo].findIndex((h) => h.id === id);
+    return i < 0 ? {} : { resalta: { id: id!, color: colorHeroe(i) } };
+  }
+
   private escena(at: number, movil: boolean): MarchNow {
     const { yo, el, T } = this;
     const gana = this.duelo.fin?.gana;
@@ -287,6 +324,7 @@ export class DueloEnVisor {
         entrada: 0,
         atras: [],
         filas: { paso: movil ? 11 : 19, movil },
+        ...this.resalta(),
         ...(at >= T ? { fin: { won: gana === yo, at: T } } : {}),
         contra: {
           crew: this.quienes[el],

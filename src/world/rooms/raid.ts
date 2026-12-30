@@ -706,6 +706,7 @@ export class RaidShow {
     const live = this.live!;
     const capa: { flechas: FlechaCapa[]; aros: AroCapa[] } = { flechas: [], aros: [] };
     this.capa = capa;
+    this.crowd.elegido = null;
     if (live.result) {
       this.intents = { shown: [], aimed: [] };
       return;
@@ -756,6 +757,8 @@ export class RaidShow {
       }
     }
     const who = ap ? null : this.chosen;
+    const elegido = ap?.who ?? who;
+    if (elegido) this.crowd.elegido = { id: elegido, color: color(elegido) };
     const ch = who ? live.choices?.(who) : undefined;
     if (who && ch) {
       const me = body(who);

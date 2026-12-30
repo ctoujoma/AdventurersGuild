@@ -35,7 +35,7 @@ import {
   type SceneVisitors,
 } from '../scene';
 import { GROUND } from '../geometry';
-import { Look, mesh, texture, type Shared } from './gl';
+import { Look, mesh, rgb, texture, type Shared } from './gl';
 import { PITCH, STAIR_W, floorY, type RoomsLayout, type Rect, interior } from './layout';
 import { CLIMB_Z, STEPS, goesRight, stepAt } from './stairs';
 import { stepView } from './galeria';
@@ -760,6 +760,8 @@ interface Actor {
   mesh: Mesh;
   /** Su contorno, mientras puede ir a un incidente (`callout`); detrás de él, con su fotograma. */
   ring?: Mesh;
+  /** El de su contorno ahora (cambia si se le elige en un asalto). */
+  ringColor?: string;
   x: number;
   /** Altura de los pies en el mundo (y hacia abajo) y planta en la que está o a la que va. */
   y: number;
@@ -2692,6 +2694,9 @@ export class Crowd {
     a.blow = blow ?? golpeDe(a.hero);
   }
 
+  /** El elegido en un asalto y el color de su contorno (null: nadie). */
+  elegido: { id: string; color: string } | null = null;
+
   /** Su gesto ahora (`undefined`: ninguno). */
   gesto(id: string, g: Movido | undefined): void {
     const a = this.actors.get(id);
@@ -4248,11 +4253,12 @@ export class Crowd {
   /**
    * El contorno dorado de quien puede ir a un incidente (o más claro, el personal) y, del suyo, el
    * de quien está de visita (`halo`): el mismo fotograma que su figura, un pelo por detrás, latiendo.
-   * Si ya no toca, se esconde.
+   * Al elegido en un asalto, del color de su flecha (`resalta`). Si ya no toca, se esconde.
    */
   private placeRing(a: Actor, t: number): void {
+    const elegido = this.elegido?.id === a.hero.id ? this.elegido.color : undefined;
     const on =
-      !!(a.hero.callout || a.hero.halo) &&
+      !!(a.hero.callout || a.hero.halo || elegido) &&
       !a.gone &&
       !a.leaving &&
       (a.hero.status === 'ok' || a.hero.status === 'herido');
@@ -4260,11 +4266,10 @@ export class Crowd {
       if (a.ring) a.ring.visible = false;
       return;
     }
+    const color = elegido ?? a.hero.halo ?? (a.hero.staff ? P.sand : P.gold);
     if (!a.ring) {
-      const mat = this.look.outline(
-        a.mat.uniforms.map!.value as Texture,
-        a.hero.halo ?? (a.hero.staff ? P.sand : P.gold),
-      );
+      const mat = this.look.outline(a.mat.uniforms.map!.value as Texture, color);
+      a.ringColor = color;
       mat.uniforms.uUvScale!.value.set(1 / COLS, 1 / ROWS);
       mat.polygonOffset = true;
       mat.polygonOffsetFactor = 1;
@@ -4274,12 +4279,15 @@ export class Crowd {
     }
     const r = a.ring;
     const m = r.material as ShaderMaterial;
+    if (a.ringColor !== color) {
+      m.uniforms.uColor!.value = rgb(color);
+      a.ringColor = color;
+    }
     m.uniforms.map!.value = a.mat.uniforms.map!.value;
     m.uniforms.uUvOffset!.value.copy(a.mat.uniforms.uUvOffset!.value);
     // (El de visita, más tranquilo: lo que cuenta es su color.)
-    m.uniforms.uPulse!.value = a.hero.halo
-      ? 0.15 + 0.15 * Math.sin(t * 2.5)
-      : 0.5 + 0.5 * Math.sin(t * 5);
+    m.uniforms.uPulse!.value =
+      a.hero.halo && !elegido ? 0.15 + 0.15 * Math.sin(t * 2.5) : 0.5 + 0.5 * Math.sin(t * 5);
     r.visible = a.mesh.visible;
     r.position.copy(a.mesh.position);
     r.scale.copy(a.mesh.scale);

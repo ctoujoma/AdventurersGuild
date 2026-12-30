@@ -205,4 +205,31 @@ describe('el duelo en el visor', () => {
     v.mandados.set('a1', 'b0');
     expect(v.marcas().flechas).toHaveLength(2);
   });
+
+  it('al arrastrar, la flecha va con el dedo y se engancha al rival que tiene cerca', () => {
+    const d = new Duelo('arrastra', serie('ana'), serie('leo'));
+    const v = new DueloEnVisor(ESCRITORIO, d, 'a');
+    v.pinta(0, 0);
+    const c = v.caja('b1')!;
+    expect(v.rivalCerca(c.x, c.feet - 10)).toBe('b1');
+    // Ni a los tuyos ni al aire.
+    const mio = v.caja('a3')!;
+    expect(v.rivalCerca(mio.x, mio.feet)).toBeNull();
+    v.apunta = { who: 'a0', x: 40, y: 20, to: null };
+    expect(v.marcas().flechas[0]!.slice(2, 4)).toEqual([40, 20]);
+    v.apunta = { who: 'a0', x: 40, y: 20, to: 'b1' };
+    expect(v.marcas().flechas[0]!.slice(2, 4)).toEqual([c.x, c.feet]);
+  });
+
+  it('al elegido le late el contorno', () => {
+    const d = new Duelo('contorno', serie('ana'), serie('leo'));
+    const v = new DueloEnVisor(ESCRITORIO, d, 'a');
+    const sin = v.pinta(0, 0).data.slice();
+    v.elegido = 'a0';
+    const con = v.pinta(0, 0).data.slice();
+    expect(con).not.toEqual(sin);
+    expect(v.pinta(0, 0.3).data).not.toEqual(con);
+    v.elegido = null;
+    expect(v.pinta(0, 0).data.slice()).toEqual(sin);
+  });
 });
