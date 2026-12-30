@@ -539,9 +539,11 @@ export interface Compartida {
   heroIds: string[];
   /** Lo que puso de la despensa (vuelve si no llegan a salir). */
   raciones: number;
+  /** Y las pociones. */
+  pociones?: number;
   /** Con quién. */
   con: string;
-  /** Ya han salido (si no, esperan a que conteste). */
+  /** Ya han salido (si no, esperan listos a los demás). */
   va?: true;
 }
 

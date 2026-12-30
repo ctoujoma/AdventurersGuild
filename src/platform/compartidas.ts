@@ -16,13 +16,13 @@ import {
   type Vista,
 } from '../../puente/compartidas';
 import {
-  RACIONES,
   aporta,
   avanza,
   escribeViaje,
   leeAporta,
   leeViaje,
   sale,
+  type Aporta,
   type Viaje,
 } from '../core/compartida';
 import { HEADINGS, HOUR } from '../core/expedition';
@@ -39,10 +39,15 @@ const ESPERA = 10_000;
 
 const enLista = (xs: string[]): string => t('general.lista', { xs });
 
+/** Lo que pone uno de su despensa. */
+export type Lleva = Required<Pick<Aporta, 'raciones' | 'pociones'>>;
+
 /** Una de las suyas (o una invitación). */
 export interface Mia {
   id: string;
   vista: Omit<Vista, 'viaje' | 'partes'>;
+  /** Antes de salir: lo que ha puesto cada uno, en el orden de `vista.gente` (null: nada aún). */
+  mesa: (Aporta | null)[];
   /** El viaje, ya abierto; null si aún no han salido. */
   viaje: Viaje | null;
   /** Ha llegado algo que este juego no entiende (es de otra versión). */
@@ -51,6 +56,8 @@ export interface Mia {
 interface Dentro extends Mia {
   /** Cuándo llegó la vista (ms). */
   t: number;
+  /** Los textos de los que sale `mesa`: solo se abren los que cambian. */
+  textos: string[];
   /** Lo que se está subiendo: sobre cuál, y cuándo. */
   sube?: { v: number; viaje: Viaje; t: number };
   /** Desde cuándo está por poner al día. */
@@ -60,7 +67,8 @@ interface Dentro extends Mia {
 /** Lo que hay que hacer en la partida. */
 export type Toca =
   | { que: 'va'; id: string; con: string }
-  | { que: 'suelta'; id: string; con: string; va: boolean; por?: PorJuntos }
+  /** (`cambio`: ya no vale que dijera que estaba listo, porque quien invita ha cambiado a dónde van.) */
+  | { que: 'suelta'; id: string; con: string; va: boolean; por?: PorJuntos | 'cambio' }
   | { que: 'recoge'; id: string; viaje: Viaje; puesto: number; de: number };
 
 /** De qué partida son los suyos: en el mismo navegador puede haber otras. */
@@ -71,8 +79,13 @@ export class Compartidas {
   /** Las que el puente dice que existen (null: aún no se sabe), y por qué no ha podido ser alguna. */
   private hay: Set<string> | null = null;
   private readonly porque = new Map<string, PorJuntos>();
-  /** A las que se está apuntando, o de las que sale. */
-  private readonly entra = new Set<string>();
+  /** ¿Entiende el puente lo de prepararlas entre todos? */
+  private conMesa = false;
+  /** En las que acaba de decir que está listo (y cuándo), y en las que se ha desdicho. */
+  private readonly entra = new Map<string, number>();
+  private readonly desdice = new Set<string>();
+  /** Lo que se pone va en orden: nada llega después de decir que está listo. */
+  private manda: Promise<unknown> = Promise.resolve();
   private readonly saliendo = new Set<string>();
   /** Los que se espera que estén en cada una, antes de salir. */
   private readonly pedidos = new Map<string, string[]>();
@@ -116,7 +129,7 @@ export class Compartidas {
     const p = partidaDe(s);
     return [...this.mias.values()].filter((m) => {
       const yo = this.yo(m);
-      return yo && !yo.fuera && !this.saliendo.has(m.id) && (!yo.n || yo.partida === p);
+      return yo && !yo.fuera && !this.saliendo.has(m.id) && (!yo.partida || yo.partida === p);
     });
   }
   una(id: string): Mia | undefined {
@@ -146,62 +159,95 @@ export class Compartidas {
   get conectadas(): boolean {
     return !!this.hay;
   }
+  /** Se puede preparar una. */
+  get prepara(): boolean {
+    return !!this.hay && this.conMesa;
+  }
+  /** ¿La ha abierto él? */
+  mia(m: Mia): boolean {
+    return m.vista.gente[0]?.id === amigos.id;
+  }
+  /** Los que aún no están listos. */
+  faltan(m: Mia): Va[] {
+    return m.vista.gente.filter((x) => !x.listo);
+  }
   get caben(): boolean {
-    const van = [...this.mias.values()].filter((m) => this.yo(m)?.n && !this.yo(m)?.fuera);
+    const van = [...this.mias.values()].filter(
+      (m) => (this.mia(m) || this.yo(m)?.listo) && !this.yo(m)?.fuera,
+    );
     return van.length < MAX_COMPARTIDAS;
+  }
+  /** Acaba de decir que está listo, y aún no ha contestado el puente. */
+  mandando(m: Mia): boolean {
+    return this.entra.has(m.id);
+  }
+  /** Por qué no ha podido ser esa. */
+  por(id: string): PorJuntos | undefined {
+    return this.porque.get(id);
   }
 
   // ---------- Lo que hace él ----------
 
-  /** Comprime lo que pone de los suyos; null si no se puede. */
-  private async parte(s: GameState, ids: readonly string[]) {
-    const parte = await comprime(JSON.stringify(aporta(s, ids))).catch(() => null);
-    if (!parte || parte.length > MAX_PARTE || !this.hay) return null;
-    return { n: ids.length, parte, partida: partidaDe(s) };
-  }
-
-  /** Invita a unos amigos. `salen`: los suyos se apartan (antes de mandarlo). Dice si ha salido la invitación. */
-  async invita(
-    s: GameState,
-    a: readonly string[],
-    heading: Heading,
-    racion: number,
-    ids: string[],
-    salen: (c: Compartida) => void,
-  ): Promise<boolean> {
-    const p = await this.parte(s, ids);
-    if (!p) return false;
+  /** Abre la mesa e invita a esos amigos. Da su id; null si no ha salido. */
+  abre(s: GameState, a: readonly string[], heading: Heading): string | null {
     const id = `j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    const con = enLista(a.map((x) => amigos.lista.find((y) => y.id === x)?.nombre ?? '?'));
     this.pedidos.set(id, [...a]);
-    this.hay?.add(id);
-    this.entra.add(id);
-    salen({ id, heading, heroIds: ids, raciones: racion * ids.length, con });
-    return amigos.compartidas({ k: 'juntosInvita', id, a: [...a], rumbo: heading, racion, ...p });
+    const m = { id, a: [...a], rumbo: heading, partida: partidaDe(s) };
+    return this.prepara && amigos.compartidas({ k: 'juntosMesa', ...m }) ? id : null;
   }
 
-  async acepta(
+  /**
+   * Lo que pone de lo suyo, para que lo vean los demás. Con `listos`, ya lo tiene decidido: los suyos se apartan
+   * (antes de mandarlo). Dice si ha salido.
+   */
+  pone(
     s: GameState,
     m: Mia,
-    ids: string[],
-    salen: (c: Compartida) => void,
+    ids: readonly string[],
+    lleva: Lleva,
+    listos?: (c: Compartida) => void,
   ): Promise<boolean> {
-    const p = await this.parte(s, ids);
-    if (!p) return false;
-    const { id, de: en, rumbo, racion } = m.vista;
-    this.entra.add(id);
-    this.porque.delete(id);
-    salen({
-      id,
-      heading: rumbo as Heading,
-      heroIds: ids,
-      raciones: racion * ids.length,
-      con: this.con(m),
-    });
-    return amigos.compartidas({ k: 'juntosSi', id, en, ...p });
+    const { id, de: en, rumbo } = m.vista;
+    const va = async () => {
+      const parte = ids.length
+        ? await comprime(JSON.stringify(aporta(s, ids, lleva))).catch(() => null)
+        : '';
+      if (parte === null || parte.length > MAX_PARTE || !this.hay) return false;
+      if (listos) {
+        this.porque.delete(id);
+        this.desdice.delete(id);
+        this.entra.set(id, Date.now());
+        listos({ id, heading: rumbo as Heading, heroIds: [...ids], ...lleva, con: this.con(m) });
+      }
+      const p = { n: ids.length, parte, partida: partidaDe(s) };
+      return amigos.compartidas({ k: 'juntosPone', id, en, listo: !!listos, ...p });
+    };
+    const r = this.manda.then(va, va);
+    this.manda = r;
+    return r;
   }
 
-  /** Que salgan ya con los que se hayan apuntado. */
+  /** Ya no está listo: los suyos vuelven, pero lo que había puesto sigue ahí. */
+  cambiaDeIdea(s: GameState, m: Mia): void {
+    const yo = m.vista.gente.findIndex((x) => x.id === amigos.id);
+    const p = m.mesa[yo];
+    if (!p) return;
+    this.desdice.add(m.id);
+    const { raciones = 0, pociones = 0 } = p;
+    void this.pone(
+      s,
+      m,
+      p.heroes.map((h) => h.id),
+      { raciones, pociones },
+    );
+  }
+
+  /** Quien invitó, a dónde van. */
+  rumbo(m: Mia, heading: Heading): void {
+    amigos.compartidas({ k: 'juntosRumbo', id: m.id, en: m.vista.de, rumbo: heading });
+  }
+
+  /** Que salgan. (Quien invitó, también sin los que falten.) */
   ya(m: Mia): void {
     this.pedidos.delete(m.id);
     amigos.compartidas({ k: 'juntosYa', id: m.id, en: m.vista.de });
@@ -239,17 +285,19 @@ export class Compartidas {
       const puesto = m ? m.vista.gente.findIndex((x) => x.id === amigos.id) : -1;
       const recoge = () =>
         ({ que: 'recoge', id: c.id, viaje: m!.viaje!, puesto, de: m!.vista.gente.length }) as const;
+      const por = this.porque.get(c.id);
       const suelta = {
         que: 'suelta',
         id: c.id,
         con: c.con,
         va: !!c.va,
-        ...(this.porque.has(c.id) ? { por: this.porque.get(c.id)! } : {}),
+        ...(por ? { por } : {}),
       } as const;
       // Ya no existe: con lo que llevaran, si se sabe.
       if (!this.hay.has(c.id)) return c.va && m?.viaje ? recoge() : suelta;
       if (!m || !yo || this.entra.has(c.id)) continue;
-      if (!yo.n) return suelta;
+      if (!yo.listo && !m.vista.va)
+        return this.desdice.delete(c.id) || por ? suelta : { ...suelta, por: 'cambio' };
       if (m.viaje?.e.llego) return recoge();
       if (m.vista.va && !c.va) return { que: 'va', id: c.id, con: this.con(m) };
     }
@@ -257,7 +305,8 @@ export class Compartidas {
     const p = partidaDe(s);
     for (const m of this.mias.values()) {
       const yo = this.yo(m);
-      if (!yo?.n || yo.fuera || yo.partida !== p || this.entra.has(m.id)) continue;
+      const dentro = yo && (yo.listo || m.vista.va);
+      if (!dentro || yo.fuera || yo.partida !== p || this.entra.has(m.id)) continue;
       if (s.compartidas?.some((c) => c.id === m.id)) continue;
       if (this.hay.has(m.id)) this.fuera(m);
       else this.mias.delete(m.id);
@@ -270,6 +319,7 @@ export class Compartidas {
   private async recibe(m: DeCompartidas): Promise<void> {
     if (m.k === 'juntosHay') {
       this.hay = new Set(m.ids);
+      this.conMesa = !!m.mesa;
       this.entra.clear();
       this.saliendo.clear();
       for (const id of [...this.mias.keys()]) if (!this.hay.has(id)) this.quita(id);
@@ -295,11 +345,13 @@ export class Compartidas {
   private async llega({ viaje: texto, partes, ...vista }: Vista): Promise<void> {
     const antes = this.mias.get(vista.id);
     // (Una que venía de camino, de antes de la que se tiene.)
-    if (antes && vista.v < antes.vista.v) return;
+    if (antes && (vista.v < antes.vista.v || (vista.c ?? 0) < (antes.vista.c ?? 0))) return;
     const d: Dentro = {
       id: vista.id,
       vista,
       viaje: antes?.viaje ?? null,
+      mesa: [],
+      textos: [],
       t: Date.now(),
       ...(antes?.sube ? { sube: antes.sube } : {}),
       ...(antes?.falta ? { falta: antes.falta } : {}),
@@ -314,12 +366,21 @@ export class Compartidas {
         d.viaje = leeViaje(await descomprime(texto));
       else if (vista.va && !d.viaje && partes) d.viaje = await this.empieza(vista, partes);
       if ((texto || vista.va) && !d.viaje) d.rota = true;
+      if (!vista.va && partes) {
+        d.textos = partes;
+        d.mesa = await Promise.all(
+          partes.map(async (x) => {
+            const ya = antes?.textos.indexOf(x) ?? -1;
+            return !x ? null : ya >= 0 ? antes!.mesa[ya]! : leeAporta(await descomprime(x));
+          }),
+        );
+      }
     } catch {
       d.rota = true;
     }
     if (this.saliendo.has(d.id)) return;
     this.hay?.add(d.id);
-    this.entra.delete(d.id);
+    if (vista.va || this.yo(d)?.listo) this.entra.delete(d.id);
     this.mias.set(d.id, d);
     this.echaEnFalta(d);
     this.reloj ??= setInterval(() => this.tic(), 1000);
@@ -331,7 +392,7 @@ export class Compartidas {
   private echaEnFalta(d: Dentro): void {
     const van = this.otros(d).map((x) => x.id);
     const sin = (this.pedidos.get(d.id) ?? []).filter((x) => !van.includes(x));
-    if (d.vista.va || !this.yo(d)?.n) this.pedidos.delete(d.id);
+    if (d.vista.va || !this.mia(d)) this.pedidos.delete(d.id);
     else this.pedidos.set(d.id, van);
     const nombres = amigos.lista.filter((x) => sin.includes(x.id)).map((x) => x.nombre);
     if (nombres.length) this.onSin(d, nombres);
@@ -342,7 +403,7 @@ export class Compartidas {
     const heading = HEADINGS.find((h) => h === vista.rumbo);
     if (!heading || !xs.every((x) => !!x)) return null;
     if (xs.reduce((n, x) => n + x.heroes.length, 0) > CABEN) return null;
-    return sale(vista.id, heading, Math.min(RACIONES.max, vista.racion), xs);
+    return sale(vista.id, heading, vista.racion, xs);
   }
 
   // ---------- Ponerlo al día ----------
@@ -356,6 +417,12 @@ export class Compartidas {
     }
     if (!this.hay || globalThis.document?.hidden) return;
     const t = Date.now();
+    // Dijo que estaba listo y no se ha sabido más: vale lo que diga el puente.
+    for (const [id, x] of this.entra)
+      if (t - x > ESPERA) {
+        this.entra.delete(id);
+        this.avisa();
+      }
     for (const d of this.mias.values()) {
       const { viaje, vista } = d;
       if (!viaje || !vista.va || viaje.e.llego || d.rota) continue;

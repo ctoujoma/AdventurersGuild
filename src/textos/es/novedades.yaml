@@ -422,7 +422,7 @@ juntos:
   # También cuenta a quien ya jugaba lo que ven de él los demás.
   invita:
     titulo: "De expedición con tus amigos"
-    texto: "Con El Palomar a nivel 3 puedes invitar hasta a tres, en «Grupo»; para unirse basta con la torre reparada. Caben seis héroes entre todos. Los que vais veis el apodo, la taberna y los héroes de los demás."
+    texto: "Con El Palomar a nivel 3 puedes invitar hasta a tres, en «Grupo». Cada uno pone héroes, comida y pociones a la vista de los demás, y salís cuando estéis todos listos. Los que vais veis el apodo, la taberna y los héroes de cada uno."
   pelea:
     titulo: "Pelean solos, y puedes verlo"
     texto: "Si estás en el juego, te avisamos cuando empieza una pelea: toca el aviso para verla. Pueden volver heridos, pero nadie muere."

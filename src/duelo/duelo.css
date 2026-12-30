@@ -1620,6 +1620,103 @@
 .juntos-paso.is-vivo::before {
   background: #63c74d;
 }
+/* La mesa: lo que pone cada uno, y debajo lo suyo. */
+.mesa {
+  display: grid;
+  flex: none;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mesa-puesto {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 8px 10px;
+  background: rgb(255 255 255 / 5%);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 10%);
+}
+.mesa-puesto.is-listo {
+  box-shadow: inset 0 0 0 2px #63c74d;
+}
+.mesa-puesto .juntos-paso {
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
+.mesa-puesto .juntos-paso b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mesa-puesto .juntos-paso b::first-letter {
+  text-transform: uppercase;
+}
+.mesa-estado {
+  justify-self: end;
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+.is-listo .mesa-estado {
+  color: #63c74d;
+}
+.mesa-caras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px;
+}
+.mesa-cara {
+  display: grid;
+  justify-items: center;
+  width: 52px;
+  line-height: 1.1;
+}
+.mesa-cara small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mesa-cara :first-child + small {
+  margin-top: 6px;
+  color: var(--text);
+}
+.mesa-lleva {
+  display: grid;
+  gap: 4px;
+  align-self: center;
+  justify-self: end;
+  min-width: 44px;
+  font-size: 16px;
+}
+.mesa-lleva span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.mesa-rumbo {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.mesa-tuyo {
+  margin: 10px 0 0;
+  padding-top: 12px;
+  border-top: 2px solid var(--gold);
+}
+.mesa-pie {
+  margin: 0;
+  text-align: center;
+}
+.mesa-fuera {
+  align-self: center;
+  margin-top: 6px;
+}
 .juntos-de {
   max-width: 100%;
   overflow: hidden;

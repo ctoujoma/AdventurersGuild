@@ -55,6 +55,27 @@ describe('expedición con amigos', () => {
     expect(v).toEqual(viaje());
   });
 
+  it('cada uno pone lo que quiere, y lo que sobra vuelve en la misma proporción', () => {
+    const [a, b] = [casa('ana'), casa('bea')];
+    a.potions = 5;
+    const v0 = sale('x', 'bosque', 0, [
+      aporta(a, ['h1'], { raciones: 30, pociones: 4 }),
+      aporta(b, ids(b), { raciones: 10, pociones: 0 }),
+    ]);
+    expect(v0.e).toMatchObject({ rations: 40, took: 40, potions: 4 });
+    const van = (s: GameState, heroIds: string[], raciones: number, pociones: number) =>
+      parten(s, { id: 'x', heading: 'bosque', heroIds, raciones, pociones, con: '?' });
+    van(a, ['h1'], 30, 4);
+    van(b, ids(b), 10, 0);
+    expect(a).toMatchObject({ food: 50, potions: 1 });
+    const v = leeViaje(escribeViaje({ ...v0, e: { ...v0.e, rations: 8, potions: 3 } }))!;
+    recogen(a, 'x', v, 0, 2, []);
+    recogen(b, 'x', v, 1, 2, []);
+    expect(a).toMatchObject({ food: 56, potions: 4 });
+    expect(b.food).toBe(72);
+    expect(b.potions ?? 0).toBe(0);
+  });
+
   it('da lo mismo de una vez que hora a hora, y pasando por su texto', () => {
     let v = viaje();
     const de1 = entero(v);

@@ -378,6 +378,7 @@ export class Amigos {
       gestos: true,
       regalos: true,
       compartidas: true,
+      mesa: true,
       aqui: !document.hidden,
       amigos: this.lista.map((x) => x.id),
     });

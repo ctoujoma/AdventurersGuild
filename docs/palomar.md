@@ -194,8 +194,19 @@ decidió el usuario:
   total. Van con quien invita; entre ellos no hace falta que sean amigos.
   - A quien no ha contestado se le guarda un sitio (`libres`).
   - Un «no» solo quita a esa persona, y se avisa a quien invitó. Si no queda nadie más, no hay viaje.
-  - Salen al contestar todos. Quien invitó puede sacarlos antes con los que se hayan apuntado («Que salgan ya»), y a los
-    dos días salen solos con los que haya.
+- **Se prepara entre todos, en una mesa** (30 de diciembre; usuario: «deberían ver el menú de selección en tiempo real
+  entre todos»). Quien invita solo dice con quién y a dónde; luego todos ven la misma hoja:
+  - Arriba, lo que pone cada uno, al momento: héroes, raciones y pociones. Debajo, «Lo que pones tú». Cada uno lleva **las
+    raciones y pociones que quiera** de lo suyo; lo que sobre vuelve en la misma proporción (`Viaje.pone`).
+  - Al decir **«Listo»**, los suyos y sus provisiones se apartan de casa; antes, no se toca nada. Con «Cambiar lo mío»
+    vuelven. Con todos listos, **la pone en marcha cualquiera**. Quien invitó puede salir sin los que falten.
+  - **No hace falta coincidir:** la mesa espera dos días. Quien entra más tarde ve lo que han puesto los demás. A los dos
+    días salen los que estén listos, si entre ellos está quien invitó.
+  - Quien invitó puede cambiar a dónde van, y entonces hay que volver a decir «Listo».
+  - A quien no ha contestado y no es amigo suyo se le llama «alguien más»: su apodo no se dice hasta que conteste.
+- **Los avisos:** la invitación se queda encima de la taberna hasta que se diga algo, y vuelve a salir al abrir el juego.
+  Lo demás (estáis todos, solo faltas tú, una pelea, algo que decidir) espera si se está en un combate, un duelo o de
+  visita, y sale al acabar, de cada expedición solo lo último de cada cosa.
   - Probado con tres navegadores y el puente en local: invitar, votar, uno se va (a tiempo real) y la vuelta.
 
 Lo que propuse y no se ha discutido: vuelven heridos pero **no muere nadie**; a partes iguales, y una pieza para cada uno
@@ -209,7 +220,8 @@ si cae el guardián; se invita con la torre a nivel 3 y al otro le basta el 1.
   alguno, y **lo que nadie contesta se resuelve solo**, como en las demás.
 - **En la partida** solo va `compartidas` (quiénes y con quién). `platform/compartidas.ts` la cuadra con el puente: salen,
   se quedan o vuelven con su parte.
-- **A un juego de antes** no se le invita (`compartidas` en `soy`).
+- **A un juego de antes** no se le invita (`compartidas` en `soy`). La mesa no la ve quien no la entiende (`mesa` en
+  `soy`) hasta ponerse al día; las que él abre (`juntosInvita`, `juntosSi`) siguen valiendo y salen solas al contestar todos.
 - Pantallas: `ui/Juntos.tsx` y las de siempre (`ExpeditionView`, `ExpeditionCard`, la mochila).
 - Con seis, el botín crece con el grupo: cada taberna saca casi lo mismo que con tres héroes suyos (16 viajes: 1132 y 1071
   monedas).

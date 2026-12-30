@@ -13,50 +13,70 @@ con_amigos: "Con amigos"
 # Una en marcha, o una invitación: su fila.
 fila:
   te_invita: "{con} te invita a una expedición"
-  # {n}: los que van ya, de todos.
-  te_invita_que: "{rumbo, select, bosque {Al bosque} sierra {A la sierra} marismas {A las marismas} other {A las ruinas}}, con {n, plural, one {# héroe} other {# héroes}}. Puedes llevar hasta {caben}."
-  mira: "Unirme"
   "no": "No, gracias"
-  # {con}: los que faltan ({n}); 0, si no son amigos suyos.
-  espera: "{n, plural, =0 {Esperando a los demás} other {Esperando a {con}}}"
-  # {n}: los demás, hayan contestado o no.
-  espera_que: "{rumbo, select, bosque {Al bosque} sierra {A la sierra} marismas {A las marismas} other {A las ruinas}}. {n, plural, one {Saldrán en cuanto se una. La invitación dura dos días.} other {Saldrán cuando contesten todos, o en dos días con quien se haya apuntado.}}"
-  apuntados: "{n, plural, one {{con} ya se ha apuntado.} other {{con} ya se han apuntado.}}"
-  ya: "Que salgan ya"
   retira: "Cancelar"
+  abre: "Ver"
+  # Se está preparando.
+  prepara: "Preparando la expedición con {con}"
+  prepara_que: "{rumbo, select, bosque {Al bosque.} sierra {A la sierra.} marismas {A las marismas.} other {A las ruinas.}}"
+  # Quién no está listo aún. {con}: los otros {n}.
+  faltan: "{tu, select, si {{n, plural, =0 {Solo faltas tú.} one {Faltáis {con} y tú.} other {Faltáis {con} y tú.}}} other {{n, plural, =0 {Estáis todos listos.} one {Falta {con}.} other {Faltan {con}.}}}}"
   va: "{rumbo, select, bosque {En el bosque} sierra {En la sierra} marismas {En las marismas} other {En las ruinas}} con {con}"
   va_que: "Día {dia} · {vuelta, select, si {de vuelta} other {adentrándose}}"
   pregunta: "Hay algo que decidir"
   ve: "Ver"
   rota: "Este viaje es de otra versión del juego. Cierra el juego y vuelve a abrirlo."
-# La hoja de preparar o de unirse.
+# La hoja de invitar.
 hoja:
   titulo: "Expedición con {con}"
   cerrar: "Cerrar"
   con_quien: "Con quién"
   con_quien_n: "Con quién ({n} de {max})"
   sin_estar: "{nombre} (no está ahora)"
-  raciones: "Raciones por héroe"
-  menos: "Menos raciones"
-  mas: "Más raciones"
-  # {total}: las que salen de la despensa por los suyos.
-  raciones_que: "De tu despensa: {total}. Quedan {quedan}."
-  dias: "Dan para {dias, plural, one {# día} other {# días}} de ida, y la vuelta."
   rumbo: "A dónde"
+  luego: "Los héroes y las provisiones los elegís después, cada uno los suyos y a la vista de todos."
+  invita: "{n, plural, =0 {Elige con quién} one {Invitar a {con}} other {Invitar a # amigos}}"
+  mandando: "Mandando…"
   quien_va: "Quién va de los tuyos ({n} de {max})"
-  # Al invitar: hay que dejar sitio al otro.
-  sitio: "Caben seis entre todos: deja sitio a {con}."
-  van: "Van con {con}"
   como: "Cómo funciona"
   como_1: "Se van hasta que decidáis que vuelvan, se queden sin raciones o alguien salga malherido."
   # {min}: lo que dura un día de juego a x1.
   como_2: "Si estáis todos en el juego, un día de viaje dura {min, plural, one {# minuto} other {# minutos}}. Si falta alguien, un día de verdad."
   como_3: "Pueden volver heridos, pero nadie muere. Lo que traigan se reparte a partes iguales."
-  faltan: "En tu despensa hay {hay} raciones y hacen falta {n}."
-  # {n}: los héroes (-1: aún no hay a quién); {k}: los amigos.
-  invita: "{n, plural, =-1 {Elige con quién} =0 {Elige quién va} other {{k, plural, one {Invitar a {con}} other {Invitar a # amigos}}}}"
-  une: "{n, plural, =0 {Elige quién va} one {Que salga} other {Que salgan}}"
-  mandando: "Mandando…"
+  como_4: "Lo que sobre de comida y pociones vuelve a cada uno según lo que puso."
+# La mesa: cada uno pone lo suyo y lo ven los demás al momento.
+mesa:
+  # {con}: quien invita.
+  rumbo: "{rumbo, select, bosque {Al bosque} sierra {A la sierra} marismas {A las marismas} other {A las ruinas}}{mia, select, si {} other { (lo elige {con})}}"
+  van: "Quién va ({n} de {max})"
+  tu: "Tú"
+  # Uno que no ha contestado y no es amigo suyo: aún no se dice quién.
+  otro: "alguien más"
+  estado: "{que, select, listo {Ya está} elige {Eligiendo} medias {Lo dejó a medias} other {Falta que conteste}}"
+  heroe: "{heroe}, nivel {nivel}"
+  lleva: "Pone {raciones, plural, one {# ración} other {# raciones}} y {pociones, plural, one {# poción} other {# pociones}}"
+  vacia: "Aún no hay nadie apuntado."
+  # Lo de todos junto.
+  total: "Entre todos: {raciones, plural, one {# ración} other {# raciones}} y {pociones, plural, one {# poción} other {# pociones}}. Dan para {dias, plural, one {# día} other {# días}} de ida, y la vuelta."
+  tuyo: "Lo que pones tú"
+  raciones: "Raciones de tu despensa"
+  menos_raciones: "Menos raciones"
+  mas_raciones: "Más raciones"
+  pociones: "Pociones de tu botica"
+  menos_pociones: "Menos pociones"
+  mas_pociones: "Más pociones"
+  quedan: "Te quedan {n}."
+  sobran: "Otro ha ocupado un sitio: ahora puedes llevar hasta {max}."
+  pocas: "Entre todos hacen falta {n} raciones y hay {hay}."
+  listo: "{n, plural, =0 {Elige quién va} other {Listo}}"
+  cambia: "Cambiar lo mío"
+  todos: "Estáis todos listos."
+  espera: "Puedes cerrar: te avisamos cuando estéis todos."
+  salen: "¡En marcha!"
+  # {con}: los {n} que no están listos.
+  sin: "Salir sin {con}"
+  cancela: "Cancelar la expedición"
+  no_voy: "No voy"
 # El visor.
 visor:
   # Quién está y a qué paso va.
@@ -82,7 +102,10 @@ visor:
   "no": "Mejor no"
 # Los avisos.
 aviso:
-  invita: "{con} te invita a una expedición"
+  invita_que: "{rumbo, select, bosque {Al bosque.} sierra {A la sierra.} marismas {A las marismas.} other {A las ruinas.}} Cada uno elige a quién lleva y qué pone."
+  listos: "Estáis todos listos para la expedición con {con}: ya podéis salir."
+  solo_tu: "Solo faltas tú para salir de expedición con {con}."
+  cerrada: "Esa expedición ya no está: la han cancelado o han salido sin ti."
   salen: "¡En marcha! La expedición con {con} ha salido."
   # Antes de salir, alguien ha dicho que no.
   sin: "{n, plural, one {{con} no va} other {{con} no van}} a la expedición."
@@ -90,8 +113,7 @@ aviso:
   decide: "Expedición con {con}: {que}. ¿Qué hacéis?"
   luego: "La expedición con {con} ha seguido sin ti: {n, plural, =0 {sin peleas} one {# pelea} other {# peleas}}."
   vuelven: "Vuelven de la expedición con {con}."
-  invitado: "Invitación enviada a {con}."
   # No ha podido ser. {por}: el motivo del puente.
-  suelta: "{por, select, llena {{con} no tiene sitio para más expediciones} muchas {Ya estás en demasiadas expediciones con amigos} fallo {No se ha podido invitar a {con}} other {La expedición con {con} no sale}}: los tuyos se quedan en casa."
+  suelta: "{por, select, cambio {Ha cambiado el destino de la expedición con {con}: mira lo tuyo y dale otra vez a «Listo».} caben {Otro ha ocupado antes un sitio en la expedición con {con}: mira lo tuyo.} llena {{con} no tiene sitio para más expediciones: los tuyos se quedan en casa.} muchas {Ya estás en demasiadas expediciones con amigos: los tuyos se quedan en casa.} fallo {No se ha podido invitar a {con}: los tuyos se quedan en casa.} other {La expedición con {con} no sale: los tuyos se quedan en casa.}}"
   perdida: "La expedición con {con} se ha perdido por el camino: los tuyos vuelven a casa."
   fallo: "No se ha podido mandar. Prueba otra vez en un momento."
