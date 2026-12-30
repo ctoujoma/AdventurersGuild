@@ -182,6 +182,9 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 - [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
 - [x] **Expedición con amigos**, hasta cuatro tabernas (abajo).
 - [x] **La interfaz en PC**, más ancha y con más aire ([encargo](encargos/palomar-pc.md); abajo, «En PC»).
+- [ ] **Quién se queda al que se une por el camino** en la expedición con amigos (duda del usuario, 31 de diciembre). Hoy
+  se sortea entre las tabernas que van, sin preguntar ni decirlo (`recogen`, en `core/compartida.ts`). Propuesto y sin
+  contestar: se apunta quien lo quiera y se sortea entre ellos.
 - [ ] **Héroe prestado:** para un encargo; no puede morir. **En pausa** (usuario, 30 de diciembre: no es prioridad ahora).
   Propuesto y sin contestar: que el dueño no lo pierda mientras tanto (sale de la copia de su grupo de duelo, que ya guarda
   el puente); uno al día por amigo, dos niveles por encima del mejor de uno como mucho; al dueño, un aviso y una propina
