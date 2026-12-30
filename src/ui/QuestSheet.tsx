@@ -9,13 +9,14 @@ import { guaridas, jefeMsg } from '../core/guaridas';
 import { placeName } from '../data/places';
 import { isBeta } from '../core/motor/beta';
 import { conocido } from '../core/bestiary';
-import { Emblema, RetratoJefe } from './Guarida';
+import { CaraRival, Emblema, RetratoJefe } from './Guarida';
+import { rivalMsg } from '../core/grandes';
 import { RejectAsk } from './RejectAsk';
 import { PERKS, partyClasses, tripDays } from '../core/classes';
 import { RISK_LABELS, skill } from '../core/party';
 import { questEstimate } from '../core/resolve';
 import { dressingOf } from '../core/crafting';
-import { questFit, repeatParty, suggestParty } from '../core/suggest';
+import { nadieLibre, questFit, repeatParty } from '../core/suggest';
 import { dangerClass, dangerLabel, questTypeName, skillName } from '../data/labels';
 import { clientLabel } from '../data/quests';
 import { MATERIALS, QUEST_MATERIAL } from '../core/materials';
@@ -24,6 +25,8 @@ import { MatIcon } from './mats';
 import { apagado, Why } from './Why';
 import { Icon } from './icons';
 import { gearHintText, upgradesFor } from './gearHint';
+import { outlookYa } from './outlooks';
+import { PorTandas } from './PorTandas';
 import { listNames } from './text';
 import { memberOf } from './view';
 import { dawnIn, span } from './when';
@@ -84,9 +87,10 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
   const nobody = heroes.length > 0 && heroes.every((h) => h.status !== 'ok');
   const firstBack = back.filter((b) => b.d === soon).map((b) => b.h.name.split(' ')[0]!);
   const members = party.map((h) => memberOf(h, game.fac));
-  const est = questEstimate(q, members, game.fac);
+  const est = questEstimate(q, members, game.fac, game.arbol);
   // Con jefe (y Beta), el encargo se decide solo en su pelea: una barra, y no las pruebas.
-  const jefeSolo = isBeta() && !!bossOf(q);
+  const jefe = bossOf(q);
+  const jefeSolo = isBeta() && !!jefe;
   const barras = !jefeSolo
     ? est.rows.map((r) => ({ id: r.skill, nombre: skillName(r.skill), ...r }))
     : [
@@ -120,9 +124,10 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
   const days = tripDays(q, members, game.fac.establo);
   const hideDanger = q.dangerHidden && !mage && game.fac.mapas < 2;
 
-  // El mejor grupo que se puede mandar ahora (se cuenta una vez, no al tocar cada héroe).
-  const suggestion = useMemo(() => suggestParty(game, q.id), [game, q.id]);
+  // El mejor grupo que se puede mandar ahora: se cuenta al pedirlo (si no lo sabía ya el tablón).
+  const sinSugerir = nadieLibre(game);
   const suggest = () => {
+    const suggestion = outlookYa(game, q);
     if ('why' in suggestion) return setWarn(suggestion.why);
     setWarn(null);
     audio.play('select');
@@ -212,6 +217,15 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
                     ? t('paneles.questsheet.jefe_aqui')
                     : t('paneles.questsheet.jefe_al_final')}
                 </span>
+              </span>
+            </div>
+          )}
+          {q.grande && jefe && (
+            <div class="qs-jefe">
+              <CaraRival q={q} boss={jefe} />
+              <span>
+                <b>{t('expediciones.pelea.nombre', { enemigos: rivalMsg(q, jefe) })}</b>
+                <span class="row-sub">{t('paneles.questsheet.grande_solo_oro')}</span>
               </span>
             </div>
           )}
@@ -333,11 +347,9 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
             {!nobody && (
               <button
                 data-tut="sugerir"
-                class={`btn btn-wood qs-suggest ${'why' in suggestion ? 'is-off' : ''}`}
-                aria-disabled={'why' in suggestion}
-                {...help(
-                  'why' in suggestion ? suggestion.why : t('paneles.questsheet.elige_el_grupo_que'),
-                )}
+                class={`btn btn-wood qs-suggest ${sinSugerir ? 'is-off' : ''}`}
+                aria-disabled={!!sinSugerir}
+                {...help(sinSugerir ?? t('paneles.questsheet.elige_el_grupo_que'))}
                 onClick={suggest}
               >
                 <Icon name="star" size={12} /> {t('paneles.questsheet.sugerir')}
@@ -380,8 +392,10 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
               <Icon name="cofre" size={12} /> {t}
             </p>
           ))}
-          <div class="picks">
-            {ranked.map((h) => {
+          {/* La hoja sale con su alto de verdad; los que no caben de entrada, enseguida. */}
+          <PorTandas class="picks" n={ranked.length} tanda={12} forma="hueco-pick" ya>
+            {(i) => {
+              const h = ranked[i]!;
               const skills = q.challenges.map((c) =>
                 t('paneles.questsheet.habilidad', {
                   habilidad: skillName(c.skill),
@@ -401,8 +415,8 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
                   said={skills.join(', ')}
                 />
               );
-            })}
-          </div>
+            }}
+          </PorTandas>
         </div>
         {(warn || guardNote_ || sewNote) && (
           <p class="qs-warn" role="status">

@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { chainDef } from '../../core/chains';
 import type { GameState, Quest, QuestType } from '../../core/model';
-import { RISK_LABELS, moraleBand } from '../../core/party';
-import { outlook, type Outlook } from '../../core/suggest';
+import { RISK_LABELS } from '../../core/party';
+import type { Outlook } from '../../core/suggest';
 import { dangerClass, dangerLabel, questTypeName, skillName } from '../../data/labels';
 import { MATERIALS, QUEST_MATERIAL } from '../../core/materials';
 import { help } from '../HoldHelp';
@@ -13,6 +13,8 @@ import { span } from '../when';
 import { audio } from '../../audio/audio';
 import { t, tx } from '../../textos';
 import { EmptyNote } from '../EmptyNote';
+import { outlookSabido, outlookYa, useOutlooks } from '../outlooks';
+import { Hueco, huecoALaVista } from '../PorTandas';
 import { Portrait } from '../Portrait';
 import { heroFrame, lookOf, marksOf } from '../view';
 import {
@@ -42,33 +44,28 @@ interface Props {
   onHero: (id: string) => void;
 }
 
-/** Lo que cambia la nota: quién hay en casa y cómo está, su equipo y los encargos. */
-const outlookKey = (s: GameState) =>
-  JSON.stringify([
-    s.fac.arm,
-    s.quests.map((q) => q.id),
-    s.heroes.map((h) => [
-      h.id,
-      h.status,
-      h.guard,
-      h.lvl,
-      h.attrs,
-      h.traits,
-      moraleBand(h.morale),
-      Object.values(h.worn ?? {}).map((i) => [i?.id, i?.plus]),
-    ]),
-  ]);
-
 /** Cuánto le queda a la nota, en palabras: el último día no se confunde con los días de viaje. */
 const leftWords = (n: number) =>
   n <= 1 ? t('paneles.tablon.ultimo_dia') : t('paneles.tablon.quedan_dias', { n });
 
-/** La fila de lo que pide (verde si el grupo sugerido llega, rojo si no) y la chapa de cómo saldría. */
-function Outlook({ q, o, game }: { q: Quest; o: Outlook | undefined; game: GameState }) {
-  if (!o) return null;
-  const rows = 'est' in o ? o.est.rows : null;
+/**
+ * La fila de lo que pide (verde si el grupo sugerido llega, rojo si no) y la chapa de cómo saldría; si
+ * aún se está contando, la chapa vacía. `i`: el sitio de la nota en el corcho.
+ */
+function Outlook({
+  q,
+  o,
+  game,
+  i,
+}: {
+  q: Quest;
+  o: Outlook | undefined;
+  game: GameState;
+  i: number;
+}) {
+  const rows = o && 'est' in o ? o.est.rows : null;
   const names =
-    'ids' in o
+    o && 'ids' in o
       ? listNames(o.ids.map((id) => game.heroes.find((h) => h.id === id)?.name.split(' ')[0] ?? ''))
       : '';
   return (
@@ -77,16 +74,18 @@ function Outlook({ q, o, game }: { q: Quest; o: Outlook | undefined; game: GameS
         class="note-skills"
         {...help(rows ? t('paneles.tablon.lo_que_pide_verde') : t('paneles.tablon.lo_que_pide'))}
       >
-        {q.challenges.map((c, i) => {
-          const r = rows?.[i];
+        {q.challenges.map((c, k) => {
+          const r = rows?.[k];
           return (
-            <span key={i} class={`note-skill ${r ? (r.power >= r.diff ? 'ok' : 'low') : ''}`}>
+            <span key={k} class={`note-skill ${r ? (r.power >= r.diff ? 'ok' : 'low') : ''}`}>
               <Icon name={SKILL_ICON[c.skill]} size={10} />
             </span>
           );
         })}
       </span>
-      {'est' in o ? (
+      {!o ? (
+        <Hueco i={i} forma="hueco-cuenta" />
+      ) : 'est' in o ? (
         <span
           class={`note-chance est-${o.est.level}`}
           {...help(
@@ -116,13 +115,14 @@ function Outlook({ q, o, game }: { q: Quest; o: Outlook | undefined; game: GameS
  * y cómo saldría con el mejor grupo de casa, peligro, plazas, días de viaje y paga. El cliente,
  * la historia y el detalle de las pruebas están en su ficha.
  */
-/** El montón de cada nota en el corcho: historias, rumores, urgentes, robos y el resto. */
-const group = (q: Quest) => (q.chain ? 0 : q.rumor ? 1 : q.urgent ? 2 : q.caravan ? 3 : 4);
+/** El montón de cada nota en el corcho: historias, rumores, urgentes, robos, los grandes y el resto. */
+const group = (q: Quest) =>
+  q.chain ? 0 : q.rumor ? 1 : q.urgent ? 2 : q.caravan ? 3 : q.grande ? 4 : 5;
 
 /** El filtro de arriba: las historias, lo que no espera (rumores, urgentes y robos) o un tipo. */
 type Filtro = 'historias' | 'especiales' | QuestType;
 const montonDe = (q: Quest): Filtro =>
-  q.chain ? 'historias' : q.rumor || q.urgent || q.caravan ? 'especiales' : q.type;
+  q.chain ? 'historias' : q.rumor || q.urgent || q.caravan || q.grande ? 'especiales' : q.type;
 const FILTROS: readonly Filtro[] = [
   'historias',
   'especiales',
@@ -137,13 +137,6 @@ const filtroNombre = (f: Filtro) =>
   f === 'historias' || f === 'especiales' ? t(`paneles.tablon.filtro.${f}`) : questTypeName(f);
 
 export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Props) {
-  // El grupo sugerido prueba todos los grupos posibles (unos ms por nota): una vez por cambio
-  // de quién hay en casa, no en cada vuelta del reloj.
-  const key = outlookKey(game);
-  const odds = useMemo(
-    () => new Map(game.quests.map((q) => [q.id, outlook(game, q.id)] as const)),
-    [key],
-  );
   // I7: los grupos a medio formar en cada nota, quién está cogido y la nota que se tiene delante.
   const [rawDrafts, setDrafts] = useState<Drafts>({});
   const [sel, setSel] = useState<string | null>(null);
@@ -156,13 +149,9 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
   const tray = !low && home.length > 0 && (!game.tutorial || game.tutorial.track === 'obras');
   // El orden del corcho: historias, rumores, urgentes, robos y el resto; dentro de cada montón,
   // las que caducan hoy, primero (U13; el orden es estable).
-  const ordered = [
-    ...quests.filter((q) => q.chain),
-    ...quests.filter((q) => q.rumor),
-    ...quests.filter((q) => q.urgent),
-    ...quests.filter((q) => q.caravan),
-    ...quests.filter((q) => !q.chain && !q.rumor && !q.urgent && !q.caravan),
-  ].sort((a, b) => group(a) - group(b) || +(a.expires > 1) - +(b.expires > 1));
+  const ordered = [...quests].sort(
+    (a, b) => group(a) - group(b) || +(a.expires > 1) - +(b.expires > 1),
+  );
   // El filtro (usuario, 26 dic), como el de los héroes; si su montón se vacía, vuelven todos.
   const [pide, setPide] = useState<Filtro | null>(null);
   const montones = FILTROS.map((f) => ({
@@ -171,6 +160,13 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
   })).filter((x) => x.n > 0);
   const filtro = montones.some((x) => x.f === pide) ? pide : null;
   const vistos = filtro ? ordered.filter((q) => montonDe(q) === filtro) : ordered;
+  // Primero las notas; cómo saldría cada una, enseguida (prueba todos los grupos posibles): antes las
+  // que se ven.
+  const corcho = useRef<HTMLDivElement>(null);
+  useOutlooks(game, vistos, {
+    rato: 24,
+    primero: () => vistos[huecoALaVista(corcho.current) ?? -1],
+  });
   const focus = vistos.find((q) => q.id === focusId) ?? vistos[0] ?? null;
   const used = new Set(Object.values(drafts).flat());
   const nameOf = (id: string) => game.heroes.find((h) => h.id === id)?.name.split(' ')[0] ?? '';
@@ -197,8 +193,9 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
     );
   };
   const suggest = (qid: string) => {
-    const o = odds.get(qid);
-    if (!o || !('ids' in o)) return setTip(o && 'why' in o ? o.why : '');
+    const suyo = quests.find((x) => x.id === qid);
+    const o = suyo && outlookYa(game, suyo);
+    if (!o || 'why' in o) return setTip(o?.why ?? '');
     let d = drafts;
     for (const id of drafts[qid] ?? []) d = dropHero(d, id, qid);
     for (const id of o.ids)
@@ -235,14 +232,14 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
           ))}
         </div>
       )}
-      <div class="notes">
+      <div class="notes" ref={corcho}>
         {vistos.map((q, i) => {
           const hidden = q.dangerHidden && !seeAll;
           const chain = q.chain ? chainDef(q.chain.id) : null;
           const draft = drafts[q.id];
           const o: Outlook | undefined = draft
             ? { ids: draft, est: draftEstimate(game, q, draft) }
-            : odds.get(q.id);
+            : outlookSabido(game, q);
           const expires = leftWords(q.expires);
           const tap = () => (sel ? put(sel, q.id) : onOpen(q.id));
           return (
@@ -273,6 +270,8 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
                 q.rumor ? t('paneles.tablon.de_un_rumor_con') : '',
                 q.urgent ? t('paneles.tablon.urgente_lo_trajo_un') : '',
                 q.caravan ? t('paneles.tablon.de_la_caravana') : '',
+                q.grande ? t('paneles.tablon.es_grande') : '',
+                q.humilde ? t('paneles.tablon.es_humilde') : '',
                 t('paneles.tablon.pide', { que: q.challenges.map((c) => skillName(c.skill)) }),
                 o && 'est' in o
                   ? t('paneles.tablon.con_tu_mejor_grupo', {
@@ -312,6 +311,10 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
                   <span class="note-new note-urgent-tag">{t('paneles.tablon.urgente')}</span>
                 ) : q.caravan ? (
                   <span class="note-new note-urgent-tag">{t('paneles.tablon.robado')}</span>
+                ) : q.grande ? (
+                  <span class="note-new note-grande-tag">{t('paneles.tablon.grande')}</span>
+                ) : q.humilde ? (
+                  <span class="note-new note-humilde-tag">{t('paneles.tablon.humilde')}</span>
                 ) : (
                   q.fresh && <span class="note-new">{t('paneles.tablon.nuevo')}</span>
                 )}
@@ -320,7 +323,7 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
                 )}
               </span>
               <span class="note-title">{tx(q.title)}</span>
-              <Outlook q={q} o={o} game={game} />
+              <Outlook q={q} o={o} game={game} i={i} />
               {/* I7: el grupo que se forma en la nota: sus caras (tocar una la devuelve), sugerir y mandar. */}
               {draft && (
                 <span class="note-draft" onClick={(e) => e.stopPropagation()}>

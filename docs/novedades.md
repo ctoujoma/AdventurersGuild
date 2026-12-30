@@ -106,3 +106,23 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `bandas` (26 dic, solo con Beta: `when: () => isBeta()`): las seis bandas de los asaltos, la amenaza que decide cuál viene, el
   degollador y la Trampa, y la ficha del chivatazo. Imágenes propias `src/assets/novedades/bandas-*.jpg` (de `tools/fotos-bandas.ts`
   y capturas del juego).
+- `escena` (27 dic, solo con Beta: `when: () => isBeta()`): la pelea se juega en la escena: el botón de cada héroe bajo los pies, el
+  escudo que para el golpe y la ficha al mantener pulsado. Imágenes propias `src/assets/novedades/escena-*.jpg` (capturas del juego).
+- `sotano` (26 dic, con las obras abiertas): se excava un hueco más a cada lado y también bajo el anexo y, desde la segunda planta, bajo el jardín.
+  Imágenes propias `src/assets/novedades/sotano-*.jpg` (capturas del juego).
+- `palomar` (27 dic, solo con Beta: `when: () => isBeta()`): la torre en ruinas, repararla, los nidos, las plantas y
+  los postigos. Imágenes propias `src/assets/novedades/palomar-*.jpg`, de `tools/shots/palomar-novedades.mjs`.
+- `gaceta` (28 dic, solo con Beta y la posta hecha: `when: nivelPalomar > 1`): Carbón y la gaceta, las noticias con su contador de
+  brindis, los de las tuyas y el permiso. Imágenes propias `src/assets/novedades/gaceta-*.jpg`, de `tools/shots/gaceta-novedades.mjs`.
+- `paloma` (28 dic, solo con Beta y la posta hecha): pintar la paloma, el escudo de cada nido y la mensajera con los colores
+  de quien reta. Imágenes propias `src/assets/novedades/paloma-*.jpg`, de `tools/shots/paloma-novedades.mjs`.
+- `visitas` (28 dic, solo con Beta y la torre reparada: `when: nivelPalomar > 0`): visitar a un amigo, lo que se ve dentro, la
+  propina y la firma, y que ahora vienen a la tuya (con los postigos para cerrarla). Imágenes propias
+  `src/assets/novedades/visitas-*.jpg`, de `tools/shots/visitas-novedades.mjs`.
+- `guia` (29 dic, sin `when`): la guía del gremio: dónde está, repasar los tutoriales y lo leído y sin leer (novedades y
+  notas de Fausto). Imágenes propias `src/assets/novedades/guia-*.jpg`, de `tools/shots/guia-novedades.mjs`.
+- `juntos` (29 dic, solo con Beta y la torre reparada: `when: nivelPalomar > 0`): la expedición con amigos: invitar, ver las
+  peleas, votar, y el paso y el reparto (dice lo que ven los demás de uno). Imágenes propias
+  `src/assets/novedades/juntos-*.jpg`, de `tools/shots/juntos-novedades.mjs`.
+
+Los avisos se pueden releer en la guía del gremio. Si uno deja de enseñar algo útil, ponle `viejo: true` en `AVISOS`: sale de esa lista.

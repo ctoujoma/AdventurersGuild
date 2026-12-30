@@ -1,51 +1,53 @@
-# El tablón de renombre (Beta, en «Pruebas multijugador»): lo ganado cada mes, entre amigos y en la Comarca.
-titulo: "Tablón de renombre"
+# El tablón (Beta, en El Palomar): lo ganado cada mes, entre amigos y en la Comarca.
+titulo: "Tablón de fama"
 vista:
   duelo: "Duelo"
   tablon: "Tablón"
 pestana:
   amigos: "Amigos"
   comarca: "Comarca"
-# {mes}: «diciembre». {dias}: los que quedan para que empiece otra.
-temporada: "Temporada de {mes} · {dias, plural, =0 {acaba hoy} one {queda # día} other {quedan # días}}"
-que_es: "Cuenta lo que ganas este mes, no lo que ya tenías: todos empiezan de cero el día 1."
+# {mes}: «diciembre». En la misma línea, a la derecha, lo que queda para que empiece otra.
+temporada: "Temporada de {mes}"
+quedan: "{dias, plural, =0 {acaba hoy} one {queda # día} other {quedan # días}}"
 cifras:
   fama: "Fama"
   jefes: "Jefes"
   asaltos: "Asaltos"
   encargos: "Encargos"
 cifras_que:
-  fama: "Fama ganada este mes. Perderla no resta."
-  jefes: "Jefes vencidos este mes."
-  asaltos: "Asaltos repelidos este mes."
-  encargos: "Encargos que han salido bien este mes."
+  fama: "Fama ganada desde el día 1. Perderla no resta."
+  jefes: "Jefes vencidos desde el día 1."
+  asaltos: "Asaltos repelidos desde el día 1."
+  encargos: "Encargos que han salido bien desde el día 1."
 tu: "{nombre} (tú)"
 trayendo: "Mirando el tablón…"
 fallo: "No se llega al tablón. Mira si tienes internet."
 otra_vez: "Probar otra vez"
 sin_partida: "Empieza una partida para salir en el tablón."
 amigos:
-  ninguno: "Aún no tienes amigos guardados. Juega un duelo con alguien y guardaos."
+  ninguno: "Aún no tienes amigos guardados. En la pestaña «Amigos» puedes añadirlos con su código."
   sin_noticias: "Sin noticias este mes"
 comarca:
   nadie: "Aún no ha salido nadie este mes. ¡Puedes ser el primer gremio!"
   total: "{n, plural, one {# gremio} other {# gremios}} en la Comarca"
-  entra_titulo: "Sal en la Comarca"
-  entra_que: "Te verán todos los que miren el tablón, con un nombre hecho por piezas (así nadie pone barbaridades), tu escudo, tu rango y tus cifras del mes. Nada más."
-  tu_nombre: "Saldrás como"
+  entra_titulo: "Mostrarte al mundo"
+  # Su propia fila, a trazos, mientras no se muestra.
+  irias: "Aquí irías tú"
+  entra_que: "Todos los que miren el tablón verán un nombre público hecho por piezas, tu escudo, tu rango y tus cifras del mes. Ni tu apodo ni el nombre de tu taberna salen: esos son para tus amigos."
+  tu_nombre: "Tu nombre público:"
   al_azar: "Al azar"
   pieza_1: "Qué"
   pieza_2: "Cómo"
   pieza_3: "De dónde"
   # La tercera pieza, si no se quiere ninguna.
   sin_lugar: "(sin lugar)"
-  entra: "Entrar en la Comarca"
+  entra: "Mostrarme al mundo"
   guarda: "Guardar el nombre"
-  sales: "Sales como {nombre}."
+  sales: "El mundo te ve como {nombre}."
   cambia: "Cambiar el nombre"
-  sal: "Salir de la Comarca"
-  trucos: "Este mes has usado trucos del modo prueba, así que no sales en la Comarca. El que viene, sí."
-  fuera: "Tus cifras de este mes no son posibles jugando, así que no sales en la Comarca."
+  sal: "Dejar de mostrarme"
+  trucos: "Este mes has usado trucos del modo prueba, así que no te mostramos en la Comarca. El que viene, sí."
+  fuera: "Tus cifras de este mes no son posibles jugando, así que no te mostramos en la Comarca."
   # El podio del mes anterior.
   pasado: "Podio de {mes}"
 # La copa de los tres primeros en fama de la Comarca: va con los demás trofeos (arcón y pared del salón).
@@ -67,9 +69,54 @@ meses:
   m10: "octubre"
   m11: "noviembre"
   m12: "diciembre"
+# Los BOT: gremios del juego que acompañan en la Comarca mientras hay poca gente (core/bots.ts). Se puede
+# cambiar el nombre y la historia, no la clave.
+bot:
+  marca: "BOT"
+  que: "Los BOT los pone el juego para hacer compañía: no ocupan puesto ni se llevan copa. Tócalos para saber de ellos."
+  mira: "{nombre}, BOT. Su historia"
+bots:
+  sierra:
+    nombre: "La Hermandad de Sierra Parda"
+    historia: "Eran pastores hasta que ardieron los pastos. Ahora cobran por adelantado y no se fían ni de las ovejas."
+  valdeloro:
+    nombre: "Los Arrieros de Valdeloro"
+    historia: "Lo mismo llevan una carta que un piano. El piano, si no preguntas cómo ha llegado."
+  penalta:
+    nombre: "Los Novicios de Peñalta"
+    historia: "El abad Lope los manda a comprobar lo que pone en su bestiario. Vuelven casi todos, y con correcciones."
+  faroleros:
+    nombre: "Los Faroleros de Hondovado"
+    historia: "Encendían las farolas del pueblo. Una noche siguieron calle arriba, y hasta hoy."
+  salineros:
+    nombre: "La Casa Ferrán"
+    historia: "Salineros de tres generaciones. Dicen que en su gremio nadie llora, que es desperdiciar género."
+  carbonera:
+    nombre: "El Concejo de Carbonera"
+    historia: "Votan cada encargo a mano alzada. Han dejado escapar a dos jefes por falta de quórum."
+  juncal:
+    nombre: "La Cofradía de Juncal"
+    historia: "Pescadores que se apuntaron a esto por el mal tiempo. El pulpo de la bandera es un retrato."
+  barqueras:
+    nombre: "Las Barqueras del Vado"
+    historia: "Cruzan a cualquiera por dos monedas. A los bandidos también, pero solo hasta la mitad."
+  sanvela:
+    nombre: "Los Sepultureros de Sanvela"
+    historia: "Trabajo no les falta. Lo que les fastidia es repetirlo."
+  hondogris:
+    nombre: "Los Cabreros de Hondogrís"
+    historia: "Fundaron el gremio para buscar una cabra. Ya han encontrado once, ninguna la suya."
+  nevaza:
+    nombre: "El Refugio de Nevaza"
+    historia: "Pasan medio año sepultados por la nieve. El otro medio lo pasan contándolo."
+  ranas:
+    nombre: "Los Amigos de las Ranas"
+    historia: "Entraron en el pantano a cazarlas y salieron con los papeles del gremio firmados. Nadie sabe por quién."
 privado:
+  # Plegado, una vez que ya se muestra.
+  resumen: "Qué se guarda de ti"
   no_te_ven: "Tus amigos aún no ven cómo vas."
-  que: "Si sales en el tablón, en el puente se guardan tu escudo, tu rango, tus cifras de este mes y del pasado y unas marcas para saber con quién te tienes. Tus amigos te ven solo si os tenéis los dos. Lo puedes borrar cuando quieras."
+  que: "Si te muestras, en el puente se guardan tu escudo, tu rango, tus cifras de este mes y del pasado y unas marcas para saber con quién te tienes. Si cuentas lo tuyo en la gaceta, también tus noticias y tus brindis de los últimos siete días. Tus amigos te ven solo si os tenéis los dos. Lo puedes borrar cuando quieras."
   sal: "Que me vean mis amigos"
   borra: "Borrar mis datos"
   seguro: "¿Seguro?"

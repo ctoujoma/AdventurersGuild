@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio/audio';
 import { EXP_HOURS } from '../core/balance';
@@ -14,7 +15,7 @@ import {
   riskNow,
 } from '../core/expedition';
 import type { BossFight, Expedition, GameState } from '../core/model';
-import { ExpeditionAnswer, ExpeditionCard } from './ExpeditionCard';
+import { ExpeditionAnswer, ExpeditionCard, type Votos } from './ExpeditionCard';
 import { ExpDiary, lastNotable } from './ExpDiary';
 import { ExpLogLine } from './ExpLogLine';
 import { matsMsg, type Material } from '../core/materials';
@@ -48,6 +49,13 @@ interface Props {
   onWatch: (fight: BossFight) => void;
   /** Darle a alguien una de las pociones que llevan. */
   onDrink: (heroId: string) => void;
+  /** Es una con un amigo (`Juntos.tsx`): cómo va, de quién es cada héroe, lo votado y si han pedido volver. */
+  juntos?: {
+    estado: ComponentChildren;
+    de: (heroId: string) => string;
+    votos: Votos;
+    vuelta?: ComponentChildren;
+  };
 }
 
 /** Desde qué ancho de pantalla el visor va a pantalla entera (320 × 200 a ×3). */
@@ -99,6 +107,7 @@ export function ExpeditionView({
   onMute,
   onWatch,
   onDrink,
+  juntos,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const now = { ...marchNow(game, e), reloj };
@@ -283,7 +292,7 @@ export function ExpeditionView({
         <div class="exp-big-stage">{scene}</div>
         <footer class="exp-big-strip">
           {e.pending ? (
-            <ExpeditionCard game={game} exp={e} onChoose={choose} />
+            <ExpeditionCard game={game} exp={e} onChoose={choose} votos={juntos?.votos} />
           ) : answer ? (
             answer
           ) : last ? (
@@ -330,17 +339,21 @@ export function ExpeditionView({
               {t('expediciones.expeditionview.dia', { dia: day, vuelta: !!e.turn })}
             </span>
             <h3>{t('expediciones.expeditionview.titulo', { rumbo: e.heading })}</h3>
-            <label class="exp-mute">
-              <input
-                type="checkbox"
-                checked={!!e.mute}
-                onChange={(ev) => onMute((ev.target as HTMLInputElement).checked)}
-              />
-              <Icon name={e.mute ? 'mute' : 'bell'} size={12} />
-              {e.mute ? t('expediciones.carta.silenciada') : t('expediciones.carta.silenciar')}
-            </label>
+            {juntos ? (
+              juntos.estado
+            ) : (
+              <label class="exp-mute">
+                <input
+                  type="checkbox"
+                  checked={!!e.mute}
+                  onChange={(ev) => onMute((ev.target as HTMLInputElement).checked)}
+                />
+                <Icon name={e.mute ? 'mute' : 'bell'} size={12} />
+                {e.mute ? t('expediciones.carta.silenciada') : t('expediciones.carta.silenciar')}
+              </label>
+            )}
           </header>
-          <ExpeditionCard game={game} exp={e} onChoose={choose} />
+          <ExpeditionCard game={game} exp={e} onChoose={choose} votos={juntos?.votos} />
           {answer}
           <div class="chips qs-facts">
             <span class="fact">
@@ -412,6 +425,7 @@ export function ExpeditionView({
                     alive={false}
                   />
                   <span class="pick-name">{h.name.split(' ')[0]}</span>
+                  {juntos && <small class="juntos-de">{juntos.de(h.id)}</small>}
                   <LifeBar hero={h} />
                 </button>
                 {canDrink(game, h.id, e.id) && (
@@ -454,6 +468,7 @@ export function ExpeditionView({
             freshFrom={freshFrom}
           />
         </div>
+        {juntos?.vuelta}
         {e.turn ? (
           <>
             <p class="qs-warn exp-home" role="status">
@@ -462,14 +477,14 @@ export function ExpeditionView({
               })}
             </p>
             {/* Si la vuelta fue cosa tuya, o por un herido que ya se ha recuperado, pueden seguir. */}
-            {canKeepOn(game, e) && (
+            {canKeepOn(game, e) && !juntos?.vuelta && (
               <button class="btn btn-wood qs-send" onClick={onOn}>
                 <Icon name="pasos" size={16} />
                 {t(`expediciones.expeditionview.${e.turn.why === 'herido' ? 'retomar' : 'seguir'}`)}
               </button>
             )}
           </>
-        ) : (
+        ) : juntos?.vuelta ? null : (
           <button class="btn btn-wood qs-send" onClick={onBack}>
             <Icon name="home" size={16} />
             {t('expediciones.expeditionview.volver')}

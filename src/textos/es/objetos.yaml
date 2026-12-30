@@ -151,6 +151,71 @@ rarezas:
   - "Raro"
   - "Épico"
   - "Legendario"
+# El despertar de las legendarias, a +5 (core/despertar.ts). {n}, {solo}: en %; {s}: segundos;
+# {veces}: cuántos golpes normales suyos.
+despertar:
+  # En una legendaria que aún no ha llegado a +5.
+  falta: "Despierta a +{n}"
+  hoja_de_vadoverde:
+    nombre: "Silbido"
+    hace: "Al dar un crítico, su siguiente golpe sale un {n} % antes."
+  mandoble_de_hierronegro:
+    nombre: "Tajo abierto"
+    hace: "Al dar un crítico, deja al enemigo sin defensa {s} s."
+  la_ultima_palabra:
+    nombre: "Punto final"
+    hace: "Al dar un crítico a quien está por debajo de media vida, le da otra vez con un {n} % del golpe."
+  colmillo_de_vibora:
+    nombre: "Veneno vivo"
+    hace: "Al dar un crítico, envenena: {veces} golpes normales de daño en {s} s."
+  partecumbres:
+    nombre: "Derrumbe"
+    hace: "Al dar un crítico, las piedras dan a todos los enemigos con un {n} % del golpe."
+  hacha_de_guerra_runica:
+    nombre: "Runas encendidas"
+    hace: "Al dar un crítico, un {n} % de las veces el siguiente golpe también es crítico."
+  amen:
+    nombre: "Así sea"
+    hace: "Al dar un crítico, cura al compañero más herido un {n} % de su golpe normal."
+  la_penitente:
+    nombre: "Cadena"
+    hace: "Al dar un crítico, aturde al enemigo {s} s."
+  arco_de_la_luna_vieja:
+    nombre: "Luna llena"
+    hace: "Al dar un crítico, marca al enemigo {s} s: recibe un {marca} % más de todos."
+  arco_de_los_dos_vientos:
+    nombre: "Segundo viento"
+    hace: "Al dar un crítico, otra flecha da a otro enemigo con un {n} % del golpe (si solo hay uno, a ese con un {solo} %)."
+  baculo_del_primer_invierno:
+    nombre: "Escarcha"
+    hace: "Al dar un crítico, congela al enemigo {s} s."
+  baculo_de_ceniza:
+    nombre: "Rescoldo"
+    hace: "Al dar un crítico, prende al enemigo: {veces} golpes normales de daño en {s} s."
+  varita_de_la_abuela_tormenta:
+    nombre: "Trueno"
+    hace: "Al dar un crítico, el rayo salta a otro enemigo con un {n} % del golpe (si solo hay uno, a ese con un {solo} %)."
+  cetro_de_la_reina:
+    nombre: "Reverencia"
+    hace: "Al dar un crítico, el enemigo pega un {flojo} % más flojo {s} s."
+  capa_elfica:
+    nombre: "Paso de sombra"
+    hace: "Esquiva un {n} % más y, al esquivar, su siguiente golpe es crítico."
+  capa_de_piel_de_ceniza:
+    nombre: "Ascuas"
+    hace: "Uno de cada dos golpes de cerca que recibe prende a quien se lo da: {veces} golpes normales de daño en {s} s."
+  coraza_de_escamas_de_sierpe:
+    nombre: "Muda de piel"
+    hace: "Una vez por pelea, al bajar de media vida, recupera un {n} % de su vida."
+  escudo_de_escama_blanca:
+    nombre: "Escama entera"
+    hace: "Empieza cada pelea con una barrera del {n} % de su vida."
+  botas_de_siete_leguas:
+    nombre: "Siete leguas"
+    hace: "Sus especiales recargan un {n} % más rápido."
+  corona_del_rey_ahogado:
+    nombre: "Marea"
+    hace: "Cada especial que lanza cura un poco al compañero más herido."
 # Los efectos del equipo (U5 y U8: un nombre y una frase por efecto). Por dentro siguen guard, luck,
 # ward y ambush (están en las partidas).
 efectos:

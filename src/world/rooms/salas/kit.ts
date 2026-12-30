@@ -376,6 +376,20 @@ export function lampOver(cells: Cell[], w: number, level = 1, grand?: PixelBuffe
   return hung(img, c.win, MID, 0, ceilingGlow(w, level, 3));
 }
 
+/**
+ * Las lámparas de una sala larga (de más de 3 huecos): una por cada dos huecos, cada una con la luz
+ * de su trozo. Con una sola en medio, los extremos se quedaban a oscuras.
+ */
+export function lampsOver(cells: Cell[], w: number, level = 1, grand?: PixelBuffer): Thing[] {
+  if (cells.length <= 3) return [lampOver(cells, w, level, grand)];
+  const out: Thing[] = [];
+  for (let i = 0; i < cells.length; i += 2) {
+    const some = cells.slice(i, i + 2);
+    out.push(lampOver(some, some.at(-1)!.x1 - some[0]!.x0, level, grand));
+  }
+  return out;
+}
+
 /** Aplique de pared: una vela encendida en su brazo de hierro (se pinta en la pared). */
 export function sconce(): PixelBuffer {
   return Prop.piece(7, 11, (p) => {

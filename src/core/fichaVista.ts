@@ -9,12 +9,15 @@
  */
 import { combatStats, type Ficha, type FichaCtx } from './ficha';
 import { ARMAS_DE, armaDeObjeto, serieDe, type ConArma } from './armas';
-import { PAUSA_GOLPE, RITMO } from './combat';
-import { RESPUESTA } from './clases';
-import { CRIT_MULT, DEF_SCALE, MISS } from './fight';
+import { PAUSA_GOLPE, RITMO, VIDA } from './combat';
+import { ATAQUES, RESPUESTA } from './clases';
+import { DESPIERTA } from './despertar';
+import { CRIT_MULT, DEF_SCALE, MISS, mejoraDe, recargaDe, type AbilityId } from './fight';
 import { SLOTS, slotOf, type Gear, type Slot } from './gear';
 import type { Hero, Item, ItemPerk } from './model';
-import { attr, type AttrId, type ClassId, type Member } from './party';
+import { attr, type AttrId, type ClassId, type Member, type TraitId } from './party';
+import { rasgoMult, rasgoSuma } from './rasgos';
+import { PODER_MAS, poderFicha } from './poder';
 
 /** Las cifras que se enseñan (en este orden). `mind` es la habilidad (recarga y fuerza). */
 export const CIFRAS = ['max', 'atk', 'def', 'every', 'dodge', 'crit', 'mind', 'cool'] as const;
@@ -32,14 +35,74 @@ export const visible = <T extends Member>(h: T): T => ({
 export const fichaVisible = (h: Quien, worn: Gear | undefined = h.worn, ctx: FichaCtx = {}) =>
   combatStats(visible(h), worn, ctx);
 
+/**
+ * El Poder que se enseña (usuario, 28 dic): lo fuerte que es en la pelea, con todo lo que lleva
+ * (`poderFicha`, por diez y sin decimales). Sano siempre, que no baile con cada herida, y sin los
+ * rasgos ocultos. Cuenta también lo que `poderFicha` deja fuera: los críticos, el efecto de la
+ * maestría, las mejoras y el segundo especial (`PODER_MAS`).
+ */
+export function poderDe(h: Quien, ctx: FichaCtx = {}, worn: Gear | undefined = h.worn): number {
+  const f = fichaVisible(h, worn, ctx);
+  const mejoras = [f.ability, f.ability2, f.response].filter((x) => x && f.mejoras.includes(x));
+  const mas =
+    PODER_MAS.critico * azarDe(h, f) +
+    (f.efecto ? PODER_MAS.efecto : 0) +
+    PODER_MAS.mejora * mejoras.length +
+    (f.ability2 ? PODER_MAS.segundo : 0);
+  return Math.round(10 * poderFicha({ ...visible(h), worn }, ctx, 1) * (1 + mas));
+}
+
+/** La parte de sus golpes normales que entran críticos: su arma, sus piezas y sus rasgos. */
+export const azarDe = (h: Quien, f: Ficha): number =>
+  f.azar +
+  rasgoSuma(
+    visible(h).traits.map((x) => x.id),
+    'critico',
+  );
+
+/** Las cifras de un especial suyo, con todo lo que lo mueve (las mismas cuentas que la pelea). */
+export interface CifrasEspecial {
+  /** Segundos de verdad entre uno y otro. */
+  recarga: number;
+  /** Lo que quita cada golpe, y lo que quita luego el veneno, la sangre o el fuego. */
+  golpe?: number;
+  dot?: number;
+  /** Parte de la vida que cura, que cubre la barrera o con que levanta. */
+  cura?: number;
+  barrera?: number;
+  levanta?: number;
+}
+export function especialDe(h: Quien, f: Ficha, id: AbilityId): CifrasEspecial {
+  const rasgos = visible(h).traits.map((x) => x.id);
+  const quien = { mejoras: f.mejoras, conArma: f.conArma, rasgos };
+  const k = ATAQUES[id];
+  const fuerza = f.mind * mejoraDe(quien, id) * rasgoMult(rasgos, 'especial');
+  const botas = f.despierta.includes('botas_de_siete_leguas')
+    ? 1 + DESPIERTA.botas_de_siete_leguas.n
+    : 1;
+  const cuida = rasgoMult(rasgos, 'cuida');
+  return {
+    recarga: (recargaDe(quien, id, k.every) / f.mind / botas) * RITMO,
+    ...(k.golpe ? { golpe: f.atk * k.golpe * fuerza } : {}),
+    ...(k.dot ? { dot: f.atk * k.dot * fuerza } : {}),
+    // (La vida de todos va multiplicada en la pelea: la parte que curan, dividida.)
+    ...(k.cura ? { cura: (k.cura * fuerza * f.care * cuida) / VIDA } : {}),
+    ...(k.barrera ? { barrera: (k.barrera * fuerza * cuida) / VIDA } : {}),
+    ...(k.levanta ? { levanta: k.levanta * mejoraDe(quien, id) } : {}),
+  };
+}
+
 /** De dónde sale una parte de una cifra. */
 export type Fuente =
   | { k: 'clase' }
   | { k: 'attr'; a: AttrId; n: number }
   | { k: 'nivel'; n: number }
-  /** Lo que suman los rasgos (que se ven) y la moral. */
-  | { k: 'rasgos' }
+  /** Lo que suma cada rasgo (de los que se ven), y la moral. */
+  | { k: 'rasgo'; id: TraitId }
+  | { k: 'moral' }
   | { k: 'armeria' }
+  /** El manejo de su arma (`core/maestrias.ts`) y lo demás del árbol. */
+  | { k: 'maestria' }
   | { k: 'pieza'; slot: Slot; item: Item };
 
 export interface Parte {
@@ -98,16 +161,27 @@ export function desglose(
     for (const a of ['F', 'D', 'M'] as const)
       add({ k: 'attr', a, n: ef(a) }, { ...m, attrs: { ...m.attrs, [a]: ef(a) } });
     add({ k: 'nivel', n: h.lvl }, { ...m, lvl: h.lvl });
-    // Rasgos y moral: los atributos de verdad con los rasgos (dan lo mismo que antes) y la moral.
-    add({ k: 'rasgos' }, { ...m, attrs: hv.attrs, traits: hv.traits, morale: h.morale });
-    add({ k: 'armeria' }, m, {}, ctx);
+    // Cada rasgo, sin contar otra vez lo que le hace a los atributos (ya van como se enseñan).
+    hv.traits.forEach((x, i) => {
+      const traits = hv.traits.slice(0, i + 1);
+      const de = (a: AttrId) => hv.attrs[a] + ef(a) - attr({ ...hv, traits }, a);
+      add(
+        { k: 'rasgo', id: x.id },
+        { ...m, attrs: { F: de('F'), D: de('D'), M: de('M') }, traits },
+      );
+    });
+    add({ k: 'moral' }, { ...m, attrs: hv.attrs, traits: hv.traits, morale: h.morale });
+    const sinArbol: FichaCtx = { ...ctx, arbol: undefined };
+    add({ k: 'armeria' }, m, {}, sinArbol);
     let w: Gear = {};
     for (const slot of SLOTS) {
       const item = worn?.[slot];
       if (!item) continue;
       w = { ...w, [slot]: item };
-      add({ k: 'pieza', slot, item }, m, w, ctx);
+      add({ k: 'pieza', slot, item }, m, w, sinArbol);
     }
+    // Y con su rama y lo investigado: el manejo de su arma.
+    add({ k: 'maestria' }, hv, w, ctx);
     let prev: Ficha | null = null;
     for (const p of pasos) {
       const f = combatStats(p.m, p.worn, p.ctx);
@@ -317,7 +391,22 @@ export function consejoFicha(
  * Lo que da una pieza en la pelea, en su ranura, a quien mejor le va (el arcón no sabe quién se la
  * pondrá): lo que cambia cada cifra de un héroe de nivel 1 con 5 en todo al ponérsela.
  */
-export function piezaDa(it: Item): Partial<Record<Cifra, number>> {
+export function piezaDa(it: Item): Readonly<Partial<Record<Cifra, number>>> {
+  let da = DA.get(it);
+  if (!da) {
+    da = cuentaPieza(it);
+    DA.set(it, da);
+  }
+  return da;
+}
+
+/**
+ * Lo ya contado de cada pieza (no cambia: la partida no toca un objeto, pone otro). Son unas veinte
+ * fichas enteras por pieza, y el arcón las pedía varias veces por casilla.
+ */
+const DA = new WeakMap<Item, Readonly<Partial<Record<Cifra, number>>>>();
+
+function cuentaPieza(it: Item): Partial<Record<Cifra, number>> {
   const slot = slotOf(it);
   const out: Partial<Record<Cifra, number>> = {};
   if (!slot) return out;

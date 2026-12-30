@@ -68,7 +68,8 @@ usuario, en GitHub Pages) lo apuntado en «Balance».
 - Ancho de 4 a 7 huecos comprando solares; hasta 4 plantas arriba y 6 abajo (excavando).
 - Patio trasero (con los 7 huecos y el rango de plata): un anexo desde el hueco 10, con un
   jardín de 3 huecos en medio que no se construye y por el que se cruza en la planta baja.
-  Bajo el anexo no se excava. Ver «Patio trasero» en [`../plan.md`](../plan.md).
+  Bajo tierra se excava seguido, de un hueco a la izquierda de la casa a uno a la derecha del
+  último solar, también bajo el jardín y el anexo (`bajoSuelo`); justo debajo del jardín, la primera planta es tierra y no se toca (`bajoJardin`). Ver «Patio trasero» en [`../plan.md`](../plan.md).
 - Al empezar: la taberna del tío con todas las salas en su sitio y muchas rotas. Hasta pagar la
   deuda solo se arregla y se mejora; con el último pago (día 28) el gremio es tuyo y se abren
   las obras de verdad.
@@ -167,7 +168,9 @@ La lista completa de pendientes e ideas (bucle, monetización, amigos, torneos, 
   Cambian mantas (también la de quien duerme: fotogramas `sleepT`/`upT` del atlas), alfombras,
   esteras, cojines, manteles, paños del altar y la pared entelada; la madera, la piedra, el
   metal, los pendones (son del escudo) y la ropa, no. Desde qué nivel lleva telas cada sala:
-  `TINT_FROM`. Capturas: `tools/shots/tintes.mjs`.
+  `TINT_FROM`. Las que sin pintar no llevan tela (cocina, bodega, despensa, mapas, armería, forja,
+  sastrería, alquimia, almacén, tesoro y tiro) la ganan solo al pintarlas (`salas/telas.ts`), además de la
+  cenefa; la cámara del tesoro no lleva cenefa. Capturas: `tools/shots/tintes.mjs`.
 - **Animaciones (segunda pasada):** el paso tiene 8 tiempos (apoyo, carga, paso e impulso con
   cada pierna; `SIDE_LEGS` y `WALK_STEPS` en `art/heroes/`) y avanza un tiempo cada `WALK_PX`
   píxeles recorridos, así el pie apoyado no patina. Al cambiar de sentido, un momento de frente

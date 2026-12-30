@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { JEFE_NIVEL_MIN, JEFE_PLAZAS } from './balance';
 import { bossOf, chainQuest } from './chains';
-import { jefeFuerza, missionCombat } from './combat';
+import { jefeFuerza, jefePara, missionCombat } from './combat';
 import { newGame } from './game';
 import { generateHero } from './generate';
 import { setBeta } from './motor/beta';
@@ -36,7 +36,7 @@ describe('el riesgo de un jefe de historia (Beta)', () => {
     ).toBeGreaterThan(1);
   });
 
-  it('la fuerza del jefe escala solo con el nivel, con un mínimo de nivel y de gente', () => {
+  it('la fuerza del jefe escala solo con el nivel, con un mínimo de nivel, y no con cuántos van', () => {
     const { s, q } = encargo('nivel');
     const boss = bossOf(q)!;
     const vida = (ids: number[], lvl: number, extra: Partial<Hero> = {}, rep = 0) => {
@@ -49,12 +49,23 @@ describe('el riesgo de un jefe de historia (Beta)', () => {
     // Ni el equipo ni la fama lo cambian; el nivel, sí.
     expect(vida(cuatro, 9, { worn: {} }, 900)).toBe(vida(cuatro, 9));
     expect(vida(cuatro, 12)).toBeGreaterThan(vida(cuatro, 9));
-    // De uno a tres, el mismo jefe; y por debajo de su nivel mínimo, también.
-    expect(vida([0], 9)).toBe(vida([0, 1, 2], 9));
-    expect(vida([0], 9)).toBeLessThan(vida(cuatro, 9));
+    // Vayan los que vayan, el mismo jefe; y por debajo de su nivel mínimo, también.
+    expect(vida([0], 9)).toBe(vida(cuatro, 9));
+    expect(vida([0, 1, 2], 9)).toBe(vida(cuatro, 9));
     expect(vida(cuatro, 1)).toBe(vida(cuatro, JEFE_NIVEL_MIN[boss]!));
     // Un novato de relleno no lo hace más flojo.
-    expect(jefeFuerza(boss, [15, 15, 15, 1])).toBe(jefeFuerza(boss, [15, 15, 15, 15]));
+    expect(jefeFuerza(boss, [15, 15, 15, 1], 4)).toBe(jefeFuerza(boss, [15, 15, 15, 15], 4));
+  });
+
+  it('los primeros jefes se piensan para tres; los últimos y las revanchas, para cuatro', () => {
+    expect(jefePara('bestia', { slots: 4 })).toBe(3);
+    expect(jefePara('bestia', { slots: 4, revancha: 1 })).toBe(4);
+    expect(jefePara('dragona', { slots: 4 })).toBe(4);
+    // Uno de antes, sin sitio para el cuarto, conserva su dificultad.
+    expect(jefePara('dragona', { slots: 3 })).toBe(3);
+    expect(jefeFuerza('dragona', [12, 12, 12], 3)).toBeLessThan(
+      jefeFuerza('dragona', [12, 12, 12], 4)!,
+    );
   });
 
   it('más fuertes, mejor; heridos o con el arma en contra, peor', () => {
@@ -70,6 +81,21 @@ describe('el riesgo de un jefe de historia (Beta)', () => {
   it('la raya de la hoja es el poder con que ese grupo lo tendría hecho', () => {
     const g = { cuantos: 4, vida: 0.8, arma: 0.5, nivel: 10 };
     expect(bossChance('sierpe', { ...g, poder: poderPara('sierpe', g, 0.75) })).toBeCloseTo(0.75);
+  });
+
+  it('lo que pide la hoja no cambia con cuántos van ni con su vida; lo que puede el grupo, sí', () => {
+    const { s, q } = encargo('raya');
+    const hs = s.heroes.slice(0, 4).map((h) => ({ ...h, lvl: 9 }));
+    const barra = (n: number, hp = 1) =>
+      questEstimate(
+        q,
+        hs.slice(0, n).map((h) => ({ ...h, hp })),
+        s.fac,
+      ).jefe!;
+    for (const x of [barra(1), barra(3), barra(4, 0.5)])
+      expect(x.pide).toBeCloseTo(barra(4).pide, 10);
+    expect(barra(3).poder).toBeLessThan(barra(4).poder);
+    expect(barra(4, 0.5).poder).toBeLessThan(barra(4).poder);
   });
 
   it('contra un jefe se sugiere el grupo lleno, también cuando con menos ya es pan comido', () => {

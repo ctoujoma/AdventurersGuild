@@ -1,7 +1,7 @@
 # El duelo en directo contra un amigo (prototipo del multijugador): una página aparte, /duelo/.
 # El botón del menú principal (solo con Beta).
 abrir: "Multiplayer test"
-abrir_ayuda: "Beta only: live duels against a friend. Your game is not touched."
+abrir_ayuda: "Test mode: live duels against a friend. Your game is not touched."
 titulo: "Live duel"
 lema: "Up to four against four, with blunted weapons. Best of three."
 prototipo: "Prototype"
@@ -12,8 +12,8 @@ menu:
   crea_que: "Gives you a code to send them."
   entra: "I have a code"
   entra_que: "Your friend sent it to you."
-  practica: "Practise alone"
-  practica_que: "Against the computer, to try out your team."
+  practica: "Practise"
+  practica_que: "Against the straw dummy, to try out your team."
   volver: "Back"
   sin_red: "This browser can't connect to other players. Try an up-to-date Chrome, Edge, Firefox or Safari."
 # Con el puente (Cloudflare): un código de cinco letras para los dos.
@@ -26,6 +26,7 @@ puente:
   escribe: "Type your friend's code"
   entra: "Join"
   malo: "That's not the code. It's five letters."
+  de_amigo: "That's a player's code, for sending a friend request in the Pigeon Post. A duel code has five letters."
   di: "Tell your friend this code"
   enlace: "Copy link"
   llamando: "Calling the bridge…"
@@ -40,10 +41,14 @@ puente:
   se_fue: "Your friend left the room."
   otra: "Another room"
   otro: "Type another code"
+  comparte: "Up for a duel in El Jarro Partido? It's {nombre}: {enlace}"
+  enlace_dice: "The link says who you are{codigo, select, si { and carries your code, so they can send you a friend request if they're late} other {}}."
+  invita: "{nombre} invites you to a duel"
+  tarde: "{nombre}'s room is gone. {guarda, select, si {We've kept the invitation: in the game you can send a friend request, and play when you're both around} other {Ask for a new link}}."
 # Los amigos: la lista vive en cada juego; se guardan si quieren los dos.
 amigos:
   titulo: "Your friends"
-  ninguno: "None yet. Play someone using a code and you can add each other."
+  ninguno: "None yet. You can send a friend request with a code in the Pigeon Post."
   mirando: "Checking who's around…"
   esta: "In the game"
   no_esta: "Not around"
@@ -54,6 +59,9 @@ amigos:
   reta_a: "Challenge {nombre}"
   reto_a: "Challenge to {nombre}"
   retado: "We've let them know. Waiting for {nombre}…"
+  vuela: "{n, plural, one {Their pigeon is on its way with the challenge} other {Their pigeons are on their way with the challenge}}. Waiting for {nombre}…"
+  acepto: "{nombre} accepts!"
+  retira: "Withdraw the challenge"
   ausente: "{nombre} doesn't have the game open right now."
   ocupado: "{nombre} is in another duel."
   "no": "{nombre} can't right now."
@@ -68,6 +76,11 @@ amigos:
   pedido: "Waiting for {nombre} to agree too."
   hecho: "{nombre} is now in your friends list."
   llena: "Your friends list is full ({max})."
+primero:
+  titulo: "Challenge to the straw dummy"
+  va: "Migas is taking the challenge. Waiting for the dummy…"
+  acepta: "The dummy didn't say no. That means yes."
+  ya: "Start now"
 conecta:
   buscando: "Getting your code ready…"
   paso1: "Send this code to your friend"
@@ -136,6 +149,7 @@ sala:
   consejo: "Every special warns with its colour. Only a reaction of the same colour stops it."
   marcador: "{yo} – {el}"
 pelea:
+  tu_equipo: "Your team"
   cortado: "The connection dropped. Trying to get back: waiting {s} s more."
   dejar: "Leave the duel"
   empieza: "Choose who each hero goes for"
@@ -151,6 +165,17 @@ pelea:
   a_uno: "at {nombre}"
   ronda: "Round {n}"
   teclas: "Keys: 1 to 4 use the specials; Q, W, E and R, the reactions; A, S, D and F, the second specials."
+# Practising: against the dummy or the party of a friend who's away.
+practica:
+  titulo: "Practise"
+  grupo_de: "{nombre}'s party"
+  vencido: "{n, plural, =0 {Not beaten yet} one {Beaten # time} other {Beaten # times}}"
+  otra: "Again"
+  ganas: "You won!"
+  pierdes: "You lost"
+  repeticion: "Replay"
+  gano_tuyo: "Your party won"
+  gano_suyo: "{nombre} won"
 fin:
   ganas: "Round to you!"
   pierdes: "Round to {nombre}"

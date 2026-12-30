@@ -104,13 +104,17 @@ export function MatShelf({
   game,
   room,
   onSell,
+  plegado,
 }: {
   game: GameState;
   room?: Room;
+  /** En una línea (en el arcón, para dejar sitio a la rejilla); al tocarla se abren los tarros. */
+  plegado?: boolean;
   /** Vender del material abierto (en la ficha del almacén): `n` de los de la casa. */
   onSell?: (m: Material, n: number) => void;
 }) {
   const [open, setOpen] = useState<Material | null>(null);
+  const [ver, setVer] = useState(!plegado);
   const shelf = useRef<HTMLDivElement>(null);
   // En la ficha de un almacén, si hay varios: solo su parte (el arcón enseña el total).
   const stores = game.building.rooms.filter((r) => r.type === 'almacen' && r.level > 0).length;
@@ -124,8 +128,34 @@ export function MatShelf({
       ? storeShare(game, own, m) !== null
       : BASIC.includes(m) || matCap(game, m) > 0 || matOf(game, m) > 0,
   );
+  const linea = plegado && (
+    <button
+      class="mat-line"
+      aria-expanded={ver}
+      aria-label={t('barra.mats.linea', {
+        lista: list.map((m) => `${MATERIALS[m].name}: ${amount(m).n}/${amount(m).cap}`).join(', '),
+      })}
+      onClick={() => {
+        setVer(!ver);
+        setOpen(null);
+      }}
+    >
+      {list.map((m) => {
+        const { n, cap } = amount(m);
+        return (
+          <span key={m} class={n >= cap && cap > 0 ? 'is-full' : ''}>
+            <MatIcon m={m} />
+            {n}
+          </span>
+        );
+      })}
+      <em aria-hidden="true">{ver ? '▴' : '▾'}</em>
+    </button>
+  );
+  if (!ver) return <div class="mat-shelf is-line">{linea}</div>;
   return (
     <div class="mat-shelf" ref={shelf}>
+      {linea}
       <div class="mat-jars" role="group" aria-label={t('barra.mats.materiales')}>
         {list.map((m) => {
           const { n, cap } = amount(m);

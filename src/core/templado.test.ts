@@ -197,4 +197,71 @@ describe('el templado de las armas', () => {
       if (sube.sin) expect(gana, quien).toBeLessThan(sube.sin.gold + oro(sube.sin.mats));
     }
   });
+
+  describe('lo que lleva puesto un héroe', () => {
+    /** Un guerrero en casa con esa arma (y lo demás) puesta. */
+    const con = (worn: Partial<Record<'arma' | 'cuerpo', Item>>, ...arcon: Item[]) => {
+      const { s, id } = forja(...arcon);
+      const h = { ...structuredClone(s.candidates[0]!), id: 'h', cls: 'guerrero' as const, worn };
+      s.heroes = [h as GameState['heroes'][number]];
+      return { s, id };
+    };
+    const suyo = { type: 'temper', itemId: 'a', heroId: 'h' } as const;
+
+    it('se le quita mientras se mejora y le vuelve al recogerlo', () => {
+      const { s, id } = con({ arma: arma(2) });
+      // Sin decir de quién es, solo se mira en el arcón.
+      expect(canTemper(s, id, 'a')).not.toBeNull();
+      const n = reduce(s, { ...suyo, room: id });
+      expect(n.heroes[0]!.worn).toBeUndefined();
+      expect(n.crafts![0]!.de).toEqual({ hero: 'h' });
+      const fin = acaba(n);
+      expect(fin.heroes[0]!.worn!.arma).toMatchObject({ id: 'a', plus: 1 });
+      expect(fin.inventory).toEqual([]);
+    });
+
+    it('también al subir de calidad y al cancelar', () => {
+      const { s, id } = con({ arma: arma(0, 1) }, arma(0, 0, 'b'));
+      const n = reduce(s, { type: 'subir', room: id, itemId: 'a', con: 'b', heroId: 'h' });
+      expect(n.inventory).toEqual([]);
+      expect(acaba(n).heroes[0]!.worn!.arma).toMatchObject({ id: 'a', rarity: 1 });
+      const no = reduce(n, { type: 'cancelCraft', id: n.crafts![0]!.id });
+      expect(no.heroes[0]!.worn!.arma).toMatchObject({ id: 'a', rarity: 0, plus: 1 });
+      expect(no.inventory.map((x) => x.id)).toEqual(['b']);
+    });
+
+    it('fuera de casa, ni se le quita ni se le devuelve: al arcón', () => {
+      const { s, id } = con({ arma: arma(2) });
+      const fuera = structuredClone(s);
+      fuera.heroes[0]!.status = 'mision';
+      expect(canTemper(fuera, id, 'a', 'h')).not.toBeNull();
+      const n = reduce(s, { ...suyo, room: id });
+      n.heroes[0]!.status = 'mision';
+      const fin = acaba(n);
+      expect(fin.heroes[0]!.worn).toBeUndefined();
+      expect(fin.inventory).toMatchObject([{ id: 'a', plus: 1 }]);
+    });
+
+    it('si mientras lleva otra: la peor se cambia y la mejor se queda', () => {
+      const { s, id } = con({ arma: arma(2) });
+      const n = reduce(s, { ...suyo, room: id });
+      const peor = structuredClone(n);
+      peor.heroes[0]!.worn = { arma: arma(0, 0, 'p') };
+      const uno = acaba(peor);
+      expect(uno.heroes[0]!.worn!.arma!.id).toBe('a');
+      expect(uno.inventory.map((x) => x.id)).toEqual(['p']);
+      const mejor = structuredClone(n);
+      mejor.heroes[0]!.worn = { arma: arma(3, 4, 'm') };
+      const dos = acaba(mejor);
+      expect(dos.heroes[0]!.worn!.arma!.id).toBe('m');
+      expect(dos.inventory.map((x) => x.id)).toEqual(['a']);
+    });
+
+    it('si el héroe ya no está, al arcón', () => {
+      const { s, id } = con({ arma: arma(2) });
+      const n = reduce(s, { ...suyo, room: id });
+      n.heroes = [];
+      expect(acaba(n).inventory.map((x) => x.id)).toEqual(['a']);
+    });
+  });
 });

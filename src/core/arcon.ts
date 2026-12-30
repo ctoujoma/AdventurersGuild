@@ -2,7 +2,8 @@
  * El arcón del gremio: lo que se guarda y no lleva puesto nadie, en dos baldas (el equipo y los
  * tesoros), cada una con su tope. La armería lo amplía: cada hueco, según su nivel
  * (`ARCON_STORE`; también mientras se amplía o se mueve); sin ella, cabe poco (`ARCON_BASE`). Lo que no cabe se vende al anochecer, lo
- * que menos vale primero (con el oro, al tope de la cámara como siempre).
+ * que menos vale primero (con el oro, al tope de la cámara como siempre). Lo que lleva candado, lo
+ * último: solo si con lo demás no basta (si no, con candados cabría todo sin ampliar).
  */
 import { ARCON_BASE, ARCON_STORE, byLevel } from './balance';
 import { priceOf } from './gear';
@@ -40,7 +41,11 @@ export function arconExtra(s: GameState): Item[] {
     const list = s.inventory.filter((it) => shelfOf(it) === shelf);
     const extra = list.length - arconCap(s.building, shelf);
     if (extra <= 0) continue;
-    out.push(...[...list].sort((a, b) => priceOf(a) - priceOf(b)).slice(0, extra));
+    out.push(
+      ...[...list]
+        .sort((a, b) => Number(!!a.candado) - Number(!!b.candado) || priceOf(a) - priceOf(b))
+        .slice(0, extra),
+    );
   }
   return out;
 }

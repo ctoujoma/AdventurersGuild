@@ -32,6 +32,7 @@ import {
 import { tone } from './maestras-kit';
 import { grandLamp } from './lamparas';
 import * as Grand from './cuatro-muebles';
+import { alfombraLarga, pintura } from './telas';
 import { candleOn, earthOn, web } from './piezas';
 
 // ---------- Piezas ----------
@@ -319,4 +320,10 @@ function ruin(room: Room, w: number): Thing[] {
   ]);
 }
 
-export const mapas: RoomArt = { wall, things, ruin, ownLamp: true };
+/** Pintada, una alfombra a lo largo. */
+function floor(b: PixelBuffer, room: Room): void {
+  const c = pintura(room);
+  if (c) alfombraLarga(b, c);
+}
+
+export const mapas: RoomArt = { wall, things, ruin, floor, ownLamp: true };

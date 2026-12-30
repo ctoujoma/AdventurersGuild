@@ -14,6 +14,7 @@ import { startThief } from './thief';
 import type { BossFight, GameState, Report } from './model';
 import { Rng } from './rng';
 import { ARBOLES } from './arboles';
+import { PALOMAR_MAX, palomarDe } from './palomar';
 import type { ClassId } from './party';
 import { MORALE_LOW } from './party';
 import { huntRooms } from './nightCat';
@@ -35,7 +36,9 @@ export type Cheat =
   | 'pesadilla'
   | 'gato'
   /** 4d: todo el árbol de cada clase, investigado (hasta que haya sala). */
-  | 'arbol';
+  | 'arbol'
+  /** El Palomar, un nivel más (del último, a la ruina otra vez). */
+  | 'palomar';
 
 /** Lleva el reloj a la hora de los sucesos de la noche (si aún no ha llegado) y da la noche por tirada. */
 function toNight(s: GameState): GameState {
@@ -139,6 +142,11 @@ export function cheat(state: GameState, kind: Cheat): { state: GameState; note: 
       const n = toNight(s);
       n.nightmare = { day: n.day, hero: h.id };
       return { state: n, note: t('trucos.pesadilla', { heroe: h.name }) };
+    }
+    case 'palomar': {
+      const p = palomarDe(s);
+      s.palomar = { ...p, abierto: true, nivel: (p.nivel + 1) % (PALOMAR_MAX + 1) };
+      return { state: s, note: t('trucos.palomar', { n: s.palomar.nivel }) };
     }
     case 'arbol': {
       s.arbol = {

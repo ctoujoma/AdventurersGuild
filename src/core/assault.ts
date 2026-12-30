@@ -45,6 +45,7 @@ import {
   RAID_YARD,
   WORKER_HP,
   banditHit,
+  banditFichaK,
   banditHpK,
   rangoTope,
 } from './balance';
@@ -59,12 +60,13 @@ import {
   type FightUnit,
   type HeroChoices,
   type OrderInput,
+  type Unit,
 } from './fight';
 import { heroUnit } from './ficha';
 import { PAUSA_GOLPE, RITMO, VIDA } from './combat';
 import { foeDef, type FoeId } from '../data/enemigos';
 import { BANDAS, bandaDe, banditType } from './bandas';
-import { ATAQUES } from './clases';
+import { ATAQUES, AVISO } from './clases';
 import type { Intent, MoveId } from './movimientos';
 import type {
   AssaultOutcome,
@@ -83,6 +85,9 @@ import { Rng } from './rng';
 import { shafts, stairLinks } from './rooms';
 import { doorTime, lockTime } from './vault';
 import { staffBeds } from './workers';
+
+/** Lo que tarda a pie en llegar a la Trampa el que va a por los de detrás (s). */
+const CRUZA = 0.5;
 
 /** El patio delante de la puerta y el camino por el que llegan (y se van) los bandidos. */
 export const YARD = 'patio';
@@ -204,6 +209,16 @@ export function routeTime(b: Building, g = raidGraph(b)): number {
   return Math.round(t);
 }
 
+/**
+ * Lo que pone el asalto y no la ficha: quién es, su vida y su golpe (los de guardia, más), y las
+ * líneas, que aquí van por salas.
+ */
+const DEL_ASALTO = [
+  ...(['id', 'side', 'name', 'kind', 'hp', 'max', 'atk', 'def', 'every'] as const),
+  ...(['charge', 'ranged', 'row', 'forward', 'vuelve'] as const),
+] as const;
+type DelAsalto = (typeof DEL_ASALTO)[number];
+
 /** Quien defiende la casa esta noche: dónde está, su vida y cómo pega. */
 export interface Defender {
   id: string;
@@ -232,32 +247,8 @@ export interface Defender {
   every?: number;
   ability?: AbilityV1;
   ranged?: boolean;
-  /**
-   * Desde la v2, lo de su ficha de combate (`core/ficha.ts`): esquiva, crítico, efectos, Mente,
-   * suerte, el gafe del grupo y la iniciativa (`cool`: su primer golpe).
-   */
-  fx?: Pick<
-    FightUnit,
-    | 'dodge'
-    | 'crit'
-    | 'shield'
-    | 'brace'
-    | 'mind'
-    | 'luck'
-    | 'miss'
-    | 'cool'
-    | 'response'
-    | 'splash'
-    | 'care'
-    | 'sure'
-    | 'ability'
-    | 'tactics'
-    | 'golpe'
-    | 'tipo'
-    | 'conArma'
-    | 'rasgos'
-    | 'hermano'
-  >;
+  /** Desde la v2, su ficha de combate entera (`core/ficha.ts`), salvo lo que pone el asalto. */
+  fx?: Omit<Unit, DelAsalto>;
 }
 
 /** Los ataques de salida (los que conoce la v1). */
@@ -354,32 +345,15 @@ export function likelyStrength(s: GameState, notoriety: number): number {
 /** La semilla del asalto de esta noche: la escena en directo y el núcleo arman el mismo. */
 export const raidSeed = (s: GameState) => `asalto-${s.seed}-${s.day}`;
 
-/** Lo de la ficha (v2) que pasa del héroe a su defensor. */
-const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
-  dodge: u.dodge,
-  crit: u.crit,
-  mind: u.mind,
-  cool: u.cool,
-  ...(u.shield ? { shield: u.shield } : {}),
-  ...(u.brace ? { brace: u.brace } : {}),
-  ...(u.luck ? { luck: u.luck } : {}),
-  ...(u.miss ? { miss: u.miss } : {}),
-  // Desde T3.2: su respuesta y sus pasivas; desde T4.5, su ataque y sus tácticas.
-  ...(u.response ? { response: u.response } : {}),
-  ...(u.ability ? { ability: u.ability } : {}),
-  ...(u.tactics ? { tactics: u.tactics } : {}),
-  ...(u.splash ? { splash: u.splash } : {}),
-  ...(u.care ? { care: u.care } : {}),
-  ...(u.sure ? { sure: u.sure } : {}),
-  // Su arma: el golpe normal, el triángulo y lo que va con ella.
-  ...(u.golpe !== undefined ? { golpe: u.golpe } : {}),
-  ...(u.tipo ? { tipo: u.tipo } : {}),
-  ...(u.lento ? { lento: u.lento } : {}),
-  ...(u.conArma ? { conArma: u.conArma } : {}),
-  // Sus rasgos (el paciente llega con el especial cargado).
-  ...(u.rasgos ? { rasgos: u.rasgos } : {}),
-  ...(u.hermano ? { hermano: u.hermano } : {}),
-});
+/**
+ * Lo de la ficha (v2) que pasa del héroe a su defensor: todo, menos lo que pone el asalto. (Era una
+ * lista a mano, y lo nuevo se quedaba fuera: el crítico, las maestrías, las mejoras…)
+ */
+function fxOf(u: Unit): NonNullable<Defender['fx']> {
+  const fx: Partial<Unit> = { ...u };
+  for (const k of DEL_ASALTO) delete fx[k];
+  return fx as NonNullable<Defender['fx']>;
+}
 
 /** Prepara el asalto con lo que hay en casa esta noche. */
 export function assaultSetup(
@@ -473,7 +447,7 @@ export function assaultSetup(
   const reparto = vendrian / n;
   const temple = v2 ? 1 + BANDIT_SPREAD * (2 * rng.next() - 1) : 1;
   const k = v2 ? BANDIT_V2 : { hp: 1, hit: 1 };
-  const dureza = v2 ? (BANDAS[banda]?.dureza ?? 1) : 1;
+  const dureza = v2 ? (BANDAS[banda]?.dureza ?? 1) * banditFichaK(strength) : 1;
   const oro = rangoTope(s.rep) >= RANGO_DEGOLLADOR;
   const bandits = Array.from({ length: n }, (_, i): Bandit => {
     // Desde la v2, cada uno con su tipo, según la banda: el primero, el cabecilla.
@@ -655,6 +629,8 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     string,
     { cae: number; to: string; raw: number; i: Intent; cepo: boolean }
   >();
+  /** Los que van a pie hacia los de detrás con una Trampa en medio: cuándo la pisan. */
+  private cruzan = new Map<string, number>();
   /** Los que han caído en la Trampa: se quedan en el frente. */
   private cazados = new Set<string>();
   /** Los colados: desde cuándo y quién de los nuestros se ha girado a por él. */
@@ -698,6 +674,15 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     this.note({ kind: 'move', ids: bands.map((b) => b.id), to: YARD, dur: setup.arrive });
     const guards = this.defs().filter((d) => d.guard && !d.balcon);
     if (guards.length && setup.route.length) this.move(guards, YARD);
+  }
+
+  /**
+   * Los especiales avisan antes de salir, como en las demás peleas (28 dic). La Trampa,
+   * no: se pone al momento, que aquí saltan pronto y llegaría tarde.
+   */
+  protected override avisoDe(id: AbilityId): number {
+    const { aviso: a, espera } = ATAQUES[id];
+    return a && !espera ? AVISO[a] : 0;
   }
 
   /** El golpe normal, como en las demás peleas (`PAUSA_GOLPE`). */
@@ -877,6 +862,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
         if (u.side === 'e' && this.enElAire(u)) continue;
         // Mientras acecha, ni se acerca ni pega.
         if (this.acechando(u)) u.cool = Math.max(u.cool, 0.5);
+        else if (u.side === 'e') this.cruza(u);
         this.act(u);
       }
     }
@@ -932,6 +918,32 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     return true;
   }
 
+  /** Sin nadie delante, el de cuerpo a cuerpo va a por los de detrás: antes pisa la Trampa. */
+  private cruza(u: Fighter): void {
+    const cae = this.cruzan.get(u.id);
+    if (cae !== undefined) {
+      if (this.t < cae - 1e-6) return;
+      this.cruzan.delete(u.id);
+      this.pisa(u);
+      return;
+    }
+    if (!cuerpoACuerpo(u) || u.colado || (u.stun ?? 0) > 0 || (u.held ?? 0) > 0) return;
+    if (!this.tramperos(u).length) return;
+    const to = this.targetOf(u);
+    if (!to || to.colado || (cuerpoACuerpo(to) && !this.huyendo(to))) return;
+    this.cruzan.set(u.id, this.t + CRUZA);
+    u.cool = Math.max(u.cool, CRUZA / RITMO);
+    this.emit({
+      kind: 'trip',
+      from: u.id,
+      to: to.id,
+      go: CRUZA,
+      back: 0,
+      stay: true,
+      cepo: true,
+    });
+  }
+
   /** Al rato (`GIRA`), con «Auto», uno de los nuestros se gira a por cada colado. */
   private seGiran(): void {
     for (const [id, c] of this.colados) {
@@ -957,16 +969,18 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     }
   }
 
-  /** «Auto» no gasta la Trampa si no queda ninguno que salte. */
+  /** «Auto» no gasta la Trampa si no queda ninguno que salte, cargue o llegue andando. */
   protected override cazaria(id: AbilityId): boolean {
     if (!ATAQUES[id].espera) return true;
     return this.bands().some(
       (b) =>
-        alive(b) && !b.colado && b.slots?.some((s) => s.use.id === 'salto' || s.use.id === 'carga'),
+        alive(b) &&
+        !b.colado &&
+        (cuerpoACuerpo(b) || b.slots?.some((s) => s.use.id === 'salto' || s.use.id === 'carga')),
     );
   }
 
-  /** La Trampa se queda puesta en su sala hasta que uno salte. */
+  /** La Trampa se queda puesta en su sala hasta que uno salte o pase por encima. */
   protected override ponTrampa(u: Fighter, id: AbilityId): boolean {
     u.trampa = u.ability2 === id ? 2 : 1;
     this.emit({ kind: 'trampa', from: u.id });
@@ -980,6 +994,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   /** Cambia de sala: ni colado ni en el aire; si tenía la Trampa puesta, se la lleva lista. */
   private recoge(u: Fighter): void {
     this.saltos.delete(u.id);
+    this.cruzan.delete(u.id);
     this.cazados.delete(u.id);
     u.colado = undefined;
     if (u.trampa === 2) u.charge2 = 0;

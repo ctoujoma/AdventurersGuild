@@ -97,5 +97,9 @@ describe('el enemigo escala igual en todos los modos', () => {
     expect(fightChance(10, 20)).toBeLessThan(fightChance(20, 20));
     expect(fightChance(1, 100)).toBeCloseTo(0.03);
     expect(fightChance(100, 1)).toBeCloseTo(0.95);
+    // Lo medido jugando (`tools/promesa.ts`): con poco margen no se promete «Pan comido».
+    expect(fightChance(10, 10)).toBeLessThan(0.45);
+    expect(fightChance(13, 10)).toBeLessThan(0.88);
+    expect(fightChance(16, 10)).toBeCloseTo(0.95);
   });
 });

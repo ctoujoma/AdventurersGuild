@@ -47,13 +47,14 @@ import {
   WOUND_HP,
   MORALE,
   PAY,
-  REP,
+  famaEncargo,
   SCOUT_AMBUSH,
   TRIP_FATIGUE,
   TROPHY_REP,
   CACHE,
   CARAVAN_REP,
   GUARIDA_FAMA,
+  JEFE_PLAZAS,
   LEVEL_MAX,
   PAGA_ALTA,
   levelRaise,
@@ -97,9 +98,18 @@ import { QUEST_MATERIAL, gainMats, matMsg } from './materials';
 import { applyFight, duelo, type Fallen } from './applyFight';
 import { bossOf } from './chains';
 import { questPlan } from './pruebas';
-import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo, poderPara } from './poder';
+import {
+  bossChance,
+  fightChance,
+  poderDePelea,
+  lifeOf,
+  poderFicha,
+  poderGrupo,
+  poderPara,
+} from './poder';
+import type { ArbolState } from './arboles';
 import { ARMAS, armaDe, ventaja } from './armas';
-import { fuerzaRevancha, jefeFuerza, nivelGrupo } from './combat';
+import { fuerzaRevancha, jefeFuerza, jefePara, nivelGrupo } from './combat';
 import { tipoDe } from '../data/enemigos';
 import type { BossKind } from '../data/bosses';
 
@@ -151,6 +161,7 @@ export function questEstimate(
   q: Quest,
   members: readonly (Member & { worn?: Gear })[],
   fac?: Facilities,
+  arbol?: ArbolState,
 ): Estimate & { reveal: boolean; jefe?: { poder: number; pide: number } } {
   const party = equip(members, fac);
   const reveal = !!q.twist && partyMods(party).seer;
@@ -164,17 +175,19 @@ export function questEstimate(
   const boss = bossOf(q);
   if (boss) {
     // El jefe se decide solo en su pelea: su riesgo es el de esa pelea.
-    const r = riesgoJefe(
-      boss,
-      party.map((m) => contraJefe(m, boss, fac)),
-      q.revancha,
-    );
+    const r = q.grande?.guardian
+      ? riesgoGuardian(poderGrupo(party, fac, arbol), q)
+      : riesgoJefe(
+          boss,
+          party.map((m) => contraJefe(m, boss, fac)),
+          q,
+        );
     const rows = est.rows.map((x) =>
       x.skill === 'Combate' ? { ...x, power: r.poder, diff: r.pide, p: r.p } : { ...x, p: r.p },
     );
-    return { rows, total: r.p, level: nivelRiesgo(r.p), reveal, jefe: r.barra };
+    return { rows, total: r.p, level: nivelRiesgo(r.p, FACIL_JEFE), reveal, jefe: r.barra };
   }
-  const poder = poderGrupo(party, fac);
+  const poder = poderGrupo(party, fac, arbol);
   const rows = est.rows.map((r) =>
     r.skill === 'Combate' ? { ...r, power: poder, p: fightChance(poder, r.diff) } : r,
   );
@@ -184,8 +197,10 @@ export function questEstimate(
 
 /** Desde aquí, «Pan comido». */
 const FACIL = 0.75;
-const nivelRiesgo = (p: number): Estimate['level'] =>
-  p >= FACIL ? 0 : p >= 0.5 ? 1 : p >= 0.25 ? 2 : 3;
+/** Contra un jefe, desde aquí (usuario, 28 dic): con 0,75 se perdía una de cada ocho. */
+const FACIL_JEFE = 0.85;
+const nivelRiesgo = (p: number, facil = FACIL): Estimate['level'] =>
+  p >= facil ? 0 : p >= 0.5 ? 1 : p >= 0.25 ? 2 : 3;
 
 /** Lo de un héroe que cuenta contra un jefe: su poder (ahora y sano), su nivel, su vida y su arma. */
 interface ContraJefe {
@@ -206,13 +221,15 @@ const contraJefe = (m: Member & { worn?: Gear }, boss: BossKind, fac?: Facilitie
 });
 
 /** Con Beta, la probabilidad de ganar a un jefe de historia, con la fuerza que toca a su nivel. */
-function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], vez?: number) {
+function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], q: Quest) {
+  const vez = q.revancha;
   const n = grupo.length;
   const media = (f: (x: ContraJefe) => number) => grupo.reduce((a, x) => a + f(x), 0) / n;
   const pide =
     (jefeFuerza(
       boss,
       grupo.map((x) => x.lvl),
+      jefePara(boss, q),
     ) ?? 1) * fuerzaRevancha(vez);
   const g = {
     cuantos: n,
@@ -222,13 +239,26 @@ function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], vez?: number) 
     revancha: !!vez,
   };
   const sano = media((x) => x.sano) * n;
+  const entero = poderPara(boss, { ...g, cuantos: JEFE_PLAZAS, vida: 1, arma: 0 }, FACIL_JEFE);
   return {
     poder: media((x) => x.poder) * n,
     pide,
     p: bossChance(boss, { ...g, poder: sano / pide }),
-    // Para la hoja: lo que puede el grupo y lo que haría falta para que fuera «Pan comido» (la
-    // fuerza del jefe a secas engañaba: igualarla no es ganar).
-    barra: { poder: sano, pide: pide * poderPara(boss, g, FACIL) },
+    // Para la hoja: lo que haría falta para que fuera «Pan comido» (la fuerza del jefe a secas
+    // engañaba: igualarla no es ganar) y lo que puede el grupo. Lo que pide es siempre lo de un
+    // grupo entero y sano: ir menos, heridos o con el arma en contra resta de lo vuestro.
+    barra: { poder: (sano * entero) / poderPara(boss, g, FACIL_JEFE), pide: pide * entero },
+  };
+}
+
+/** Contra un guardián (un gran encargo), lo de una pelea corriente; la barra, hasta «Pan comido». */
+function riesgoGuardian(poder: number, q: Quest) {
+  const pide = q.challenges[0]!.diff;
+  return {
+    poder,
+    pide,
+    p: fightChance(poder, pide),
+    barra: { poder, pide: pide * poderDePelea(FACIL_JEFE) },
   };
 }
 
@@ -241,7 +271,7 @@ export interface PartyScorer {
 }
 
 /**
- * Lo mismo que `questEstimate(q, grupo, fac).total`, para probar miles de grupos seguidos (el
+ * Lo mismo que `questEstimate(q, grupo, fac, arbol).total`, para probar miles de grupos seguidos (el
  * sugerido, `core/suggest.ts`): lo que aporta cada héroe se calcula una sola vez y cada grupo solo
  * suma números. Con 34 héroes y cuatro plazas son más de 50.000 grupos por encargo: rehaciendo
  * cada uno entero (equipo, habilidades, ficha) el móvil se quedaba congelado más de diez segundos.
@@ -251,17 +281,18 @@ export function partyScorer(
   q: Quest,
   members: readonly (Member & { worn?: Gear })[],
   fac?: Facilities,
+  arbol?: ArbolState,
 ): PartyScorer {
   const all = equip(members, fac);
   const n = q.challenges.length;
   const boss = engineNuevo() >= 2 ? bossOf(q) : undefined;
-  if (boss) {
+  if (boss && !q.grande?.guardian) {
     const uno = all.map((m) => contraJefe(m, boss, fac));
     const van: ContraJefe[] = [];
     return {
       push(i) {
         van.push(uno[i]!);
-        return riesgoJefe(boss, van, q.revancha).p;
+        return riesgoJefe(boss, van, q).p;
       },
       pop() {
         van.pop();
@@ -273,7 +304,7 @@ export function partyScorer(
   // el Amparo del grupo no lo cambian: `poderFicha` no mira los fallos).
   const fight = q.challenges.map((c) => beta && c.skill === 'Combate');
   const adds = all.map((m) =>
-    q.challenges.map((c, k) => (fight[k] ? poderFicha(m, { fac }) : skill(m, c.skill))),
+    q.challenges.map((c, k) => (fight[k] ? poderFicha(m, { fac, arbol }) : skill(m, c.skill))),
   );
   // Lo de cada uno que cuenta para todo el grupo, en bits: gafe, Amparo y quien ve el giro.
   const GAFE = 1;
@@ -619,10 +650,11 @@ export function resolveMission(
   }
   // Recuperar lo de la caravana asaltada: la comarca lo agradece.
   // (Al repetir un jefe en su guarida, muy poca: ya se sabía que podíais.)
+  const fama = famaEncargo(outcome, q.danger);
   const dRep =
-    q.guarida && REP[outcome] > 0
+    q.guarida && fama > 0
       ? GUARIDA_FAMA
-      : REP[outcome] + (q.caravan && PAY[outcome] >= 1 ? CARAVAN_REP : 0);
+      : fama + (q.caravan && PAY[outcome] >= 1 ? CARAVAN_REP : 0);
   state.rep = Math.max(0, state.rep + dRep);
   chip('chip_reputacion', { mas: dRep >= 0, n: dRep }, dRep >= 0 ? 'good' : 'bad');
   const looted = PAY[outcome] >= 1 || (outcome === 'Éxito parcial' && mods.partialLoot);

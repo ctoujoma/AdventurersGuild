@@ -137,6 +137,15 @@ export function trasPelea(
   return out;
 }
 
+/** Lo ganado lejos (en una expedición con amigos), apuntado aquí. Dice lo que de verdad ha cambiado. */
+export function repite(s: GameState, xs: readonly Gana[]): Gana[] {
+  return xs.flatMap((g) => {
+    const h = s.heroes.find((x) => x.id === g.id);
+    if (!h) return [];
+    return g.tipo === 'gesta' ? gesta(s, h, g.rasgo, g.de) : (secuela(s, h, g.rasgo, g.de) ?? []);
+  });
+}
+
 /** Quienes han visto morir a un compañero (los hermanos de armas, en `hermanos`). */
 export function duelos(s: GameState, vivos: readonly Hero[], muertos: readonly Hero[]): Gana[] {
   if (!muertos.length) return [];

@@ -15,6 +15,7 @@ import {
 } from '../../core/balance';
 import { customOf, type Action } from '../../core/game';
 import type { GameState, Room } from '../../core/model';
+import { puedeMoverPalomar } from '../../core/palomar';
 import {
   planBuild,
   planDig,
@@ -31,6 +32,8 @@ import {
   isShaft,
   onLot,
   roomAt,
+  shafts,
+  colsAt,
   spanOf,
   spotIssue,
   trying,
@@ -63,6 +66,8 @@ export type Pick =
   | { kind: 'move'; id: string }
   | { kind: 'dig' }
   | { kind: 'stair' }
+  /** El Palomar: detrás de qué otra escalera va. */
+  | { kind: 'palomar' }
   /** Ganar sitio tocando la escena: los huecos que se pueden excavar y el solar de al lado. */
   | { kind: 'expand' }
   /** Poner una pieza en un trozo del jardín, o el claustro planta a planta. */
@@ -156,6 +161,8 @@ export function pickTitle(s: GameState, pick: Pick): string {
       return t('escena.works.elige_que_hueco_excavar');
     case 'stair':
       return t('escena.works.toca_para_poner_o');
+    case 'palomar':
+      return t('palomar.mueve.elige');
     case 'expand':
       return t('escena.works.toca_un_hueco_para');
     case 'grow':
@@ -186,7 +193,7 @@ export function whyNoSpot(s: GameState, type: RoomType): string {
   else {
     const hi = type === 'torre' ? MAX_UP + 1 : MAX_UP;
     for (let f = -MAX_DOWN; f <= hi; f++)
-      for (let c = 0; c < spanOf(b); c++) {
+      for (const c of colsAt(b, f)) {
         if (roomAt(b, c, f)) continue;
         const quick = spotIssue(b, type, c, f);
         note(quick ? { error: quick } : planBuild(s, type, c, f));
@@ -212,11 +219,19 @@ export function buildChoice(s: GameState, type: RoomType): { ok: boolean; cost: 
   }
   const hi = type === 'torre' ? MAX_UP + 1 : MAX_UP;
   for (let f = -MAX_DOWN; f <= hi; f++)
-    for (let c = 0; c < spanOf(b); c++) {
+    for (const c of colsAt(b, f)) {
       if (spotIssue(b, type, c, f)) continue;
       if (!('error' in planBuild(s, type, c, f))) return { ok: true, cost: ROOM_COST[type][1]! };
     }
   return { ok: false, cost: ROOM_COST[type][1]! };
+}
+
+/** Si hay algún tramo de escalera que poner o quitar: igual, para en el primero (son cientos). */
+export function algunTramo(s: GameState): boolean {
+  for (let at = 1; at <= spanOf(s.building); at++)
+    for (let f = -MAX_DOWN; f < MAX_UP; f++)
+      if (!('error' in planStair(s, at, f)) || !('error' in planUnstair(s, at, f))) return true;
+  return false;
 }
 
 /**
@@ -388,7 +403,7 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       }
       const hi = pick.type === 'torre' ? MAX_UP + 1 : MAX_UP;
       for (const f of floors(-MAX_DOWN, hi))
-        for (let c = 0; c < spanOf(b); c++) {
+        for (const c of colsAt(b, f)) {
           if (roomAt(b, c, f)) continue;
           const plan = planBuild(s, pick.type, c, f);
           // Junto a una igual y del mismo nivel no sale otra sala: se amplía la de al lado.
@@ -415,7 +430,8 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       const name = ROOMS[r.type].name;
       const hi = r.type === 'torre' ? MAX_UP + 1 : MAX_UP;
       for (const f of floors(-MAX_DOWN, hi))
-        for (let c = 0; c + r.w <= spanOf(b); c++) {
+        for (const c of colsAt(b, f)) {
+          if (c + r.w - 1 > colsAt(b, f).at(-1)!) break;
           if (!stashed && c === r.col && f === r.floor) continue;
           // Encima de otra sala se puede soltar (se cambian o va al cajón), salvo el recibidor.
           const under = occupants(b, r, c, f);
@@ -451,11 +467,15 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       const def = ROOMS[r.type];
       const name = def.name.toLowerCase();
       const sides: [ExtendDir, Rect, boolean][] = [
-        ['left', roomRect(b, { ...r, col: r.col - 1, w: 1 }), r.col > 0 && r.w < def.maxW],
+        [
+          'left',
+          roomRect(b, { ...r, col: r.col - 1, w: 1 }),
+          r.col > colsAt(b, r.floor)[0]! && r.w < def.maxW,
+        ],
         [
           'right',
           roomRect(b, { ...r, col: r.col + r.w, w: 1 }),
-          r.col + r.w < spanOf(b) && r.w < def.maxW,
+          r.col + r.w <= colsAt(b, r.floor).at(-1)! && r.w < def.maxW,
         ],
         [
           'up',
@@ -580,13 +600,28 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       break;
     case 'dig':
       for (const f of floors(-MAX_DOWN, -1))
-        for (let c = 0; c < b.cols; c++)
+        for (const c of colsAt(b, f))
           add(planDig(s, c, f), cell(s, c, f), t('escena.works.excavar'), {
             type: 'dig',
             col: c,
             floor: f,
           });
       break;
+    case 'palomar': {
+      // Cada otra escalera, por su último rellano.
+      for (const at of shafts(b))
+        if (puedeMoverPalomar(s, at)) {
+          const alto = Math.max(...b.stairs.filter((x) => x.at === at).map((x) => x.floor + 1));
+          out.push({
+            id: `obra:${out.length}`,
+            rect: { x: stairX(b, at), y: floorTop(alto), w: STAIR_W, h: ROOM_H },
+            label: t('palomar.mueve.aqui'),
+            cost: 0,
+            action: { type: 'palomarMueve', at },
+          });
+        }
+      break;
+    }
     case 'stair': {
       // Cada tramo, de la mitad de su rellano de abajo a la del de arriba (no se pisan).
       for (let at = 1; at <= spanOf(b); at++) {

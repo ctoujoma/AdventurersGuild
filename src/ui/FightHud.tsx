@@ -79,59 +79,61 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
         </div>
       )}
       {banner && <b class="fbar-banner">{banner}</b>}
-      <ul class="fbar-foes" aria-label={t('paneles.pelea.enemigos')}>
-        {foes.map((f) => (
-          <li
-            key={f.id}
-            class={`fchip ${f.down ? 'is-down' : ''} ${f.big ? 'is-big' : ''}`}
-            aria-label={t(f.acecha ? 'paneles.pelea.vida_de_acecha' : 'paneles.pelea.vida_de', {
-              nombre: f.name,
-              pct: Math.round(f.hp * 100),
-            })}
-          >
-            {thumb && (
-              <canvas
-                class="fchip-face pixel"
-                aria-hidden="true"
-                ref={(el) => {
-                  if (el) canvases.current.set(f.id, el);
-                  else canvases.current.delete(f.id);
-                }}
-              />
-            )}
-            {f.acecha && (
-              <span class="fchip-acecha" aria-hidden="true">
-                <PixIcon id="salto" color={FAMILY_HEX[MOVES.salto.family]} size={14} />
+      {foes.length > 0 && (
+        <ul class="fbar-foes" aria-label={t('paneles.pelea.enemigos')}>
+          {foes.map((f) => (
+            <li
+              key={f.id}
+              class={`fchip ${f.down ? 'is-down' : ''} ${f.big ? 'is-big' : ''}`}
+              aria-label={t(f.acecha ? 'paneles.pelea.vida_de_acecha' : 'paneles.pelea.vida_de', {
+                nombre: f.name,
+                pct: Math.round(f.hp * 100),
+              })}
+            >
+              {thumb && (
+                <canvas
+                  class="fchip-face pixel"
+                  aria-hidden="true"
+                  ref={(el) => {
+                    if (el) canvases.current.set(f.id, el);
+                    else canvases.current.delete(f.id);
+                  }}
+                />
+              )}
+              {f.acecha && (
+                <span class="fchip-acecha" aria-hidden="true">
+                  <PixIcon id="salto" color={FAMILY_HEX[MOVES.salto.family]} size={14} />
+                </span>
+              )}
+              {f.replica && (
+                <span class={`fchip-replica ${f.replica.lista ? '' : 'is-off'}`} aria-hidden="true">
+                  {f.replica.colores.map((c) => (
+                    <i key={c} style={{ background: FAMILY_HEX[c] }} />
+                  ))}
+                </span>
+              )}
+              <span class="fchip-body" aria-hidden="true">
+                <span class="fchip-name">
+                  {/* La chapa de la fase, delante: si el nombre no cabe, se corta él. */}
+                  {f.phase?.badge && <span class="fchip-fase">{f.phase.badge}</span>}
+                  {f.tipo && <TipoIcon tipo={f.tipo} size={12} />}
+                  {f.name}
+                  {f.tag && <small> · {f.tag}</small>}
+                </span>
+                <span class="fchip-row">
+                  <Life hp={f.hp} foe marks={f.phase?.marks} />
+                  {f.big && f.now !== undefined && f.max !== undefined && (
+                    <span class="fchip-num">
+                      {t('paneles.pelea.cifra', { n: Math.ceil(f.now), max: f.max })}
+                    </span>
+                  )}
+                </span>
               </span>
-            )}
-            {f.replica && (
-              <span class={`fchip-replica ${f.replica.lista ? '' : 'is-off'}`} aria-hidden="true">
-                {f.replica.colores.map((c) => (
-                  <i key={c} style={{ background: FAMILY_HEX[c] }} />
-                ))}
-              </span>
-            )}
-            <span class="fchip-body" aria-hidden="true">
-              <span class="fchip-name">
-                {/* La chapa de la fase, delante: si el nombre no cabe, se corta él. */}
-                {f.phase?.badge && <span class="fchip-fase">{f.phase.badge}</span>}
-                {f.tipo && <TipoIcon tipo={f.tipo} size={12} />}
-                {f.name}
-                {f.tag && <small> · {f.tag}</small>}
-              </span>
-              <span class="fchip-row">
-                <Life hp={f.hp} foe marks={f.phase?.marks} />
-                {f.big && f.now !== undefined && f.max !== undefined && (
-                  <span class="fchip-num">
-                    {t('paneles.pelea.cifra', { n: Math.ceil(f.now), max: f.max })}
-                  </span>
-                )}
-              </span>
-            </span>
-            {f.big && <i class="fchip-intent" aria-hidden="true" />}
-          </li>
-        ))}
-      </ul>
+              {f.big && <i class="fchip-intent" aria-hidden="true" />}
+            </li>
+          ))}
+        </ul>
+      )}
       {children}
     </header>
   );
@@ -214,7 +216,17 @@ export function FightControls({
     return () => window.removeEventListener('keydown', down);
   }, []);
   return (
-    <div class="fctl" role="toolbar" aria-label={t('paneles.pelea.mandos')}>
+    <div
+      class={`fctl ${replay ? 'is-repe' : ''}`}
+      role="toolbar"
+      aria-label={t('paneles.pelea.mandos')}
+    >
+      {replay && (
+        <span class="fctl-repe" role="status">
+          <b>{t('peleas.manda.repeticion')}</b>
+          <small>{t('peleas.manda.repeticion_mira')}</small>
+        </span>
+      )}
       {replay && onPause && (
         <button
           class="btn btn-wood fctl-ico"
@@ -255,5 +267,29 @@ export function FightControls({
         {t('paneles.pelea.saltar')}
       </button>
     </div>
+  );
+}
+
+/** Quién manda en una pelea en directo, siempre a la vista: «Auto» (tocarlo lo apaga) o tú. */
+export function QuienManda({ auto, onManda }: { auto: boolean; onManda?: () => void }) {
+  if (!auto)
+    return (
+      <div class="fmanda" role="status">
+        <b>{t('peleas.manda.tu')}</b>
+      </div>
+    );
+  return (
+    <button
+      class="fmanda is-auto"
+      title={t('peleas.auto.texto')}
+      disabled={!onManda}
+      onClick={onManda}
+    >
+      <b>
+        <i aria-hidden="true" />
+        {t('peleas.manda.auto')}
+      </b>
+      <small>{t('peleas.manda.auto_toca')}</small>
+    </button>
   );
 }

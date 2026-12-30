@@ -12,6 +12,35 @@ import filtro from '../assets/novedades/heroes-filtro.jpg';
 import vender from '../assets/novedades/almacen-vender.jpg';
 import subir from '../assets/novedades/recibidor-subir.jpg';
 import pasarela from '../assets/novedades/recibidor-pasarela.jpg';
+import escenaTocar from '../assets/novedades/escena-tocar.jpg';
+import escenaParar from '../assets/novedades/escena-parar.jpg';
+import escenaFicha from '../assets/novedades/escena-ficha.jpg';
+import sotanoLados from '../assets/novedades/sotano-lados.jpg';
+import sotanoJardin from '../assets/novedades/sotano-jardin.jpg';
+import sotanoCasas from '../assets/novedades/sotano-casas.jpg';
+import palomarRuina from '../assets/novedades/palomar-ruina.jpg';
+import palomarRepara from '../assets/novedades/palomar-repara.jpg';
+import palomarNidos from '../assets/novedades/palomar-nidos.jpg';
+import palomarPlantas from '../assets/novedades/palomar-plantas.jpg';
+import palomarPostigos from '../assets/novedades/palomar-postigos.jpg';
+import gacetaCarbon from '../assets/novedades/gaceta-carbon.jpg';
+import gacetaNoticias from '../assets/novedades/gaceta-noticias.jpg';
+import gacetaBrindis from '../assets/novedades/gaceta-brindis.jpg';
+import gacetaTuyo from '../assets/novedades/gaceta-tuyo.jpg';
+import palomaPinta from '../assets/novedades/paloma-pinta.jpg';
+import palomaNidos from '../assets/novedades/paloma-nidos.jpg';
+import palomaReto from '../assets/novedades/paloma-reto.jpg';
+import guiaDonde from '../assets/novedades/guia-donde.jpg';
+import guiaLista from '../assets/novedades/guia-lista.jpg';
+import guiaNotas from '../assets/novedades/guia-notas.jpg';
+import visitasIr from '../assets/novedades/visitas-ir.jpg';
+import visitasDentro from '../assets/novedades/visitas-dentro.jpg';
+import visitasFirma from '../assets/novedades/visitas-firma.jpg';
+import visitasCesta from '../assets/novedades/visitas-cesta.jpg';
+import juntosInvita from '../assets/novedades/juntos-invita.jpg';
+import juntosPelea from '../assets/novedades/juntos-pelea.jpg';
+import juntosVota from '../assets/novedades/juntos-vota.jpg';
+import juntosRitmo from '../assets/novedades/juntos-ritmo.jpg';
 import menus from '../assets/novedades/fluidez-menus.jpg';
 import carga from '../assets/novedades/fluidez-carga.jpg';
 import lista from '../assets/novedades/fluidez-heroes.jpg';
@@ -274,6 +303,55 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(bandasAmenaza, 'amenaza'),
       own(bandasSalto, 'salto'),
       own(bandasFicha, 'ficha'),
+    ],
+  },
+  escena: {
+    slides: [own(escenaTocar, 'tocar'), own(escenaParar, 'parar'), own(escenaFicha, 'ficha')],
+  },
+  sotano: {
+    slides: [own(sotanoLados, 'lados'), own(sotanoJardin, 'jardin'), own(sotanoCasas, 'casas')],
+  },
+  palomar: {
+    slides: [
+      own(palomarRuina, 'ruina'),
+      own(palomarRepara, 'repara'),
+      own(palomarNidos, 'nidos'),
+      own(palomarPlantas, 'plantas'),
+      own(palomarPostigos, 'postigos'),
+    ],
+  },
+  gaceta: {
+    slides: [
+      own(gacetaCarbon, 'carbon'),
+      own(gacetaNoticias, 'noticias'),
+      own(gacetaBrindis, 'brindis'),
+      own(gacetaTuyo, 'tuyo'),
+    ],
+  },
+  paloma: {
+    slides: [own(palomaPinta, 'pinta'), own(palomaNidos, 'nidos'), own(palomaReto, 'reto')],
+  },
+  visitas: {
+    slides: [
+      own(visitasIr, 'ir'),
+      own(visitasDentro, 'dentro'),
+      own(visitasFirma, 'firma'),
+      own(visitasCesta, 'cesta'),
+    ],
+  },
+  guia: {
+    slides: [
+      { card: { img: guiaDonde, box: [36, 68, 27.9, 20], key: 'donde' }, key: 'donde' },
+      own(guiaLista, 'lista'),
+      own(guiaNotas, 'notas'),
+    ],
+  },
+  juntos: {
+    slides: [
+      own(juntosInvita, 'invita'),
+      own(juntosPelea, 'pelea'),
+      own(juntosVota, 'vota'),
+      own(juntosRitmo, 'ritmo'),
     ],
   },
 };

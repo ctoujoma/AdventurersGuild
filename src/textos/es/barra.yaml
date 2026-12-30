@@ -20,7 +20,15 @@ hud:
   partidas: "Partidas"
   ajustes: "Ajustes"
   menu_principal: "Menú principal"
-  oro_de_que_caben: "Oro: {oro} de {cabe} que caben en el tesoro.{llena, select, si { Casi lleno: lo que no quepa se pierde.} other {}}"
+  oro: "Oro: {oro} de {cabe} que caben en el tesoro. Toca para ver los pagos y lo de hoy."
+  oro_titulo: "Oro"
+  oro_tesoro: "En el tesoro"
+  oro_lleno: "Casi lleno: lo que no quepa se pierde."
+  oro_salarios: "Salarios"
+  oro_cuota: "Cuota de la deuda"
+  oro_pago: "Se paga {when} (día {dia}).{deuda, select, si { En total, {total}.} other {}}{falta, plural, =0 {} one { Ahora mismo falta #.} other { Ahora mismo faltan #.}}"
+  oro_hoy: "Hoy"
+  oro_caja: "En la caja del salón {n, plural, one {espera # moneda} other {esperan # monedas}} sin recoger."
   despensa: "Despensa: {raciones} raciones y {jarras} jarras. Toca para ver lo que cabe y lo que se hace."
   despensa_titulo: "Despensa"
   raciones: "Raciones"
@@ -117,6 +125,8 @@ tips:
   ya_tienes_donde_entrenar: "Ya tienes donde entrenar. Coge con el dedo a un héroe que esté en casa y suéltalo en la sala: la barra sobre su cabeza dice cuánto le falta para el siguiente punto. Cada sala tiene un tope; mejorándola, se llega más lejos."
   todo_el_oro_se: "Todo el oro se guarda en la cámara del tesoro, y ya casi no cabe más: lo que sobre se perderá. Mejórala (o, cuando puedas hacer obras, hazla más grande). Su nivel es también la cerradura que tendrían que forzar los bandidos."
   hace_falta_un_cronista: "Si estás leyendo esto es que alguien ha arreglado El Roble. Yo no pude: la obra costaba lo que nunca tuve. Pero el árbol solo no cuenta nada, hace falta un cronista que sepa leerlo. Hubo uno que se ofreció, fray Ovidio, de los de la mesa del rincón. Me escribió y no le contesté: me daba apuro decirle que no había dinero ni para la primera teja. Aquí te dejo su carta. Contéstale tú, que a mí ya no me toca."
+  # El primer reto (El Palomar, con Beta).
+  esa_paloma_vieja_es: "Esa paloma vieja es Migas. Cuando se hundió la torre se fueron todas menos ella. Ya que la has arreglado, dale algo que hacer: reta al muñeco de paja. Migas lleva el reto, vuelve con la respuesta y peleáis. A los amigos se les reta igual, y contestan bastante más."
 when:
   dias: "{n, plural, one {# día} other {# días}}"
   dias_corto: "{n}d"
@@ -305,6 +315,8 @@ strangercard:
   vuelve_en_cama_dias: "Vuelve en cama {veil_bed} días, sin ánimo ({veil_days} días con la moral −{veil_cap} de tope) y con un rasgo para siempre:"
   que_se_vaya: "Que se vaya"
 mats:
+  # Los materiales en una línea, encima del arcón; {lista}: «Hierro: 12/40, Cuero: …».
+  linea: "Materiales. {lista}"
   vender: "Vender"
   vender_n: "Vender {n}: {oro} monedas"
   vender_todo: "Vender todos ({n}): {oro} monedas"

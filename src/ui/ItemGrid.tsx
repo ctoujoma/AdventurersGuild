@@ -1,7 +1,7 @@
 /**
  * El equipo en rejilla: cada objeto es una casilla que dice de un vistazo su rareza (el marco),
  * la mejora del taller (+N), si tiene ventaja (estrella), lo que sube (dos fichas, la principal
- * más grande) y quién lo lleva (su inicial). Un toque corto la elige; manteniendo pulsado (o con
+ * más grande) y quién lo lleva (su retrato). Un toque corto la elige; manteniendo pulsado (o con
  * el ratón encima) sale un recuadro con todo lo demás.
  */
 import { tierOf } from '../art/tiers';
@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { tallerDe, temperCost } from '../core/crafting';
 import { subidaDe } from '../core/templado';
 import { SLOT_NAMES, priceOf, slotOf } from '../core/gear';
-import type { Item } from '../core/model';
+import type { Hero, Item } from '../core/model';
 import type { SkillId } from '../core/party';
 import { RARITY_NAMES, itemName, perkLine, perkName, perkText } from '../data/items';
 import { isBeta } from '../core/motor/beta';
@@ -20,10 +20,13 @@ import { GanaChapa, VaChapa, ganaTexto } from './Provecho';
 import { PiezaCifras } from './PiezaCifras';
 import { ROOMS } from '../data/rooms';
 import { haptic } from '../platform/haptics';
+import { PorTandas } from './PorTandas';
 import { ItemImage, itemProps, modeloDe } from './ItemImage';
 import { ARMAS, armaDeObjeto } from '../core/armas';
 import { ArmaLinea, TipoIcon } from './armaVista';
 import { Icon } from './icons';
+import { Portrait } from './Portrait';
+import { heroFrame, lookOf } from './view';
 import { t, tx } from '../textos';
 import { skillName } from '../data/labels';
 
@@ -54,6 +57,8 @@ export interface GridEntry {
   it: Item;
   /** Quién lo lleva puesto (su nombre), si alguien. */
   who?: string;
+  /** Y su retrato, en la esquina de la casilla. */
+  hero?: Hero;
   /** Clave única en la rejilla (un objeto puesto y otro del arcón pueden compartir id). */
   key: string;
   /** Con Beta, al equipar: su efecto ya se lo da otra pieza que lleva (dos no se suman, T2.4). */
@@ -63,6 +68,12 @@ export interface GridEntry {
   /** Con Beta, al equipar: lo que gana con ella, y si es de las mejores para él (resaltada). */
   prov?: Provecho;
   mejor?: boolean;
+  /** Se vende esta noche si no se hace sitio (la luna) o lleva candado. */
+  noche?: boolean;
+  candado?: boolean;
+  /** Vendiendo varias: si está marcada, y lo que dan por ella (en vez de lo que sube). */
+  marca?: boolean;
+  precio?: number;
 }
 
 /**
@@ -148,7 +159,7 @@ export function ItemTile({
   onPick: () => void;
   onTip: (el: HTMLElement | null) => void;
 }) {
-  const { it, who, aviso, no, prov, mejor } = e;
+  const { it, who, hero, aviso, no, prov, mejor, noche, candado, marca, precio } = e;
   const arma = isBeta() ? armaDeObjeto(it) : null;
   const tipo = arma && ARMAS[arma].tipo;
   const stats = itemStats(it);
@@ -170,22 +181,27 @@ export function ItemTile({
     aviso ?? '',
     no ?? '',
     prov ? ganaTexto(prov) : '',
+    noche ? t('paneles.arcon.se_va') : '',
+    candado ? t('paneles.arcon.lleva_candado') : '',
+    precio !== undefined ? t('ficha.itemgrid.vale_monedas', { price_of: precio }) : '',
   ]
     .filter(Boolean)
     .join(', ');
   return (
     <button
       ref={ref}
-      class={`item-tile tier-${tierOf(it.rarity)} ${selected ? 'is-sel' : ''} ${no ? 'is-no' : ''} ${mejor ? 'is-mejor' : ''}`}
+      class={`item-tile tier-${tierOf(it.rarity)} ${selected || marca ? 'is-sel' : ''} ${no ? 'is-no' : ''} ${mejor ? 'is-mejor' : ''}`}
       aria-label={label}
       aria-disabled={no ? true : undefined}
-      aria-pressed={selected}
+      aria-pressed={selected || !!marca}
       {...gesto}
       onClick={() => {
         // Lo que se mantuvo pulsado para leer no se elige al soltar.
         if (leido()) return;
         // La que no se puede poner solo se lee.
         if (no) return onTip(ref.current);
+        // El recuadro taparía lo que sale al elegirla.
+        onTip(null);
         onPick();
       }}
     >
@@ -207,7 +223,21 @@ export function ItemTile({
       {prov && <GanaChapa p={prov} />}
       {prov && <VaChapa p={prov} it={it} />}
       {no && <span class="item-no">{no}</span>}
-      {no ? null : isBeta() ? (
+      {(noche || candado) && (
+        <span class={`item-tag ${noche ? 'is-noche' : ''}`} aria-hidden="true">
+          <Icon name={noche ? 'moon' : 'candado'} size={12} />
+        </span>
+      )}
+      {marca !== undefined && (
+        <span class={`item-marca ${marca ? 'is-on' : ''}`} aria-hidden="true">
+          {marca && <Icon name="check" size={12} />}
+        </span>
+      )}
+      {precio !== undefined ? (
+        <span class="item-precio">
+          <Icon name="coin" size={10} /> {precio}
+        </span>
+      ) : no ? null : isBeta() ? (
         // Con Beta (T2.3): lo que da en la pelea, en iconos, o, si nada, su ventaja.
         <PiezaCifras it={it} size={12} />
       ) : (
@@ -222,7 +252,11 @@ export function ItemTile({
           ))}
         </span>
       )}
-      {who && <span class="item-who">{who[0]}</span>}
+      {hero && (
+        <span class="item-who" aria-hidden="true">
+          <Portrait look={lookOf(hero)} scale={1} alive={false} frame={heroFrame(hero)} />
+        </span>
+      )}
     </button>
   );
 }
@@ -328,6 +362,9 @@ export function ItemTip({ e, at }: { e: Omit<GridEntry, 'key'>; at: DOMRect }) {
   );
 }
 
+/** Cuántas casillas se montan de cada vez: algo más de lo que cabe en un móvil sin deslizar. */
+const TANDA = 28;
+
 /**
  * La rejilla. `selected` y `onPick` son la casilla elegida (un toque); el recuadro lo lleva ella
  * sola (pulsación larga en el móvil, ratón encima en el ordenador) y se va con el siguiente toque.
@@ -351,17 +388,29 @@ export function ItemGrid({
   const shown = tip && entries.find((e) => e.key === tip.key);
   return (
     <>
-      <div class="item-grid" role="group" aria-label={label} data-tut={tut}>
-        {entries.map((e) => (
-          <ItemTile
-            key={e.key}
-            e={e}
-            selected={selected === e.key}
-            onPick={() => onPick(selected === e.key ? null : e.key)}
-            onTip={(el) => setTip(el ? { key: e.key, at: el.getBoundingClientRect() } : null)}
-          />
-        ))}
-      </div>
+      <PorTandas
+        class="item-grid"
+        role="group"
+        aria-label={label}
+        data-tut={tut}
+        n={entries.length}
+        tanda={TANDA}
+        forma="hueco-casilla"
+        ya
+      >
+        {(i) => {
+          const e = entries[i]!;
+          return (
+            <ItemTile
+              key={e.key}
+              e={e}
+              selected={selected === e.key}
+              onPick={() => onPick(selected === e.key ? null : e.key)}
+              onTip={(el) => setTip(el ? { key: e.key, at: el.getBoundingClientRect() } : null)}
+            />
+          );
+        }}
+      </PorTandas>
       {/* Fuera del panel: dentro, su animación descoloca lo que va en posición fija. */}
       {shown && tip && createPortal(<ItemTip e={shown} at={tip.at} />, document.body)}
     </>

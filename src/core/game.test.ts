@@ -541,11 +541,11 @@ describe('hay que salir de aventura', () => {
 
   it('sin encargos, la fama baja (como mucho al rango de abajo) y se avisa al perder y al recuperar', () => {
     const s = newGame('olvido');
-    s.rep = 301;
+    s.rep = RANKS[4]!.at + 1;
     s.rankSeen = 4;
     s.quiet = QUIET_AFTER;
     let n = endDay(s);
-    expect(n.rep).toBeLessThan(300);
+    expect(n.rep).toBeLessThan(RANKS[4]!.at);
     expect(n.rankLost).toBe(4);
     expect(n.dawn.some((e) => /se empieza a olvidar/.test(tx(e.t)))).toBe(true);
     expect(n.dawn.some((e) => /baja a oro/.test(tx(e.t)))).toBe(true);
@@ -553,10 +553,10 @@ describe('hay que salir de aventura', () => {
     n = endDay(endDay({ ...n, rep: RANKS[3]!.at + 1 }));
     expect(n.rep).toBe(RANKS[3]!.at);
     // Con el juego cerrado no baja.
-    const shut = endDay({ ...s, rep: 250 }, true);
-    expect(shut.rep).toBeGreaterThanOrEqual(250);
+    const shut = endDay({ ...s, rep: 650 }, true);
+    expect(shut.rep).toBeGreaterThanOrEqual(650);
     // Al recuperarlo, se cuenta.
-    n = endDay({ ...n, rep: 320, quiet: 0 });
+    n = endDay({ ...n, rep: RANKS[4]!.at + 20, quiet: 0 });
     expect(n.rankLost).toBeUndefined();
     expect(n.dawn.some((e) => /vuelve a ser de platino/.test(tx(e.t)))).toBe(true);
   });

@@ -21,30 +21,50 @@ export type Suggestion = { ids: string[] } | { why: string };
 /** Quién puede ir hoy: en casa, sin guardia (y sin la guardia no queda la puerta sola). */
 const free = (s: GameState) => s.heroes.filter((h) => h.status === 'ok' && !h.guard);
 
+/** Por qué no se puede sugerir a nadie (no hay nadie libre), o null. */
+export function nadieLibre(s: GameState): string | null {
+  if (free(s).length) return null;
+  return t(
+    s.heroes.some((h) => h.status === 'ok') ? 'grupo.todos_de_guardia' : 'grupo.nadie_en_casa',
+  );
+}
+
 export function suggestParty(s: GameState, questId: string): Suggestion {
+  const sigue = partyRun(s, questId);
+  for (;;) {
+    const r = sigue();
+    if (r) return r;
+  }
+}
+
+/**
+ * Lo mismo que `suggestParty`, a trozos: cada llamada prueba los grupos que empiezan por uno de los
+ * libres y da null mientras queden. Con cincuenta héroes son 250.000 grupos por encargo, y de una vez
+ * la pantalla se quedaba parada (`ui/outlooks.ts` los reparte).
+ */
+function partyRun(s: GameState, questId: string): () => Suggestion | null {
   const q = s.quests.find((x) => x.id === questId);
-  if (!q) return { why: t('partida.error.encargo') };
+  if (!q) return () => ({ why: t('partida.error.encargo') });
+  const why = nadieLibre(s);
+  if (why) return () => ({ why });
   const pool = free(s);
-  if (!pool.length)
-    return {
-      why: t(
-        s.heroes.some((h) => h.status === 'ok') ? 'grupo.todos_de_guardia' : 'grupo.nadie_en_casa',
-      ),
-    };
   const score = (party: Hero[]) =>
-    questEstimate(q, party, s.fac).total -
+    questEstimate(q, party, s.fac, s.arbol).total -
     party.filter((h) => h.morale < MORALE_LOW).length * LOW_MORALE;
   // El mejor grupo de cada tamaño, probando todas las combinaciones. Las cuentas van sumando
   // números ya hechos (`partyScorer`): con muchos héroes son decenas de miles de grupos.
   const bestOf: { party: Hero[]; v: number }[] = [];
-  const sums = partyScorer(q, pool, s.fac);
+  const sums = partyScorer(q, pool, s.fac, s.arbol);
   const low = pool.map((h) => h.morale < MORALE_LOW);
   const proud = pool.map((h) => h.traits.some((x) => x.id === 'arrogante' && !x.hidden));
   const pick: number[] = [];
-  /** `boss`: el nivel del primer arrogante del grupo (0, ninguno); `min`: el nivel más bajo. */
-  const walk = (from: number, lows: number, boss: number, min: number) => {
+  /**
+   * Los grupos que siguen con uno de `from` a `to`. `boss`: el nivel del primer arrogante del grupo
+   * (0, ninguno); `min`: el nivel más bajo.
+   */
+  const walk = (from: number, to: number, lows: number, boss: number, min: number) => {
     if (pick.length >= q.slots) return;
-    for (let i = from; i < pool.length; i++) {
+    for (let i = from; i < to; i++) {
       const h = pool[i]!;
       const nowBoss = boss || (proud[i] ? h.lvl : 0);
       const nowMin = Math.min(min, h.lvl);
@@ -56,35 +76,56 @@ export function suggestParty(s: GameState, questId: string): Suggestion {
       const v = total - nowLows * LOW_MORALE;
       const k = pick.length - 1;
       if (!bestOf[k] || v > bestOf[k].v) bestOf[k] = { party: pick.map((x) => pool[x]!), v };
-      walk(i + 1, nowLows, nowBoss, nowMin);
+      walk(i + 1, pool.length, nowLows, nowBoss, nowMin);
       pick.pop();
       sums.pop();
     }
   };
-  walk(0, 0, 0, Infinity);
-  // De menos a más gente: cada uno de más tiene que ganar lo suyo.
-  const gana = engineNuevo() >= 2 && bossOf(q) ? 0 : GAIN;
-  let chosen: { party: Hero[]; v: number } | undefined;
-  for (const b of bestOf) {
-    if (!b) continue;
-    if (!chosen || b.v >= chosen.v + gana * (b.party.length - chosen.party.length)) chosen = b;
-  }
-  // Primero, el que más ayuda por sí solo.
-  const solo = new Map(chosen?.party.map((h) => [h, score([h])]));
-  const party = (chosen?.party ?? []).sort((a, b) => solo.get(b)! - solo.get(a)!);
-  if (!party.length) return { why: t('grupo.nadie_puede') };
-  return { ids: party.map((h) => h.id) };
+  const elige = (): Suggestion => {
+    // De menos a más gente: cada uno de más tiene que ganar lo suyo.
+    const gana = engineNuevo() >= 2 && bossOf(q) ? 0 : GAIN;
+    let chosen: { party: Hero[]; v: number } | undefined;
+    for (const b of bestOf) {
+      if (!b) continue;
+      if (!chosen || b.v >= chosen.v + gana * (b.party.length - chosen.party.length)) chosen = b;
+    }
+    // Primero, el que más ayuda por sí solo.
+    const solo = new Map(chosen?.party.map((h) => [h, score([h])]));
+    const party = (chosen?.party ?? []).sort((a, b) => solo.get(b)! - solo.get(a)!);
+    if (!party.length) return { why: t('grupo.nadie_puede') };
+    return { ids: party.map((h) => h.id) };
+  };
+  let primero = 0;
+  return () => {
+    if (primero < pool.length) {
+      walk(primero, primero + 1, 0, 0, Infinity);
+      primero++;
+    }
+    return primero < pool.length ? null : elige();
+  };
 }
 
 /** Cómo saldría un encargo con el grupo sugerido (lo que dice la nota del tablón). */
 export type Outlook = { ids: string[]; est: Estimate } | { why: string };
 
 export function outlook(s: GameState, questId: string): Outlook {
-  const r = suggestParty(s, questId);
-  if ('why' in r) return r;
-  const q = s.quests.find((x) => x.id === questId)!;
-  const party = r.ids.map((id) => s.heroes.find((h) => h.id === id)!);
-  return { ids: r.ids, est: questEstimate(q, party, s.fac) };
+  const sigue = outlookRun(s, questId);
+  for (;;) {
+    const r = sigue();
+    if (r) return r;
+  }
+}
+
+/** Lo mismo que `outlook`, a trozos: null mientras le quede. */
+export function outlookRun(s: GameState, questId: string): () => Outlook | null {
+  const sigue = partyRun(s, questId);
+  return () => {
+    const r = sigue();
+    if (!r || 'why' in r) return r;
+    const q = s.quests.find((x) => x.id === questId)!;
+    const party = r.ids.map((id) => s.heroes.find((h) => h.id === id)!);
+    return { ids: r.ids, est: questEstimate(q, party, s.fac, s.arbol) };
+  };
 }
 
 /**

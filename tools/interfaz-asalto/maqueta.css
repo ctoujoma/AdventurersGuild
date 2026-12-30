@@ -1,0 +1,25 @@
+/* La maqueta «Los asaltos, en la escena» (lo común, en `interfaz-pelea/maqueta.css`). */
+.ca-juego {
+  position: absolute;
+  inset: 0;
+  /* Lo fijo del juego, dentro de su hueco. */
+  transform: translateZ(0);
+}
+.ca-empieza {
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  bottom: 24px;
+  box-sizing: border-box;
+  width: min(94%, 460px);
+  padding: 14px 18px 18px;
+  border: 3px solid #feae34;
+  background: #181425;
+  transform: translateX(-50%);
+}
+.ca-empieza p {
+  margin: 0 0 8px;
+}
+.mq .ca-empieza .mq-ya {
+  margin-top: 8px;
+}

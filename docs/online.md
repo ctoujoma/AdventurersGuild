@@ -54,18 +54,18 @@ Lo contestado está abajo.
 - **J2:** todo por turnos y en directo solo los duelos. **J3:** armas romas (heridas sí, muertes
   no), con **apuestas de oro o materiales** si los dos quieren. **J4:** el héroe prestado no
   muere. **J5:** en la expedición conjunta se reparte a partes iguales, con **hasta 6 héroes** en
-  total. **J6 (para más adelante):** regalos (una ronda a un amigo), visitar su taberna en directo
-  con propina, torneo mensual y caravanas de materiales. El gremio rival no se eligió.
+  total. **J6 (para más adelante):** regalos (una ronda, materiales o equipo, **hecho**), visitar su taberna en directo
+  con propina (**hecho**: [`palomar.md`](palomar.md)), torneo mensual y caravanas de materiales (**hechas**, como regalo). El gremio rival no se eligió.
 - **El duelo espera al rework del combate.**
 
 ## Plan por fases
 
 1. **Emparejar** (hecho y publicado el 25 de diciembre): código de 5 letras y el puente (`puente/`, con su
    `README.md`), que pasa los mensajes si no se puede conectar directamente.
-2. **Amigos** (hecho y probado en móviles): abajo, «Los amigos». De momento, en «Pruebas
-   multijugador»; pasará al Palomar cuando exista.
-3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Quedan la
-   **gaceta** y llevarlo al Palomar (encargo: [`encargos/palomar.md`](encargos/palomar.md)).
+2. **Amigos** (hecho y probado en móviles): abajo, «Los amigos». Con Beta, en El Palomar
+   ([`palomar.md`](palomar.md)).
+3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Está en El Palomar, con la
+   **gaceta** encima ([`palomar.md`](palomar.md)).
 4. **Steam y Play Store:** antes de publicar, resolver el **envío a Supabase**
    ([`telemetria.md`](telemetria.md)): hoy manda el nombre del gremio y la partida entera sin preguntar (se apaga
    en Ajustes). Pedir permiso o recortarlo, y contarlo en la página de privacidad y en la ficha de cada tienda.
@@ -79,20 +79,32 @@ quien defiende: mandar a los que atacan pide el asedio en los dos sentidos (F5 d
 
 **El juego que va encima**, sin orden cerrado: dónde va la Arena (sala normal, jardín o tejado: bocetos),
 el Palomar, asaltar la taberna de un amigo (por turnos), apuestas y heridas en los duelos; y más
-adelante, jefe de la comarca, expedición conjunta (hasta 6 héroes), regalos, visitas con propina, torneo
+adelante, jefe de la comarca, expedición conjunta (hasta 6 héroes), regalos, torneo
 mensual y caravanas. Los contadores del tablón y el registro de lo épico (`core/feats.ts`) se pueden
 hacer ya, sin servidor.
 
 ## Los amigos (fase 2)
 
-- **Guardarse:** ya juntos, uno lo pide y el otro acepta. Cada juego lleva su lista (`platform/amigos.ts`,
+- **Código fijo y peticiones** (27 de diciembre): al ponerse apodo, cada jugador tiene un código de 8 letras
+  (`BCDF-GHJK`), siempre el mismo, con su enlace (`#amigo=…`). Con él se le pide amistad aunque no esté: la petición
+  espera en su buzón y contesta cuando entre; el que pidió se entera al volver. Se puede sacar otro o borrarlo.
+  Pantallas: `ui/AmistadPalomar.tsx`. El código de 5 letras queda para los duelos sueltos.
+- **Apodo:** libre, 20 letras; se pide al reparar El Palomar y se cambia en la pestaña Amigos. Los amigos lo ven con la
+  taberna debajo. Puede repetirse (quien distingue es el código). En la Comarca no sale. Es del navegador, no de la
+  partida. Con Steam o Google (fase 4), se propondrá el de esa cuenta.
+- **Contra pesados:** 20 peticiones pendientes como mucho, de cada lado. Al rechazado no se le dice y su petición no
+  vuelve a salir en 30 días; las de quien se ha quitado se rechazan solas (`quitados`). Nadie entra en la lista de otro
+  sin que se lo pida: el «sí» solo vale si había petición.
+- **Guardarse tras un duelo** (también vale): ya juntos, uno lo pide y el otro acepta. Cada juego lleva su lista (`platform/amigos.ts`,
   en `localStorage`, hasta 40) y una llave al azar; quién eres sale de ella (su huella). Sin cuentas. Si se
   borran los datos del navegador, se pierde (fase 4).
 - **Quién está y retar:** con Beta y algún amigo, el juego se conecta a su **buzón** en el puente
   (`puente/buzon.ts`), también desde la taberna. «Está» es tener el juego delante. El reto lleva el código de
   una sala; sale un aviso encima de la taberna (no a medio asalto) y dura 2 minutos. Con el duelo
   abierto, el reloj de la taberna se para.
-- **Privacidad:** el puente no guarda listas ni nombres: los ve mientras se está conectado. Solo se ven los
+- **Privacidad:** el puente no guarda las listas de amigos: las ve mientras se está conectado. De quien tiene apodo
+  guarda su código y las peticiones (apodo y taberna de quien las manda) hasta que se contestan o pasan 30 días. Sin
+  apodo no guarda nada. Solo se ven los
   que se tienen los dos.
 - **Quitar** hace también de bloquear: el otro deja de verte y no puede retarte.
 - **Volver si se corta** (`platform/puente.ts`, `hilo.ts`): la sala sigue abierta toda la partida. A los 6 s
@@ -101,7 +113,7 @@ hacer ya, sin servidor.
 
 ## El tablón (fase 3)
 
-- **Dónde:** pestaña «Tablón» de «Pruebas multijugador». Amigos y Comarca, y cuatro cifras: fama, jefes,
+- **Dónde:** en El Palomar ([`palomar.md`](palomar.md)), planta de la posta (nivel 2). Amigos y Comarca, y cuatro cifras: fama, jefes,
   asaltos y encargos. Al lado, el rango de siempre; en la Comarca, el podio del mes pasado.
 - **Copa de temporada** (26 de diciembre): los tres primeros en fama de la Comarca se llevan una de oro, plata
   o bronce. Es un trofeo como los demás: arcón, pared del salón, se vende y lo pueden robar. Se mira una vez al
@@ -127,7 +139,7 @@ hacer ya, sin servidor.
 
 Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, sin tocar la partida.
 
-- **Probarlo:** con Beta, «Pruebas multijugador» en el menú principal (`duelo/DueloApp.tsx`), los dos
+- **Probarlo:** con Beta, en El Palomar reparado o, en modo prueba, «Pruebas multijugador» en el menú principal (`duelo/DueloApp.tsx`), los dos
   desde su juego. El enlace de la invitación abre la página suelta (`/duelo/`), que es la misma
   pantalla: si el amigo ya juega en ese navegador, sale con su taberna y sus héroes; si no, con
   héroes de prueba. `npm run duelo` la deja también en un fichero para mandar
@@ -138,7 +150,7 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
     de verdad. Los de prueba, al nivel de los suyos.
   - **Igualados:** todos a nivel 10 con la ficha de su clase; se eligen especial, reacción y arma (el
     árbol entero).
-  La partida solo se lee; todos salen con la vida entera, sin heridas ni pérdidas. Pausa de 6 s para
+  La partida solo se lee; todos salen con la vida entera, sin heridas ni pérdidas. Pausa de 15 s para
   elegir blancos, sin «Auto», al mejor de tres.
 - **Cómo va** (de dentro afuera):
   - `core/duelo.ts`: héroes contra héroes con el motor de siempre, sin tocarlo (el «espejo» y los
@@ -182,7 +194,7 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
     cifras), en cada sentido. Para uno corto hace falta un sitio donde encontrarse (el puente).
 - **Sin probar:** dos casas de verdad, Firefox y Safari. Sin TURN, en algunas redes no conectará
   (lo avisa a los 30 s).
-- **Lo que no hace:** apuestas ni heridas. La Trampa no espera (nadie salta ni carga): actúa al momento. Desviar no para el segundo
+- **Lo que no hace:** apuestas ni heridas. La Trampa no espera: actúa al momento. Desviar no para el segundo
   tiro y las inmunidades (Antídoto, Liberar) aún no valen contra especiales de héroe.
 
 ## Una sola escena de pelea (aprobado por el usuario, 25 dic)
@@ -202,7 +214,7 @@ oye: ni reglas ni motor. Los asaltos a la taberna (otra escena, en 3D) quedan fu
 momento; en «Igualados» se ve la armadura de cada uno y el arma elegida (con su aspecto, si es la que lleva
 puesta); y el final va con cámara lenta y cartel, como en los jefes. El instante quieto y la cámara lenta son
 solo del dibujo: `Partida.mueve` y `core/duelo-sincro.ts` no se tocan. Sin cámara lenta al
-avisar de algo que puedes parar ni maestrías de arma: cambiarían el ritmo de los dos.
+avisar de algo que puedes parar: cambiaría el ritmo de los dos. (Las maestrías de arma cuentan desde el 29 dic.)
 
 **Quién:** el paso 0 lo puede hacer un agente sin chocar con el rework de la interfaz (núcleo y
 plataforma). El paso 1 es de arte o interfaz. El paso 2, el agente principal, tras el combate.

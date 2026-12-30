@@ -15,6 +15,7 @@ import type { HeroLook, HeroMarks } from '../art/heroes/look';
 import { INK } from '../art/intenciones';
 import { ABILITIES, alive, skillCharge, type AbilityId } from '../core/fight';
 import type { FightUnit } from '../core/fight';
+import { colorEspecial } from './BotonHeroe';
 import { Life } from './FightHud';
 import { aCola, whyText, type ActView } from './intenciones';
 import { PixIcon, QuienIcon } from './PixIcon';
@@ -91,8 +92,8 @@ interface Props {
   /** Una nota encima (la repetición: «las habilidades las lanzó su IA»). */
   tag?: string;
   /**
-   * La pausa del principio (T4.4): se coloca y se eligen blancos; los botones, en cola (T4.5:
-   * deja programado lo primero que hará).
+   * La pausa del principio (T4.4): se eligen blancos. En vez de los botones con su recarga, qué
+   * lleva cada uno: icono de su color y nombre (usuario, 28 dic).
    */
   colocando?: boolean;
 }
@@ -102,14 +103,11 @@ function ActButton({
   a,
   who,
   playing,
-  pausa,
   onClick,
 }: {
   a: ActView;
   who: string;
   playing: boolean;
-  /** La pausa del principio: tocarlo lo deja en cola (T4.5). */
-  pausa?: boolean;
   onClick: () => void;
 }) {
   const resp = a.kind === 'respuesta';
@@ -125,7 +123,7 @@ function ActButton({
       class={`tc-act ${resp ? 'is-resp' : ''} ${a.ready ? 'is-ready' : ''} ${a.now ? 'is-now' : ''} ${off ? 'is-off' : ''} ${a.counter ? 'is-counter' : ''}`}
       style={{ '--c': color }}
       data-act={a.id}
-      disabled={!playing || !(a.ready || aCola(a, pausa))}
+      disabled={!playing || !(a.ready || aCola(a))}
       title={why ? `${a.name} (${why}): ${a.text}` : `${a.name}: ${a.text}`}
       aria-label={why ? `${who}: ${a.name} (${why})` : `${who}: ${a.name}`}
       onClick={onClick}
@@ -155,6 +153,24 @@ function ActButton({
       {a.queued && <em class="tc-act-cola">{t('peleas.cola.marca')}</em>}
       {a.quien && <QuienIcon quien={a.quien} color="#e9e4f2" />}
     </button>
+  );
+}
+
+/** Lo que lleva, sin más: el icono de su color y el nombre (la pausa del principio). */
+function Lleva({ acts }: { acts: ActView[] }) {
+  return (
+    <ul class="tc-lleva">
+      {acts.map((a) => (
+        <li key={a.kind} title={`${a.name}: ${a.text}`}>
+          <PixIcon
+            id={a.icon}
+            color={a.kind === 'respuesta' ? a.color! : colorEspecial(a.id)}
+            size={14}
+          />
+          <span>{a.name}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -257,39 +273,42 @@ export function FightCrew({
                   </span>
                 </span>
               </button>
-              <span class={`tc-acts ${h.acts ? 'is-dual' : ''}`}>
-                {h.acts ? (
-                  h.acts.map((a) => (
-                    <ActButton
-                      key={a.kind}
-                      a={a}
-                      who={h.name}
-                      playing={playing && !h.down}
-                      pausa={colocando}
-                      onClick={() => onAct?.(h.id, a)}
-                    />
-                  ))
-                ) : (
-                  <>
-                    {skill && (
-                      <button
-                        class="tc-skill"
-                        disabled={!playing || !ready}
-                        title={`${skill.name}: ${skill.text}`}
-                        aria-label={
-                          ready
-                            ? `${h.name}: ${skill.name}`
-                            : t('paneles.fightcrew.cargando', { nombre: skill.name })
-                        }
-                        onClick={() => onSkill(h.id)}
-                      >
-                        <i style={{ width: `${Math.round(Math.min(1, h.charge) * 100)}%` }} />
-                        <span>{skill.name}</span>
-                      </button>
-                    )}
-                  </>
-                )}
-              </span>
+              {colocando && h.acts ? (
+                <Lleva acts={h.acts} />
+              ) : (
+                <span class={`tc-acts ${h.acts ? 'is-dual' : ''}`}>
+                  {h.acts ? (
+                    h.acts.map((a) => (
+                      <ActButton
+                        key={a.kind}
+                        a={a}
+                        who={h.name}
+                        playing={playing && !h.down}
+                        onClick={() => onAct?.(h.id, a)}
+                      />
+                    ))
+                  ) : (
+                    <>
+                      {skill && (
+                        <button
+                          class="tc-skill"
+                          disabled={!playing || !ready}
+                          title={`${skill.name}: ${skill.text}`}
+                          aria-label={
+                            ready
+                              ? `${h.name}: ${skill.name}`
+                              : t('paneles.fightcrew.cargando', { nombre: skill.name })
+                          }
+                          onClick={() => onSkill(h.id)}
+                        >
+                          <i style={{ width: `${Math.round(Math.min(1, h.charge) * 100)}%` }} />
+                          <span>{skill.name}</span>
+                        </button>
+                      )}
+                    </>
+                  )}
+                </span>
+              )}
             </li>
           );
         })}

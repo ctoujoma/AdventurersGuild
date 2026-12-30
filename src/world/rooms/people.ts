@@ -298,6 +298,8 @@ export interface Goal {
   /** De pie: a qué profundidad se queda (delante de su mueble, junto a quien charla…). */
   stand?: number;
   bed?: BedSpot;
+  /** De visita a El Palomar: el último rellano de su escalera, y de ahí al tramo de la torre. */
+  torre?: boolean;
 }
 
 export interface Resident {

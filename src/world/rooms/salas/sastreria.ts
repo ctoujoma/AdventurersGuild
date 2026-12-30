@@ -16,6 +16,7 @@ import {
   FREE,
   MID,
   WALL,
+  WIN_HALF,
   W,
   at,
   bx,
@@ -31,6 +32,7 @@ import {
   type WallCtx,
 } from './kit';
 import * as Grand from './cuatro-muebles';
+import { alfombraLarga, cortina, pintura } from './telas';
 import { shelf, web } from './piezas';
 import { cloth, type Cloth } from './tintes';
 
@@ -299,7 +301,7 @@ function pattern(b: PixelBuffer, x: number, y: number, kind: number) {
   }
 }
 
-function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: WallCtx): void {
+function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin, top }: WallCtx): void {
   if (ruin) return;
   const w = cells.at(-1)!.x1;
   const lvl = room.level;
@@ -315,6 +317,10 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
       if (lvl >= 2) pattern(b, x0 + Math.round((x1 - x0) / 2) - 6, 14, s.i);
     }
   }
+  // Pintada: la cortina del probador, en el rincón de la derecha.
+  const c = pintura(room);
+  const rincon = bx(cells.at(-1)!.win + WIN_HALF) + 2;
+  if (c && b.w - rincon >= 10) cortina(b, rincon, 10, b.w - rincon - 1, top + 12, c);
   // Sin ventana, en su sitio: un patrón (o, en la del medio, unas tijeras grandes de muestra).
   cells.forEach((c, j) => {
     if (c.glass) return;
@@ -408,4 +414,10 @@ function ruin(room: Room, w: number): Thing[] {
   return t;
 }
 
-export const sastreria: RoomArt = { wall, things, ruin };
+/** Pintada, una alfombra a lo largo. */
+function floor(b: PixelBuffer, room: Room): void {
+  const c = pintura(room);
+  if (c) alfombraLarga(b, c);
+}
+
+export const sastreria: RoomArt = { wall, things, ruin, floor };

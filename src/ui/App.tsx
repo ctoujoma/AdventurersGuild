@@ -1,3 +1,4 @@
+import { goldCap } from '../core/vault';
 import { setBeta } from '../core/motor/beta';
 import { malArmados, sueltaEscudo } from '../core/equipar';
 import { armasViejas } from '../core/hilos';
@@ -16,6 +17,25 @@ import { hideLoader } from './loader';
 import { useMapAhead } from './mapAhead';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useBackButton } from '../platform/back';
+import { sinAbrir, visitas } from '../platform/visitas';
+import { AvisoVisita, conVisitas, esVisita, idVisita, nombreDe } from './Envios';
+import { nombreRegalo } from './Regalo';
+import { haloDe } from './halo';
+import {
+  BarraVisita,
+  BotonesVisita,
+  Etiqueta,
+  FichaVisita,
+  HojaDeVisita,
+  VeloVisita,
+  textoVuelta,
+  useCasaAbierta,
+  useVisita,
+  type HojaVisita,
+} from './Visita';
+import { useGrupoFuera } from './Practicar';
+import { VISITANTE } from './retrato';
+import { Vigia } from '../platform/vigia';
 import { Held } from './held';
 import { HoldHelp } from './HoldHelp';
 import { setFpsCap } from '../platform/frames';
@@ -47,10 +67,18 @@ import { peleaMontada, type Montaje } from '../core/campo';
 import { fuerzaPosible, nuevaBanda } from '../core/raids';
 import { Rng } from '../core/rng';
 import { canHireWorker } from '../core/workers';
-import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, WORK_END } from '../core/balance';
+import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, RONDA_MORAL, WORK_END } from '../core/balance';
+import { comoPartida } from '../core/compartida';
+import { brindan } from '../core/regalo';
 import { DECOR, FACADE, isDefaultName, PET_LINES } from '../data/custom';
 import { RUMORS, VISITORS, type VisitorKind } from '../data/visitors';
-import type { BossFight as BossFightRecord, Facilities, GameState, Heading } from '../core/model';
+import type {
+  BossFight as BossFightRecord,
+  Facilities,
+  GameState,
+  Heading,
+  Quest,
+} from '../core/model';
 import { FACILITY_INFO } from '../data/labels';
 import { loadRecords, mergeRecords, saveRecords } from '../platform/records';
 import { loadGame, saveGame, webStorage } from '../platform/storage';
@@ -60,6 +88,7 @@ import { cheat, testFight } from '../core/cheats';
 import { BossCall, BossFight, BossWait } from './BossFight';
 import { bossOf, fightRoster } from '../core/chains';
 import { visitable, visitaDe } from '../core/guaridas';
+import { escenaGuardian } from '../core/grandes';
 import { missionCombat } from '../core/combat';
 import { Dawn } from './Dawn';
 import { DayBar } from './DayBar';
@@ -86,6 +115,7 @@ import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
 import { NewsSlides } from './NewsSlides';
 import { GuideCards } from './GuideCards';
+import { GuiaGremio } from './GuiaGremio';
 import { cartaPorAbrir, encargoDeCarta, esRecordatorio, historiaDe } from '../core/cartas';
 import { faltaCronista, esDelCronista } from '../core/cronista';
 import { pendingNews, seenWith } from '../core/novedades';
@@ -98,11 +128,16 @@ import { SaveMenu } from './SaveMenu';
 import { UpdateBar } from './UpdateBar';
 import { SettingsMenu } from './SettingsMenu';
 import { CampoPruebas } from './CampoPruebas';
-import { DueloApp } from '../duelo/DueloApp';
+import { DueloApp, type Pide } from '../duelo/DueloApp';
 import { RetoLlega } from '../duelo/Amigos';
 import { amigos, type Reto } from '../platform/amigos';
-import { mandaTablon, miraPremio } from '../platform/tablon';
+import { entregaGaceta, pideGaceta, porLeer } from '../platform/gaceta';
+import { mandaTablon, miraGaceta, miraPremio } from '../platform/tablon';
+import { vuelveA } from '../core/crafting';
+import { apuntaOro } from '../core/cuenta';
+import { apuntaHechos } from '../core/gaceta';
 import { apuntaTemporada, conTrucos, mesDe } from '../core/temporada';
+import { useGaceta } from '../duelo/Gaceta';
 import { PerfMeter } from './PerfMeter';
 import type { WeatherKind } from '../world/weather';
 import {
@@ -116,15 +151,18 @@ import {
 } from '../platform/settings';
 import { Splash } from './Splash';
 import { Title } from './Title';
-import { nextTip } from './tips';
+import { PRIMER_RETO, nextTip } from './tips';
 import { canDrag, planDrop, planTask, type Drop, type Task } from './drop';
 import { UncleNote } from './UncleNote';
 import { TripSheet } from './TripSheet';
 import { ExpeditionSheet } from './ExpeditionSheet';
 import { ExpeditionView } from './ExpeditionView';
+import { HojaJuntos, VisorJuntos, esperaTuya, useJuntos, type Abre } from './Juntos';
+import { compartidas } from '../platform/compartidas';
 import { NextStep } from './NextStep';
 import { RoomCard } from './RoomCard';
-import { nextSteps } from './nextStep';
+import { miraEncargos, nextSteps } from './nextStep';
+import { outlookSabido, useOutlooks } from './outlooks';
 import { ExpIntro } from './ExpIntro';
 import { expOf } from './expedition';
 import { GLOW_SFX, type GlowLevel } from './glow';
@@ -150,10 +188,11 @@ import { HistoryPanel } from './panels/HistoryPanel';
 import { TablonPanel } from './panels/TablonPanel';
 import { priceOf } from '../core/gear';
 import { TabernaPanel } from './panels/TabernaPanel';
+import type { PiezasProps } from './panels/PiezasArcon';
 import { ArconPanel, type ArconTab } from './panels/ArconPanel';
 import { QuestSheet } from './QuestSheet';
 import { SceneView, type GameScene } from './SceneView';
-import { RaidCards, RaidHud } from './RaidCrew';
+import { RaidHud, RaidTira } from './RaidCrew';
 import { RaidCrewViejo } from './RaidCrewViejo';
 import { BossFightViejo } from './BossFightViejo';
 import { ExpFightReplayViejo } from './ExpFightReplayViejo';
@@ -162,6 +201,9 @@ import { ObrasPanel } from './panels/ObrasPanel';
 import { WorksBar, WorksDrawer, openAtGarden } from './WorksBar';
 import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
+import { ANADE, PalomarPanel, type Pestana } from './PalomarPanel';
+import { AvisoAmistad, invitacion } from './AmistadPalomar';
+import { conAmigos, useNidos } from './nidos';
 import { RobleVentana } from './RobleVentana';
 import { CRONISTA_ID } from './crew';
 import { entradaDeSala, type RobleEntrada } from './robleVista';
@@ -169,7 +211,9 @@ import type { Ranura } from './HeroHabilidades';
 import { flyToStash } from './flyCard';
 import { roomRect } from '../world/rooms/layout';
 import { useWorks } from './works';
+import { nivelPalomar, palomarDe, palomarOnline } from '../core/palomar';
 import { nivelRoble, robleDe, salaRoble } from '../core/roble';
+import type { Estancia } from '../world/rooms/palomar/estancias';
 import { LOCKED, hasRoble, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
 import { AwayList } from './AwayList';
@@ -186,7 +230,16 @@ import { applyUiStyle } from './pixelui';
 
 /** El mapa es la pestaña «Mapa»; el arcón, Héroes › Equipo; el correo, la campana. */
 type PanelId =
-  'tablon' | 'heroes' | 'gremio' | 'fuera' | 'libro' | 'bestiario' | 'casa' | 'sala' | 'historial';
+  | 'tablon'
+  | 'heroes'
+  | 'gremio'
+  | 'fuera'
+  | 'libro'
+  | 'bestiario'
+  | 'casa'
+  | 'sala'
+  | 'historial'
+  | 'palomar';
 
 interface Bubble {
   text: string;
@@ -198,6 +251,9 @@ interface Bubble {
   key: number;
 }
 
+/** Lo que se mira en la torre con cada pestaña de El Palomar. */
+const enLaTorre = (p: Pestana) =>
+  p === 'sala' ? 'palomar' : `palomar:${p === 'envios' ? 'polea' : p}`;
 const freshGame = () => newGame(Date.now().toString(36), { tutorial: true });
 
 /** Bocadillo de texto anclado a un punto de la escena: se mueve con la cámara. */
@@ -238,6 +294,21 @@ const CARTA_MS = 900;
 const NAME_BREATH = 18;
 /** Lo que dura la despedida de una expedición en la escena (ms). */
 const BYE_MS = 4200;
+/** Lo que la paloma lleva un regalo: hasta perderse de vista, saliendo de donde esté (ms). */
+const CARGA_MS = 11_000;
+
+/** Lo que suena con cada gesto de una visita. */
+const SUENA = { saluda: 'select', brinda: 'glint', rie: 'cheer' } as const;
+
+const NADIE: readonly string[] = [];
+/** La partida de después, con el oro de hoy, lo de la temporada y lo sonado (la gaceta) apuntados. */
+const apunta = (antes: GameState, despues: GameState): GameState =>
+  apuntaHechos(
+    antes,
+    apuntaTemporada(antes, apuntaOro(antes, despues), mesDe(Date.now())),
+    Date.now(),
+  );
+const NINGUNO: readonly Quest[] = [];
 
 export function App() {
   const [saved] = useState(loadGame);
@@ -278,8 +349,10 @@ export function App() {
     window.addEventListener('pointerdown', tap, { passive: true });
     return () => window.removeEventListener('pointerdown', tap);
   }, []);
-  /** La despedida de una expedición en la escena (EX13): unos 4 s antes de abrir su visor. */
+  /** La despedida de una expedición en la escena (EX13), hasta que sale el último del grupo. */
   const [bye, setBye] = useState<string | null>(null);
+  /** Su grupo ya ha salido: el visor se abre en cuanto no haya nada delante (ni sea de noche). */
+  const [visorListo, setVisorListo] = useState<string | null>(null);
   /** El tutorial corto de las expediciones (tras la carta del veterano o al abrir el mapa). */
   const [expIntro, setExpIntro] = useState(false);
   /** Informes de expediciones que acaban de volver: su «La mochila» sale sola en cuanto se pueda. */
@@ -332,7 +405,15 @@ export function App() {
     prueba?: boolean;
     /** Se juega la pelea que espera en una expedición («Jugar», T4.3): su id. */
     playExp?: string;
+    /** Les pilla por sorpresa: sin colocarse, y si se cierra a medias se resuelve sola. */
+    sorpresa?: boolean;
+    /** La han buscado ellos: se colocan siempre. */
+    buscada?: boolean;
+    /** Es de una expedición con un amigo: quiénes peleaban (`comoPartida`). */
+    casa?: GameState;
   } | null>(null);
+  /** La expedición con un amigo que se prepara, a la que se une o que se mira. */
+  const [juntos, setJuntos] = useState<Abre | null>(null);
   const [card, setCard] = useState<string | null>(null);
   /** La ventana de El Roble (con Beta), con la clase y el nodo que enseña. */
   const [roble, setRoble] = useState<RobleEntrada | null>(null);
@@ -376,6 +457,10 @@ export function App() {
   const whenFree = (fn: () => void) => held.when(busyRef.current, fn);
   /** Nada delante: ni paneles, ni cartas, ni notas. */
   const libreRef = useRef(false);
+  /** La taberna va lenta desde hace un rato (`platform/vigia.ts`). */
+  const [lento, setLento] = useState(false);
+  const vigilarRef = useRef(false);
+  const [vigia] = useState(() => new Vigia(() => setLento(true)));
   /** Salas cuya obra acaba de terminar: la campanita lo dice durante ese día. */
   const [worksDone, setWorksDone] = useState<string[]>([]);
   const prevGame = useRef(game);
@@ -403,23 +488,155 @@ export function App() {
   // Las piezas que se ganan; en el modo prueba, todas.
   const has = (id: UnlockId) => settings.tester || hasUnlock(game, id);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** La guía del gremio (`ui/GuiaGremio.tsx`). */
+  const [guiaOpen, setGuiaOpen] = useState(false);
+  const guiaAtras = useRef<() => void>(() => {});
+  const [, repinta] = useState(0);
   /** El Campo de pruebas (con Beta): su pantalla, abierta desde el menú principal o Ajustes. */
   const [campoOpen, setCampoOpen] = useState(false);
   /** Las pruebas del multijugador (con Beta): el duelo en directo, desde el menú principal. */
   const [dueloOpen, setDueloOpen] = useState(false);
+  /** Lo que se le pide al duelo desde El Palomar (retar a alguien, un código, uno rápido). */
+  const [pide, setPide] = useState<Pide | null>(null);
+  /** El amigo que se mira en El Palomar (al tocar su nido), o que se está añadiendo a otro. */
+  const [nido, setNido] = useState('');
+  /** La pestaña de El Palomar: la planta que se mira. */
+  const [planta, setPlanta] = useState<Pestana>('nidos');
   /** El reto de un amigo que se ha aceptado desde la taberna. */
   const [reto, setReto] = useState<Reto | null>(null);
-  const deLaCasa = hasGame ? customOf(game).name : '';
-  useEffect(
-    () => (settings.beta ? amigos.enciende(deLaCasa.slice(0, 20)) : undefined),
-    [settings.beta, deLaCasa],
+  const conPartida = hasGame || screen === 'game';
+  const deLaCasa = conPartida ? customOf(game).name : '';
+  // Lo de jugar con otros empieza con El Palomar reparado (y los postigos abiertos).
+  const online = settings.beta && conPartida && palomarOnline(game);
+  /** Se espera a quien se ha retado, con la torre a la vista: los que no han contestado. */
+  const [recado, setRecado] = useState<string[] | null>(null);
+  /** El regalo que lleva su paloma, mientras se va. */
+  const [carga, setCarga] = useState<{ que: 'barril' | 'paquete' } | null>(null);
+  useEffect(() => {
+    if (!carga) return;
+    const id = setTimeout(() => setCarga(null), CARGA_MS);
+    return () => clearTimeout(id);
+  }, [carga]);
+  const scene = useRef<GameScene | null>(null);
+  const gameRef = useRef(game);
+  /** De visita en la taberna de un amigo (la suya, parada). */
+  const visitaA = useVisita(scene, settings.calm, (id, v) => {
+    setHojaVisita(null);
+    setFichaVisita('');
+    scene.current?.setTime(clockRef.current / DAY_SECONDS);
+    scene.current?.home();
+    const h = gameRef.current.heroes.find((x) => x.id === id);
+    if (!v || !h || !visitas.anima()) return;
+    dispatch({ type: 'visitaVuelve', hero: id });
+    toast(textoVuelta(h, v));
+  });
+  const fuera = !!visitaA.paso;
+  const fueraRef = useRef(fuera);
+  fueraRef.current = fuera;
+  const [hojaVisita, setHojaVisita] = useState<HojaVisita>(null);
+  /** Lo que se ha tocado allí (ver `FichaVisita`), y el amigo que ha venido a la suya. */
+  const [fichaVisita, setFichaVisita] = useState('');
+  const [miraVisita, setMiraVisita] = useState('');
+  const propinaVa = useRef(0);
+  useCasaAbierta(online, conPartida, gameRef);
+  useGrupoFuera(online, gameRef);
+  useEffect(() => {
+    visitas.onDejado = (que, bien) => {
+      const amigo = visitas.visita?.amigo.nombre ?? '';
+      const n = propinaVa.current;
+      if (bien && que === 'propina') dispatch({ type: 'visitaDeja', n });
+      audio.play(!bien ? 'thud' : que === 'propina' ? 'coin' : 'select');
+      setHojaVisita(null);
+      toast(t(`visitas.${que}.${bien ? 'hecho' : 'no'}`, { amigo, n }));
+    };
+    visitas.onRegalo = ({ a, r, item }, bien, por) => {
+      const amigo = amigos.lista.find((x) => x.id === a)?.nombre ?? '';
+      if (bien) dispatch({ type: 'regaloManda', r, item });
+      audio.play(bien ? 'coin' : 'thud');
+      toast(t(`visitas.regalo.${bien ? 'hecho' : (por ?? 'fallo')}`, { amigo }));
+      // Que se vea salir a la paloma con él.
+      if (!bien || settings.calm || panel !== 'palomar') return;
+      openPanel(null);
+      scene.current?.focus('palomar:nidos');
+      setCarga({ que: r.k === 'ronda' ? 'barril' : 'paquete' });
+    };
+    visitas.onLlega = (x) => {
+      audio.play('open', 0.5);
+      setMiraVisita(idVisita(x));
+    };
+    visitas.onGesto = (x, que) => {
+      if (fueraRef.current) return;
+      audio.play(SUENA[que], 0.4);
+      // Si no se le ve hacerlo, se cuenta.
+      if (scene.current?.gesto(idVisita(x), que) === false)
+        toast(t(`visitas.llega.${que}`, { amigo: nombreDe(x) }));
+    };
+    visitas.onBrindis = (de, mio) => {
+      if (mio) {
+        if (!fueraRef.current) return;
+        toast(t('visitas.te_invita', { amigo: visitas.visita?.amigo.nombre ?? '' }));
+        scene.current?.cheer('barra', [VISITANTE]);
+        return;
+      }
+      dispatch({ type: 'visitaInvita' });
+      const x = visitas.dentro.find((d) => d.id === de);
+      if (!x || fueraRef.current) return;
+      setMiraVisita('');
+      toast(t('visitas.llega.invitado', { heroe: x.heroe.nombre }));
+      scene.current?.cheer('barra', [idVisita(x)]);
+    };
+  });
+  // (De camino, su paloma lleva el recado; sin pintar, Migas.)
+  const deCamino = visitaA.paso === 'paloma' || visitaA.paso === 'velo';
+  const nidos = useNidos(
+    online,
+    recado ?? (deCamino || carga ? [palomarDe(game).paloma ? 'mia' : 'migas'] : NADIE),
+    recado || deCamino ? undefined : carga?.que,
   );
+  useJuntos({
+    game,
+    gameRef,
+    mira: juntos?.que === 've' ? juntos.id : null,
+    dispatch: (a) => dispatch(a),
+    toast: (texto, go) => {
+      audio.play('open', 0.5);
+      toast(texto, go);
+    },
+  });
+  const conTablon = online && nivelPalomar(game) > 1;
+  useGaceta();
+  /** Hay gaceta sin leer (la tiene Carbón, en la posta). */
+  const gaceta = conTablon && !!customOf(game).raven && porLeer();
+  const cesta = conTablon && visitas.porVer > 0;
+  const barrilArriba = cesta && visitas.libro.some((x) => sinAbrir(x) && x.r.k === 'ronda');
+  useEffect(() => {
+    if (conTablon) entregaGaceta();
+  }, [game.day]);
+  useEffect(
+    () => (online ? amigos.enciende(deLaCasa.slice(0, 20)) : undefined),
+    [online, deLaCasa],
+  );
+  // Cómo le ven sus amigos: su paloma y el escudo de la taberna.
+  const { color, symbol } = customOf(game);
+  const { paloma = '' } = palomarDe(game);
+  useEffect(() => {
+    if (online) amigos.ponCara(paloma, [color, symbol]);
+  }, [online, paloma, color, symbol]);
+  // Abierto con el enlace de alguien: su código se guarda hasta que se pueda usar.
+  useEffect(() => {
+    const mira = () => {
+      const c = invitacion();
+      if (c) amigos.ponInvita({ codigo: c });
+    };
+    mira();
+    addEventListener('hashchange', mira);
+    return () => removeEventListener('hashchange', mira);
+  }, []);
   /** Modo prueba: el tiempo forzado (solo en esta sesión). */
   const [forcedWeather, setForcedWeather] = useState<WeatherKind | null>(null);
   const [records, setRecords] = useState(loadRecords);
   /** Mejor llegada antes de esta partida, para comparar en la apertura. */
   const [prevBest] = useState(() => loadRecords().bestArrival);
-  const scene = useRef<GameScene | null>(null);
   // Ajustes: volúmenes, velocidad de la escena y aspecto; se guardan al cambiar.
   useEffect(() => {
     audio.setLevels(settings);
@@ -431,14 +648,13 @@ export function App() {
     setAvisarPeleas(settings.avisaPeleas);
     if (scene.current) {
       scene.current.speed = settings.speed;
-      scene.current.fewLights = settings.fewLights;
+      scene.current.ligero = settings.ligero;
       scene.current.moodLight = settings.moodLight;
       scene.current.weatherMode = settings.weather;
       scene.current.calm = settings.calm;
     }
     saveSettings(settings);
   }, [settings]);
-  const gameRef = useRef(game);
   gameRef.current = game;
 
   useEffect(() => {
@@ -513,7 +729,7 @@ export function App() {
 
   const dispatch = (a: Action): GameState => {
     const before = gameRef.current;
-    const next = apuntaTemporada(before, reduce(before, a), mesDe(Date.now()));
+    const next = apunta(before, reduce(before, a));
     if (next !== before) {
       commit(next);
       // Lo que pasa de noche suena al amanecer (ver `dawnAfter`); de día, al momento.
@@ -539,9 +755,12 @@ export function App() {
     }
     // Vuelve una expedición con el juego abierto (EX20): la cámara les ve entrar por el patio y
     // luego, ronda en la barra (si no se está mirando otra cosa).
-    const back = (before.expeditions ?? []).filter(
-      (e) => !next.expeditions?.some((x) => x.id === e.id),
-    );
+    const back: { id: string; heroIds: string[] }[] = [
+      ...(before.expeditions ?? []).filter((e) => !next.expeditions?.some((x) => x.id === e.id)),
+      ...(before.compartidas ?? []).filter(
+        (c) => a.type === 'compartidaRecoge' && c.id === a.id && next !== before,
+      ),
+    ];
     // Su mochila sale sola, como aviso grande (espera a que no haya nada abierto). (El informe de
     // un encargo, al volver el grupo con la mañana: ver `homeFrom`.)
     if (back.length) {
@@ -614,13 +833,16 @@ export function App() {
           '--works-top',
           `${bar ? Math.round(innerHeight - bar.top) : 0}px`,
         );
-        // Esa nota también tapa: lo señalado se encuadra por encima de ella.
-        const note = document.querySelector<HTMLElement>('.notebook.is-docked');
+        // Esa nota también tapa: lo señalado se encuadra por encima de ella. Igual la que propone un
+        // reto y la espera de los recados: hablan de lo que se ve en la torre.
+        const note = document.querySelector<HTMLElement>(
+          '.notebook.is-docked, .notebook.is-reto, .duelo-recado',
+        );
         if (note) {
           const n = note.getBoundingClientRect();
           const st = stage.getBoundingClientRect();
           // De pie, encima de la barra (tapa por abajo); tumbado, en una columna a la derecha.
-          if (n.left > st.left + st.width * 0.3)
+          if (note.classList.contains('is-docked') && n.left > st.left + st.width * 0.3)
             c.right = Math.max(c.right, Math.round(st.right - n.left));
           else c.bottom = Math.max(c.bottom, Math.round(st.bottom - n.top));
         }
@@ -664,6 +886,7 @@ export function App() {
           won: false,
           heroes: fightRoster(party),
           sim: { setup: missionCombat(s, m, boss), orders: [] },
+          ...escenaGuardian(m.quest, s.clock),
         },
         dawn: false,
         play: id,
@@ -714,14 +937,15 @@ export function App() {
    */
   const comeBack = (seconds: number) => {
     // Mientras dura el tutorial, el tiempo no corre ni con la taberna cerrada.
-    if (!realTime || passing || tutorialOn(gameRef.current)) return;
+    // (Ni de visita en otra.)
+    if (!realTime || passing || fueraRef.current || tutorialOn(gameRef.current)) return;
     dispatch({ type: 'tick', to: clockRef.current });
     // A medio asalto en directo no se pone al día: la pelea se queda en pausa y sigue al volver
     // (si no, la noche pasaría dos veces).
     if (raidLiveRef.current) return;
     const away = catchUp(gameRef.current, seconds);
     if (!away.seconds) return;
-    commit(apuntaTemporada(gameRef.current, away.state, mesDe(Date.now())));
+    commit(apunta(gameRef.current, away.state));
     clockRef.current = away.state.clock ?? 0;
     setClock(clockRef.current);
     scene.current?.setTime(clockRef.current / DAY_SECONDS);
@@ -760,9 +984,9 @@ export function App() {
     }, 60_000);
     return () => clearInterval(id);
   }, [screen]);
-  // El tablón de renombre: cada rato, y al dejar el juego (solo si juega con amigos o en la Comarca).
+  // El tablón (con la posta de El Palomar): cada rato, y al dejar el juego.
   useEffect(() => {
-    if (screen !== 'game' || !settings.beta) return;
+    if (screen !== 'game' || !conTablon) return;
     // (La copa del mes pasado, con la pantalla libre: su aviso sale una vez.)
     const premio = () =>
       libreRef.current &&
@@ -772,16 +996,26 @@ export function App() {
         if (copa?.temporada === p.mes)
           toast(t('tablon.copa.aviso', { copa: tx(copa.name) }), { arcon: 'trofeos' });
       });
-    const id = setInterval(() => void mandaTablon(gameRef.current), 60_000);
+    // La gaceta se pide con tiempo, si toca; la deja Carbón al amanecer.
+    const trae = () => {
+      const s = gameRef.current;
+      if (customOf(s).raven) void pideGaceta(() => miraGaceta(s));
+    };
+    const pronto = setTimeout(trae, 5000);
+    const id = setInterval(() => {
+      void mandaTablon(gameRef.current);
+      trae();
+    }, 60_000);
     const mira = setInterval(premio, 5000);
     const alSalir = () => document.hidden && void mandaTablon(gameRef.current, true);
     document.addEventListener('visibilitychange', alSalir);
     return () => {
+      clearTimeout(pronto);
       clearInterval(id);
       clearInterval(mira);
       document.removeEventListener('visibilitychange', alSalir);
     };
-  }, [screen, settings.beta]);
+  }, [screen, conTablon]);
   // Con la pestaña oculta o el juego cerrado, se guarda la hora; al volver, se pone al día.
   const hiddenAt = useRef<number | null>(null);
   useEffect(() => {
@@ -846,7 +1080,10 @@ export function App() {
   // El mapa se dibuja de una vez durante la pantalla de carga (que no se para por ello); si luego cambia,
   // poco a poco mientras se juega.
   const [ready, setReady] = useState(screen !== 'splash');
-  useMapAhead(game, ready ? 8 : Infinity, () => setReady(true));
+  useMapAhead(game, ready ? 8 : Infinity, () => {
+    if (!ready) scene.current?.calienta();
+    setReady(true);
+  });
   const draft = works.planning ? works.view : null;
   // Con un borrador guardado, la escena pinta su corte en un rato libre: al abrir obras ya está
   // hecho (pintarlo al tocar el martillo congelaba el móvil más de un segundo).
@@ -872,13 +1109,34 @@ export function App() {
   // Sin amanecer ni pagos en curso, la escena va con la partida ya (no un render después, que al
   // pagar obras rehacía el edificio dos veces: primero con el de antes).
   const shownGame = !dawnOpen && !paying && !passing ? game : sceneGame;
+  const maestras = settings.tester && settings.masters;
   const model = useMemo(() => {
-    const m = sceneModel(draft ?? shownGame, spotHeroes);
-    return settings.tester && settings.masters ? asMasters(m) : m;
-  }, [shownGame, draft, spotHeroes, settings.tester && settings.masters]);
+    const m = conVisitas(
+      conAmigos(sceneModel(draft ?? shownGame, spotHeroes), {
+        ...nidos,
+        gaceta,
+        cesta,
+        barril: barrilArriba,
+      }),
+      online ? visitas.dentro : [],
+    );
+    return maestras ? asMasters(m) : m;
+  }, [
+    shownGame,
+    draft,
+    spotHeroes,
+    nidos,
+    gaceta,
+    cesta,
+    barrilArriba,
+    online,
+    visitas.dentro,
+    maestras,
+  ]);
   useEffect(() => {
     const s = scene.current;
     if (!s) return;
+    s.working = works.planning;
     s.setTargets(
       works.active
         ? works.targets.map((t) => ({
@@ -905,6 +1163,18 @@ export function App() {
         : [];
     s.setGrabbable(works.planning && !works.pick ? works.selected : null, movable);
   }, [works.active?.kind, works.targets, works.pick, works.selected, works.planning]);
+  // Mover El Palomar: a la vista, la primera escalera que vale y, al elegirla, la torre en su sitio.
+  const torreEn = works.planning ? palomarDe(works.view).at : undefined;
+  useEffect(() => {
+    if (works.pick?.kind !== 'palomar') return;
+    const id = setTimeout(() => scene.current?.showTarget('obra:0'), 60);
+    return () => clearTimeout(id);
+  }, [works.pick]);
+  useEffect(() => {
+    if (!works.planning || !works.steps.some((x) => x.type === 'palomarMueve')) return;
+    const id = setTimeout(() => scene.current?.focus('palomar'), 60);
+    return () => clearTimeout(id);
+  }, [torreEn]);
   // El camino de los bandidos, a la vista al mirar la cámara o la puerta (en obras, al elegirlas:
   // siempre a la vista se recalculaba con cada obra y se pintaba animado todo el rato).
   const routeId = works.planning ? works.selected : panel === 'sala' ? roomId : null;
@@ -937,6 +1207,45 @@ export function App() {
     setBubble(null);
   };
 
+  /** Abre el panel de El Palomar por una planta (o un amigo), con la vista en ella. */
+  const openPalomar = (p: Pestana = 'nidos', hoja = '') => {
+    setNido(hoja);
+    setCardRoom(null);
+    setPlanta(p);
+    openPanel('palomar');
+    scene.current?.focus(enLaTorre(p));
+  };
+  // Un reto en camino: se aparta el panel y se mira a los nidos; luego, a donde se estaba.
+  const enEspera = !!recado;
+  useEffect(() => {
+    if (!enEspera) return;
+    const mira = (p: Pestana) => setTimeout(() => scene.current?.focus(enLaTorre(p)), 60);
+    const id = mira('nidos');
+    return () => {
+      clearTimeout(id);
+      mira(planta);
+    };
+  }, [enEspera]);
+  const actPalomar = (a: Action) => {
+    const antes = nivelPalomar(gameRef.current);
+    const n = nivelPalomar(dispatch(a));
+    if (a.type === 'palomarPostigos') audio.play(a.cerrados ? 'close' : 'open');
+    if (n <= antes) return;
+    audio.play('build');
+    toast(t(`palomar.hecho.n${n as 1 | 2 | 3}`));
+    const nueva = (['nidos', 'posta', 'mesa'] as const)[n - 1]!;
+    setPlanta(nueva);
+    // (La torre ya está más alta: con ella puesta.)
+    setTimeout(() => scene.current?.focus(`palomar:${nueva}`), 60);
+  };
+  const duelo = (p: Pide | null) => {
+    visitaA.corta();
+    // (Empezado, ya no se ofrece más.)
+    if (p?.que === 'primero') dispatch({ type: 'tip', id: PRIMER_RETO });
+    setPide(p);
+    setDueloOpen(true);
+  };
+
   /** Abre El Roble (tapa lo demás; la ficha de la que se viene se cierra y se vuelve a ella). */
   const openRoble = (x?: RobleEntrada) => {
     if (!settings.beta) return;
@@ -958,8 +1267,35 @@ export function App() {
     setCard(v.heroId);
   };
 
+  /** Dónde está un héroe en la pantalla (el pecho), si se le ve en la escena. */
+  const dondeSeVe = (id: string): { x: number; y: number } | undefined => {
+    const s = scene.current;
+    const p = s?.heroPosition(id);
+    const marco = stageRef.current?.getBoundingClientRect();
+    if (!s || !p || !marco) return undefined;
+    const q = s.screenOf(p.x, p.y + 14);
+    const dentro = q.x > 8 && q.y > 8 && q.x < marco.width - 8 && q.y < marco.height - 8;
+    return dentro ? { x: marco.left + q.x, y: marco.top + q.y } : undefined;
+  };
+  /** Tocar la taberna con un panel abierto lo cierra (en el tutorial no: sus pasos los piden). */
+  const cierraPanel = (): boolean => {
+    if (!panel || works.planning || tutorialOn(gameRef.current)) return false;
+    openPanel(null);
+    return true;
+  };
   const onHotspot = (id: string, label?: string) => {
     setHint(false);
+    if (fuera) {
+      // En la de otro solo se mira.
+      const [que, act, sala] = id.split(':');
+      const room = que === 'sala' ? act : que === 'cosa' ? sala : undefined;
+      if (que !== 'palomar' && !room) return;
+      audio.play('open', 0.4);
+      setHojaVisita(null);
+      setFichaVisita(room ? `sala:${room}` : 'palomar');
+      visitas.va(room ?? 'palomar');
+      return;
+    }
     if (id.startsWith('bicho:')) {
       // Un animal de la casa o un bicho de una sala rota: hace lo suyo en la escena y dice algo.
       const lines = PET_LINES[id.slice(6).split(':')[0] as keyof typeof PET_LINES];
@@ -997,6 +1333,14 @@ export function App() {
       works.choose(id);
       return;
     }
+    if (id.startsWith('palomar:')) {
+      // En obras, a moverla; si no, su panel, por la planta que se ha tocado.
+      if (works.planning) return works.startPick({ kind: 'palomar' });
+      if (tutorialOn(gameRef.current)) return;
+      const [, p, amigo] = id.split(':');
+      if (p === 'polea') return openPalomar('envios');
+      return openPalomar(p === 'tejado' || amigo ? 'nidos' : (p as Estancia), amigo);
+    }
     if (id.startsWith('sala:')) {
       // En el modo obras, tocar una sala la elige (menú de obras junto a ella).
       if (works.planning) {
@@ -1012,6 +1356,7 @@ export function App() {
         scene.current?.focus(id.slice(5));
         return;
       }
+      if (cierraPanel()) return;
       // Con el tutorial, la ficha entera (sus pasos la piden); si no, la tarjeta junto a la sala (I6).
       if (tutorialOn(gameRef.current)) {
         setRoomId(id.slice(5));
@@ -1078,18 +1423,18 @@ export function App() {
     );
   };
 
-  /** Acaba la despedida (sola o al tocar para saltarla) y abre el visor de la expedición. */
-  const endBye = (id: string | null) => {
+  /** Acaba la despedida (sola o con su botón de saltarla) y deja listo el visor de la expedición. */
+  const endBye = (id: string) => {
     for (const x of byeTimers.current) clearTimeout(x);
     byeTimers.current = [];
     scene.current?.farewellEnd();
     setBye(null);
-    if (id) setExpId(id);
+    setVisorListo(id);
   };
 
   /**
    * Sale una expedición (EX13): la cámara va a la puerta, los de casa les despiden, suena el
-   * cuerno y la cámara les sigue por el patio; cuando ha salido el último (o al tocar), su visor.
+   * cuerno y la cámara les sigue por el patio; cuando ha salido el último (o con el botón), su visor.
    */
   const sendExpedition = (
     heading: Heading,
@@ -1113,12 +1458,12 @@ export function App() {
     setExpId(null);
     const id = next.expeditions?.at(-1)?.id ?? null;
     const s = scene.current;
-    if (!s || settings.calm) {
+    if (!s || !id || settings.calm) {
       setExpId(id);
       s?.focus('puerta');
       return;
     }
-    // El visor se abre cuando el último del grupo ha salido de la escena (o al tocar; y, por si
+    // El visor se abre cuando el último del grupo ha salido de la escena (o con el botón; y, por si
     // alguno no llega a salir, pasado un rato de la escena: `BYE_MAX` en `RoomScene`).
     s.farewell(
       next.heroes.filter((h) => h.status === 'ok').map((h) => h.id),
@@ -1170,20 +1515,75 @@ export function App() {
     openPanel(to === 'candidatos' || to === 'trabajadores' || arcon ? 'heroes' : to);
   };
 
-  // Vender pregunta antes (nombre y precio); al confirmar, se vende.
-  const [selling, setSelling] = useState<string | null>(null);
-  const sell = (itemId: string) => {
+  // Vender pregunta antes (qué y por cuánto); al confirmar, se vende (y `hecho`, si algo espera).
+  const [selling, setSelling] = useState<{ ids: string[]; hecho?: () => void } | null>(null);
+  const sell = (ids: string[], hecho?: () => void) => {
     audio.play('open', 0.5);
-    setSelling(itemId);
+    setSelling({ ids, ...(hecho ? { hecho } : {}) });
   };
-  const sellNow = (itemId: string) => {
-    const it = game.inventory.find((i) => i.id === itemId);
-    setSelling(null);
-    dispatch({ type: 'sell', itemId });
+  const sellIts = selling ? game.inventory.filter((i) => selling.ids.includes(i.id)) : [];
+  const sellGold = sellIts.reduce((a, it) => a + priceOf(it), 0);
+  /** Lo que no cabría en la cámara: se dice antes de vender. */
+  const sellLost = Math.max(0, game.gold + sellGold - Math.max(game.gold, goldCap(game)));
+  const sellAsk =
+    sellIts.length === 1
+      ? t('pantallas.app.vender_pregunta', { objeto: tx(sellIts[0]!.name), oro: sellGold })
+      : t('pantallas.app.vender_varias', { n: sellIts.length, oro: sellGold });
+  const sellNow = () => {
+    dispatch({ type: 'sellMany', itemIds: sellIts.map((it) => it.id) });
     audio.play('coin');
-    if (it) toast(t('pantallas.app.vendido', { objeto: tx(it.name), oro: priceOf(it) }));
+    toast(
+      sellIts.length === 1
+        ? t('pantallas.app.vendido', { objeto: tx(sellIts[0]!.name), oro: sellGold })
+        : t('pantallas.app.vendidas', { n: sellIts.length, oro: sellGold }),
+    );
+    selling?.hecho?.();
+    setSelling(null);
   };
-  const sellIt = selling ? game.inventory.find((i) => i.id === selling) : undefined;
+  /** Lo que se hace con las piezas del arcón: en Héroes › Equipo y en la ficha de la armería. */
+  const piezas: Omit<PiezasProps, 'game'> = {
+    onEquip: (heroId, itemId) => {
+      const h = game.heroes.find((x) => x.id === heroId);
+      const it = game.inventory.find((x) => x.id === itemId);
+      const fuera = h && it && sueltaEscudo(h, it);
+      dispatch({ type: 'equip', heroId, itemId });
+      audio.play('select');
+      if (h && it)
+        toast(
+          [
+            t('pantallas.app.se_equipa', { nombre: h.name, nombre2: tx(it.name) }),
+            ...(fuera
+              ? [
+                  t('ficha.arma.escudo_fuera', {
+                    nombre: h.name.split(' ')[0]!,
+                    escudo: itemName(fuera),
+                  }),
+                ]
+              : []),
+          ].join(' '),
+        );
+    },
+    onUnequip: (heroId, slot) => {
+      dispatch({ type: 'unequip', heroId, slot });
+      audio.play('deselect');
+    },
+    onSell: sell,
+    onLock: (itemId, on) => {
+      dispatch({ type: 'lockItem', itemId, on });
+      audio.play(on ? 'select' : 'deselect');
+    },
+    onHero: (id) => {
+      audio.play('open');
+      setCard(id);
+    },
+  };
+  /** Abre las obras con una sala elegida (lista para ampliar). */
+  const obrasDe = (room?: { id: string }) => {
+    if (!worksOpen(works.view)) return toast(LOCKED);
+    openPanel(null);
+    if (!works.planning) works.startPlan();
+    if (room) works.select(room.id);
+  };
 
   /** Pagado lo que esperaba Merlo: el cobro de siempre y, al cerrarlo, lo que venía después. */
   const paidShort = (a: Action) => {
@@ -1205,12 +1605,14 @@ export function App() {
     !!watching ||
     !!bell ||
     settingsOpen ||
+    guiaOpen ||
     saveMenu ||
     !!reportId ||
     !!questId ||
     !!card ||
     !!roble ||
     !!panel ||
+    fuera ||
     !!works.pick;
   /**
    * El Campo de pruebas (con Beta; `ui/CampoPruebas.tsx`): peleas de prueba en directo, con la
@@ -1262,24 +1664,56 @@ export function App() {
     audio.play('horn');
     setWatching({ fight, dawn: false, prueba: true });
   };
+  /** Abre en directo la pelea que espera en esa expedición (con Beta); false si no hay. */
+  const juegaExp = (s: GameState, id: string, sorpresa = false): boolean => {
+    const p = s.expeditions?.find((x) => x.id === id)?.pending;
+    if (!settings.beta || !p || !FIGHT_EVENTS.includes(p.kind)) return false;
+    const fight = pendingFight(s, id);
+    if (!fight) return false;
+    audio.play('horn');
+    setWatching({ fight, dawn: false, playExp: id, sorpresa, buscada: p.tras === 'oso' });
+    return true;
+  };
+  // Una emboscada con su visor delante se juega al momento; si no se miraba, avisa y espera.
+  const mirando = useRef<string | null>(null);
+  useEffect(() => {
+    const e = game.expeditions?.find((x) => x.id === expId);
+    const antes = mirando.current;
+    // (Con algo encima del visor no se está mirando.)
+    mirando.current =
+      e && !e.pending && !watching && !card && !settingsOpen && !guiaOpen ? e.id : null;
+    if (e?.pending?.kind === 'emboscada' && antes === e.id) juegaExp(game, e.id, true);
+  }, [game, expId, watching, card, settingsOpen, guiaOpen]);
   const closeWatch = () => {
     if (watching?.dawn) setDawnChip(gameRef.current.day);
     // Vista (o jugada) entera: la tira de la expedición ya la pinta acabada.
     const seed = watching?.fight.sim?.setup.seed;
     if (seed) dispatch({ type: 'peleaVista', seed });
+    // Una pelea por sorpresa que se deja a medias: la acaban solos.
+    const id = watching?.sorpresa ? watching.playExp : undefined;
+    if (id && gameRef.current.expeditions?.find((x) => x.id === id)?.pending)
+      dispatch({ type: 'expChoose', id, option: 'solos' });
     setWatching(null);
   };
   const closeTop = () => {
     if (watching) closeWatch();
     else if (bell) setBell(null);
-    else if (settingsOpen) setSettingsOpen(false);
+    else if (guiaOpen) {
+      guiaAtras.current();
+      // La guía da el paso por dentro: sin repintar, el «atrás» del móvil se quedaría sin su entrada.
+      repinta((n) => n + 1);
+    } else if (settingsOpen) setSettingsOpen(false);
     else if (saveMenu) setSaveMenu(false);
+    else if (juntos && !card) setJuntos(null);
     else if (reportId) setReportId(null);
     else if (questId) setQuestId(null);
     else if (roble?.vuelve) backFromRoble();
     else if (roble) closeRoble();
     else if (card) setCard(null);
     else if (panel) openPanel(null);
+    else if (hojaVisita) setHojaVisita(null);
+    else if (fichaVisita) setFichaVisita('');
+    else if (fuera) visitaA.vuelve();
     else if (works.pick) works.cancelPick();
   };
   useEffect(() => {
@@ -1526,6 +1960,14 @@ export function App() {
     toast(t('pantallas.app.partida_cargada_dia_monedas', { dia: s.day, oro: s.gold }));
   };
 
+  /** De la pantalla de título a la partida. */
+  const sigue = () => {
+    audio.play('open');
+    setScreen('game');
+    const seen = gameRef.current.lastSeen;
+    if (seen) comeBack((Date.now() - seen) / 1000);
+  };
+
   const toTitle = () => {
     setPanel(null);
     setCard(null);
@@ -1561,6 +2003,16 @@ export function App() {
   }, [visitaSuelta]);
   const openTrip = game.missions.find((m) => m.id === tripId) ?? null;
   const openExp = game.expeditions?.find((x) => x.id === expId) ?? null;
+  const juntosM = juntos && 'id' in juntos ? compartidas.una(juntos.id) : undefined;
+  // (Ha vuelto, o la han retirado.)
+  useEffect(() => {
+    if (juntos && 'id' in juntos && !juntosM) setJuntos(null);
+  }, [juntos, juntosM]);
+  // Lo que tapa la taberna entera por fuera de ella (lo de dentro lo mide `coverOf`): casi no se pinta.
+  const oculta = (dueloOpen && !recado) || campoOpen || (!!watching && settings.beta);
+  useEffect(() => {
+    if (scene.current) scene.current.oculta = oculta;
+  }, [oculta]);
   // M9: la expedición que espera respuesta, con su globo sobre la puerta (el recibidor).
   const askExp = game.expeditions?.find((x) => !!x.pending) ?? null;
   const doorId = game.building.rooms.find((r) => r.type === 'recibidor')?.id;
@@ -1577,10 +2029,13 @@ export function App() {
   const away =
     game.missions.length +
     game.heroes.filter((h) => h.status === 'desaparecido').length +
-    (game.expeditions?.length ?? 0);
+    (game.expeditions?.length ?? 0) +
+    (game.compartidas?.length ?? 0);
   // Alguien fuera espera respuesta: la chapa de la pestaña pasa a «!» dorado.
   const awayWaits =
-    game.missions.some((m) => m.waiting) || (game.expeditions ?? []).some((e) => !!e.pending);
+    game.missions.some((m) => m.waiting) ||
+    (game.expeditions ?? []).some((e) => !!e.pending) ||
+    compartidas.de(game).some((m) => m.vista.va && esperaTuya(m));
   // El jugador está con algo suyo abierto: lo que llega solo espera (ver `whenFree`).
   const busy =
     !!game.short ||
@@ -1594,8 +2049,11 @@ export function App() {
     strangerOpen ||
     messengerOpen ||
     settingsOpen ||
+    guiaOpen ||
     saveMenu ||
     dueloOpen ||
+    fuera ||
+    !!juntos ||
     !!watching;
   busyRef.current = busy;
   // El que se unió en una expedición: al volver (tras su informe y con nada más abierto), se le
@@ -1605,6 +2063,7 @@ export function App() {
     !game.over &&
     !busy &&
     !bye &&
+    !visorListo &&
     !expIntro &&
     !expId &&
     !dawnOpen &&
@@ -1618,7 +2077,19 @@ export function App() {
   // centro (el reloj espera); al cerrarlo, el siguiente y, al acabar, entran y se les sigue.
   useEffect(() => {
     const h = homecoming;
-    if (!h || h.open || passing || busy || bye || expIntro || expId || dawnOpen || bossCall) return;
+    if (
+      !h ||
+      h.open ||
+      passing ||
+      busy ||
+      bye ||
+      visorListo ||
+      expIntro ||
+      expId ||
+      dawnOpen ||
+      bossCall
+    )
+      return;
     if (paying || game.short) return;
     const id = setTimeout(() => {
       const next = h.reports.find((r) =>
@@ -1635,7 +2106,7 @@ export function App() {
       welcome(h.ids);
     }, 900);
     return () => clearTimeout(id);
-  }, [homecoming, passing, busy, bye, expIntro, expId, dawnOpen, bossCall, paying]);
+  }, [homecoming, passing, busy, bye, visorListo, expIntro, expId, dawnOpen, bossCall, paying]);
   useEffect(() => {
     if (homecoming?.open && reportId !== homecoming.open)
       setHomecoming({ ...homecoming, open: null });
@@ -1654,7 +2125,7 @@ export function App() {
   // La mochila de la expedición que ha vuelto (tras verles entrar): en el centro, cuando no haya
   // nada abierto; el reloj espera a que se cierre.
   useEffect(() => {
-    if (!bagQueue.length || busy || bye || expIntro || expId || dawnOpen) return;
+    if (!bagQueue.length || busy || bye || visorListo || expIntro || expId || dawnOpen) return;
     const [first, ...rest] = bagQueue;
     const bag = gameRef.current.reports.find((r) => r.id === first)?.exp;
     const id = setTimeout(
@@ -1666,7 +2137,7 @@ export function App() {
       bag ? BYE_MS : 900,
     );
     return () => clearTimeout(id);
-  }, [bagQueue, busy, bye, expIntro, expId, dawnOpen]);
+  }, [bagQueue, busy, bye, visorListo, expIntro, expId, dawnOpen]);
   useEffect(() => {
     if (!busy) held.free();
   }, [busy]);
@@ -1680,6 +2151,13 @@ export function App() {
     !game.short &&
     // El tutorial de obras se lee dentro del modo obras.
     (obrasOn(game) || (!works.pick && !works.planning));
+  // El visor de la expedición que acaba de salir: si mientras tanto se ha abierto otra cosa o ha
+  // caído la noche, espera a que se cierre o a que amanezca.
+  useEffect(() => {
+    if (!visorListo || !calm || busy || works.planning || game.over) return;
+    setVisorListo(null);
+    if (!expId && game.expeditions?.some((e) => e.id === visorListo)) setExpId(visorListo);
+  }, [visorListo, calm, busy, works.planning, expId, game]);
   // El suceso del amanecer también espera a que se cierre lo abierto (no lo tapa).
   /** U1: el panel abierto debajo de una hoja (su nombre, para «←»); sin panel, la hoja va sola. */
   const underTitle: string | undefined =
@@ -1715,6 +2193,15 @@ export function App() {
     calm && !busy && !pendingEvent && !premio && !naming && !works.planning && !newsGuide
       ? pendingNews(game, newsHere)
       : null;
+  /** Un aviso, visto: con él, los más nuevos que ya cuenta (no se repite lo mismo). */
+  const leeAviso = (id: string) => {
+    const ids = seenWith(id);
+    for (const x of ids) {
+      dispatch({ type: 'newsSeen', id: x });
+      saveNewsSeenHere(x);
+    }
+    setNewsHere((h) => [...h, ...ids]);
+  };
   const breath = tutorialWait(game);
   const wait =
     calm && !pendingEvent && !premio && !introHold && !naming
@@ -1752,6 +2239,11 @@ export function App() {
   const tip = calm && !premio && !game.event && !busy && !tutorialOn(game) ? nextTip(game) : null;
   libreRef.current =
     calm && !busy && !game.event && !premio && !naming && !news && !newsGuide && !tip && !lesson;
+  // Va lento desde hace un rato: se propone el modo rendimiento, una vez y con todo tranquilo.
+  const proponible =
+    libreRef.current && !tutorialOn(game) && !settings.ligero && !settings.ligeroVisto;
+  vigilarRef.current = proponible && !lento;
+  const proponLigero = proponible && lento;
   // Las cartas (historias, fray Ovidio, el veterano) se abren solas, de una en una y las últimas de
   // la fila: con la taberna tranquila y sin nada más que contar ni que atender. Al abrirse queda
   // leída; la siguiente, al cerrarla.
@@ -1765,8 +2257,10 @@ export function App() {
     !news &&
     !newsGuide &&
     !tip &&
+    !proponLigero &&
     !tutorialOn(game) &&
     !bye &&
+    !visorListo &&
     !expIntro &&
     !expId &&
     !bossCall &&
@@ -1787,6 +2281,7 @@ export function App() {
   useEffect(() => {
     if (tip?.focus) scene.current?.focus(tip.focus);
   }, [tip?.id]);
+  useEffect(() => measureCover.current(), [!!tip?.reto, enEspera]);
   useEffect(() => {
     const at = lesson?.focus?.(gameRef.current);
     if (at && lesson?.zoom) scene.current?.closeUp(at);
@@ -1828,7 +2323,8 @@ export function App() {
   // forastero, una expedición que pregunta, un grupo ante su jefe), el reloj acelerado
   // baja a x½ hasta contestar: a x8 no daría tiempo a pensarlo.
   // Qué espera respuesta (lo primero que haya), para que la barra lo diga y lleve a ello.
-  const firstInc = incs[0];
+  // Con alguien ya de camino no hay nada que contestar: el reloj sigue a su ritmo hasta que llegue.
+  const firstInc = incs.find((i) => !i.coming);
   // Una expedición pregunta qué hacer (salvo silenciada: entonces eligen ellos).
   const expAsk = (game.expeditions ?? []).find((e) => !!e.pending && !e.mute);
   const decision: { what: string; go: () => void } | null =
@@ -1884,7 +2380,9 @@ export function App() {
     !bossCall &&
     !joiner &&
     !settingsOpen &&
+    !guiaOpen &&
     !dueloOpen &&
+    !fuera &&
     !saveMenu;
   useEffect(() => {
     clockRef.current = game.clock ?? 0;
@@ -1950,7 +2448,12 @@ export function App() {
     [allAlerts, hushed, shown.day],
   );
   // «¿Qué hago ahora?» (I5): el consejo del momento; silenciado, solo si se pide con el «?».
-  const steps = useMemo(() => nextSteps(shown), [shown]);
+  // Cómo saldrían los encargos se cuenta de fondo, a ratos cortos, para que nada se pare.
+  const contados = useOutlooks(shown, !passing && miraEncargos(shown) ? shown.quests : NINGUNO, {
+    rato: 8,
+    alFinal: true,
+  });
+  const steps = useMemo(() => nextSteps(shown, outlookSabido), [shown, contados]);
   const [peekTips, setPeekTips] = useState(false);
   const hush = (ids: string[]) =>
     setHushed((h) => ({ ...h, ...Object.fromEntries(ids.map((id) => [id, shown.day])) }));
@@ -1962,6 +2465,12 @@ export function App() {
     if (!q) return;
     audio.play('open');
     setQuestId(q.id);
+  };
+  /** La última pelea de una expedición con un amigo. */
+  const veJuntos = (id: string) => {
+    const viaje = compartidas.una(id)?.viaje;
+    const fight = viaje?.e.log.filter((l) => l.fight).at(-1)?.fight;
+    if (viaje && fight) setWatching({ fight, dawn: false, casa: comoPartida(viaje, 0) });
   };
   const goTo = (g: Go) => {
     if ('room' in g) {
@@ -1982,6 +2491,12 @@ export function App() {
     } else if ('exp' in g) {
       audio.play('open');
       setExpId(g.exp);
+    } else if ('juntos' in g) {
+      audio.play('open');
+      const m = 'id' in g.juntos ? compartidas.una(g.juntos.id) : undefined;
+      if ('id' in g.juntos && !m) return;
+      setJuntos(g.juntos);
+      if (g.pelea && m?.viaje) veJuntos(m.id);
     } else if ('quest' in g) {
       openPanel('tablon');
       setQuestId(g.quest);
@@ -2030,7 +2545,26 @@ export function App() {
       onEndDay={() => endDay()}
     />
   );
-  const tabBar = (
+  const tabBar = visitaA.otra ? (
+    <BotonesVisita
+      x={visitaA}
+      hoja={hojaVisita}
+      onHoja={(h) => {
+        setFichaVisita('');
+        setHojaVisita(h);
+      }}
+      onHeroe={() => {
+        setHojaVisita(null);
+        setFichaVisita(`heroe:${VISITANTE}`);
+        scene.current?.focusHero(VISITANTE);
+      }}
+      onGesto={(que) => {
+        audio.play(SUENA[que], 0.5);
+        visitas.gesto(que);
+        if (scene.current?.gesto(VISITANTE, que) === false) scene.current.focusHero(VISITANTE);
+      }}
+    />
+  ) : (
     <TabBar
       hidden={works.planning}
       tab={tab}
@@ -2058,29 +2592,34 @@ export function App() {
 
   return (
     // U17: en el título solo la taberna de fondo (sin barra, reloj ni pestañas).
-    <div class={`game ${screen !== 'game' ? 'on-title' : ''}`}>
-      <Hud
-        onGo={goTo}
-        game={passing ? sceneGame : game}
-        onSettings={() => setSettingsOpen(true)}
-        onSaves={() => setSaveMenu(true)}
-        onTitle={toTitle}
-        reports={game.reports}
-        onReport={openReport}
-        onReadAll={() => {
-          audio.play('select');
-          dispatch({ type: 'readAll' });
-        }}
-        onHistory={() => openHistory('tablon')}
-        bell={bell}
-        onBell={setBell}
-        alerts={alerts}
-        onAlert={goAlert}
-        onHush={hush}
-        hushedCount={allAlerts.length - alerts.length}
-        onUnhush={() => setHushed({})}
-        quiet={passing || paying || dawnOpen || !!bossCall || !!watching || screen !== 'game'}
-      />
+    <div class={`game ${screen !== 'game' ? 'on-title' : ''} ${fuera ? 'en-visita' : ''}`}>
+      {visitaA.otra ? (
+        <BarraVisita x={visitaA} />
+      ) : (
+        <Hud
+          onGo={goTo}
+          game={passing ? sceneGame : game}
+          onSettings={() => setSettingsOpen(true)}
+          onGuia={() => setGuiaOpen(true)}
+          onSaves={() => setSaveMenu(true)}
+          onTitle={toTitle}
+          reports={game.reports}
+          onReport={openReport}
+          onReadAll={() => {
+            audio.play('select');
+            dispatch({ type: 'readAll' });
+          }}
+          onHistory={() => openHistory('tablon')}
+          bell={bell}
+          onBell={setBell}
+          alerts={alerts}
+          onAlert={goAlert}
+          onHush={hush}
+          hushedCount={allAlerts.length - alerts.length}
+          onUnhush={() => setHushed({})}
+          quiet={passing || paying || dawnOpen || !!bossCall || !!watching || screen !== 'game'}
+        />
+      )}
       <div class="stage" ref={stageRef}>
         {raidLive && settings.beta && (
           <RaidHud
@@ -2092,22 +2631,36 @@ export function App() {
           />
         )}
         <SceneView
-          model={model}
+          model={visitaA.modelo ?? model}
+          casa={visitaA.otra ? visitaA.v?.amigo.id : undefined}
           onReady={(s) => {
             scene.current = s;
             s.setTime(clockRef.current / DAY_SECONDS);
             s.speed = settings.speed;
             s.pace = pace;
-            s.fewLights = settings.fewLights;
+            s.ligero = settings.ligero;
             s.moodLight = settings.moodLight;
             s.weatherMode = settings.weather;
             s.calm = settings.calm;
             s.forceWeather = forcedWeather;
+            s.onTick = (now) => vigia.fotograma(now, vigilarRef.current);
           }}
           onHotspot={onHotspot}
+          onEmpty={cierraPanel}
           onHero={(id, at) => {
             setHint(false);
             setBubble(null);
+            if (fuera) {
+              audio.play('open', 0.4);
+              setHojaVisita(null);
+              setFichaVisita(`heroe:${id}`);
+              return;
+            }
+            if (esVisita(id)) {
+              audio.play('open', 0.4);
+              setMiraVisita(id);
+              return;
+            }
             // El forastero de la tormenta: su oferta.
             if (id === STRANGER_ID) {
               audio.play('open', 0.6);
@@ -2163,7 +2716,7 @@ export function App() {
             setCard(id);
           }}
           onHover={(label, at) => setHover(label && at ? { label, at } : null)}
-          canDrag={(id) => !works.planning && canDrag(gameRef.current, id)}
+          canDrag={(id) => !works.planning && !fuera && canDrag(gameRef.current, id)}
           onDragOver={(id, room, at) => {
             setBubble(null);
             setHint(false);
@@ -2177,6 +2730,8 @@ export function App() {
             return d;
           }}
           onArrive={(id, room) => {
+            // (En la taberna de otro hay gente con los mismos ids que la tuya.)
+            if (fueraRef.current) return;
             // Solo importa si algo espera a que llegue: vestirle, su tarea nueva o un incidente.
             const g = gameRef.current;
             const waits =
@@ -2221,6 +2776,50 @@ export function App() {
             haptic('select');
           }}
         />
+        {online && !fuera && (
+          <AvisoVisita
+            game={game}
+            scene={scene}
+            mira={miraVisita}
+            quieto={!calm || busy || works.planning}
+            onMira={setMiraVisita}
+          />
+        )}
+        {fuera && (
+          <div class="visita">
+            {visitaA.otra && visitaA.v && (
+              <>
+                <Etiqueta
+                  scene={scene}
+                  id={VISITANTE}
+                  nombre={amigos.nombre}
+                  de={visitaA.v.heroe.nombre}
+                  escudo={amigos.escudo}
+                  color={haloDe(amigos.escudo)}
+                />
+                {fichaVisita && !hojaVisita && (
+                  <FichaVisita
+                    game={game}
+                    x={visitaA}
+                    que={fichaVisita}
+                    onClose={() => setFichaVisita('')}
+                  />
+                )}
+                {hojaVisita && (
+                  <HojaDeVisita
+                    key={hojaVisita}
+                    game={game}
+                    x={visitaA}
+                    hoja={hojaVisita}
+                    onDeja={(n) => (propinaVa.current = n)}
+                    onClose={() => setHojaVisita(null)}
+                  />
+                )}
+              </>
+            )}
+            <VeloVisita x={visitaA} />
+          </div>
+        )}
         {dragTip && (
           <span
             class={`droptip ${dragTip.ok ? 'ok' : 'bad'}`}
@@ -2296,7 +2895,11 @@ export function App() {
                 })}
                 onTake={(el) => {
                   haptic('select');
-                  collectFx(el, '[data-tut="tab-heroes"]', 'objeto');
+                  // Si era de alguien, vuela hasta él (si se le ve); si no, a la pestaña de Héroes.
+                  const trabajo = game.crafts?.find((x) => x.id === c.id);
+                  const dueno = trabajo && vuelveA(game, trabajo);
+                  const en = dueno && dondeSeVe(dueno.id);
+                  collectFx(el, en ?? '[data-tut="tab-heroes"]', 'objeto');
                   dispatch({ type: 'collect', what: 'taller', id: c.id });
                 }}
               >
@@ -2384,7 +2987,7 @@ export function App() {
           />
         )}
         {/* F6: con una nota del tío o del tutorial, ningún otro cartel. */}
-        {hint && !notice && !tip && !lesson && (
+        {hint && !notice && !tip && !lesson && !recado && (
           <div class="hint-toast" role="status">
             {t('pantallas.app.arrastra_para_mirar_toca')}
           </div>
@@ -2514,6 +3117,7 @@ export function App() {
           !passing &&
           !cardRoom &&
           !tip &&
+          !recado &&
           !lesson && (
             <NextStep
               steps={steps}
@@ -2547,6 +3151,7 @@ export function App() {
             title={t('pantallas.app.tablon_de_encargos')}
             onClose={() => openPanel(null)}
             variant="cork"
+            luego
           >
             <HistoryButton game={game} onClick={() => openHistory('tablon')} />
             <TablonPanel
@@ -2589,52 +3194,64 @@ export function App() {
               }}
               onTask={setTask}
               onBeds={(type) => {
-                if (!worksOpen(works.view)) return toast(LOCKED);
-                const room = game.building.rooms.find((r) => r.type === type);
-                openPanel(null);
-                works.startPlan();
-                if (room) works.select(room.id);
+                obrasDe(game.building.rooms.find((r) => r.type === type));
               }}
               equipo={
                 <ArconPanel
                   game={game}
                   tab={arconTab}
                   onTab={setArconTab}
-                  onEquip={(heroId, itemId) => {
-                    const h = game.heroes.find((x) => x.id === heroId);
-                    const it = game.inventory.find((x) => x.id === itemId);
-                    const fuera = h && it && sueltaEscudo(h, it);
-                    dispatch({ type: 'equip', heroId, itemId });
-                    audio.play('select');
-                    if (h && it)
-                      toast(
-                        [
-                          t('pantallas.app.se_equipa', { nombre: h.name, nombre2: tx(it.name) }),
-                          ...(fuera
-                            ? [
-                                t('ficha.arma.escudo_fuera', {
-                                  nombre: h.name.split(' ')[0]!,
-                                  escudo: itemName(fuera),
-                                }),
-                              ]
-                            : []),
-                        ].join(' '),
-                      );
-                  }}
-                  onUnequip={(heroId, slot) => {
-                    dispatch({ type: 'unequip', heroId, slot });
-                    audio.play('deselect');
-                  }}
-                  onSell={sell}
                   onSellTrophy={sellTrophy}
-                  onHero={(id) => {
-                    audio.play('open');
-                    setCard(id);
-                  }}
+                  {...piezas}
                 />
               }
             />
           </Panel>
+        )}
+        {panel === 'palomar' && settings.beta && !recado && (
+          <PalomarPanel
+            game={game}
+            pestana={planta}
+            hoja={nido}
+            onPestana={(p) => {
+              audio.play('select', 0.5);
+              setPlanta(p);
+              scene.current?.focus(enLaTorre(p));
+            }}
+            onHoja={(h) => {
+              audio.play('select', 0.5);
+              setNido(h);
+            }}
+            onAct={actPalomar}
+            onDuelo={duelo}
+            onJuntos={(juntos) => goTo({ juntos })}
+            onVisita={(amigo, h) => {
+              openPanel(null);
+              scene.current?.focus('palomar:nidos');
+              visitaA.empieza(amigo, h);
+            }}
+            onAbre={(x) => {
+              visitas.abreRegalo(x);
+              dispatch({ type: 'regaloAbre', r: x.r });
+              if (x.r.k !== 'ronda') {
+                audio.play('coin');
+                toast(t(`visitas.regalo.a_${x.r.k}`, { que: nombreRegalo(x.r) }));
+                return;
+              }
+              const van = brindan(game).map((h) => h.id);
+              openPanel(null);
+              scene.current?.focus('barra');
+              scene.current?.cheer('barra', van);
+              toast(
+                t('visitas.regalo.brindis', {
+                  amigo: nombreDe(x),
+                  n: van.length,
+                  moral: RONDA_MORAL,
+                }),
+              );
+            }}
+            onClose={() => openPanel(null)}
+          />
         )}
         {panel === 'sala' && roomId && (
           <Panel
@@ -2656,6 +3273,8 @@ export function App() {
                   : upgradeRoom(id)
               }
               onLink={roomLink}
+              onGrow={() => obrasDe({ id: roomId })}
+              piezas={works.planning ? undefined : piezas}
               onTask={works.planning ? undefined : setTask}
               onOpen={(id) => setCard(id)}
               onTint={
@@ -2719,6 +3338,7 @@ export function App() {
                 ) : undefined
               }
               onLibro={() => openPanel('libro')}
+              onGuia={() => setGuiaOpen(true)}
               onBestiario={abreFicha}
               onTaberna={() => openPanel('casa')}
               onPayDebt={() => {
@@ -2780,6 +3400,7 @@ export function App() {
             title={t('pantallas.app.libro_de_hazanas')}
             back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
+            luego
           >
             <LibroPanel game={game} records={records} onHistory={() => openHistory('libro')} />
           </Panel>
@@ -2789,6 +3410,7 @@ export function App() {
             title={t('bestiario.titulo')}
             back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
+            luego
           >
             <BestiaryPanel game={game} calm={settings.calm} abre={ficha} />
           </Panel>
@@ -2801,6 +3423,7 @@ export function App() {
               onBack: () => openPanel(histFrom),
             }}
             onClose={() => openPanel(null)}
+            luego
           >
             <HistoryPanel
               game={game}
@@ -2826,6 +3449,7 @@ export function App() {
                 audio.play('open');
                 setTripId(id);
               }}
+              onJuntos={(id) => goTo({ juntos: { que: 've', id } })}
               onExpedition={(id, heading) => {
                 audio.play('open');
                 setExpStart(heading);
@@ -2869,9 +3493,9 @@ export function App() {
             }}
           />
         )}
-        {bye && (
+        {bye && !busy && (
           <button class="exp-bye" onClick={() => endBye(bye)}>
-            <span>{t('expediciones.salida.saltar')}</span>
+            {t('expediciones.salida.saltar')}
           </button>
         )}
         {expId === 'nueva' && (
@@ -2907,16 +3531,11 @@ export function App() {
               const before = gameRef.current;
               // «Jugar» (con Beta, T4.3): la pelea que espera, en directo; al acabar, sus órdenes
               // van al núcleo y se resuelve con ellas.
-              const kind = before.expeditions?.find((x) => x.id === openExp.id)?.pending?.kind;
-              if (settings.beta && option === 'pelear' && kind && FIGHT_EVENTS.includes(kind)) {
-                const fight = pendingFight(before, openExp.id);
-                if (fight) {
-                  audio.play('horn');
-                  setWatching({ fight, dawn: false, playExp: openExp.id });
-                  return;
-                }
-              }
+              if (option === 'pelear' && juegaExp(before, openExp.id)) return;
               const next = dispatch({ type: 'expChoose', id: openExp.id, option });
+              // Lo elegido acaba en una pelea que no se esperaban: se juega al momento.
+              const sale = next.expeditions?.find((x) => x.id === openExp.id)?.pending;
+              if (sale?.sorpresa && juegaExp(next, openExp.id, true)) return;
               // Si eligen pelear, la pelea se ve ya (la última del diario, si es de ahora).
               const e = next.expeditions?.find((x) => x.id === openExp.id);
               const last = e?.log.at(-1)?.fight ?? e?.log.at(-2)?.fight;
@@ -2934,6 +3553,40 @@ export function App() {
               setWatching({ fight, dawn: false });
             }}
           />
+        )}
+        {settings.beta && juntos && (
+          <>
+            {juntos.que === 've' && juntosM?.viaje && (
+              <VisorJuntos
+                key={juntosM.id}
+                m={juntosM}
+                onHero={(id) => setCard(id)}
+                onClose={() => setJuntos(null)}
+                onWatch={(fight, casa) => {
+                  audio.play('open');
+                  setWatching({ fight, dawn: false, casa });
+                }}
+              />
+            )}
+            {(juntos.que === 'prepara' || (juntos.que === 'une' && juntosM)) && (
+              <HojaJuntos
+                game={game}
+                {...(juntos.que === 'prepara'
+                  ? juntos.amigo
+                    ? { amigo: juntos.amigo }
+                    : {}
+                  : { m: juntosM! })}
+                onSale={(c) => dispatch({ type: 'compartidaSale', c })}
+                onClose={() => setJuntos(null)}
+                onHecho={(bien, con) => {
+                  audio.play(bien ? 'select' : 'thud');
+                  if (!bien || juntos.que === 'prepara')
+                    toast(t(`compartida.aviso.${bien ? 'invitado' : 'fallo'}`, { con }));
+                  setJuntos(null);
+                }}
+              />
+            )}
+          </>
         )}
         {openTrip && (
           <TripSheet
@@ -3165,6 +3818,14 @@ export function App() {
               closeDawn();
               setBell('informes');
             }}
+            {...(gaceta
+              ? {
+                  onGaceta: () => {
+                    closeDawn();
+                    openPalomar('posta');
+                  },
+                }
+              : {})}
           />
         )}
         {/* Con algo abierto, el botón del parte espera (no tapa el panel). */}
@@ -3223,53 +3884,36 @@ export function App() {
             id={news}
             onClose={(guide) => {
               audio.play('close');
-              // Con él quedan vistos los más nuevos que ya cuenta (no se repite lo mismo).
-              const ids = seenWith(news);
-              for (const id of ids) {
-                dispatch({ type: 'newsSeen', id });
-                saveNewsSeenHere(id);
-              }
-              setNewsHere((h) => [...h, ...ids]);
+              leeAviso(news);
               if (guide) setNewsGuide(guide);
             }}
           />
         )}
-        {newsGuide && <GuideCards start={newsGuide} onClose={() => setNewsGuide(null)} />}
+        {newsGuide && <GuideCards guide={newsGuide} onClose={() => setNewsGuide(null)} />}
         {game.over && !dawnOpen && screen === 'game' && <GameOver game={game} onNew={restart} />}
       </div>
       {/* En el modo obras, la cinta manda: sin pestañas, más escena. */}
       {!wide ? (
         raidLive && settings.beta ? (
-          // El asalto en directo: las tarjetas, en una fila baja en lugar de las pestañas.
-          <RaidCards
-            game={game}
+          // El asalto en directo: sus mandos, en una fila baja en lugar de las pestañas.
+          <RaidTira
             scene={scene}
-            wide={false}
             auto={settings.auto}
             onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
           />
         ) : (
           tabBar
         )
-      ) : raidLive && settings.beta ? (
-        // En PC, en la columna de la izquierda (el menú no hace falta durante el asalto).
-        <aside class="side is-raid">
-          <RaidCards
-            game={game}
-            scene={scene}
-            wide
-            auto={settings.auto}
-            onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
-          />
-        </aside>
       ) : (
+        // (En el asalto, los mandos van en la escena: la columna no hace falta.)
+        !(raidLive && settings.beta) &&
         !works.planning && (
           // En PC (U6), la columna de la izquierda entera: pestañas con su nombre, quién está
           // fuera y, abajo del todo, el reloj (que así no tapa el sótano).
           <aside class="side">
             {tabBar}
-            <AwayList game={game} onGo={goTo} />
-            {!game.over && !works.pick && dayBar}
+            {!visitaA.otra && <AwayList game={game} onGo={goTo} />}
+            {!game.over && !visitaA.otra && !works.pick && dayBar}
           </aside>
         )
       )}
@@ -3300,6 +3944,7 @@ export function App() {
       {waitMission && bossOf(waitMission.quest) && !busy && (
         <BossWait
           boss={bossOf(waitMission.quest)!}
+          quest={waitMission.quest}
           place={waitMission.quest.place}
           who={listNames(
             waitMission.heroIds.map((id) => game.heroes.find((h) => h.id === id)?.name ?? '?'),
@@ -3337,8 +3982,10 @@ export function App() {
                 ? watching.fight
                 : { ...watching.fight, exp: expOf(watching.fight)! }
             }
-            game={game}
+            game={watching.casa ?? game}
             onClose={closeWatch}
+            sorpresa={watching.sorpresa}
+            buscada={watching.buscada}
             auto={settings.auto}
             onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
             onResult={
@@ -3462,7 +4109,10 @@ export function App() {
             dispatch({ type: 'tutorial', op: 'ok' });
           }}
           onSkipTime={(to) => endDay(to)}
-          onSkipAll={() => dispatch({ type: 'tutorial', op: 'saltar' })}
+          onSkipAll={() => {
+            dispatch({ type: 'tutorial', op: 'saltar' });
+            toast(t('guias.ui.recuerda'));
+          }}
         />
       )}
       {tip && (
@@ -3472,6 +4122,7 @@ export function App() {
             audio.play('close');
             dispatch({ type: 'tip', id: tip.id });
           }}
+          onReto={() => duelo({ que: 'primero' })}
           onOff={() => dispatch({ type: 'tip', id: '*' })}
         />
       )}
@@ -3492,65 +4143,110 @@ export function App() {
           flota
           onAcepta={(r) => {
             setReto(r);
-            setDueloOpen(true);
+            duelo(null);
           }}
         />
       )}
+      {screen === 'game' &&
+        panel !== 'palomar' &&
+        !works.planning &&
+        !dueloOpen &&
+        !fuera &&
+        !raidLive &&
+        !watching && (
+          <AvisoAmistad
+            online={online}
+            beta={settings.beta}
+            onVer={() => openPalomar('nidos', ANADE)}
+            onDuelo={duelo}
+          />
+        )}
       {dueloOpen && settings.beta && (
         <div class="duelo-pantalla">
           <DueloApp
-            nombre={hasGame ? customOf(game).name : ''}
-            casa={hasGame ? game : undefined}
-            juego={hasGame ? game : null}
+            nombre={deLaCasa}
+            casa={conPartida ? game : undefined}
+            juego={conPartida ? game : null}
             onSalir={() => {
               setDueloOpen(false);
+              // Tras el primer reto (jugado), a los nidos: con los amigos es igual.
+              if (pide?.que === 'primero' && !recado) {
+                openPalomar('nidos');
+                toast(t('palomar.primero.luego', { n: amigos.lista.length }));
+              }
               setReto(null);
+              setPide(null);
             }}
             reto={reto}
+            pide={pide}
+            onRecado={online && screen === 'game' ? setRecado : undefined}
           />
         </div>
       )}
       {screen === 'title' && !watching?.prueba && !campoOpen && !dueloOpen && (
         <Title
           saved={hasGame ? game : null}
-          onContinue={() => {
-            audio.play('open');
-            setScreen('game');
-            const seen = gameRef.current.lastSeen;
-            if (seen) comeBack((Date.now() - seen) / 1000);
-          }}
+          onContinue={sigue}
           onNew={restart}
           onSaves={() => setSaveMenu(true)}
           onSettings={() => setSettingsOpen(true)}
           onCampo={() => setCampoOpen(true)}
-          onDuelo={() => setDueloOpen(true)}
+          onDuelo={settings.tester ? () => duelo(null) : undefined}
+          onAmigos={
+            online
+              ? () => {
+                  sigue();
+                  openPalomar();
+                }
+              : undefined
+          }
+          onRapido={online ? () => duelo({ que: 'rapido' }) : undefined}
           beta={settings.beta}
           onBeta={() => setSettings({ ...settings, beta: !settings.beta })}
         />
       )}
       {screen === 'splash' && <Splash ready={ready} onDone={() => setScreen('title')} />}
       {settings.tester && settings.perf && <PerfMeter scene={scene} />}
-      {sellIt && (
+      {proponLigero && (
+        <div class="card-backdrop confirm-backdrop">
+          <article
+            class="herocard confirm-card"
+            role="alertdialog"
+            aria-label={t('pantallas.ligero.titulo')}
+          >
+            <h3>{t('pantallas.ligero.titulo')}</h3>
+            <p>{t('pantallas.ligero.texto')}</p>
+            <p class="row-sub">{t('pantallas.ligero.donde')}</p>
+            <div class="herocard-actions">
+              <button
+                class="btn btn-gold"
+                onClick={() => setSettings((x) => ({ ...x, ligero: true, ligeroVisto: true }))}
+              >
+                {t('pantallas.ligero.activar')}
+              </button>
+              <button
+                class="btn btn-wood"
+                onClick={() => setSettings((x) => ({ ...x, ligeroVisto: true }))}
+              >
+                {t('pantallas.ligero.ahora_no')}
+              </button>
+            </div>
+          </article>
+        </div>
+      )}
+      {selling && sellIts.length > 0 && (
         <div class="card-backdrop confirm-backdrop" onClick={() => setSelling(null)}>
           <article
             class="herocard confirm-card"
             role="alertdialog"
-            aria-label={t('pantallas.app.vender_pregunta', {
-              objeto: tx(sellIt.name),
-              oro: priceOf(sellIt),
-            })}
+            aria-label={sellAsk}
             onClick={(e) => e.stopPropagation()}
           >
-            <p>
-              {t('pantallas.app.vender_pregunta', {
-                objeto: tx(sellIt.name),
-                oro: priceOf(sellIt),
-              })}
-            </p>
+            <p>{sellAsk}</p>
+            {sellLost > 0 && <p>{t('pantallas.app.vender_no_cabe', { oro: sellLost })}</p>}
             <div class="herocard-actions">
-              <button class="btn btn-gold" onClick={() => sellNow(sellIt.id)}>
-                <Icon name="coin" size={12} />{' '}
-                {t('pantallas.app.vender_si', { oro: priceOf(sellIt) })}
+              <button class="btn btn-gold" onClick={sellNow}>
+                <Icon name="coin" size={12} /> {t('pantallas.app.vender_si', { oro: sellGold })}
               </button>
               <button class="btn btn-wood" onClick={() => setSelling(null)}>
                 {t('pantallas.app.vender_no')}
@@ -3588,6 +4284,10 @@ export function App() {
             setForcedWeather(k);
             if (scene.current) scene.current.forceWeather = k;
           }}
+          onGuia={() => {
+            setSettingsOpen(false);
+            setGuiaOpen(true);
+          }}
           onCampo={() => {
             setSettingsOpen(false);
             setCampoOpen(true);
@@ -3598,6 +4298,16 @@ export function App() {
             setSettingsOpen(false);
             setWatching({ fight, dawn: false });
           }}
+        />
+      )}
+      {guiaOpen && (
+        <GuiaGremio
+          game={hasGame || screen === 'game' ? game : null}
+          leidos={newsHere}
+          onAviso={leeAviso}
+          onAct={dispatch}
+          onClose={() => setGuiaOpen(false)}
+          atras={guiaAtras}
         />
       )}
       {saveMenu && (

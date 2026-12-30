@@ -1,3 +1,4 @@
+import { useMemo } from 'preact/hooks';
 import { ATK_ICON, FAMILY_HEX, RESP_ICON } from '../art/intenciones';
 import { generateLook } from '../art/heroes/hero';
 import { ARMAS_DE, type ArmaId } from '../core/armas';
@@ -6,12 +7,14 @@ import { COLOR_ESPECIAL, POR_BANDO, batibles, deClase, deHeroe, type Elegido } f
 import { aspectoCon } from '../core/duelo-aspecto';
 import type { Casa, FichaDuelo } from '../core/duelo-ficha';
 import { ABILITIES } from '../core/fight';
+import { poderDe } from '../core/fichaVista';
 import { gearList } from '../core/gear';
 import { CLASSES } from '../core/generate';
 import type { Hero } from '../core/model';
 import { itemName } from '../data/items';
 import { CLASS_NAMES } from '../data/labels';
 import { t } from '../textos';
+import { EtiquetaPoder } from '../ui/EtiquetaPoder';
 import { PixIcon } from '../ui/PixIcon';
 import { Portrait } from '../ui/Portrait';
 import { TraitChip } from '../ui/TraitChip';
@@ -22,10 +25,13 @@ const caraDe = (h: Elegido) =>
     ? { ...generateLook(h.quien.seed, h.cls, h.quien.sex), ...h.quien.dress }
     : generateLook(`galeria-${h.cls}`, h.cls, 'f');
 /** Su retrato, con lo que lleva puesto (el arma, si pelea con ella). */
-const retrato = (h: Elegido) => ({
+export const retrato = (h: Elegido) => ({
   look: caraDe(h),
   marks: aspectoCon(h.quien?.aspecto, h.arma),
 });
+/** El Poder de un equipo «con todo»: la suma de los suyos. */
+export const poderEquipo = (hs: readonly Elegido[]) =>
+  hs.reduce((a, h) => a + (h.ficha?.poder ?? 0), 0);
 const colorAtaque = (a: AtaqueId) => FAMILY_HEX[COLOR_ESPECIAL[a] ?? 'golpe'];
 const colorReaccion = (r: RespuestaId) => FAMILY_HEX[RESPUESTAS[r].color];
 
@@ -50,10 +56,24 @@ export function EligeEquipo({
   quieto: boolean;
 }) {
   const lleno = heroes.length >= POR_BANDO;
-  const suyos = casa ? batibles(casa.heroes) : [];
+  // Con todo, de más a menos Poder; igualados no cuenta.
+  const poder = useMemo(
+    () => new Map(real && casa ? casa.heroes.map((h) => [h.id, poderDe(h, casa)]) : []),
+    [casa, real],
+  );
+  const suyos = (casa ? batibles(casa.heroes) : []).sort(
+    (a, b) => (poder.get(b.id) ?? 0) - (poder.get(a.id) ?? 0),
+  );
   const alterna = (i: number, nuevo: () => Elegido) =>
     onCambia(i >= 0 ? heroes.filter((_, j) => j !== i) : [...heroes, nuevo()]);
-  const ficha = (key: string, i: number, nuevo: () => Elegido, nombre: string, nota?: string) => (
+  const ficha = (
+    key: string,
+    i: number,
+    nuevo: () => Elegido,
+    nombre: string,
+    nota?: string,
+    suPoder?: number,
+  ) => (
     <li key={key}>
       <button
         class="duelo-opcion"
@@ -65,6 +85,7 @@ export function EligeEquipo({
         <span>
           <b>{nombre}</b>
           {nota && <small>{nota}</small>}
+          {suPoder !== undefined && <EtiquetaPoder n={suPoder} />}
         </span>
       </button>
     </li>
@@ -74,6 +95,9 @@ export function EligeEquipo({
       <h2>
         {t('duelo.sala.tu_equipo')}{' '}
         <small>{t('duelo.sala.cuantos', { n: heroes.length, max: POR_BANDO })}</small>
+        {real && heroes.length > 0 && (
+          <EtiquetaPoder n={poderEquipo(heroes)} cuantos={heroes.length} />
+        )}
       </h2>
       {suyos.length > 0 && (
         <>
@@ -86,6 +110,7 @@ export function EligeEquipo({
                 () => deHeroe(h, casa?.arbol),
                 h.name,
                 t('duelo.sala.clase_nivel', { clase: CLASS_NAMES[h.cls][h.sex], n: h.lvl }),
+                poder.get(h.id),
               ),
             )}
           </ul>
@@ -118,6 +143,7 @@ export function EligeEquipo({
                       })
                     : CLASS_NAMES[h.cls][h.quien?.sex ?? 'f']}
                 </small>
+                {real && h.ficha?.poder !== undefined && <EtiquetaPoder n={h.ficha.poder} />}
               </div>
               {real && h.ficha ? (
                 <DeVerdad ficha={h.ficha} suyo={suyo} />

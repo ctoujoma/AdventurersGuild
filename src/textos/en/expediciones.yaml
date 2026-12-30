@@ -549,7 +549,7 @@ mochila:
   diario: "The diary, day by day"
 
 salida:
-  saltar: "Tap to open the viewer"
+  saltar: "Open the viewer now"
 
 veterano:
   titulo: "A letter from the veteran"
@@ -565,7 +565,7 @@ intro:
   cerrar: "Close"
   paso: "{n} of {total}"
   p1_titulo: "Choose who goes and where"
-  p1_texto: "On the map, “New expedition”. The map room says how many can go. Each heading brings its own: wood and herbs in the forest, iron and crystal in the mountains, herbs and leather in the marshes, crystal and items in the ruins."
+  p1_texto: "On the map, “New”. The map room says how many can go. Each heading brings its own: wood and herbs in the forest, iron and crystal in the mountains, herbs and leather in the marshes, crystal and items in the ruins."
   p2_titulo: "Rations: how long they last"
   p2_texto: "One ration per hero per day. The more they carry, the further they get: more danger and better loot. The way back takes half as long. If the alchemist has made potions, pack them some."
   p3_titulo: "Follow them in the viewer"

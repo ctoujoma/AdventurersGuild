@@ -8,14 +8,8 @@
  * faroles (`HALO_FRAG` en `gl.ts`), y va pegado a su orbe, a la misma profundidad: al mover la cámara
  * no se corre.
  */
-import {
-  AdditiveBlending,
-  BufferGeometry,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  ShaderMaterial,
-} from 'three';
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh, ShaderMaterial } from 'three';
+import { LUZ_SUMADA } from '../gl';
 import { scaleAt } from '../view3d';
 import { ORB_CLASSES, orbsOf, type OrbSet, type OrbSpot } from './orbes';
 import type { ClassId } from '../../../core/party';
@@ -160,7 +154,7 @@ export class OrbField {
     fragmentShader: HALO,
     transparent: true,
     depthWrite: false,
-    blending: AdditiveBlending,
+    ...LUZ_SUMADA,
   });
   private count = 0;
 

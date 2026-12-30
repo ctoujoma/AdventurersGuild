@@ -4,7 +4,8 @@
  */
 import { gearInStock } from '../core/game';
 import { armaDeObjeto } from '../core/armas';
-import { gearAdvice, type Upgrade } from '../core/gear';
+import { enTaller, vuelveA } from '../core/crafting';
+import { gearAdvice, slotOf, type Upgrade } from '../core/gear';
 import { comparar, consejoFicha, repetidos } from '../core/fichaVista';
 import { repetidoTexto } from './fichaCombate';
 import { isBeta } from '../core/motor/beta';
@@ -26,9 +27,18 @@ let last: { of: readonly unknown[]; advice: Map<string, Upgrade[]> } | null = nu
  * mismo para todos, así que se hace una vez: con sesenta héroes, una por fila tardaba segundos.
  */
 function houseAdvice(game: GameState): Map<string, Upgrade[]> {
-  const of = [game.heroes, game.inventory, game.fac, isBeta()];
+  const of = [game.heroes, game.inventory, game.fac, isBeta(), game.crafts];
   if (last && of.every((x, i) => x === last!.of[i])) return last.advice;
-  const home = game.heroes.filter((x) => x.status === 'ok' || x.status === 'herido');
+  // Lo que tienen en un taller cuenta como puesto: les vuelve al recogerlo.
+  const home = game.heroes
+    .filter((x) => x.status === 'ok' || x.status === 'herido')
+    .map((h) => {
+      const suyo = enTaller(game, h.id).flatMap((c) => {
+        const it = c.queda ?? c.item!;
+        return vuelveA(game, c) ? [[slotOf(it)!, it] as const] : [];
+      });
+      return suyo.length ? { ...h, worn: { ...h.worn, ...Object.fromEntries(suyo) } } : h;
+    });
   // Con Beta (T2.3), por la ficha de combate y según su papel (desde un 5 %).
   const advice: Map<string, Upgrade[]> = isBeta()
     ? consejoFicha(home, gearInStock(game), { fac: game.fac, arbol: game.arbol })

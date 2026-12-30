@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Despertar de las legendarias</title>
+    <meta
+      name="claude:search"
+      content="Propuesta para un juego de gremio en pixel art: qué gana cada una de las 20 piezas legendarias al llegar a +5. Tarjetas con animación, regla y cifras medidas; se aprueba o se pide cambiar cada una, se elige el nombre y se copian las respuestas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#e9f0e4, #0f1a18);
+        --ink: light-dark(#14211d, #edf3e8);
+        --soft: light-dark(#4a5d55, #a9bdb2);
+        --card: light-dark(#fbfdf8, #182723);
+        --line: light-dark(#b4c5b8, #35504a);
+        --hoy: light-dark(#8aa096, #5d7a70);
+        --mas: light-dark(#c2410c, #ff9d4d);
+        --si: light-dark(#14532d, #b8f5b0);
+        --si-ink: light-dark(#ffffff, #0f1a18);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      main,
+      .portada > div {
+        max-width: 1200px;
+        margin: auto;
+        padding-inline: 16px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(30px, 5.4vw, 50px);
+      }
+      h2 {
+        font-size: clamp(21px, 3vw, 28px);
+        margin: 52px 0 8px;
+      }
+      h3 {
+        font-size: 18px;
+      }
+      p {
+        margin: 8px 0;
+        max-width: 66ch;
+      }
+      img {
+        display: block;
+        image-rendering: pixelated;
+      }
+      .portada {
+        color: #edf3e8;
+        background: #14251f;
+      }
+      .portada > div {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 12px 36px;
+        align-items: center;
+        padding-block: 28px;
+      }
+      .portada img {
+        width: 100%;
+        aspect-ratio: 3 / 2;
+      }
+      .cartas {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+        gap: 20px;
+        margin-top: 18px;
+      }
+      article,
+      fieldset {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0;
+        padding: 0 0 14px;
+        background: var(--card);
+        border: 2px solid var(--line);
+      }
+      article > :not(img, .nicho) {
+        margin-inline: 14px;
+      }
+      article > img {
+        width: 100%;
+        aspect-ratio: 3 / 2;
+      }
+      .nicho {
+        display: grid;
+        place-items: center;
+        height: 170px;
+        background: #14251f;
+      }
+      .nicho img {
+        width: 128px;
+        height: 128px;
+      }
+      article p {
+        margin-block: 0;
+        flex: 1;
+      }
+      article b {
+        color: var(--mas);
+      }
+      small {
+        color: var(--soft);
+        font-size: 15px;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) 4.2em;
+        gap: 4px 8px;
+        align-items: center;
+        margin-block: 0;
+        font-size: 15px;
+      }
+      dt,
+      dd {
+        margin: 0;
+      }
+      dd:last-of-type,
+      dd.n {
+        text-align: right;
+        font-weight: 700;
+      }
+      .tira {
+        display: flex;
+        height: 12px;
+        background: var(--bg);
+      }
+      .tira i {
+        background: var(--hoy);
+      }
+      .tira i + i {
+        background: var(--mas);
+      }
+      .dos {
+        display: flex;
+        gap: 8px;
+      }
+      .dos button {
+        flex: 1;
+      }
+      button {
+        min-height: 44px;
+        padding: 6px 14px;
+        font: inherit;
+        color: var(--ink);
+        background: var(--card);
+        border: 2px solid var(--line);
+        cursor: pointer;
+      }
+      button[aria-pressed='true'],
+      .fuerte {
+        color: var(--si-ink);
+        background: var(--si);
+        border-color: var(--si);
+        font-weight: 700;
+      }
+      :focus-visible {
+        outline: 3px solid var(--mas);
+        outline-offset: 2px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 48px;
+        padding: 10px;
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 2px solid var(--line);
+        resize: vertical;
+      }
+      article textarea {
+        width: auto;
+      }
+      .preguntas {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 20px;
+        margin-top: 18px;
+      }
+      fieldset {
+        padding: 14px;
+      }
+      legend {
+        float: left;
+        padding: 0;
+        font-weight: 700;
+        font-size: 19px;
+      }
+      fieldset button {
+        text-align: left;
+      }
+      #sal {
+        min-height: 180px;
+      }
+      main {
+        padding-bottom: 60px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="portada">
+      <div>
+        <div>
+          <h1>Que el +5 despierte a la legendaria</h1>
+          <p>
+            Hoy, fundir una legendaria repetida da lo mismo que cualquier otra mejora. La propuesta:
+            en las armas, <strong>el crítico hace de verdad lo que ya enseña</strong>. La víbora
+            envenena, el invierno congela, la cadena sujeta. Las otras seis piezas ganan un poder
+            propio.
+          </p>
+          <p>
+            Solo con +5. El coste no cambia: otra igual, 75 de oro, 2 de cristal y 20 h. Las que ya
+            tengas a +5 despiertan solas.
+          </p>
+        </div>
+        <img
+          id="i-portada"
+          alt="Un clérigo golpea con Amén y baja un haz de luz sobre el enemigo"
+          width="360"
+          height="240"
+        />
+      </div>
+    </header>
+    <main>
+      <h2>Tres cosas que decidir</h2>
+      <div class="preguntas" id="preguntas"></div>
+
+      <h2>Las 14 armas</h2>
+      <p>
+        El despertar salta en los críticos por azar del golpe normal: unos 2 o 3 por pelea. Las
+        animaciones son las que ya hay en el juego.
+      </p>
+      <p>
+        La barra dice cuántas peleas más se ganan de cada 100 al pasar de +4 a +5: gris, lo que da
+        el +5 de hoy; naranja, lo que añade el despertar.
+      </p>
+      <div class="cartas" id="armas"></div>
+
+      <h2>Las otras 6 piezas</h2>
+      <p>No dan golpes, así que su despertar va con lo que protegen o mueven.</p>
+      <div class="cartas" id="piezas"></div>
+
+      <h2>Cómo está medido</h2>
+      <p>
+        Con un prototipo sobre el motor de combate del juego: un trío de nivel 8 con el juego en
+        Auto, 1.000 peleas por casilla contra un enemigo grande y otras 1.000 contra un grupo de
+        tres. Quien lleva la pieza no lleva más equipo. Cada cifra puede bailar unos 3 o 4 puntos,
+        así que valen para ver el tamaño, no para comparar dos parecidas.
+      </p>
+      <p>
+        Falta por medir: varias despiertas en el mismo grupo, los asaltos y otros niveles. Lo haría
+        antes de meterlo en el juego. En los encargos sin pelea, el +5 seguiría dando lo de hoy.
+      </p>
+
+      <h2>Tus respuestas</h2>
+      <textarea id="mas" aria-label="Algo más" placeholder="Lo que quieras añadir"></textarea>
+      <p class="dos">
+        <button id="todas" type="button">Me valen las que faltan</button>
+        <button class="fuerte" id="copiar" type="button">Copiar respuestas</button>
+      </p>
+      <p id="ok" role="status"></p>
+      <textarea id="sal" readonly aria-label="Resumen de tus respuestas"></textarea>
+      <p><small>Copia el resumen y pégalo en el chat.</small></p>
+    </main>
+    <script>
+      {
+        // id, nombre, qué es y efecto de hoy, nombre del despertar, lo que hace.
+        const ARMAS = [
+          [
+            'hoja_de_vadoverde',
+            'Hoja de Vadoverde',
+            'Espada · Suerte',
+            'Silbido',
+            'Tras el crítico, su siguiente golpe sale en la mitad de tiempo.',
+          ],
+          [
+            'mandoble_de_hierronegro',
+            'Mandoble de Hierronegro',
+            'Espada · Bloqueo',
+            'Tajo abierto',
+            'El enemigo se queda sin defensa 9 segundos.',
+          ],
+          [
+            'la_ultima_palabra',
+            'La Última Palabra',
+            'Puñal · Alerta',
+            'Punto final',
+            'Si al enemigo le queda menos de media vida, le da otra vez con la misma fuerza.',
+          ],
+          [
+            'colmillo_de_vibora',
+            'Colmillo de víbora',
+            'Puñal · Suerte',
+            'Veneno vivo',
+            'Envenena: 5 golpes normales de daño repartidos en 6 segundos.',
+          ],
+          [
+            'partecumbres',
+            'Partecumbres',
+            'Hacha · Bloqueo',
+            'Derrumbe',
+            'Las piedras dan a todos los enemigos con un 35 % del golpe.',
+          ],
+          [
+            'hacha_de_guerra_runica',
+            'Hacha de guerra rúnica',
+            'Hacha · Suerte',
+            'Runas encendidas',
+            'Su siguiente golpe también es crítico y no falla. Ese ya no enciende otro.',
+          ],
+          [
+            'amen',
+            'Amén',
+            'Maza · Amparo',
+            'Así sea',
+            'Cura al compañero más herido un 35 % de su golpe normal.',
+          ],
+          [
+            'la_penitente',
+            'La Penitente',
+            'Maza · Bloqueo',
+            'Cadena',
+            'Sujeta al enemigo: 0,6 segundos aturdido.',
+          ],
+          [
+            'arco_de_la_luna_vieja',
+            'Arco de la Luna Vieja',
+            'Arco · Alerta',
+            'Luna llena',
+            'Marca al enemigo: 2 segundos recibiendo un 25 % más de todos.',
+          ],
+          [
+            'arco_de_los_dos_vientos',
+            'Arco de los Dos Vientos',
+            'Arco · Suerte',
+            'Segundo viento',
+            'Sale otra flecha hacia otro enemigo con la mitad del golpe. Si solo hay uno, le da con un 30 %.',
+          ],
+          [
+            'baculo_del_primer_invierno',
+            'Báculo del Primer Invierno',
+            'Báculo · Amparo',
+            'Escarcha',
+            'Congela 0,8 segundos. Un crítico o un especial rompen el hielo.',
+          ],
+          [
+            'baculo_de_ceniza',
+            'Báculo de ceniza',
+            'Báculo · Suerte',
+            'Rescoldo',
+            'Quema: 5 golpes normales de daño repartidos en 4 segundos.',
+          ],
+          [
+            'varita_de_la_abuela_tormenta',
+            'Varita de la Abuela Tormenta',
+            'Varita · Amparo',
+            'Trueno',
+            'El rayo salta a otro enemigo con un 80 % del golpe. Si solo hay uno, le da con un 40 %.',
+          ],
+          [
+            'cetro_de_la_reina',
+            'Cetro de la Reina',
+            'Varita · Bloqueo',
+            'Reverencia',
+            'El enemigo pega un 35 % más flojo durante 2 segundos.',
+          ],
+        ];
+        const PIEZAS = [
+          [
+            'capa_elfica',
+            'Capa élfica',
+            'Capa · Alerta',
+            'Paso de sombra',
+            'Esquiva un 6 % más y, al esquivar, su siguiente golpe es crítico y no falla.',
+          ],
+          [
+            'capa_de_piel_de_ceniza',
+            'Capa de piel de ceniza',
+            'Capa · Amparo',
+            'Ascuas',
+            'Quema a quien le pega de cerca, uno de cada dos golpes que recibe.',
+          ],
+          [
+            'coraza_de_escamas_de_sierpe',
+            'Coraza de escamas de sierpe',
+            'Coraza · Bloqueo',
+            'Muda de piel',
+            'Una vez por pelea, al bajar de media vida, recupera un 15 %.',
+          ],
+          [
+            'escudo_de_escama_blanca',
+            'Escudo de escama blanca',
+            'Escudo · Bloqueo',
+            'Escama entera',
+            'Empieza cada pelea con una barrera del 15 % de su vida.',
+          ],
+          [
+            'botas_de_siete_leguas',
+            'Botas de siete leguas',
+            'Botas · Alerta',
+            'Siete leguas',
+            'Sus especiales recargan un 60 % más rápido.',
+          ],
+          [
+            'corona_del_rey_ahogado',
+            'Corona del Rey Ahogado',
+            'Amuleto · Amparo',
+            'Marea',
+            'Cada especial que lanza cura un poco al compañero más herido.',
+          ],
+        ];
+        // Peleas ganadas de cada 100, de más: [+5 de hoy, con el despertar], contra uno y contra tres.
+        const DATOS = {
+          baculo_del_primer_invierno: [
+            [3, 8],
+            [2, 5],
+          ],
+          baculo_de_ceniza: [
+            [2, 9],
+            [2, 8],
+          ],
+          varita_de_la_abuela_tormenta: [
+            [0, 6],
+            [1, 6],
+          ],
+          cetro_de_la_reina: [
+            [1, 9],
+            [1, 5],
+          ],
+          capa_elfica: [
+            [1, 5],
+            [0, 6],
+          ],
+          capa_de_piel_de_ceniza: [
+            [2, 6],
+            [2, 9],
+          ],
+          coraza_de_escamas_de_sierpe: [
+            [2, 7],
+            [0, 6],
+          ],
+          escudo_de_escama_blanca: [
+            [3, 7],
+            [0, 5],
+          ],
+          botas_de_siete_leguas: [
+            [2, 5],
+            [1, 7],
+          ],
+          corona_del_rey_ahogado: [
+            [1, 6],
+            [2, 4],
+          ],
+          hacha_de_guerra_runica: [
+            [2, 9],
+            [1, 7],
+          ],
+          amen: [
+            [2, 10],
+            [3, 8],
+          ],
+          la_penitente: [
+            [1, 7],
+            [2, 4],
+          ],
+          arco_de_la_luna_vieja: [
+            [2, 10],
+            [2, 6],
+          ],
+          arco_de_los_dos_vientos: [
+            [4, 8],
+            [1, 5],
+          ],
+          hoja_de_vadoverde: [
+            [2, 7],
+            [1, 4],
+          ],
+          mandoble_de_hierronegro: [
+            [2, 7],
+            [3, 6],
+          ],
+          la_ultima_palabra: [
+            [2, 9],
+            [2, 4],
+          ],
+          colmillo_de_vibora: [
+            [2, 6],
+            [3, 6],
+          ],
+          partecumbres: [
+            [1, 6],
+            [0, 6],
+          ],
+        };
+        const PREG = [
+          [
+            'nombre',
+            'Cómo se llama',
+            [
+              '«Partecumbres +5», como ahora, y el poder con su nombre («Derrumbe») en la ficha (mi propuesta)',
+              '«Partecumbres +», el signo en lugar del +5',
+              '«Partecumbres despierta»',
+            ],
+            'El +5 ya lo distingue. «Despierta» obliga a decir «Colmillo despierto» o «Botas despiertas», y un «+» suelto parece menos que un +4.',
+          ],
+          [
+            'aspecto',
+            'Cómo se nota',
+            [
+              'El +5 en dorado y un brillo que late en la pieza (mi propuesta)',
+              'Eso, y además un resplandor en el héroe durante la pelea',
+              'Solo el texto de la ficha',
+            ],
+            'El efecto del crítico ya es vistoso. Un resplandor continuo puede confundirse con un especial.',
+          ],
+          [
+            'fuerza',
+            'Cuánto debe pesar',
+            [
+              'Más o menos como en las tarjetas (mi propuesta)',
+              'Más: que sea un salto grande',
+              'Menos: solo un detalle',
+            ],
+            'Para comparar: pasar de un arma épica a una legendaria, las dos a +4, suele dar entre 4 y 11 puntos de victorias (al clérigo, de 0 a 4).',
+          ],
+        ];
+        const TODO = [...ARMAS, ...PIEZAS];
+        const $ = (i) => document.getElementById(i);
+        const K = 'despertar-1';
+        let e = { v: {}, n: {}, p: {}, mas: '' };
+        try {
+          e = { ...e, ...JSON.parse(localStorage.getItem(K) || '{}') };
+        } catch {}
+        const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const img = (id) => `img/${id}.${quieto ? 'png' : 'webp'}`;
+        const signo = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x);
+        const barra = (que, [hoy, total]) => {
+          const a = Math.max(0, hoy),
+            b = Math.max(0, total - a);
+          return `<dt>${que}</dt><dd class="tira" aria-hidden="true"><i style="width:${(a / 14) * 100}%"></i><i style="width:${(b / 14) * 100}%"></i></dd>
+            <dd class="n" title="Hoy ${signo(hoy)}">${signo(total)}</dd>`;
+        };
+        const carta =
+          (arte) =>
+          ([id, n, que, poder, hace]) => `<article>
+          ${arte ? `<img src="${img(id)}" alt="Crítico con ${n}" width="360" height="240" loading="lazy" />` : `<div class="nicho"><img src="img/${id}.png" alt="${n}" /></div>`}
+          <h3>${n}</h3><small>${que}</small>
+          <p><b>${poder}.</b> ${hace}</p>
+          <dl>${barra('Contra uno', DATOS[id][0])}${barra('Contra tres', DATOS[id][1])}</dl>
+          <div class="dos"><button type="button" data-id="${id}" data-r="Me vale">Me vale</button><button type="button" data-id="${id}" data-r="Cambiar">Cambiar</button></div>
+          <textarea id="n-${id}" aria-label="Nota sobre ${n}" placeholder="Nota (qué cambiarías)"></textarea></article>`;
+        $('i-portada').src = img('amen');
+        $('armas').innerHTML = ARMAS.map(carta(true)).join('');
+        $('piezas').innerHTML = PIEZAS.map(carta(false)).join('');
+        $('preguntas').innerHTML = PREG.map(
+          ([k, q, ops, porque]) => `<fieldset><legend>${q}</legend>
+            ${ops.map((o, i) => `<button type="button" data-p="${k}" data-i="${i}">${o}</button>`).join('')}
+            <small>${porque}</small>
+            <textarea id="n-${k}" aria-label="Nota sobre ${q.toLowerCase()}" placeholder="Nota"></textarea></fieldset>`,
+        ).join('');
+        const nota = (k) => (e.n[k] ? ` Nota: ${e.n[k]}` : '');
+        const texto = () =>
+          ['Despertar de las legendarias: respuestas']
+            .concat(
+              PREG.map(([k, q, ops]) => `${q}: ${ops[e.p[k]] ?? 'sin responder'}.${nota(k)}`),
+              TODO.map(
+                ([id, n, , poder]) =>
+                  `- ${n} (${poder}): ${e.v[id] || 'sin responder'}.${nota(id)}`,
+              ),
+              e.mas ? `Algo más: ${e.mas}` : [],
+            )
+            .join('\n');
+        const pinta = () => {
+          for (const b of document.querySelectorAll('[data-id]'))
+            b.setAttribute('aria-pressed', e.v[b.dataset.id] === b.dataset.r);
+          for (const b of document.querySelectorAll('[data-p]'))
+            b.setAttribute('aria-pressed', e.p[b.dataset.p] === +b.dataset.i);
+          $('sal').value = texto();
+          try {
+            localStorage.setItem(K, JSON.stringify(e));
+          } catch {}
+        };
+        document.addEventListener('click', (ev) => {
+          const b = ev.target.closest('[data-id],[data-p]');
+          if (!b) return;
+          if (b.dataset.id) e.v[b.dataset.id] = b.dataset.r;
+          else e.p[b.dataset.p] = +b.dataset.i;
+          pinta();
+        });
+        for (const x of document.querySelectorAll('textarea[id^="n-"]')) {
+          const k = x.id.slice(2);
+          x.value = e.n[k] || '';
+          x.oninput = () => ((e.n[k] = x.value.trim()), pinta());
+        }
+        $('mas').value = e.mas;
+        $('mas').oninput = () => ((e.mas = $('mas').value.trim()), pinta());
+        $('todas').onclick = () => {
+          for (const [id] of TODO) e.v[id] ||= 'Me vale';
+          pinta();
+        };
+        $('copiar').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText($('sal').value);
+            $('ok').textContent = 'Copiado. Pégalo en el chat.';
+          } catch {
+            $('sal').select();
+            $('ok').textContent =
+              'No se ha podido copiar solo: el texto está seleccionado, cópialo a mano.';
+          }
+        };
+        pinta();
+      }
+    </script>
+  </body>
+</html>

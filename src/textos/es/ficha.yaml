@@ -46,7 +46,7 @@ herocard:
   baja_con_los_viajes: "{animo} {desc} Baja con los viajes, los fracasos, la guardia (de guardia no se duerme) y tras una semana sin salir de aventura; sube descansando."
   moral: "Moral"
   vida: "Vida"
-  pocion: "Darle una poción (quedan {n})"
+  pocion: "Dar poción ({n})"
   pocion_ayuda: "Una poción de la alquimia le devuelve un {pct} % de vida al momento. Si estaba en su cama y pasa del 20 %, se levanta enseguida; en un catre de la enfermería sigue hasta curarse del todo."
   # Al formar un grupo con heridos leves (quien: nombres con su vida).
   van_heridos: "{n, plural, one {Va herido leve} other {Van heridos leves}}: {quien}. Empiezan las peleas con esa vida; si caen a 0, pueden no volver."
@@ -192,6 +192,11 @@ drop:
   entrenara_aqui: "{nombre} entrenará {atributo} aquí."
   echara_una_mano_en: "{nombre} echará una mano en {nombre2}."
   ahi_no_hay_ninguna: "Ahí no hay ninguna sala."
+# El Poder de un héroe: en su ficha, en la lista y en los duelos (solo con Beta).
+poder:
+  nombre: "Poder"
+  valor: "Poder {n}"
+  ayuda: "Lo fuerte que es en la pelea, con su nivel, sus atributos, su equipo y lo aprendido. Se cuenta como si estuviera sano."
 # La ficha de combate en la ficha del héroe, al equipar, en el arcón y en el consejo (T2.3; solo
 # con Beta). Las cifras llegan ya escritas (con su coma decimal) en {n}, {v}, {antes}, {despues}.
 combate:
@@ -222,20 +227,28 @@ combate:
   nota:
     def: "−{n} % de daño"
     every: "entre golpes"
+    crit: "al azar, el {n} %"
     cool_alerta: "al instante"
   # Debajo de la casilla de la habilidad (la cifra grande es su recarga).
   habilidad_nota:
-    curar: "cura el {n} %"
-    punalada: "pega {n}"
-    bola: "{n} a todos"
-    andanada: "dos de {n}"
-    provocar: "atrae los golpes"
+    pega: "pega {n}"
+    todos: "{n} a cada uno"
+    dos: "dos de {n}"
+    dot: "quita {n} a cada uno"
+    cura: "cura el {n} %"
+    barrera: "cubre el {n} % de su vida"
+    levanta: "con el {n} % de su vida"
+    para: "inmóvil {n} s"
+    marca: "marca al enemigo"
+    atrae: "atrae los golpes"
   # «De dónde sale»: cada parte de una cifra. {v} es lo que suma, ya con su signo y su unidad.
   fuente:
     clase: "{v} de {clase}"
     attr: "{v} por su {atributo} ({n})"
     nivel: "{v} por el nivel {n}"
-    rasgos: "{v} por sus rasgos y su moral"
+    rasgo: "{v} por su rasgo «{rasgo}»"
+    moral: "{v} por su moral"
+    maestria: "{v} por el manejo de su arma"
     armeria: "{v} por la armería"
     pieza: "{v} por su {objeto}"
   # Lo que suma una parte, con su unidad (n ya lleva el signo).
@@ -253,13 +266,15 @@ combate:
     max: "La vida con que empieza cada pelea (si llega herido, menos)."
     atk: "Lo que quita cada golpe antes de la defensa del enemigo."
     def: "Cada golpe que recibe le entra un {n} % menos."
+    def_mas: "Además, {nombre} le quita otro {n} %."
     every: "Segundos entre golpe y golpe: menos es más rápido."
     dodge: "Lo que esquiva de los golpes que le tiran (además, todos fallan un {fallo} % de las veces)."
-    crit: "Lo que suma a los críticos de Esquivar y Paso atrás (pegan ×{mult} más esto). {azar, plural, =0 {Sin un arma de crítico, no hay críticos al azar.} other {Con su arma, un {azar} % de sus golpes son críticos.}}"
+    crit: "Lo que suma a los críticos de Esquivar y Paso atrás (pegan ×{mult} más esto). {azar, plural, =0 {Sin nada que dé crítico, no hay críticos al azar.} other {Además, por su arma, sus piezas y sus rasgos, un {azar} % de sus golpes normales son críticos.}}"
     cool: "Lo que tarda en dar su primer golpe al empezar la pelea."
     cool_alerta: "Con Alerta pega el primero, al instante."
   # La casilla de la habilidad, tocada: qué hace, cada cuánto y lo que la mueve la Mente.
   habilidad: "{texto} Ahora: {nota}, cada {s} s."
+  habilidad_otra: "Y {nombre}: {texto}"
   habilidad_mente: "{partes}: {mas, select, si {más fuerte y más rápida} other {más floja y más lenta}}."
   ventaja_de: "({objeto})"
   # Bajo cada atributo, para qué le sirve en la pelea (la lista de cifras que mueve).

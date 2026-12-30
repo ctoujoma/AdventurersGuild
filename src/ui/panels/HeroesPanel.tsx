@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import { hpOf, isLight } from '../../core/health';
 import { canHire, roster, salaries } from '../../core/game';
 import type { GameState, Hero } from '../../core/model';
@@ -9,6 +9,10 @@ import { BedNote, CrewList, SeekerList } from './CrewList';
 import type { Trade } from '../../data/workers';
 import { crewAlerts, taskLabel } from '../crew';
 import { moraleBand } from '../../core/party';
+import { poderDe } from '../../core/fichaVista';
+import { EtiquetaPoder } from '../EtiquetaPoder';
+import { isBeta } from '../../core/motor/beta';
+import { ctxOf } from '../fichaCombate';
 import { beds } from '../../core/rooms';
 import { CLASS_NAMES, MORALE_INFO, statusLabel } from '../../data/labels';
 import { help } from '../HoldHelp';
@@ -19,12 +23,17 @@ import { RejectAsk } from '../RejectAsk';
 import { GestaEspera } from '../EligeGesta';
 import { Portrait } from '../Portrait';
 import { LifeBar } from '../LifeBar';
+import { Luego } from '../Luego';
+import { PorTandas } from '../PorTandas';
 import { Tabs } from '../Tabs';
 import { lookOf, marksOf, heroFrame } from '../view';
 import { t, tx } from '../../textos';
 import { EmptyNote } from '../EmptyNote';
 import { SinArma } from '../armaVista';
 import { GUARD_TIRED } from '../../core/balance';
+
+/** Si la lista va por Poder (se recuerda al volver al panel). */
+let porPoderAntes = false;
 
 export type HeroFilter = 'todos' | 'candidatos' | 'trabajadores' | 'equipo';
 
@@ -104,10 +113,24 @@ export function HeroesPanel({
     .map((c) => ({ c, n: all.filter((h) => h.cls === c).length }))
     .filter((x) => x.n > 0);
   const byClass = classes.length > 1 && cls && classes.some((x) => x.c === cls) ? cls : null;
-  const mine = byClass ? all.filter((h) => h.cls === byClass) : all;
+  const [porPoder, setPorPoder] = useState(porPoderAntes);
+  const orden = isBeta() && porPoder;
+  // El Poder de cada uno: delante de su nombre, y para ordenar.
+  const poder = useMemo(
+    () =>
+      new Map(
+        isBeta() ? [...all, ...game.candidates].map((h) => [h.id, poderDe(h, ctxOf(game))]) : [],
+      ),
+    [game],
+  );
+  const clase = byClass ? all.filter((h) => h.cls === byClass) : all;
+  const mine = orden ? [...clase].sort((a, b) => poder.get(b.id)! - poder.get(a.id)!) : clase;
   const cands = game.candidates;
   const cap = beds(game.building);
   const full = cands.length > 0 && roster(game).length >= cap;
+
+  const abre = useRef(onOpen);
+  abre.current = onOpen;
 
   const row = (h: Hero, candidate: boolean) => {
     const why = candidate ? canHire(game, h.id) : null;
@@ -133,7 +156,7 @@ export function HeroesPanel({
             hay_pista: !!gearHint,
             pista: gearHint ?? '',
           })}
-          onClick={() => onOpen(h.id)}
+          onClick={() => abre.current(h.id)}
         >
           <span class="row-face">
             <Portrait
@@ -152,6 +175,7 @@ export function HeroesPanel({
           </span>
           <span class="row-info" aria-hidden="true">
             <b>
+              {poder.has(h.id) && <EtiquetaPoder n={poder.get(h.id)!} solo />}
               {h.name} {h.nick && <span class="nick">{tx(h.nick)}</span>}
               {gearHint && (
                 <span class="gear-mark" {...help(gearHint)}>
@@ -205,6 +229,10 @@ export function HeroesPanel({
     );
   };
 
+  // Las filas no se rehacen mientras no cambie la partida: el reloj repinta el panel cuatro veces por
+  // segundo, y abrir una ficha encima, otra.
+  const fila = useCallback((i: number) => row(mine[i]!, false), [game, byClass, orden]);
+
   return (
     <>
       <Tabs
@@ -237,81 +265,99 @@ export function HeroesPanel({
             id: 'equipo',
             label: t('paneles.heroes.equipo'),
             icon: 'cofre',
-            count: game.inventory.length,
+            // Con tres cifras no cabría la palabra; las del arcón ya van dentro.
+            ...(game.inventory.length < 100 ? { count: game.inventory.length } : {}),
             help: t('paneles.heroes.el_arcon_el_equipo'),
           },
         ]}
       />
-      {filter === 'equipo' ? (
-        equipo
-      ) : filter === 'trabajadores' ? (
-        <CrewList
-          game={game}
-          onOpen={onOpen}
-          onTask={onTask}
-          onFire={onFireWorker}
-          focus={focus}
-          onRoble={onRoble}
-        />
-      ) : filter === 'todos' ? (
-        <>
-          {classes.length > 1 && (
-            <div class="cls-filter" role="group" aria-label={t('paneles.heroes.filtro_clase')}>
-              <button class="cls-chip" aria-pressed={!byClass} onClick={() => setCls(null)}>
-                {t('paneles.heroes.filtro_todos', { n: all.length })}
-              </button>
-              {classes.map(({ c, n }) => (
-                <button
-                  key={c}
-                  class={`cls-chip pf-${c}`}
-                  aria-pressed={byClass === c}
-                  onClick={() => setCls(byClass === c ? null : c)}
-                >
-                  <i class="cls-dot" aria-hidden="true" />
-                  {CLASS_NAMES[c].m} <small>{n}</small>
-                </button>
-              ))}
-            </div>
-          )}
-          <div class="rows">{mine.map((h) => row(h, false))}</div>
-          {!mine.length && <EmptyNote text={t('paneles.heroes.no_te_queda_nadie')} />}
-          {mine.length > 0 && (
-            <p class="row-foot" {...help(t('paneles.heroes.los_salarios_se_pagan'))}>
-              <Icon name="cama" size={10} />{' '}
-              {t('paneles.heroes.de_camas', { length: roster(game).length, cabe: cap })}{' '}
-              <Icon name="coin" size={10} />{' '}
-              {t('paneles.heroes.salarios_por_semana', { salaries: salaries(game) })}
-            </p>
-          )}
-        </>
-      ) : (
-        <>
-          <section class="crew-group" aria-label={t('paneles.heroes.heroes_que_buscan_gremio')}>
-            <h3 class="crew-h">
-              <span>{t('paneles.heroes.heroes')}</span>
-              <span class="row-sub">
-                {t('paneles.heroes.de_camas_2', { length: roster(game).length, cabe: cap })}
-              </span>
-            </h3>
-            {full && (
-              <BedNote
-                text={t('partida.error.sin_sitio')}
-                action={t('paneles.heroes.ampliar_dormitorios')}
-                onAction={onBeds && (() => onBeds('dormitorio'))}
+      <Luego key={filter} ya={filter === 'todos' || filter === 'trabajadores'}>
+        {() =>
+          filter === 'equipo' ? (
+            equipo
+          ) : filter === 'trabajadores' ? (
+            <CrewList
+              game={game}
+              onOpen={onOpen}
+              onTask={onTask}
+              onFire={onFireWorker}
+              focus={focus}
+              onRoble={onRoble}
+            />
+          ) : filter === 'todos' ? (
+            <>
+              {all.length > 1 && (
+                <div class="cls-filter" role="group" aria-label={t('paneles.heroes.filtro_clase')}>
+                  {isBeta() && (
+                    <button
+                      class="cls-chip cls-orden"
+                      aria-pressed={orden}
+                      aria-label={t('paneles.heroes.orden_poder')}
+                      onClick={() => setPorPoder((porPoderAntes = !porPoder))}
+                    >
+                      {t('ficha.poder.nombre')} ↓
+                    </button>
+                  )}
+                  <button class="cls-chip" aria-pressed={!byClass} onClick={() => setCls(null)}>
+                    {t('paneles.heroes.filtro_todos', { n: all.length })}
+                  </button>
+                  {classes.length > 1 &&
+                    classes.map(({ c, n }) => (
+                      <button
+                        key={c}
+                        class={`cls-chip pf-${c}`}
+                        aria-pressed={byClass === c}
+                        onClick={() => setCls(byClass === c ? null : c)}
+                      >
+                        <i class="cls-dot" aria-hidden="true" />
+                        {CLASS_NAMES[c].m} <small>{n}</small>
+                      </button>
+                    ))}
+                </div>
+              )}
+              <PorTandas class="rows" n={mine.length} tanda={10} forma="hueco-fila">
+                {fila}
+              </PorTandas>
+              {!mine.length && <EmptyNote text={t('paneles.heroes.no_te_queda_nadie')} />}
+              {mine.length > 0 && (
+                <p class="row-foot" {...help(t('paneles.heroes.los_salarios_se_pagan'))}>
+                  <Icon name="cama" size={10} />{' '}
+                  {t('paneles.heroes.de_camas', { length: roster(game).length, cabe: cap })}{' '}
+                  <Icon name="coin" size={10} />{' '}
+                  {t('paneles.heroes.salarios_por_semana', { salaries: salaries(game) })}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <section class="crew-group" aria-label={t('paneles.heroes.heroes_que_buscan_gremio')}>
+                <h3 class="crew-h">
+                  <span>{t('paneles.heroes.heroes')}</span>
+                  <span class="row-sub">
+                    {t('paneles.heroes.de_camas_2', { length: roster(game).length, cabe: cap })}
+                  </span>
+                </h3>
+                {full && (
+                  <BedNote
+                    text={t('partida.error.sin_sitio')}
+                    action={t('paneles.heroes.ampliar_dormitorios')}
+                    onAction={onBeds && (() => onBeds('dormitorio'))}
+                  />
+                )}
+                <div class="rows">{cands.map((h) => row(h, true))}</div>
+                {!cands.length && <EmptyNote text={t('paneles.heroes.hoy_no_hay_ningun')} />}
+              </section>
+              <SeekerList
+                game={game}
+                onHire={onHireWorker}
+                onReject={onReject}
+                onBeds={onBeds && (() => onBeds('servicio'))}
+                onAd={onAd}
               />
-            )}
-            <div class="rows">{cands.map((h) => row(h, true))}</div>
-            {!cands.length && <EmptyNote text={t('paneles.heroes.hoy_no_hay_ningun')} />}
-          </section>
-          <SeekerList
-            game={game}
-            onHire={onHireWorker}
-            onReject={onReject}
-            onBeds={onBeds && (() => onBeds('servicio'))}
-            onAd={onAd}
-          />
-        </>
-      )}
+            </>
+          )
+        }
+      </Luego>
     </>
   );
 }

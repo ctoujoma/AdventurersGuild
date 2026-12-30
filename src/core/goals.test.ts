@@ -7,6 +7,7 @@ import { roomMax } from './balance';
 import { endDay, newGame, reduce } from './game';
 import { checkGoals, goalProgress, hasUnlock, unlockSource } from './goals';
 import type { GameState } from './model';
+import { RANKS } from './balance';
 import { Rng } from './rng';
 import { tx } from '../textos';
 
@@ -118,9 +119,9 @@ describe('objetivos', () => {
       return null;
     };
     expect(draw(0, 'encargos')!.reward.gold).toBe(40);
-    expect(draw(200, 'encargos')!.reward.gold).toBe(160);
+    expect(draw(RANKS[3]!.at, 'encargos')!.reward.gold).toBe(160);
     expect(draw(0, 'jefes')).toBeNull();
-    expect(draw(120, 'jefes')).not.toBeNull();
+    expect(draw(RANKS[2]!.at, 'jefes')).not.toBeNull();
   });
 
   it('hazañas: niveles que suben, un premio por nivel, y las del juego largo llegan muy arriba', () => {

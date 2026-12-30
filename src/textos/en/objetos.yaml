@@ -147,6 +147,68 @@ rarezas:
   - "Rare"
   - "Epic"
   - "Legendary"
+despertar:
+  falta: "Awakens at +{n}"
+  hoja_de_vadoverde:
+    nombre: "Whistle"
+    hace: "On a critical hit, the next blow comes {n}% sooner."
+  mandoble_de_hierronegro:
+    nombre: "Open Gash"
+    hace: "On a critical hit, leaves the enemy without defence for {s} s."
+  la_ultima_palabra:
+    nombre: "Full Stop"
+    hace: "On a critical hit on a foe below half health, strikes again for {n}% of the blow."
+  colmillo_de_vibora:
+    nombre: "Living Venom"
+    hace: "On a critical hit, poisons: {veces} normal blows of damage over {s} s."
+  partecumbres:
+    nombre: "Landslide"
+    hace: "On a critical hit, rocks strike every enemy for {n}% of the blow."
+  hacha_de_guerra_runica:
+    nombre: "Burning Runes"
+    hace: "On a critical hit, {n}% of the time the next blow is critical too."
+  amen:
+    nombre: "So Be It"
+    hace: "On a critical hit, heals the most wounded ally for {n}% of a normal blow."
+  la_penitente:
+    nombre: "Chain"
+    hace: "On a critical hit, stuns the enemy for {s} s."
+  arco_de_la_luna_vieja:
+    nombre: "Full Moon"
+    hace: "On a critical hit, marks the enemy for {s} s: it takes {marca}% more from everyone."
+  arco_de_los_dos_vientos:
+    nombre: "Second Wind"
+    hace: "On a critical hit, another arrow hits another enemy for {n}% of the blow (if there is only one, that one for {solo}%)."
+  baculo_del_primer_invierno:
+    nombre: "Frost"
+    hace: "On a critical hit, freezes the enemy for {s} s."
+  baculo_de_ceniza:
+    nombre: "Embers"
+    hace: "On a critical hit, sets the enemy alight: {veces} normal blows of damage over {s} s."
+  varita_de_la_abuela_tormenta:
+    nombre: "Thunder"
+    hace: "On a critical hit, the bolt jumps to another enemy for {n}% of the blow (if there is only one, that one for {solo}%)."
+  cetro_de_la_reina:
+    nombre: "Curtsy"
+    hace: "On a critical hit, the enemy hits {flojo}% weaker for {s} s."
+  capa_elfica:
+    nombre: "Shadow Step"
+    hace: "Dodges {n}% more and, after a dodge, the next blow is critical."
+  capa_de_piel_de_ceniza:
+    nombre: "Cinders"
+    hace: "Every other close blow taken sets the attacker alight: {veces} normal blows of damage over {s} s."
+  coraza_de_escamas_de_sierpe:
+    nombre: "Shed Skin"
+    hace: "Once per fight, on dropping below half health, recovers {n}% of its health."
+  escudo_de_escama_blanca:
+    nombre: "Whole Scale"
+    hace: "Starts every fight with a barrier worth {n}% of its health."
+  botas_de_siete_leguas:
+    nombre: "Seven Leagues"
+    hace: "Specials recharge {n}% faster."
+  corona_del_rey_ahogado:
+    nombre: "Tide"
+    hace: "Every special cast heals the most wounded ally a little."
 efectos:
   nombre:
     guard: "Block"

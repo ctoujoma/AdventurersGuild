@@ -1,9 +1,10 @@
-import { estrenaGrados } from '../core/ranks';
+import { estrenaCurva, estrenaGrados } from '../core/ranks';
 import { KEEPSAKE_VALUE, START_BEER, START_FOOD } from '../core/balance';
 import { keepsake } from '../data/items';
 import { emptyStats } from '../core/feats';
 import { SAVE_VERSION, type GameState } from '../core/model';
-import { facOf, fixRoomIds } from '../core/rooms';
+import { tidyJobs } from '../core/workers';
+import { clearBajoJardin, facOf, fixRoomIds } from '../core/rooms';
 import { migrateGear } from '../core/gear';
 import { migraKit } from '../core/clases';
 import { alcanza } from '../core/arboles';
@@ -83,6 +84,11 @@ export function parseSave(raw: string | null): GameState | null {
     fixRoomIds(s.building);
     // Un borrador de obras con el id malo podría tocar otra sala: fuera (no está pagado).
     if (JSON.stringify(s.worksDraft ?? null).includes('"rNaN"')) delete s.worksDraft;
+    // Justo debajo del jardín ya no se excava: fuera lo que hubiera (y el borrador que contaba con ello).
+    if (clearBajoJardin(s.building)) {
+      delete s.worksDraft;
+      tidyJobs(s);
+    }
     s.fac = facOf(s.building);
     s.trophies ??= [];
     // Partidas de antes del aviso: se les pide nombre una vez.
@@ -105,6 +111,8 @@ export function parseSave(raw: string | null): GameState | null {
     s.keepsake = true;
     // Los escalones de los rangos: a las de antes se les cuentan una vez.
     estrenaGrados(s);
+    // Y la curva nueva de fama: al principio de su rango.
+    estrenaCurva(s);
     return s;
   } catch {
     return null;

@@ -43,7 +43,7 @@ habilidades:
     texto: "Flechas sobre todos los enemigos."
   trampa:
     nombre: "Trampa"
-    texto: "Deja una trampa entre las dos líneas: el primero que salte o cargue cae en ella y se queda clavado. No se recarga hasta entonces."
+    texto: "Deja una trampa entre las dos líneas: el primero que salte, cargue o pase a por los de atrás cae en ella y se queda clavado. No se recarga hasta entonces."
   golpe_brutal:
     nombre: "Golpe brutal"
     texto: "Carga despacio un golpe enorme contra su blanco."
@@ -328,11 +328,11 @@ ataques:
   hoja_veneno: "Su golpe y, además, veneno: golpe y medio en {s} s, sin defensa."
   golpe_bajo: "El doble de daño y lo marca: el marcado recibe más durante {s} s."
   rayo: "Casi el triple de daño contra uno; si lo tumba, salta a otro con la mitad."
-  barrera: "Al más tocado de los suyos, una barrera que se come una cuarta parte de su vida en daño ({s} s)."
+  barrera: "Al más tocado de los suyos, una barrera que se come parte de los golpes durante {s} s."
   bendicion: "Cura un poco a todos los suyos a la vez y les da algo de defensa durante {s} s."
   castigo: "El doble de daño y lo deja aturdido {s} s; a los no muertos les pega más."
   lluvia: "Algo menos que su golpe a todos los enemigos que tiene delante."
-  trampa: "Poco daño, pero caza al que salta o carga antes de que llegue a los de atrás y lo deja clavado {s} s."
+  trampa: "Poco daño, pero caza al que salta, carga o va a por los de atrás antes de que llegue y lo deja clavado {s} s."
   golpe_brutal: "Más del triple de daño a uno, con un aviso lento."
   desgarro: "Daño normal y sangra el doble de su golpe en {s} s; fuera de su línea, más deprisa."
   cuchillo: "Más de una vez y media de daño al de más atrás."
@@ -443,6 +443,13 @@ auto:
   nombre: "Auto"
   texto: "Los héroes usan solos sus especiales y reacciones, sin pausas ni cámara lenta. Sin «Auto», los usas tú. Tocar cualquier botón lo apaga."
   marca: "Auto"
+# Quién manda en la pelea (en la esquina de la escena) y «Repetición» (junto a los mandos).
+manda:
+  auto: "Auto: pelean solos"
+  auto_toca: "Toca para mandar tú"
+  tu: "Mandas tú"
+  repeticion: "Repetición"
+  repeticion_mira: "Ya está resuelta: solo se mira"
 # Los botones de las tarjetas y la chapa de fase (T3.3).
 intencion:
   # La chapa del jefe que ha pasado de fase.
@@ -509,6 +516,11 @@ camara:
   pista_titulo: "La cámara"
   pista_raton: "Con la *rueda del ratón* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
   pista_dedos: "Con *dos dedos* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
+# Los mandos en la escena: la vida de cada uno y el aviso (para lectores de pantalla) y, en la ficha, lo que ya se puede usar.
+mandos:
+  vida: "{nombre}, vida {n} %"
+  parar: "{nombre}: pararlo"
+  lista: "lista"
 # En cola (T4.5): la habilidad tocada mientras recarga sale sola en cuanto esté lista.
 cola:
   marca: "En cola"

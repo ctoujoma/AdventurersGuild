@@ -17,6 +17,7 @@ import { help } from '../HoldHelp';
 import { apagado, Why } from '../Why';
 import { Icon } from '../icons';
 import { Portrait } from '../Portrait';
+import { Hueco, useTandas } from '../PorTandas';
 import { RejectAsk } from '../RejectAsk';
 import { lookOf, marksOf, workerLook, heroFrame, workerFrame } from '../view';
 import { cronistaLook } from '../../art/heroes/look';
@@ -186,6 +187,9 @@ function FreeSlot({
   );
 }
 
+/** Los puestos sin nadie de un grupo. */
+const libres = (g: Group) => (g.slots === undefined ? 0 : Math.max(0, g.slots - g.people.length));
+
 /** Un grupo con sus huecos: la gente (tocar para elegir) y los puestos libres. */
 export function CrewGroup({
   game,
@@ -198,9 +202,12 @@ export function CrewGroup({
   onFire,
   onRoble,
   rest = false,
+  tandas,
 }: {
   game: GameState;
   g: Group;
+  /** En una lista larga: desde qué puesto cuenta este grupo y cuáles van aún vacíos (`useTandas`). */
+  tandas?: { desde: number; falta: (i: number) => boolean };
   /** Otro título (en la ficha de sala: «Trabajan aquí»). */
   title?: string;
   /** Una X en cada héroe para quitarle de ahí y que descanse (en la ficha de una sala: los que
@@ -214,7 +221,11 @@ export function CrewGroup({
   onRoble?: () => void;
 }) {
   const chosen = g.people.find((p) => p.id === sel);
-  const free = g.slots === undefined ? 0 : Math.max(0, g.slots - g.people.length);
+  const free = libres(g);
+  const hueco = (i: number) =>
+    tandas?.falta(tandas.desde + i) && (
+      <Hueco key={`hueco-${i}`} i={tandas.desde + i} forma="hueco-puesto" />
+    );
   return (
     <section class="crew-group" aria-label={title}>
       <h3 class="crew-h">
@@ -227,53 +238,62 @@ export function CrewGroup({
       </h3>
       {g.note && <span class="row-sub">{g.note}</span>}
       <div class="crew-slots">
-        {g.people.map((p) => (
-          <div key={p.id} class={`crew-slot-wrap ${rest && p.hero ? 'has-x' : ''}`}>
-            <button
-              class={`crew-slot ${p.hero ? 'is-hero' : ''} ${sel === p.id ? 'is-sel' : ''}`}
-              aria-expanded={sel === p.id}
-              onClick={() => setSel(sel === p.id ? null : p.id)}
-            >
-              <Face game={game} id={p.id} />
-              <span class="crew-who">
-                <b>{p.name}</b>
-                <small>{p.sub}</small>
-                {p.off && <small class="crew-off">{t('paneles.crewlist.no_es_su_oficio')}</small>}
-                {p.gives && (
-                  <small class={`crew-gives ${p.maxed ? 'is-max' : ''}`}>{p.gives}</small>
-                )}
-                {p.progress !== undefined && (
-                  <span
-                    class={`train-bar ${p.maxed ? 'is-max' : ''}`}
-                    aria-label={
-                      p.maxed
-                        ? t('paneles.crewlist.al_maximo')
-                        : `${Math.round(p.progress * 100)} %`
-                    }
-                  >
-                    <i style={{ width: `${Math.round(p.progress * 100)}%` }} />
+        {g.people.map(
+          (p, i) =>
+            hueco(i) || (
+              <div key={p.id} class={`crew-slot-wrap ${rest && p.hero ? 'has-x' : ''}`}>
+                <button
+                  class={`crew-slot ${p.hero ? 'is-hero' : ''} ${sel === p.id ? 'is-sel' : ''}`}
+                  aria-expanded={sel === p.id}
+                  onClick={() => setSel(sel === p.id ? null : p.id)}
+                >
+                  <Face game={game} id={p.id} />
+                  <span class="crew-who">
+                    <b>{p.name}</b>
+                    <small>{p.sub}</small>
+                    {p.off && (
+                      <small class="crew-off">{t('paneles.crewlist.no_es_su_oficio')}</small>
+                    )}
+                    {p.gives && (
+                      <small class={`crew-gives ${p.maxed ? 'is-max' : ''}`}>{p.gives}</small>
+                    )}
+                    {p.progress !== undefined && (
+                      <span
+                        class={`train-bar ${p.maxed ? 'is-max' : ''}`}
+                        aria-label={
+                          p.maxed
+                            ? t('paneles.crewlist.al_maximo')
+                            : `${Math.round(p.progress * 100)} %`
+                        }
+                      >
+                        <i style={{ width: `${Math.round(p.progress * 100)}%` }} />
+                      </span>
+                    )}
                   </span>
+                </button>
+                {rest && p.hero && (
+                  <button
+                    class="btn-icon crew-rest"
+                    aria-label={t('paneles.crewlist.a_descansar', { nombre: p.name })}
+                    {...help(t('paneles.crewlist.a_descansar', { nombre: p.name }))}
+                    onClick={() => {
+                      if (sel === p.id) setSel(null);
+                      onTask(p.id, null);
+                    }}
+                  >
+                    <Icon name="close" size={12} />
+                  </button>
                 )}
-              </span>
-            </button>
-            {rest && p.hero && (
-              <button
-                class="btn-icon crew-rest"
-                aria-label={t('paneles.crewlist.a_descansar', { nombre: p.name })}
-                {...help(t('paneles.crewlist.a_descansar', { nombre: p.name }))}
-                onClick={() => {
-                  if (sel === p.id) setSel(null);
-                  onTask(p.id, null);
-                }}
-              >
-                <Icon name="close" size={12} />
-              </button>
-            )}
-          </div>
-        ))}
-        {Array.from({ length: free }, (_, i) => (
-          <FreeSlot key={i} game={game} task={g.task ?? null} onTask={onTask} />
-        ))}
+              </div>
+            ),
+        )}
+        {Array.from(
+          { length: free },
+          (_, i) =>
+            hueco(g.people.length + i) || (
+              <FreeSlot key={i} game={game} task={g.task ?? null} onTask={onTask} />
+            ),
+        )}
       </div>
       {chosen && (
         <Detail
@@ -303,8 +323,16 @@ export function CrewList({ game, onOpen, onTask, onFire, focus, onRoble }: Props
   }, [focus]);
   const alerts = crewAlerts(game);
   const groups = crewGroups(game);
+  // Todos los puestos seguidos, por tandas: el desde de cada grupo es lo que suman los de antes.
+  let puestos = 0;
+  const desde = groups.map((g) => {
+    const n = puestos;
+    puestos += g.people.length + libres(g);
+    return n;
+  });
+  const { caja, falta, faltan } = useTandas<HTMLDivElement>(puestos, 16);
   return (
-    <>
+    <div class="crew-list" ref={caja} aria-busy={faltan || undefined}>
       {alerts.length > 0 && (
         <ul class="crew-alerts" aria-label={t('paneles.crewlist.avisos')}>
           {alerts.map((a) => (
@@ -320,12 +348,13 @@ export function CrewList({ game, onOpen, onTask, onFire, focus, onRoble }: Props
           ))}
         </ul>
       )}
-      {groups.map((g) =>
+      {groups.map((g, i) =>
         !g.people.length && g.slots === undefined ? null : (
           <CrewGroup
             key={g.key}
             game={game}
             g={g}
+            tandas={{ desde: desde[i]!, falta }}
             sel={sel}
             setSel={setSel}
             onOpen={onOpen}
@@ -338,7 +367,7 @@ export function CrewList({ game, onOpen, onTask, onFire, focus, onRoble }: Props
           />
         ),
       )}
-    </>
+    </div>
   );
 }
 

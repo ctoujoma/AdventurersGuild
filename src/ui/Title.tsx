@@ -19,8 +19,11 @@ interface Props {
   onSettings: () => void;
   /** El Campo de pruebas (solo con Beta). */
   onCampo: () => void;
-  /** Las pruebas del multijugador (solo con Beta): el duelo en directo. */
-  onDuelo: () => void;
+  /** Las pruebas del multijugador (solo en el modo prueba): el duelo en directo, sin la torre. */
+  onDuelo?: (() => void) | undefined;
+  /** Con El Palomar reparado: a su panel, y un duelo con el primer amigo que acepte. */
+  onAmigos?: (() => void) | undefined;
+  onRapido?: (() => void) | undefined;
   /** Beta: el combate nuevo, en pruebas (botón de la esquina). */
   beta: boolean;
   onBeta: () => void;
@@ -35,6 +38,8 @@ export function Title({
   onSettings,
   onCampo,
   onDuelo,
+  onAmigos,
+  onRapido,
   beta,
   onBeta,
 }: Props) {
@@ -104,6 +109,16 @@ export function Title({
               {t('pantallas.title.nueva_partida')}
             </button>
           )}
+          {!confirm && onAmigos && onRapido && (
+            <div class="title-pruebas">
+              <button class="btn btn-wood" onClick={onAmigos}>
+                {t('palomar.menu.amigos')}
+              </button>
+              <button class="btn btn-wood" onClick={onRapido}>
+                {t('palomar.menu.rapido')}
+              </button>
+            </div>
+          )}
           {!confirm && (
             <button class="btn btn-wood" onClick={onSaves}>
               {t('pantallas.title.guardar_y_cargar')}
@@ -119,9 +134,11 @@ export function Title({
               <button class="btn btn-wood" onClick={onCampo} title={t('campo.abrir_ayuda')}>
                 {t('campo.abrir')}
               </button>
-              <button class="btn btn-wood" onClick={onDuelo} title={t('duelo.abrir_ayuda')}>
-                {t('duelo.abrir')}
-              </button>
+              {onDuelo && (
+                <button class="btn btn-wood" onClick={onDuelo} title={t('duelo.abrir_ayuda')}>
+                  {t('duelo.abrir')}
+                </button>
+              )}
             </div>
           )}
         </nav>

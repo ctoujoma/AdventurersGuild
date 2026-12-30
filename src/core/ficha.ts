@@ -28,6 +28,7 @@
  * (`core/fight.ts`); los enemigos, `FOE_TUNE_V2` (`core/combat.ts`) y `BANDIT_V2`
  * (`core/balance.ts`).
  */
+import { DESPIERTA, despiertas, type DespiertaId } from './despertar';
 import { MANEJO, maestriaDe, type EfectoId } from './maestrias';
 import { gearList, gearPower, slotOf, type Gear } from './gear';
 import type { Facilities, Item } from './model';
@@ -69,6 +70,8 @@ export interface FichaCtx {
 
 /** Las cifras de pelea de un héroe (lo que entra en su `Unit`). */
 export interface Ficha {
+  /** Las legendarias despiertas que lleva (`core/despertar.ts`). */
+  despierta: readonly DespiertaId[];
   max: number;
   atk: number;
   def: number;
@@ -361,6 +364,9 @@ export function combatStats(
   // La pasiva de su clase (T3.2): Aguanta, Esquiva, Área, Cura o De lejos.
   const kit = kitDe(c, h.lvl, elegido(h), ctx.arbol);
   if (kit.pasiva === 'esquiva') dodge += PASIVA.esquiva;
+  // Las legendarias despiertas que lleva (lo demás que hacen, en la propia pelea).
+  const despierta = despiertas(worn);
+  if (despierta.includes('capa_elfica')) dodge += DESPIERTA.capa_elfica.n;
   // Los rasgos que cambian la ficha (`core/rasgos.ts`; los demás, en la propia pelea).
   const ids = h.traits.map((t) => t.id);
   dodge = Math.max(0, dodge + rasgoSuma(ids, 'esquiva'));
@@ -378,6 +384,7 @@ export function combatStats(
   const linea = lineaHeroe(h, con);
   const startAt = first ? 0 : Math.max(F.firstMin, F.first - F.firstD * (de - 5));
   return {
+    despierta,
     max: Math.round(max),
     atk: Math.round(atk * 10) / 10,
     def: Math.max(0, def),
@@ -477,6 +484,7 @@ export function heroUnit(
     ...(f.escudo ? { escudo: true } : {}),
     ranged: f.ranged,
     dodge: f.dodge,
+    ...(f.despierta.length ? { despierta: f.despierta } : {}),
     crit: f.crit,
     ...(f.azar ? { azar: f.azar } : {}),
     mind: f.mind,

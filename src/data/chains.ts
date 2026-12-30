@@ -97,7 +97,7 @@ export const CHAINS: readonly ChainDef[] = [
     id: 'ormaz',
     name: msg('historias.historias.ormaz.nombre'),
     client: 'odile',
-    rep: 35,
+    rep: 30,
     intro: msg('historias.historias.ormaz.intro'),
     steps: [
       {
@@ -138,7 +138,7 @@ export const CHAINS: readonly ChainDef[] = [
     id: 'caravana',
     name: msg('historias.historias.caravana.nombre'),
     client: 'casa_ferran',
-    rep: 55,
+    rep: 50,
     intro: msg('historias.historias.caravana.intro'),
     steps: [
       {
@@ -211,7 +211,7 @@ export const CHAINS: readonly ChainDef[] = [
     id: 'torre',
     name: msg('historias.historias.torre.nombre'),
     client: 'quirico',
-    rep: 110,
+    rep: 125,
     intro: msg('historias.historias.torre.intro'),
     steps: [
       {
@@ -248,7 +248,7 @@ export const CHAINS: readonly ChainDef[] = [
     id: 'ahogado',
     name: msg('historias.historias.ahogado.nombre'),
     client: 'cofradia_juncal',
-    rep: 140,
+    rep: 180,
     intro: msg('historias.historias.ahogado.intro'),
     steps: [
       {
@@ -290,7 +290,7 @@ export const CHAINS: readonly ChainDef[] = [
     id: 'sierpe',
     name: msg('historias.historias.sierpe.nombre'),
     client: 'abad_lope',
-    rep: 200,
+    rep: 340,
     intro: msg('historias.historias.sierpe.intro'),
     steps: [
       {
@@ -332,7 +332,7 @@ export const CHAINS: readonly ChainDef[] = [
     id: 'ceniza',
     name: msg('historias.historias.ceniza.nombre'),
     client: 'concejo_carbonera',
-    rep: 250,
+    rep: 480,
     intro: msg('historias.historias.ceniza.intro'),
     steps: [
       {
@@ -374,7 +374,7 @@ export const CHAINS: readonly ChainDef[] = [
     id: 'sanvela',
     name: msg('historias.historias.sanvela.nombre'),
     client: 'prior_anselmo',
-    rep: 320,
+    rep: 770,
     intro: msg('historias.historias.sanvela.intro'),
     steps: [
       {
@@ -416,7 +416,7 @@ export const CHAINS: readonly ChainDef[] = [
     id: 'corona',
     name: msg('historias.historias.corona.nombre'),
     client: 'tres_pueblos',
-    rep: 420,
+    rep: 1000,
     intro: msg('historias.historias.corona.intro'),
     steps: [
       {

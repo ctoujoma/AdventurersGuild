@@ -1,7 +1,7 @@
 # El duelo en directo contra un amigo (prototipo del multijugador): una página aparte, /duelo/.
-# El botón del menú principal (solo con Beta).
+# El botón del menú principal (solo en el modo prueba; con El Palomar, en su panel).
 abrir: "Pruebas multijugador"
-abrir_ayuda: "Solo con Beta: duelos en directo contra un amigo. No toca la partida."
+abrir_ayuda: "Modo prueba: duelos en directo contra un amigo. No toca la partida."
 titulo: "Duelo en directo"
 lema: "Hasta cuatro contra cuatro, con armas romas. Al mejor de tres."
 prototipo: "Prototipo"
@@ -13,8 +13,8 @@ menu:
   crea_que: "Te da un código para mandárselo."
   entra: "Tengo un código"
   entra_que: "Te lo ha mandado tu amigo."
-  practica: "Practicar solo"
-  practica_que: "Contra la máquina, para probar tu equipo."
+  practica: "Practicar"
+  practica_que: "Contra el muñeco de paja, para probar tu equipo."
   volver: "Volver"
   sin_red: "Este navegador no deja conectar con otros jugadores. Prueba con Chrome, Edge, Firefox o Safari al día."
 # Con el puente (Cloudflare): un código de cinco letras para los dos.
@@ -27,6 +27,7 @@ puente:
   escribe: "Escribe el código de tu amigo"
   entra: "Entrar"
   malo: "Ese código no es. Son cinco letras."
+  de_amigo: "Ese es el código de un jugador, para pedirle amistad en El Palomar. El de un duelo tiene cinco letras."
   di: "Dile este código a tu amigo"
   enlace: "Copiar enlace"
   # Lo que pasa mientras no se han juntado.
@@ -43,10 +44,15 @@ puente:
   se_fue: "Tu amigo ha salido de la sala."
   otra: "Otra sala"
   otro: "Escribir otro código"
+  # Con el enlace, que dice quién invita.
+  comparte: "¿Un duelo en El Jarro Partido? Soy {nombre}: {enlace}"
+  enlace_dice: "El enlace dice quién eres{codigo, select, si { y lleva tu código, para que puedan pedirte amistad si llegan tarde} other {}}."
+  invita: "{nombre} te invita a un duelo"
+  tarde: "La sala de {nombre} ya no está. {guarda, select, si {Hemos guardado su invitación: en el juego podrás pedirle amistad, y jugaréis cuando coincidáis} other {Pídele un enlace nuevo}}."
 # Los amigos: la lista vive en cada juego; se guardan si quieren los dos.
 amigos:
   titulo: "Tus amigos"
-  ninguno: "Todavía ninguno. Juega con alguien usando un código y podréis guardaros."
+  ninguno: "Todavía ninguno. En El Palomar puedes pedir amistad con un código."
   mirando: "Mirando quién está…"
   esta: "Está en el juego"
   no_esta: "No está"
@@ -58,6 +64,10 @@ amigos:
   # Al retar.
   reto_a: "Reto a {nombre}"
   retado: "Se lo hemos dicho. Esperando a {nombre}…"
+  # Lo mismo, viendo la torre: las palomas de los retados se han llevado la carta.
+  vuela: "{n, plural, one {Su paloma ya lleva el reto} other {Sus palomas ya llevan el reto}}. Esperando a {nombre}…"
+  acepto: "¡{nombre} acepta!"
+  retira: "Retirar el reto"
   ausente: "{nombre} no tiene ahora el juego delante."
   ocupado: "{nombre} está en otro duelo."
   "no": "{nombre} no puede ahora."
@@ -74,6 +84,12 @@ amigos:
   pedido: "Falta que {nombre} también quiera."
   hecho: "{nombre} ya está en tu lista de amigos."
   llena: "Tu lista de amigos está llena ({max})."
+# El primer reto, para aprender: Migas se lo lleva al muñeco de paja.
+primero:
+  titulo: "Reto al muñeco de paja"
+  va: "Migas lleva el reto. Esperando al muñeco…"
+  acepta: "El muñeco no ha dicho que no. Eso es que sí."
+  ya: "Empezar ya"
 conecta:
   buscando: "Preparando el código…"
   # Quien invita.
@@ -146,6 +162,7 @@ sala:
   consejo: "Cada especial avisa con su color. Solo lo para una reacción del mismo color."
   marcador: "{yo} – {el}"
 pelea:
+  tu_equipo: "Tu equipo"
   cortado: "Se ha cortado. Intentando volver: esperamos {s} s más."
   dejar: "Dejar el duelo"
   empieza: "Elige a quién va cada uno"
@@ -162,6 +179,18 @@ pelea:
   a_uno: "a {nombre}"
   ronda: "Ronda {n}"
   teclas: "Teclas: 1 a 4 lanzan los especiales; Q, W, E y R, las reacciones; A, S, D y F, los segundos especiales."
+# Practicar: contra el muñeco o contra el grupo de un amigo que no está.
+practica:
+  titulo: "Practicar"
+  grupo_de: "El grupo de {nombre}"
+  vencido: "{n, plural, =0 {Aún sin vencer} one {Vencido # vez} other {Vencido # veces}}"
+  otra: "Otra vez"
+  ganas: "¡Has ganado!"
+  pierdes: "Has perdido"
+  # Al volver a ver la pelea de un amigo contra tu grupo.
+  repeticion: "Repetición"
+  gano_tuyo: "Ganó tu grupo"
+  gano_suyo: "Ganó {nombre}"
 fin:
   ganas: "¡Ronda para ti!"
   pierdes: "Ronda para {nombre}"

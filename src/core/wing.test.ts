@@ -11,8 +11,19 @@ import {
   WING_START,
 } from './balance';
 import { canWork, newGame, reduce, type Action } from './game';
-import type { GameState, Room } from './model';
-import { LOCKED, inGarden, inWing, onLot, problem, spanOf, uncleBuilding } from './rooms';
+import { parseSave } from '../platform/storage';
+import type { Building, GameState, Room } from './model';
+import {
+  LOCKED,
+  clearBajoJardin,
+  inGarden,
+  inWing,
+  laxly,
+  onLot,
+  problem,
+  spanOf,
+  uncleBuilding,
+} from './rooms';
 
 /** Deuda pagada, oro de sobra, rango para el anexo y el edificio ya a todo lo ancho. */
 function wide(seed = 'anexo'): GameState {
@@ -112,13 +123,58 @@ describe('el patio trasero (anexo)', () => {
     expect(problem(b)).toMatch(/sin paso|escalera/);
   });
 
-  it('bajo el anexo no se excava', () => {
-    const s = toGarden(ok(wide(), { type: 'buyWing' }));
-    expect(canWork(s, { type: 'dig', col: WING_COL, floor: -1 })).toMatch(/excavar/);
-    expect(canWork(s, { type: 'addStair', at: WING_COL + 1, floor: -1 })).toMatch(/anexo/);
+  /** Con anexo y excavado bajo el jardín (planta -2) hasta el hueco de más allá del anexo. */
+  const END = WING_COL + WING_START;
+  function deep(): GameState {
+    let s = toGarden(ok(wide(), { type: 'buyWing' }));
+    s = ok(s, { type: 'dig', col: 1, floor: -2 });
+    for (let col = 2; col <= END; col++) s = ok(s, { type: 'dig', col, floor: -2 });
+    return s;
+  }
+  const holds = (b: Building, ...r: Room[]) =>
+    laxly(() => problem({ ...b, rooms: [...b.rooms, ...r] }));
+
+  it('bajo tierra se excava seguido, también bajo el jardín y el anexo', () => {
+    const s = deep();
+    expect(canWork(s, { type: 'dig', col: END + 1, floor: -2 })).toMatch(/no se puede excavar/);
+    expect(canWork(s, { type: 'dig', col: -1, floor: -1 })).toBeNull();
+    expect(canWork(s, { type: 'dig', col: -2, floor: -1 })).toMatch(/no se puede excavar/);
+    // Una sala de 3 bajo el jardín, otra a caballo con el anexo y la del final.
     const b = s.building;
-    const deep = { ...b, rooms: [...b.rooms, sala(WING_COL, -1)] };
-    expect(problem(deep)).toMatch(/anexo/);
+    expect(holds(b, sala(MAX_COLS, -2, GARDEN_W))).toBeNull();
+    expect(holds(b, sala(WING_COL - 1, -2, 2))).toBeNull();
+    expect(holds(b, sala(END, -2))).toBeNull();
+    // Arriba, el jardín sigue siendo jardín.
+    expect(holds(b, sala(MAX_COLS, 0))).toMatch(/jardín/);
+  });
+
+  it('justo debajo del jardín no se excava ni se construye, tampoco antes de comprarlo', () => {
+    let s = toGarden(ok(wide(), { type: 'buyWing' }));
+    for (let col = 4; col < MAX_COLS; col++) s = ok(s, { type: 'dig', col, floor: -1 });
+    expect(canWork(s, { type: 'dig', col: MAX_COLS, floor: -1 })).toMatch(/debajo del jardín/);
+    const b = { ...s.building, dug: [...s.building.dug, `${MAX_COLS},-1`] };
+    expect(holds(b, sala(MAX_COLS, -1))).toMatch(/debajo del jardín/);
+    expect(canWork(wide(), { type: 'dig', col: MAX_COLS, floor: -1 })).toMatch(/debajo del/);
+    // En la casa sin acabar de ensanchar, el hueco de la derecha es de un solar: sí.
+    let small = newGame('estrecha');
+    small.mode = 'libre';
+    small.gold = 9999;
+    small = ok(small, { type: 'dig', col: small.building.cols, floor: -1 });
+    expect(canWork(small, { type: 'dig', col: small.building.cols + 1, floor: -1 })).toMatch(
+      /excavar/,
+    );
+  });
+
+  it('al cargar, lo que hubiera justo debajo del jardín se quita', () => {
+    const s = deep();
+    expect(clearBajoJardin(s.building)).toBe(false);
+    const n = s.building.rooms.length;
+    const dug = s.building.dug.length;
+    for (let c = MAX_COLS; c < WING_COL; c++) s.building.dug.push(`${c},-1`);
+    s.building.rooms.push(sala(MAX_COLS + 1, -1, 2));
+    const back = parseSave(JSON.stringify(s))!;
+    expect(back.building.dug).toHaveLength(dug);
+    expect(back.building.rooms).toHaveLength(n);
   });
 
   it('crece con sus propios solares hasta WING_MAX', () => {

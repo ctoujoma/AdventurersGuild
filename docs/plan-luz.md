@@ -251,7 +251,7 @@ Orden recomendado: 1 → 2 → 3 → 4 → 5. Tras cada fase, el usuario decide 
 ## Riesgos
 
 - Rendimiento en móvil: la sombra en textura es un bucle corto por píxel y por foco cercano;
-  con «Pocas luces» se limita igual que hoy. Medirlo en cada fase.
+  en el modo rendimiento (Ajustes) no se hace. Medirlo en cada fase.
 - Legibilidad: con más contraste, que la gente y lo tocable sigan leyéndose (luz de borde,
   mínimo de luz en lo tocable si hace falta).
 - La paleta (fase 2) cambia todo el juego a la vez: hacerla detrás del mismo ajuste hasta el

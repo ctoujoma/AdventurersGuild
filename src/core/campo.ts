@@ -186,16 +186,16 @@ const sitioDe = (boss: BossKind): string =>
 /** Los héroes de la pelea, armados (como en un encargo). */
 function battleUnits(m: GameState) {
   const armed = equip(m.heroes, m.fac);
-  // El Campo lo tiene todo abierto (sin sala, sin rama ni nivel).
-  return armed.map((h) => heroUnit(h, { fac: m.fac, party: armed, arbol: LIBRE }));
+  return armed.map((h) => heroUnit(h, { fac: m.fac, party: armed, arbol: m.arbol }));
 }
 
 /** Una partida de usar y tirar con el grupo de la prueba (para montar la pelea). */
 function mesa(heroes: Hero[], s: GameState | null): GameState {
   const m = newGame('campo');
   m.heroes = heroes;
-  // (También en las de expedición: el árbol entero, sin rama.)
-  m.arbol = LIBRE;
+  // Los suyos, con lo que tienen aprendido; los de prueba, con todo abierto (sin rama ni nivel).
+  const suyos = !!s?.heroes.some((h) => h.id === heroes[0]?.id);
+  m.arbol = (suyos && s?.arbol) || LIBRE;
   if (s) m.fac = s.fac;
   return m;
 }
@@ -217,7 +217,7 @@ export function peleaPrueba(
     const diff = Math.round(2 * (homePower(heroes) ?? 5));
     // En su revancha, como en el juego: la fuerza sale del nivel del grupo.
     const nv = heroes.map((h) => h.lvl);
-    const fuerza = p.vez && jefeFuerza(p.boss, nv);
+    const fuerza = p.vez && jefeFuerza(p.boss, nv, 4);
     const foes = fuerza
       ? conGolpe(p.boss, questFoes(p.boss, [], seed, fuerza * fuerzaRevancha(p.vez)), p.vez)
       : foeUnits(p.boss, diff, n);

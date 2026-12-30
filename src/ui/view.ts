@@ -2,6 +2,7 @@ import { messengerSex } from '../core/messenger';
 import { isBeta } from '../core/motor/beta';
 import { armaDe } from '../core/armas';
 import { rangoEscudo } from './rango';
+import { palomarScene } from '../core/palomar';
 import { robleScene } from '../core/roble';
 import { infirmaryPlan, restHours } from '../core/infirmary';
 import { nightCatNow } from '../core/nightCat';
@@ -189,7 +190,9 @@ function awayOf(s: GameState): SceneAway[] {
     // (Quien se perdió ya no va con su grupo, aunque aún no haya vuelto.)
     const m = h.status === 'mision' ? s.missions.find((x) => x.heroIds.includes(h.id)) : undefined;
     const e =
-      h.status === 'mision' ? s.expeditions?.find((x) => x.heroIds.includes(h.id)) : undefined;
+      h.status === 'mision'
+        ? [...(s.expeditions ?? []), ...(s.compartidas ?? [])].find((x) => x.heroIds.includes(h.id))
+        : undefined;
     return {
       id: h.id,
       name: h.name,
@@ -319,6 +322,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
     look: customOf(s).look,
     garden: customOf(s).garden,
     roble: isBeta() ? robleScene(s) : undefined,
+    palomar: isBeta() ? palomarScene(s) : undefined,
     visitors: { day: s.day, kinds: visitorOrder(s) },
     stranger: !!s.stranger,
     messenger:

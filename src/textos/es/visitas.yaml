@@ -1,0 +1,167 @@
+# Visitar la taberna de un amigo y recibir visitas (ui/Visita.tsx, ui/Envios.tsx; docs/palomar.md).
+# {amigo}: el apodo de quien vive ahí. {heroe}: el nombre del héroe que va. No se sabe el género del amigo.
+
+# En la hoja del amigo.
+hoja:
+  visita: "Visitar su taberna"
+  ahora: "La verás como está ahora mismo."
+  dejo: "La verás como la dejó la última vez."
+  boton: "Visitar"
+  elige: "Quién va de visita"
+  # En la lista para elegir.
+  heroe: "{nombre} · nivel {nivel}"
+  nadie: "No tienes a ningún héroe en casa y con salud para ir."
+  sin_red: "Hace falta conexión para ir."
+# De camino.
+viaje:
+  llama: "Llamando a la puerta de {amigo}…"
+  salta: "Saltar el viaje"
+# No se ha podido entrar.
+"no":
+  titulo: "Hoy no se puede entrar"
+  nada: "La taberna de {amigo} está cerrada a las visitas: hace falta que tenga El Palomar abierto, con la última versión del juego."
+  fallo: "Nadie abre. Puede ser la conexión: prueba dentro de un rato."
+  rota: "La taberna de {amigo} es de otra versión del juego. Actualiza el tuyo o prueba más tarde."
+  vuelve: "Volver a casa"
+# Dentro. {amigo} y si está jugando.
+barra:
+  de: "De {amigo}"
+  aqui: "en el juego"
+  dejo: "como la dejó {cuando}"
+  vuelve: "Volver"
+  titulo: "De visita en la taberna de {amigo}"
+# Lo que se ve al tocar una sala o a alguien.
+ficha:
+  nivel: "Nivel {n}."
+  ruina: "En ruinas."
+  tuya: "{n, plural, =0 {La tuya: en ruinas.} other {La tuya: nivel #.}}"
+  no_tienes: "Tú no tienes."
+  tesoro: "Cerrada con llave: lo que guarda no se enseña."
+  heroe: "{clase} · nivel {nivel}"
+  cierra: "Cerrar la ficha"
+# Lo que hace su héroe allí (abajo, un botón cada uno).
+gesto:
+  titulo: "Gestos"
+  saluda: "Saludar"
+  brinda: "Brindar"
+  rie: "Reír"
+# Lo que se deja.
+propina:
+  boton: "Propina"
+  titulo: "Dejar propina"
+  que: "Sale de tu bolsillo y le llega entera a {amigo}. Una al día por amigo."
+  cuanto: "Cuánto dejas"
+  moral: "{sexo, select, f {{heroe} volverá contenta: +{n} de moral.} other {{heroe} volverá contento: +{n} de moral.}}"
+  deja: "Dejar {n} en la jarra"
+  hoy: "Ya le has dejado propina hoy. Mañana, otra."
+  sin_oro: "No llevas tanto encima."
+  hecho: "Has dejado {n} monedas en la jarra de {amigo}."
+  "no": "La propina no ha llegado. Tus monedas siguen contigo."
+firma:
+  boton: "Firmar"
+  titulo: "Libro de visitas"
+  que: "{amigo} la leerá con tu escudo al lado. Una al día por amigo."
+  elige: "Elige qué escribir"
+  firma: "Firmar"
+  hoy: "Ya has firmado hoy en su libro. Mañana, otra."
+  hecho: "Has firmado en el libro de {amigo}."
+  "no": "La firma no ha llegado. Prueba otra vez."
+# El regalo del día, en su hoja y en la cesta. {que}: lo que es («10 de hierro»).
+regalo:
+  titulo: "Regalo del día"
+  elige: "Qué le mandas"
+  boton: "Mandar"
+  seguro: "¿Seguro?"
+  ronda: "Una ronda"
+  jarras_que: "{n} jarras de tu bodega. Toda su gente brinda: +{moral} de moral."
+  ronda_que: "Toda tu gente brinda: +{moral} de moral."
+  materiales: "Materiales"
+  material_que: "De tu almacén. Tienes {hay}."
+  equipo: "Del arcón"
+  pieza: "{pieza} · {calidad}"
+  sin_jarras: "En tu bodega hay {hay}: no llega para el barril."
+  sin_material: "Solo tienes {hay}."
+  hoy: "Hoy ya le has mandado uno. Mañana, otro."
+  hecho: "Tu regalo va de camino a la taberna de {amigo}."
+  polea: "La torre de {amigo} aún no tiene polea: no hay por dónde subirlo."
+  nada: "{amigo} no puede recibirlo: hace falta que tenga El Palomar abierto, con la última versión del juego."
+  fallo: "El regalo no ha salido. Puede ser la conexión: prueba dentro de un rato."
+  # El que llega.
+  de: "Regalo de {amigo}"
+  sirve: "Servir"
+  guarda: "Guardar"
+  brindis: "¡A la salud de {amigo}! +{moral} de moral para {n, plural, one {# héroe} other {# héroes}}."
+  a_mat: "Al almacén: {que}."
+  a_pieza: "Al arcón: {que}."
+  # Por qué se queda en la cesta.
+  "no":
+    otra_manana: "Hoy ya habéis brindado. Os espera hasta mañana."
+    sin_nadie: "No hay nadie en casa para brindar. Aquí os espera."
+    sin_almacen: "No cabe en tu almacén. Aquí te espera."
+    sin_arcon: "Tu arcón está lleno. Aquí te espera."
+    raro: "Un paquete que no se puede abrir"
+# Aún no se puede dejar nada: falta la segunda altura de una de las dos torres.
+sin_polea:
+  tuya: "Para dejar cosas hace falta la polea: llega con tu Palomar a nivel {n}."
+  suya: "La torre de {amigo} aún no tiene polea: no hay dónde dejar nada."
+# Al volver a casa.
+vuelta: "{sexo, select, f {{heroe} vuelve contenta de la taberna de {amigo}: +{n} de moral.} other {{heroe} vuelve contento de la taberna de {amigo}: +{n} de moral.}}"
+# Quien vive ahí invita a una jarra.
+te_invita: "{amigo} te invita a una jarra. ¡Salud!"
+
+# Cuando vienen a la suya.
+llega:
+  titulo: "Visita de {amigo}"
+  que: "{heroe} ha venido a ver la casa."
+  invita: "Invitar"
+  invita_que: "Invitar a {heroe} a una jarra de tu bodega"
+  sin_jarras: "No te quedan jarras en la bodega."
+  invitado: "{heroe} levanta tu jarra a la salud de la casa."
+  cierra: "Quitar el aviso"
+  # Hace un gesto y no se le ve en la pantalla.
+  saluda: "{amigo} te saluda."
+  brinda: "{amigo} brinda por esta casa."
+  rie: "{amigo} se ríe con ganas."
+
+# La pestaña «Cesta» de El Palomar.
+envios:
+  cesta: "En la cesta"
+  nada: "La cesta sube vacía. Aquí verás quién viene, qué deja y los regalos que te mandan."
+  # Lo que hizo cada uno. {heroe}, quien vino en su nombre.
+  vino: "Vino {heroe}."
+  propina: "Dejó {n} monedas."
+  regalo: "Te mandó un regalo: {que}."
+  # {que}: ronda, mat (materiales) o pieza.
+  gracias: "{que, select, ronda {Han brindado a tu salud con tu ronda.} mat {Ya tiene los materiales que le mandaste.} other {Ya tiene la pieza que le mandaste.}}"
+  recoge: "Recoger {n} monedas"
+  recogidas: "{n} monedas de propina, a la caja."
+  no_cabe: "No caben en tu cámara del tesoro. Aquí te esperan."
+  libro: "Tu libro de visitas"
+  firmas: "{n, plural, one {# firma} other {# firmas}} de {amigos, plural, one {# amigo} other {# amigos}}."
+  sin_firmas: "Aún no ha firmado nadie."
+  todo: "Ver el libro entero"
+
+# Las frases para firmar (data/frases.ts).
+frase:
+  cocina: "Qué bien huele esa cocina."
+  bodega: "Menuda bodega. Volveré con sed."
+  forja: "En esa forja se trabaja de verdad."
+  biblioteca: "Me habría quedado a leer en la biblioteca."
+  capilla: "Qué paz se respira en la capilla."
+  camas: "Qué buenas camas. Casi me quedo a dormir."
+  jardin: "El jardín está precioso."
+  perro: "El perro sabe quién manda en la casa."
+  cuervo: "El cuervo me ha mirado raro."
+  trofeos: "Cuántos trofeos. Aquí hay historia."
+  roble: "Qué Roble. Dan ganas de sentarse debajo."
+  torre: "Vaya torre. Las palomas viven mejor que yo."
+  acogedora: "Se está como en casa."
+  vuelvo: "Volveré con más hambre."
+  salud: "Brindo por esta casa."
+  envidia: "Qué envidia de taberna."
+  limpia: "Ni una telaraña. Así da gusto."
+  jaleo: "Qué ambiente. Aquí nadie se aburre."
+  rincon: "Me pido la mesa del rincón."
+  ideas: "Me llevo ideas para el salón."
+  suerte: "Que no falten encargos."
+  duelo: "La próxima vez, un duelo."

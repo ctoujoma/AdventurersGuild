@@ -7,8 +7,10 @@ import type { PiezaId, ReliquiaId } from '../data/piezas';
 import type { Tumbados } from './gestas';
 import type { ArmaId } from './armas';
 import type { ArbolState } from './arboles';
+import type { PalomarState } from './palomar';
 import type { RobleState } from './roble';
 import type { IncidentKind } from '../data/incidents';
+import type { Hecho } from './gaceta';
 import type { Temporada } from './temporada';
 import type { BossKind } from '../data/bosses';
 import type {
@@ -220,6 +222,8 @@ export interface Item {
   pieza?: PiezaId | ReliquiaId;
   /** Mejoras de taller (+1 a +3) a su habilidad principal. */
   plus?: number;
+  /** Con candado: ni se vende a mano ni se gasta en un taller, y de noche se vende la última. */
+  candado?: boolean;
 }
 
 /** Una pieza puesta, para dibujarla: con Beta, también su modelo (`art/heroes/gear.ts`). */
@@ -297,6 +301,13 @@ export interface Quest {
   urgent?: boolean;
   /** Recuperar lo robado a una caravana asaltada: mejor pagado, con fama de más (no cuenta para el tablón). */
   caravan?: boolean;
+  /**
+   * Un gran encargo (`core/grandes.ts`): más duro y mucho mejor pagado. Puede ser contra un jefe ya
+   * vencido o un guardián de las expediciones (su clave), que aquí solo dan oro.
+   */
+  grande?: { boss?: BossKind; guardian?: string };
+  /** Sencillo, para los más flojos de la casa (`core/grandes.ts`; no cuenta para el tablón). */
+  humilde?: boolean;
 }
 
 /** Un rumor en la barra: se oye un rato y, si se toca a tiempo, abre un encargo especial. */
@@ -413,6 +424,10 @@ export interface ExpChoice {
   mult?: number;
   /** El guardián que vuelve: qué vuelta es (1, 2…; más grande y con más esbirros). */
   vuelta?: number;
+  /** La pelea que sale de lo que eligió el jugador en otro suceso: cuál (dice lo que ganan). */
+  tras?: 'campamento' | 'oso' | 'cueva' | 'ruinas';
+  /** No se la esperaban (una tirada mala, lo que despierta en las ruinas): se juega al momento. */
+  sorpresa?: boolean;
 }
 
 /** Un paraje que queda en el mapa para siempre (bloque 3): dónde y si ya se entró. */
@@ -510,6 +525,24 @@ export interface Expedition {
   sky?: ExpWeather;
   /** Pociones que llevan (bloque 5). */
   potions?: number;
+  /** Con héroes de varias tabernas (`core/compartida.ts`): pelean solos y las decisiones se votan. */
+  juntos?: true;
+  /** Y ya está en casa, a falta de que cada uno recoja lo suyo. */
+  llego?: true;
+}
+
+/** Los suyos que están en una expedición con amigos (el viaje, en el puente: `core/compartida.ts`). */
+export interface Compartida {
+  /** La del puente. */
+  id: string;
+  heading: Heading;
+  heroIds: string[];
+  /** Lo que puso de la despensa (vuelve si no llegan a salir). */
+  raciones: number;
+  /** Con quién. */
+  con: string;
+  /** Ya han salido (si no, esperan a que conteste). */
+  va?: true;
 }
 
 /** Un encargo resuelto, para el historial (ver `GameState.questLog`). */
@@ -734,6 +767,11 @@ export interface Craft {
   gold: number;
   /** El objeto que se desmonta o, con `temper`, el que se mejora. */
   item?: Item;
+  /**
+   * De quién es `item`, si lo llevaba puesto: al recogerlo (o cancelar) vuelve a él. `escudo`: el
+   * que tuvo que soltar al quedarse con su arma de dos manos (su id, en el arcón).
+   */
+  de?: { hero: string; escudo?: string };
   /** Mejorar `item` (+1 a su habilidad principal) en lugar de desmontarlo. */
   temper?: true;
   /** Subir `item` de calidad (o fundir una legendaria: +5); `con`, la repetida que se gasta. */
@@ -1213,11 +1251,15 @@ export interface GameState {
   arbol?: ArbolState;
   /** El Roble, la sala que investiga el árbol (`core/roble.ts`); sin él, en ruinas y sin cola. */
   roble?: RobleState;
+  /** El Palomar, la torre de lo online (`core/palomar.ts`); sin él, en ruinas y en su sitio. */
+  palomar?: PalomarState;
   day: number;
   gold: number;
   rep: number;
   /** Lo ganado este mes de verdad, para el tablón de renombre (`core/temporada.ts`). */
   temporada?: Temporada;
+  /** Lo sonado de los últimos días, para la gaceta de El Palomar (`core/gaceta.ts`). */
+  hechos?: Hecho[];
   /** Deuda ya pagada al prestamista. */
   paid: number;
   /** Segundos que lleva el día de hoy (el reloj se para con el juego cerrado). */
@@ -1263,6 +1305,8 @@ export interface GameState {
   over: GameOver;
   /** Notas del tutorial ya leídas ('*' = sin consejos). */
   tips?: string[];
+  /** Notas atrasadas al volver a recibirlas: ya no saltan, se leen en la guía (`ui/tips.ts`). */
+  tipsCalladas?: string[];
   /** Avisos de novedades ya vistos (`core/novedades.ts`); sin el campo, ninguno. */
   seenNews?: string[];
   /** Pociones hechas en la alquimia, para llevar a las expediciones (como las raciones). */
@@ -1308,6 +1352,8 @@ export interface GameState {
   chains?: ChainState[];
   /** El último grupo que salió de misión («Como la última vez» en la hoja del encargo). */
   lastParty?: string[];
+  /** Lo ganado y gastado el día `dia` (`core/cuenta.ts`). */
+  cuentaOro?: { dia: number; entra: number; sale: number };
   /** El último pago hecho (cuota a Merlo y salarios): la interfaz enseña el cobro ese amanecer. */
   payday?: { day: number; debt: number; wages: number };
   /**
@@ -1369,6 +1415,8 @@ export interface GameState {
   premios?: PremioRango[];
   /** La fama que tenía antes de estrenar los escalones, si se le bajó (`FAMA_ESTRENO`). */
   famaAntes?: number;
+  /** Ya lleva la fama con la curva de rangos del 28 de diciembre (`estrenaCurva`). */
+  famaCurva?: true;
   /** Noches seguidas sin nadie fuera de encargo (la comarca se olvida del gremio). */
   quiet?: number;
   /** El rango que se perdió por falta de encargos (para avisar al recuperarlo). */
@@ -1399,6 +1447,8 @@ export interface GameState {
   nightCat?: NightCat | null;
   /** Expediciones fuera (ver `core/expedition.ts`). */
   expeditions?: Expedition[];
+  /** Los que están fuera con los de un amigo. */
+  compartidas?: Compartida[];
   /** Récord de lejanía (días) de cada rumbo. */
   expBest?: Partial<Record<Heading, number>>;
   /** Parajes vistos y fardos perdidos, en el mapa de rumbos (bloque 3). */

@@ -118,12 +118,17 @@ export const TINT_FROM: Partial<Record<RoomType, number>> = {
   capilla: 1,
   biblioteca: 2,
   armas: 2,
-  mapas: 3,
-  // Las que solo llevan telas en su último nivel (aún por activar, ver `niveles-nuevos.md`).
-  armeria: 4,
-  sastreria: 4,
-  cocina: 5,
-  tesoro: 5,
+  tiro: 2,
+  tesoro: 1,
+  cocina: 1,
+  bodega: 1,
+  despensa: 1,
+  mapas: 1,
+  armeria: 1,
+  forja: 1,
+  sastreria: 1,
+  alquimia: 1,
+  almacen: 1,
 };
 
 export const CREST_SYMBOLS: Record<CrestSymbol, string> = {

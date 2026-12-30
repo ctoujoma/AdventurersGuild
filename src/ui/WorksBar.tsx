@@ -14,7 +14,7 @@ import {
   type GardenPieceId,
 } from '../data/custom';
 import { ROOMS, type RoomType } from '../data/rooms';
-import { buildChoice, pickTitle, targetsFor, whyNoSpot } from '../world/rooms/works';
+import { algunTramo, buildChoice, pickTitle, whyNoSpot } from '../world/rooms/works';
 import { audio } from '../audio/audio';
 import { help } from './HoldHelp';
 import { apagado } from './Why';
@@ -272,7 +272,7 @@ function BuildSheet({ works: w }: { works: Works }) {
         ),
     [w.view, tab, need],
   );
-  const stairs = useMemo(() => laxly(() => targetsFor(w.view, { kind: 'stair' })).length, [w.view]);
+  const stairs = useMemo(() => laxly(() => algunTramo(w.view)), [w.view]);
   const filters: { name: string; icon?: IconName }[] = [
     { name: t('barra.worksbar.todas') },
     ...TABS,

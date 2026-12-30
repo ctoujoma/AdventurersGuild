@@ -26,6 +26,8 @@ import {
 } from './kit';
 import { tone } from './maestras-kit';
 import * as Grand from './cuatro-muebles';
+import { cortina, pintura } from './telas';
+import type { Cloth } from './tintes';
 import { cheese, jar, loaf, sack, shelf, web } from './piezas';
 
 // ---------- Piezas ----------
@@ -217,6 +219,16 @@ function basket(): PixelBuffer {
 
 // ---------- Pared y sala ----------
 
+/** Un estante con su cortinilla (de `x0`, `w` de ancho) tapando a medias la balda de abajo. */
+function conCortinilla(
+  p: PixelBuffer,
+  c: Cloth | undefined,
+  [x0, y0, w, y1]: [number, number, number, number],
+): PixelBuffer {
+  if (c) cortina(p, x0, y0, w, y1, c);
+  return p;
+}
+
 function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: WallCtx): void {
   cells.forEach((c, j) => {
     const x = bx(c.win) - 12;
@@ -256,12 +268,21 @@ function sconceSpot(cells: Cell[]): [number, number] | null {
 function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
   const grand = lvl >= 4;
+  // Pintada: cortinillas en los estantes.
+  const c = pintura(room);
   const t: Thing[] = [];
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left')
       t.push(
         ...row(s, [
-          [grand ? Grand.marketShelf(tone(room)) : pantryShelf(lvl, 0), WALL],
+          [
+            conCortinilla(
+              grand ? Grand.marketShelf(tone(room)) : pantryShelf(lvl, 0),
+              grand ? undefined : c,
+              [3, 30, 24, 45],
+            ),
+            WALL,
+          ],
           [grain(lvl), WALL - 2],
         ]),
       );
@@ -275,7 +296,7 @@ function things(room: Room, w: number): Thing[] {
     else if (s.kind === 'mid')
       t.push(
         ...row(s, [
-          [Prop.cheeseShelf(), WALL],
+          [conCortinilla(Prop.cheeseShelf(), c, [3, 30, 24, 45]), WALL],
           [scaleTable(lvl), WALL - 2],
         ]),
       );

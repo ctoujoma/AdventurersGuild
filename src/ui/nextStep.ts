@@ -6,12 +6,13 @@
 import { nextPayment, salaries } from '../core/game';
 import { queueOf, readyIn } from '../core/collect';
 import { esDelCronista, faltaCronista } from '../core/cronista';
-import type { GameState } from '../core/model';
-import { outlook } from '../core/suggest';
+import type { GameState, Quest } from '../core/model';
+import type { Outlook } from '../core/suggest';
 import { tutorialOn } from '../core/tutorial';
 import { bandParams } from '../data/raids';
 import type { Go } from './alerts';
 import type { IconName } from './icons';
+import { outlookYa } from './outlooks';
 import { msg, t, tx } from '../textos';
 import { nightIn } from './when';
 
@@ -33,25 +34,40 @@ const QUEUE_FULL = 0.75;
 /** Lo que tiene que salir un encargo con el grupo sugerido para proponerlo. */
 const GOOD_ODDS = 0.5;
 
-/** El mejor encargo para los que están en casa sin hacer nada (con su caché: es caro). */
-let idleCache: { key: string; best: { id: string; n: number } | null } | null = null;
-function bestIdle(s: GameState, free: string[]): { id: string; n: number } | null {
-  const key = `${s.day}|${free.join(',')}|${s.quests.map((q) => q.id).join(',')}`;
-  if (idleCache?.key === key) return idleCache.best;
+/** Los libres sin nada que hacer. */
+const ociosos = (s: GameState) => s.heroes.filter((h) => h.status === 'ok' && !h.guard && !h.job);
+
+/** Si el consejo de los ociosos necesita saber cómo saldrían los encargos (es caro: `outlooks.ts`). */
+export const miraEncargos = (s: GameState) => !s.over && !tutorialOn(s) && ociosos(s).length > 0;
+
+/** El mejor encargo para los que están en casa sin hacer nada, y cuántos les van. */
+let ultimo: { seed: string; day: number; best: { id: string; n: number } | null } | null = null;
+function bestIdle(s: GameState, sabe: Sabe): { id: string; n: number } | null {
   let best: { id: string; v: number } | null = null;
   let n = 0;
   for (const q of s.quests) {
-    const o = outlook(s, q.id);
+    const o = sabe(s, q);
+    // Aún se está contando: lo último que se dijo, si sigue en pie.
+    if (!o)
+      return ultimo?.seed === s.seed &&
+        ultimo.day === s.day &&
+        s.quests.some((x) => x.id === ultimo!.best?.id)
+        ? ultimo.best
+        : null;
     if ('why' in o || o.est.total < GOOD_ODDS) continue;
     n++;
     if (!best || o.est.total > best.v) best = { id: q.id, v: o.est.total };
   }
   const out = best ? { id: best.id, n } : null;
-  idleCache = { key, best: out };
+  ultimo = { seed: s.seed, day: s.day, best: out };
   return out;
 }
 
-export function nextSteps(s: GameState): Step[] {
+/** Cómo saldría un encargo, si ya se sabe. */
+type Sabe = (s: GameState, q: Quest) => Outlook | undefined;
+
+/** `sabe`: de dónde sale cómo irían los encargos; por defecto, se cuentan al momento. */
+export function nextSteps(s: GameState, sabe: Sabe = outlookYa): Step[] {
   if (s.over || tutorialOn(s)) return [];
   const out: Step[] = [];
 
@@ -144,9 +160,9 @@ export function nextSteps(s: GameState): Step[] {
   }
 
   // 7. Héroes en casa sin hacer nada y encargos que les van.
-  const free = s.heroes.filter((h) => h.status === 'ok' && !h.guard && !h.job).map((h) => h.id);
+  const free = ociosos(s);
   if (free.length && s.quests.length) {
-    const best = bestIdle(s, free);
+    const best = bestIdle(s, sabe);
     if (best)
       out.push({
         id: `ociosos:${s.day}`,

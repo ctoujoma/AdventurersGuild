@@ -4,7 +4,7 @@
  * pelea: el instante quieto y la cámara lenta son del dibujo, y el reloj de los dos no se entera.
  */
 import type { HeroLook } from '../art/heroes/look';
-import { rgba, type PixelBuffer } from '../art/pixel';
+import { type PixelBuffer } from '../art/pixel';
 import type { Sfx } from '../audio/audio';
 import { otroBando, type Bando, type Duelo, type SucesoDuelo } from '../core/duelo';
 import { peleadorDe } from '../core/duelo-aspecto';
@@ -262,9 +262,7 @@ export class DueloEnVisor {
     this.oye();
     this.remata();
     while (this.fotos.length > 1 && this.fotos[1]!.at <= this.va + 1e-6) this.fotos.shift();
-    const b = this.visor.frame(this.escena(this.va, this.movil), ahora);
-    if (!this.duelo.fin || this.va < this.T) this.vidas(b);
-    return b;
+    return this.visor.frame(this.escena(this.va, this.movil), ahora);
   }
 
   private escena(at: number, movil: boolean): MarchNow {
@@ -295,25 +293,5 @@ export class DueloEnVisor {
         },
       },
     };
-  }
-
-  /** La vida de cada uno, sobre la cabeza. */
-  private vidas(b: PixelBuffer): void {
-    const { de } = this.fotos[0]!;
-    // (En el móvil van más juntos.)
-    const w = this.movil ? 12 : 18;
-    for (const [cajas, bando] of [
-      [this.visor.cajas.heroes, this.yo],
-      [this.visor.cajas.foes, this.el],
-    ] as const)
-      cajas.forEach((c, i) => {
-        if (!c) return;
-        const { vida } = de[bando][i]!;
-        const x = c.x - w / 2;
-        const y = c.top - 7;
-        b.rect(x - 1, y - 1, w + 2, 4, rgba('#181425'));
-        const color = vida < 0.35 ? '#e43b44' : bando === this.yo ? '#63c74d' : '#f77622';
-        b.rect(x, y, Math.max(1, Math.round(w * vida)), 2, rgba(color));
-      });
   }
 }

@@ -35,6 +35,7 @@ import {
 } from './kit';
 import { tone } from './maestras-kit';
 import * as Grand from './maestras-muebles';
+import { estandarte, estera, pintura } from './telas';
 import { candleOn, sack, shelf, web } from './piezas';
 import { cornerPile } from './almacen';
 
@@ -213,6 +214,13 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
     if (s.kind === 'right' && bx(s.x1) - bx(s.x0) >= 12) b.blit(mugRack(lvl), bx(s.x0) + 1, 22);
     if (s.kind === 'mid' && lvl >= 2) hops(b, bx(s.x1) - 8, 14, 3 + lvl);
   }
+  // Pintada: un estandarte en cada tramo, por encima de los barriles (el primero, sin que lo tape la
+  // caldera).
+  const c = pintura(room);
+  if (c)
+    for (const s of stretchesOf(room, w))
+      if (s.kind === 'left') estandarte(b, bx(s.x1) - 9, 14, c);
+      else if (s.kind === 'mid') estandarte(b, bx((s.x0 + s.x1) / 2), 14, c);
   // Sin ventana, en su sitio: la pizarra de las cuentas, el letrero de la casa y un estante de
   // botellas (uno distinto en cada sitio).
   cells.forEach((c, j) => {
@@ -405,4 +413,10 @@ function ruin(room: Room, w: number): Thing[] {
   return t;
 }
 
-export const bodega: RoomArt = { wall, things, ruin };
+/** Pintada, una estera a lo largo. */
+function floor(b: PixelBuffer, room: Room): void {
+  const c = pintura(room);
+  if (c) estera(b, c);
+}
+
+export const bodega: RoomArt = { wall, things, ruin, floor };

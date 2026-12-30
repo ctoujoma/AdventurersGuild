@@ -327,3 +327,108 @@ bandas:
   ficha:
     titulo: "Mira quién viene"
     texto: "Cuando te avisen de un asalto, toca el aviso en el Gremio o en el mapa. Si ya conoces a la banda, verás quién viene y qué arma llevar."
+escena:
+  nombre: "Las peleas, en la escena (Beta)"
+  tocar:
+    titulo: "Toca a tus héroes"
+    texto: "Los botones de abajo se han ido. Cada héroe tiene ahora el suyo bajo los pies, del color de su especial: oscuro mientras recarga y brillante cuando está listo. Tócalo, o toca al héroe, y lo lanza."
+  parar:
+    titulo: "El escudo para el golpe"
+    texto: "Cuando un enemigo prepara un ataque sale su aviso, con un anillo que se cierra. Si alguien puede pararlo, su botón se vuelve un escudo del color del ataque: tócalo antes de que se cierre."
+  ficha:
+    titulo: "Mantén pulsado o arrastra"
+    texto: "Mantén pulsado a un héroe para ver qué hace cada habilidad. Arrástralo hasta un enemigo para que vaya a por él."
+sotano:
+  nombre: "El sótano sale de la casa"
+  lados:
+    titulo: "Un hueco más a cada lado"
+    texto: "Bajo tierra ya puedes excavar un hueco a la izquierda de la casa y otro a la derecha del último solar."
+  jardin:
+    titulo: "Salas bajo el jardín"
+    texto: "Con el patio trasero comprado, también se excava bajo el jardín, desde la segunda planta del sótano. Caben tres huecos seguidos: justo para una sala grande."
+  casas:
+    titulo: "Las dos casas, unidas"
+    texto: "El anexo ya tiene sótano. Excava seguido y se pasará de una casa a la otra por debajo, sin salir al jardín."
+palomar:
+  nombre: "El Palomar (Beta)"
+  ruina:
+    titulo: "Una torre detrás de la taberna"
+    texto: "Asoma por encima del tejado, medio en ruinas. Es El Palomar: desde ahí jugarás con tus amigos. Tócala para ver qué le falta."
+  repara:
+    titulo: "Se repara y crece"
+    texto: "Hacen falta cuatro héroes de nivel 15 y 2500 de oro. Lo que se juega con otros empieza al repararla, y cada mejora le suma una planta."
+  nidos:
+    titulo: "Un nido por amigo"
+    texto: "Si el nido está encendido, tu amigo está jugando. Tócalo para retarle a un duelo. Los amigos que ya tenías te esperan ahí."
+  plantas:
+    titulo: "Noticias y duelos"
+    texto: "La primera mejora trae el tablón de fama. La segunda, el cara a cara con cada amigo, quién destaca en su grupo y el tuyo, preparado para el próximo duelo."
+  postigos:
+    titulo: "Tú decides cuándo"
+    texto: "Echa los postigos y te quedas sin conexión, sin perder a tus amigos. Si te tapa algo, muévela gratis desde Obras a otra escalera."
+gaceta:
+  nombre: "La Gaceta de la Comarca (Beta)"
+  carbon:
+    titulo: "Carbón trae noticias"
+    texto: "Al amanecer, y una vez al día como mucho, el cuervo deja la gaceta en El Palomar. Te espera en la posta hasta que la leas. Si aún no tienes a Carbón, allí mismo lo puedes traer."
+  noticias:
+    titulo: "Lo más sonado de tus amigos"
+    texto: "Jefes caídos, asaltos, ascensos, historias acabadas… aunque no coincidáis jugando. Toca «¡Salud!» para brindar por una noticia: la jarra lleva la cuenta."
+  brindis:
+    titulo: "Y brindan por ti"
+    texto: "En «Lo que leen de ti» están tus noticias, con los brindis que llevan y de quién. Los demás solo ven el número."
+  tuyo:
+    titulo: "Tú decides si se cuenta"
+    texto: "Nadie lee nada de tu taberna hasta que tocas «Contar lo mío», en Noticias. Puedes dejarlo cuando quieras."
+paloma:
+  nombre: "Pinta tu paloma (Beta)"
+  pinta:
+    titulo: "Pinta tu paloma"
+    texto: "Cuerpo, cuello, alas y lazo, con doce colores. En El Palomar: «Amigos» → «Tu paloma». Es gratis y puedes cambiarla cuando quieras."
+  nidos:
+    titulo: "Cada nido, con su escudo"
+    texto: "Tus amigos ven tu paloma como la pintes, y debajo de su nido cuelga el escudo de tu taberna. La reciben la primera vez que coincidáis jugando."
+  reto:
+    titulo: "Y lleva tus retos"
+    texto: "Cuando retas a un amigo, la mensajera que espera en su barandilla lleva tus colores. La tuya también sale a dar vueltas a tu torre."
+visitas:
+  nombre: "Visitar tabernas (Beta)"
+  ir:
+    titulo: "Visita a tus amigos"
+    texto: "En El Palomar, toca el nido de un amigo y elige qué héroe va. Si tu amigo no está, verás su taberna como la dejó. Hace falta que haya abierto El Palomar con esta versión."
+  dentro:
+    titulo: "Como en tu casa"
+    texto: "Arrastra, acerca y toca lo que quieras: verás el nivel de cada sala y el de la tuya. Tu taberna se para mientras, y tu héroe vuelve con más moral, una vez al día."
+  firma:
+    titulo: "Deja propina y firma"
+    texto: "Podréis cuando los dos tengáis El Palomar a nivel 2. La propina sale de tu bolsillo y llega entera; en el libro de visitas eliges una frase. Una de cada al día por amigo."
+  # Lo de los postigos: también avisa a quien ya jugaba de que ahora se puede ver su taberna.
+  cesta:
+    titulo: "Y tus amigos vienen a la tuya"
+    texto: "Lo que te dejen sube en la cesta de la polea: tócala. Ven tu taberna, estés o no, pero no tu oro ni tus materiales. Si echas los postigos, no entra nadie."
+guia:
+  nombre: "Guía del gremio"
+  donde:
+    titulo: "Todo lo que explica el juego, junto"
+    texto: "En el Gremio, toca «Guía». También está en el engranaje y en Ajustes."
+  lista:
+    titulo: "Repasa cualquier tutorial"
+    texto: "Los primeros días, el día a día, las obras y las expediciones, paso a paso. Repasarlos no cambia nada de tu partida."
+  notas:
+    titulo: "Lo leído y lo que te falta"
+    texto: "También guarda las novedades y las notas de Fausto, con lo que aún no has leído marcado. Si apagaste las notas, ahí puedes volver a recibirlas."
+juntos:
+  nombre: "Expedición con amigos (Beta)"
+  # También cuenta a quien ya jugaba lo que ven de él los demás.
+  invita:
+    titulo: "De expedición con tus amigos"
+    texto: "Con El Palomar a nivel 3 puedes invitar hasta a tres, en «Grupo»; para unirse basta con la torre reparada. Caben seis héroes entre todos. Los que vais veis el apodo, la taberna y los héroes de los demás."
+  pelea:
+    titulo: "Pelean solos, y puedes verlo"
+    texto: "Si estás en el juego, te avisamos cuando empieza una pelea: toca el aviso para verla. Pueden volver heridos, pero nadie muere."
+  vota:
+    titulo: "Lo que se encuentran se vota"
+    texto: "Decidís entre los que estéis en el juego. Si hay empate, sale una al azar. Volver a casa también se vota."
+  ritmo:
+    titulo: "Más deprisa si estáis todos"
+    texto: "Con todos en el juego, un día de viaje dura seis minutos. Si falta alguien, un día de verdad. Al volver, el botín se reparte a partes iguales."

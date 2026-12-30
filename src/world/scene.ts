@@ -1,6 +1,7 @@
 import type { Dibujo } from '../art/items';
 import type { HiloId } from '../data/hilos';
 import type { PiezaId } from '../data/piezas';
+import type { PalomarScene } from '../core/palomar';
 import type { RobleScene } from '../core/roble';
 import type { ArmaId } from '../core/armas';
 import type { Material } from '../core/materials';
@@ -16,6 +17,9 @@ import type { BattleSound } from './battle';
  */
 
 export type HeroStatus = 'ok' | 'herido' | 'mision' | 'candidato';
+
+/** Lo que hace a la vista de todos el héroe de un amigo (y los que tiene cerca le contestan). */
+export type Gesto = 'saluda' | 'brinda' | 'rie';
 
 export interface SceneHero {
   id: string;
@@ -50,6 +54,12 @@ export interface SceneHero {
    * avisa al verle en ella (`onArrive`), y repite el aviso mientras siga esperándole.
    */
   due?: boolean;
+  /** El héroe de un amigo, de visita: se le ve siempre, aunque la casa esté llena. */
+  deVisita?: boolean;
+  /** Y a qué sala (id, o `palomar`) se acerca a mirar; `n` cambia cada vez que se le pide. */
+  mira?: { sala: string; n: number };
+  /** El color de su contorno, siempre a la vista: para saber quién es quién. */
+  halo?: string;
   /** Trabajador: duerme en el dormitorio del servicio o se va a dormir al pueblo. */
   staff?: 'casa' | 'pueblo';
   /** Visitante del salón: entra, se sienta un rato y se va. */
@@ -121,6 +131,8 @@ export interface SceneModel {
    * ruinas), los orbes por clase, el último investigado y quién trabaja. Sin él, no se pinta.
    */
   roble?: RobleScene;
+  /** El Palomar, la torre de detrás de una escalera (solo con Beta). Sin él, no se pinta. */
+  palomar?: PalomarScene;
   /** Tema de color de las telas de cada sala (por id). */
   tints?: Record<string, TintId>;
   visitors?: SceneVisitors;
@@ -294,6 +306,8 @@ export interface Point {
 
 export interface SceneCallbacks {
   onHotspot?(id: string, label: string, at: Point): void;
+  /** Un toque donde no hay nada. */
+  onEmpty?(): void;
   onHero?(id: string, at: Point): void;
   onHover?(label: string | null, at: Point | null): void;
   /** Arrastrar a alguien a una sala: si se le puede coger, qué pasaría al soltarlo ahí y soltarlo. */

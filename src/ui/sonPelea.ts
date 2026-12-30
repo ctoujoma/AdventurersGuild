@@ -82,6 +82,8 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
       return ['holy', 0.5];
     case 'maestria':
       return MAESTRIA_SON[e.efecto] ?? null;
+    case 'despierta':
+      return ['shimmer', 0.4];
     case 'rasgo':
       // (El velo ya suena al levantarse.)
       return e.oro ? ['coin', 0.6] : e.rasgo === 'velo' ? null : ['glint', 0.5];

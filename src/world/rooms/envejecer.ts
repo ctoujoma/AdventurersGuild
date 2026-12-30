@@ -6,6 +6,7 @@
  * relieve como estaba. Fijo por pared (semilla), sin `Math.random`.
  */
 import { P } from '../../art/palette';
+import { allAtOnce } from '../../art/paced';
 import type { PixelBuffer } from '../../art/pixel';
 import type { WallId } from '../../data/custom';
 
@@ -178,7 +179,11 @@ const PROFILE: Record<WallId, Profile> = {
 };
 
 /** Envejece lo pintado en el trozo (x, y, w, h) del búfer. */
-export function ageWall(
+export const ageWall = (...a: Parameters<typeof ageWallSteps>): void =>
+  allAtOnce(ageWallSteps(...a));
+
+/** Lo mismo, a ratos (la fachada entera, para el móvil, más de un segundo). */
+export function* ageWallSteps(
   b: PixelBuffer,
   x: number,
   y: number,
@@ -186,7 +191,7 @@ export function ageWall(
   h: number,
   seed: string,
   o: AgeOpts = {},
-): void {
+): Generator<void, void> {
   const s = seedOf(seed);
   const pr = PROFILE[o.walls ?? 'tablas'];
   const top = o.top ?? y;
@@ -198,6 +203,7 @@ export function ageWall(
     if (c >>> 24) b.data[yy * b.w + xx] = step(c, st);
   };
   for (let xx = Math.max(0, x); xx < x1; xx++) {
+    if (xx % 32 === 31) yield;
     // La humedad del pie: sube a alturas distintas, mellada de 2 en 2.
     const wet =
       o.ground === undefined
@@ -209,6 +215,8 @@ export function ageWall(
       span * (0.12 + smooth(xx, 0, 37, 1, s + 5) * 0.12) +
       (hash(xx >> 1, 1, s + 9) - 0.5) * 6;
     for (let yy = Math.max(0, y); yy < y1; yy++) {
+      // (Donde no hay pared, nada que envejecer.)
+      if (!(b.data[yy * b.w + xx]! >>> 24)) continue;
       const j = (hash(xx >> 1, yy >> 1, s + 6) - 0.5) * 0.07;
       // Paños alargados de arriba abajo (como corre el agua y como van las tablas).
       const n = smooth(xx, yy, 30, 84, s) * 0.72 + smooth(xx, yy, 11, 34, s + 1) * 0.28 + j;

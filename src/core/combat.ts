@@ -13,7 +13,8 @@ import { BOSSES, type BossKind } from '../data/bosses';
 import { replicaDe } from './replicas';
 import { foeDef, minionFoe, type FoeDef, type FoeId } from '../data/enemigos';
 import { SUMMON_ATK, SUMMON_HP } from './movimientos';
-import type { MinionKind } from '../data/rivales';
+import { guardianDe, type MinionKind } from '../data/rivales';
+import { guardianUnits } from './poder';
 import {
   Fight,
   STEP,
@@ -52,7 +53,14 @@ import type { Intent, MoveId } from './movimientos';
 import { FUERZA_REVANCHA, GOLPE_REVANCHA, REVANCHA, versionDe } from './revanchas';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
-import { JEFE_CUANTOS, JEFE_NIVEL, JEFE_NIVEL_MIN, JEFE_PESO } from './balance';
+import {
+  JEFE_GRUPO,
+  JEFE_PLAZAS,
+  JEFES_DE_CUATRO,
+  JEFE_NIVEL,
+  JEFE_NIVEL_MIN,
+  JEFE_PESO,
+} from './balance';
 import type { GameState, Mission } from './model';
 import { Rng } from './rng';
 import { t } from '../textos';
@@ -430,6 +438,8 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     string,
     { cae: number; to: string; raw: number; i: Intent; cepo: boolean }
   >();
+  /** Los que van a pie hacia los de detrás con una Trampa en medio: cuándo la pisan. */
+  private cruzan = new Map<string, number>();
   /** Los que se han colado: desde cuándo y quién se ha girado a por él. */
   private colados = new Map<string, { t: number; quien?: string }>();
   /** Lo que pasa un poco después de soltar un golpe de revancha (`t`: segundos de verdad). */
@@ -612,6 +622,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   protected override act(u: Unit): void {
     if (!this.filas) return super.act(u);
     if (this.enElAire(u)) return;
+    this.cruza(u);
     if (u.side === 'e') this.acecha(u);
     if (u.away) u.away = Math.max(0, u.away - STEP);
     this.sale(u);
@@ -647,6 +658,10 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     // (El que se ha colado puede cambiar de sitio: el puesto, con el suyo.)
     const dest = delante ? FRENTE : dentro ? `${to.id}@${a}` : to.id;
     if (this.puesto.get(u.id) === dest) return;
+    // Sin nadie delante, va a por los de detrás: con una Trampa puesta en medio, solo hasta ella.
+    const cepo = HUECO + ENTRE / 2;
+    if (!carga && !dentro && this.donde(u) < cepo && cepo < a && this.tramperos(u).length)
+      return this.haciaElCepo(u, to, cepo);
     // (El cojo tarda más en llegar.)
     const go =
       (Math.abs(a - this.donde(u)) / (CORRE * (carga ? CARGA : 1))) * rasgoMult(u.rasgos, 'camino');
@@ -671,6 +686,35 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
       ...(carga ? { charge: true } : {}),
       ...(dentro ? { dentro: true } : {}),
     });
+  }
+
+  /** Anda hasta la Trampa, entre las dos líneas; al llegar la pisa (`cruza`). */
+  private haciaElCepo(u: Unit, to: Unit, cepo: number): void {
+    const go = (Math.abs(cepo - this.donde(u)) / CORRE) * rasgoMult(u.rasgos, 'camino');
+    this.cruzan.set(u.id, this.t + go);
+    this.puesto.set(u.id, '');
+    this.pasos.set(u.id, cepo);
+    this.llega.set(u.id, this.t + go);
+    u.away = Infinity;
+    u.trip = 0;
+    if (real(u.cool) < go) u.cool = go / RITMO;
+    this.emit({
+      kind: 'trip',
+      from: u.id,
+      to: to.id,
+      go,
+      back: 0,
+      stay: true,
+      cepo: true,
+    });
+  }
+
+  /** Llega a la Trampa: la pisa, si sigue puesta. Luego (`sale`) continúa desde allí. */
+  private cruza(u: Unit): void {
+    const cae = this.cruzan.get(u.id);
+    if (cae === undefined || this.t < cae - 1e-6) return;
+    this.cruzan.delete(u.id);
+    this.pisa(u);
   }
 
   /** Dónde está (pasos desde la primera línea de su bando, hacia el otro): su línea o su puesto. */
@@ -949,15 +993,18 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     return otros.length ? otros : foes;
   }
 
-  /** «Auto» no gasta la Trampa si ninguno de los que quedan salta ni carga. */
+  /** «Auto» no gasta la Trampa si ninguno de los que quedan salta, carga ni llega andando. */
   protected override cazaria(id: AbilityId): boolean {
     if (!this.filas || !ATAQUES[id].espera) return true;
     return this.foes().some(
-      (f) => alive(f) && f.slots?.some((s) => s.use.id === 'salto' || s.use.id === 'carga'),
+      (f) =>
+        alive(f) &&
+        ((cuerpoACuerpo(f) && !f.bloque && !f.colado) ||
+          f.slots?.some((s) => s.use.id === 'salto' || s.use.id === 'carga')),
     );
   }
 
-  /** La Trampa se queda puesta hasta que uno salte o cargue. */
+  /** La Trampa se queda puesta hasta que uno salte, cargue o pase andando por encima. */
   protected override ponTrampa(u: Unit, id: AbilityId): boolean {
     if (!this.filas) return false;
     u.trampa = u.ability2 === id ? 2 : 1;
@@ -1289,16 +1336,24 @@ export function runCombat(setup: CombatSetup, orders?: readonly Order[]): Combat
 
 /**
  * Con Beta (sin ella, nada), la fuerza de un jefe de historia para un grupo de estos niveles. Cuenta
- * la media de los tres más altos: llevar a un novato de relleno no lo hace más flojo.
+ * la media de los tres más altos (llevar a un novato de relleno no lo hace más flojo), y no cuántos van:
+ * `para`, cuántos pide el encargo (`jefePara`).
  */
-export function jefeFuerza(boss: BossKind, niveles: readonly number[]): number | undefined {
+export function jefeFuerza(
+  boss: BossKind,
+  niveles: readonly number[],
+  para: 3 | 4,
+): number | undefined {
   if (engineNuevo() < 2 || !niveles.length) return undefined;
   return (
     fuerzaNivel(Math.max(nivelGrupo(niveles), JEFE_NIVEL_MIN[boss] ?? 1)) *
     (JEFE_PESO[boss] ?? 1) *
-    JEFE_CUANTOS[niveles.length >= 4 ? 4 : 3]
+    JEFE_GRUPO[para]
   );
 }
+/** Para cuántos está pensado el encargo de un jefe (`JEFE_GRUPO`). */
+export const jefePara = (boss: BossKind, q: { slots: number; revancha?: number }): 3 | 4 =>
+  q.slots >= JEFE_PLAZAS && (q.revancha || JEFES_DE_CUATRO.includes(boss)) ? 4 : 3;
 /** El nivel de un grupo contra un jefe: la media de los tres más altos. */
 export function nivelGrupo(niveles: readonly number[]): number {
   const altos = [...niveles].sort((a, b) => b - a).slice(0, 3);
@@ -1337,12 +1392,16 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol, paga: m.quest.reward }),
   );
   const seed = `pelea-${m.id}`;
+  const guardian = guardianDe(m.quest.grande?.guardian ?? '')?.rival;
   const vez = m.quest.revancha;
   const fuerza = jefeFuerza(
     boss,
     armed.map((h) => h.lvl),
+    jefePara(boss, m.quest),
   );
-  const foes = questFoes(boss, m.quest.challenges, seed, fuerza && fuerza * fuerzaRevancha(vez));
+  const foes = guardian
+    ? guardianUnits(guardian, m.quest.challenges[0]?.diff ?? 6, templeRoll(seed))
+    : questFoes(boss, m.quest.challenges, seed, fuerza && fuerza * fuerzaRevancha(vez));
   const setup = setupCombat(seed, boss, heroes, vez ? conGolpe(boss, foes, vez) : foes);
   if (vez) setup.revancha = vez;
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).

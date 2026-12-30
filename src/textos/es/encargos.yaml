@@ -3,6 +3,14 @@
 # Los textos dicen «en {place}» o «cerca de {place}», nunca «el molino de {place}».
 # clientes: «etiqueta» es lo que sale en el tablón; «prosa», cómo se le nombra en una frase.
 
+# Los grandes encargos contra un enemigo con nombre (core/grandes.ts). {quien}: su nombre en una frase.
+grande:
+  titulo: "Se paga caro: {quien}"
+  textos:
+    - "{quien, mayus} anda cerca de {lugar}. Los de siempre han dicho que no; vosotros ya sabéis con quién os las veis. Se paga en consecuencia."
+    - "Entre siete aldeas han juntado una bolsa por {quien}, que anda por {lugar}. Es la bolsa más grande que se recuerda. Quieren verla gastada."
+    - "{quien, mayus} ha cortado el paso junto a {lugar}. Los mercaderes pagan lo que haga falta, y por una vez lo han puesto por escrito."
+
 plantillas:
   Cazar:
     titulos:

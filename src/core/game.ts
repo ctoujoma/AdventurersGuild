@@ -2,7 +2,7 @@
  * La partida: estado inicial, acciones del jugador (reducer puro) y avance de día.
  * `reduce(state, action)` nunca muta el estado que recibe: copia y devuelve uno nuevo.
  */
-import { clasesDe, faltanHilos, pasaAHilos } from './hilos';
+import { faltanHilos, pasaAHilos } from './hilos';
 import { chapas, hermanos, responde, secuela } from './gestas';
 import { earn, spill, vaultNews } from './vault';
 import { pastDusk, stepQueues, takeQueue, takeTill } from './collect';
@@ -81,7 +81,6 @@ import {
   QUEST_LOG_KEEP,
   START_FOOD,
   chapelRest,
-  rangoEncargos,
   rankIndex,
   restCap,
   restMorale,
@@ -119,6 +118,10 @@ import {
   GARDEN_PIECES,
   type Dress,
 } from '../data/custom';
+import { dejaPropina, recogePropina, vuelveDeVisita } from './visita';
+import { parten, recogen, sueltan, type Viaje } from './compartida';
+import { abreRegalo, mandaRegalo } from './regalo';
+import type { Regalo } from '../../puente/visitas';
 import { daCopa, type Premio } from './temporada';
 import type { RoomType } from '../data/rooms';
 import { arrival, bump, checkFeats, emptyStats } from './feats';
@@ -157,8 +160,18 @@ import { advanceChain, bossOf, fightRoster, offerChain } from './chains';
 import { advanceCronista, esDelCronista, faltaCronista, offerCronista } from './cronista';
 import { recuerdaHistorias } from './recordatorio';
 import { choose, maybeEvent, scaredClients, stepThreat } from './events';
-import { generateHero, generateQuest, homeFight, homePower } from './generate';
+import { generateHero } from './generate';
 import {
+  cuentaEnTablon,
+  encargo,
+  escenaGuardian,
+  nuevoEncargo,
+  ponHumilde,
+  rivalKey,
+  rivalMsg,
+} from './grandes';
+import {
+  type Compartida,
   SAVE_VERSION,
   type AssaultOutcome,
   type DawnEvent,
@@ -188,6 +201,17 @@ import {
   robleDe,
   stepRoble,
 } from './roble';
+import {
+  PINTA_DESDE,
+  abrePalomar,
+  costePalomar,
+  esPaloma,
+  escaleraPalomar,
+  nivelPalomar,
+  palomarDe,
+  palomarVeto,
+  puedeMoverPalomar,
+} from './palomar';
 import { outcomeMsg, resolveMission } from './resolve';
 import {
   applyPlan,
@@ -207,6 +231,7 @@ import {
   planStair,
   planUnstair,
   planUpgrade,
+  copiaBorrador,
   drafting,
   laxly,
   problem,
@@ -294,9 +319,9 @@ export type Action =
   | { type: 'potion'; room: string }
   | { type: 'undoItem'; room: string; itemId: string }
   /** Mejorar un objeto del arcón en su taller (+1 a su habilidad principal, hasta +3). */
-  | { type: 'temper'; room: string; itemId: string }
+  | { type: 'temper'; room: string; itemId: string; heroId?: string }
   /** Subir un arma de calidad (Beta): con otra igual (`con`) o con materiales caros. */
-  | { type: 'subir'; room: string; itemId: string; con?: string }
+  | { type: 'subir'; room: string; itemId: string; con?: string; heroId?: string }
   | { type: 'cancelCraft'; id: string }
   /** Pintar una sala de un color (null: los de la casa), con el pintor del taller. */
   | { type: 'paint'; room: string; tint: TintId | null }
@@ -310,6 +335,32 @@ export type Action =
   | { type: 'robleQuita'; i: number }
   | { type: 'robleAdelanta'; i: number }
   | { type: 'robleAyuda'; heroId: string | null }
+  /** El Palomar: repararlo o mejorarlo, moverlo a otra escalera (en obras, gratis) y los postigos. */
+  | { type: 'palomarMejora' }
+  | { type: 'palomarMueve'; at: number }
+  | { type: 'palomarPostigos'; cerrados: boolean }
+  /** Pintar su paloma (una letra por zona, `core/palomar.ts`). */
+  | { type: 'palomarPinta'; paloma: string }
+  /**
+   * Visitar la taberna de un amigo (`core/visita.ts`): el héroe vuelve animado, y lo que se le deja sale de
+   * la bolsa. En la propia: recoger una propina e invitar a una jarra.
+   */
+  | { type: 'visitaVuelve'; hero: string }
+  | { type: 'visitaDeja'; n: number }
+  | { type: 'visitaRecoge'; n: number }
+  | { type: 'visitaInvita' }
+  /** Un regalo para un amigo que ya va de camino (`item`, la pieza), y abrir el que mandan. */
+  | { type: 'regaloManda'; r: Regalo; item?: string }
+  | { type: 'regaloAbre'; r: Regalo }
+  /**
+   * Una expedición con amigos (`core/compartida.ts`): los suyos salen de casa (a esperar a que contesten), se ponen
+   * en camino, vuelven con las manos vacías (no ha salido, o ya no existe) o vuelven con su parte.
+   */
+  | { type: 'compartidaSale'; c: Compartida }
+  /** (`con`: los que van al final.) */
+  | { type: 'compartidaVa'; id: string; con: string }
+  | { type: 'compartidaSuelta'; id: string }
+  | { type: 'compartidaRecoge'; id: string; viaje: Viaje; puesto: number; de: number }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
@@ -371,6 +422,10 @@ export type Action =
   /** Varias obras seguidas (las del modo plano): se hacen todas o ninguna. */
   | { type: 'works'; steps: Action[] }
   | { type: 'sell'; itemId: string }
+  /** Vender varias cosas del arcón de una vez. */
+  | { type: 'sellMany'; itemIds: string[] }
+  /** Poner o quitar el candado a algo del arcón. */
+  | { type: 'lockItem'; itemId: string; on: boolean }
   /** Vender materiales del almacén (a `MAT_PRICE` cada uno). */
   | { type: 'sellMats'; mat: Material; n: number }
   | { type: 'read'; reportId: string }
@@ -394,6 +449,10 @@ export type Action =
   | { type: 'sellTrophy'; id: string }
   | { type: 'copa'; premio: Premio }
   | { type: 'tip'; id: string }
+  /** Nota leída en la guía del gremio: solo la marca (no entrega nada). */
+  | { type: 'tipRead'; id: string }
+  /** Volver a recibir las notas; `calladas`, las atrasadas, que ya no saltan. */
+  | { type: 'tipsOn'; calladas: string[] }
   /** No recordar más una historia a medias. */
   | { type: 'callaHistoria'; id: string }
   | { type: 'newsSeen'; id: string }
@@ -575,6 +634,11 @@ export function canWork(s: GameState, a: Action): string | null {
 
 /** Hace una obra sobre una copia del estado, o dice por qué no se puede. */
 export function tryWork(s: GameState, a: Action): GameState | { error: string } {
+  // El Palomar no es una sala: moverlo no toca el edificio (y es gratis).
+  if (a.type === 'palomarMueve')
+    return puedeMoverPalomar(s, a.at)
+      ? { ...s, palomar: { ...palomarDe(s), at: a.at } }
+      : { error: t('palomar.veto.ahi') };
   const plan = planOf(s, a);
   if (!plan) return { error: t('partida.error.no_es_obra') };
   if ('error' in plan) return plan;
@@ -590,15 +654,46 @@ export function tryWork(s: GameState, a: Action): GameState | { error: string } 
  * con `planIssue`, y el reducer no deja pagar hasta que cuadre.
  */
 export function tryWorks(s: GameState, steps: readonly Action[]): GameState | { error: string } {
-  return drafting(s.building, () => {
-    let cur = s;
-    for (const a of steps) {
-      const next = tryWork(cur, a);
-      if ('error' in next) return next;
-      cur = next;
-    }
-    return cur;
-  });
+  const { cur, error } = repasa(s, steps);
+  return error ? { error } : cur;
+}
+
+/** Un punto del borrador: la partida con lo hecho hasta ahí, y lo que lleva apuntado (`drafting`). */
+interface Punto {
+  cur: GameState;
+  borrador: ReturnType<typeof copiaBorrador>;
+}
+/**
+ * El último borrador, paso a paso: al apuntar una obra (o deshacerla) solo se hace lo que cambia. Se
+ * pregunta varias veces por toque, y con una taberna grande y muchas obras eran todas cada vez.
+ */
+let hecho: { s: GameState; steps: Action[]; puntos: Punto[] } | null = null;
+
+/** Hace las obras de una lista; si una falla, se queda en la anterior y dice por qué. */
+function repasa(s: GameState, steps: readonly Action[]): Punto & { error?: string } {
+  if (hecho?.s !== s) hecho = { s, steps: [], puntos: [] };
+  const h = hecho;
+  let n = 0;
+  while (n < steps.length && n < h.steps.length && h.steps[n] === steps[n]) n++;
+  // (Lo guardado de más vale si se repite: solo se tira al ir por otro camino.)
+  if (n < steps.length) {
+    h.steps.length = n;
+    h.puntos.length = n;
+  }
+  let p: Punto = n ? h.puntos[n - 1]! : { cur: s, borrador: null };
+  for (const a of steps.slice(n)) {
+    const antes = p;
+    const hace = () => {
+      const next = tryWork(antes.cur, a);
+      return 'error' in next ? next : { cur: next, borrador: copiaBorrador() };
+    };
+    const next = drafting(s.building, hace, antes.borrador);
+    if ('error' in next) return { ...antes, error: next.error };
+    p = next;
+    h.steps.push(a);
+    h.puntos.push(p);
+  }
+  return p;
 }
 
 /**
@@ -607,15 +702,8 @@ export function tryWorks(s: GameState, steps: readonly Action[]): GameState | { 
  * de verdad). Si un paso ya no vale, se queda en el anterior.
  */
 export function inDraft<T>(s: GameState, steps: readonly Action[], fn: (view: GameState) => T): T {
-  return drafting(s.building, () => {
-    let cur = s;
-    for (const a of steps) {
-      const next = tryWork(cur, a);
-      if ('error' in next) break;
-      cur = next;
-    }
-    return fn(cur);
-  });
+  const { cur, borrador } = repasa(s, steps);
+  return drafting(s.building, () => fn(cur), borrador);
 }
 
 /** Lo que impide pagar el borrador tal como está (salas sin paso, una que falta o el oro). */
@@ -676,6 +764,7 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     // Desde cobre: el primer rango que se gane se anuncia (ver `checkRank`).
     rankSeen: 0,
     grado: 0,
+    famaCurva: true,
     stats: emptyStats(),
     feats: {},
     flavor: msg('partida.inicio.ambiente'),
@@ -693,7 +782,7 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     w.room = freeRoomFor(s, w.trade)?.id;
     s.workers.push(w);
   }
-  for (let i = 0; i < START.quests; i++) s.quests.push(quest(s, rng));
+  for (let i = 0; i < START.quests; i++) s.quests.push(encargo(s, rng));
   if (opts.tutorial) {
     s.quests[0] = easyQuest(s.quests[0]!, rng, s.heroes);
     s.tutorial = { step: 0, quest: s.quests[0].id };
@@ -716,20 +805,6 @@ function hero(s: GameState, rng: Rng, cls?: Hero['cls']): Hero {
     cls,
     usedNames: [...s.heroes, ...s.candidates].map((h) => h.name),
   });
-}
-
-function quest(s: GameState, rng: Rng): Quest {
-  return generateQuest(
-    rng,
-    `q${s.uid++}`,
-    rangoEncargos(s.rep),
-    `i${s.uid++}`,
-    s.mode === 'libre',
-    undefined,
-    homePower(s.heroes, s.fac),
-    homeFight(s.heroes, s.fac),
-    clasesDe(s),
-  );
 }
 
 // ---------- Acciones ----------
@@ -762,7 +837,7 @@ export function reduce(state: GameState, action: Action): GameState {
  */
 function conAlcanzado(s: GameState): GameState {
   const arbol = alcanza(s.arbol, s.heroes);
-  return arbol === s.arbol ? s : { ...s, arbol };
+  return abrePalomar(arbol === s.arbol ? s : { ...s, arbol });
 }
 
 function reduceAction(state: GameState, action: Action): GameState {
@@ -780,12 +855,11 @@ function reduceAction(state: GameState, action: Action): GameState {
       const next = tryWorks(state, action.steps);
       if ('error' in next || planIssue(next)) return state;
       // Pagadas, el borrador guardado (si lo había) ya no hace falta.
-      if (next.worksDraft) {
-        const s = next === state ? { ...next } : next;
-        delete s.worksDraft;
-        return s;
-      }
-      return next;
+      // (Copiada: la del borrador se guarda, ver `repasa`.)
+      if (next === state && !next.worksDraft) return state;
+      const s = structuredClone(next);
+      delete s.worksDraft;
+      return s;
     }
     case 'hire': {
       if (canHire(state, action.id)) return state;
@@ -1001,15 +1075,29 @@ function reduceAction(state: GameState, action: Action): GameState {
       const s = structuredClone(state);
       return muteExpedition(s, action.id, action.on) ? s : state;
     }
-    case 'sell': {
-      const it = state.inventory.find((i) => i.id === action.itemId);
-      if (!it) return state;
+    case 'sell':
+    case 'sellMany': {
+      const ids = new Set(action.type === 'sell' ? [action.itemId] : action.itemIds);
+      // Con Merlo esperando se puede vender hasta lo que lleva candado: si no se le paga, se acaba.
+      const sold = state.inventory.filter((i) => ids.has(i.id) && (!i.candado || !!state.short));
+      if (!sold.length) return state;
       const s = structuredClone(state);
+      const gold = sold.reduce((a, it) => a + priceOf(it), 0);
       // Con Merlo esperando, lo vendido va a pagarle: no se pierde por el tope de la cámara (lo
       // que sobre, al pagar).
-      if (s.short) s.gold += priceOf(it);
-      else earn(s, priceOf(it));
-      s.inventory = s.inventory.filter((i) => i.id !== it.id);
+      if (s.short) s.gold += gold;
+      else earn(s, gold);
+      const gone = new Set(sold.map((i) => i.id));
+      s.inventory = s.inventory.filter((i) => !gone.has(i.id));
+      return s;
+    }
+    case 'lockItem': {
+      const it = state.inventory.find((i) => i.id === action.itemId);
+      if (!it || !!it.candado === action.on) return state;
+      const s = structuredClone(state);
+      const mine = s.inventory.find((i) => i.id === action.itemId)!;
+      if (action.on) mine.candado = true;
+      else delete mine.candado;
       return s;
     }
     case 'sellMats': {
@@ -1297,6 +1385,16 @@ function reduceAction(state: GameState, action: Action): GameState {
     }
     case 'nameAsked':
       return state.askName ? { ...state, askName: false } : state;
+    case 'tipRead':
+      if (state.tips?.includes(action.id)) return state;
+      return { ...state, tips: [...(state.tips ?? []), action.id] };
+    case 'tipsOn':
+      if (!state.tips?.includes('*')) return state;
+      return {
+        ...state,
+        tips: state.tips.filter((id) => id !== '*'),
+        tipsCalladas: [...new Set([...(state.tipsCalladas ?? []), ...action.calladas])],
+      };
     case 'tip': {
       if (state.tips?.includes(action.id)) return state;
       const next = { ...state, tips: [...(state.tips ?? []), action.id] };
@@ -1478,15 +1576,15 @@ function reduceAction(state: GameState, action: Action): GameState {
       return s;
     }
     case 'temper': {
-      if (canTemper(state, action.room, action.itemId)) return state;
+      if (canTemper(state, action.room, action.itemId, action.heroId)) return state;
       const s = structuredClone(state);
-      startTemper(s, action.room, action.itemId);
+      startTemper(s, action.room, action.itemId, action.heroId);
       return s;
     }
     case 'subir': {
-      if (canSubir(state, action.room, action.itemId, action.con)) return state;
+      if (canSubir(state, action.room, action.itemId, action.con, action.heroId)) return state;
       const s = structuredClone(state);
-      startSubir(s, action.room, action.itemId, action.con);
+      startSubir(s, action.room, action.itemId, action.con, action.heroId);
       return s;
     }
     case 'undoItem': {
@@ -1545,6 +1643,67 @@ function reduceAction(state: GameState, action: Action): GameState {
       const h = action.heroId ? state.heroes.find((x) => x.id === action.heroId) : null;
       if (action.heroId && h?.status !== 'ok') return state;
       return { ...state, roble: { ...robleDe(state), ayuda: action.heroId ?? undefined } };
+    }
+    case 'palomarMejora': {
+      if (palomarVeto(state)) return state;
+      const p = palomarDe(state);
+      // Al repararla se queda donde está, aunque luego haya una escalera más alta.
+      const at = escaleraPalomar(state.building, p.at) ?? undefined;
+      return {
+        ...state,
+        gold: state.gold - costePalomar(state)!,
+        palomar: { ...p, at, abierto: true, nivel: p.nivel + 1 },
+      };
+    }
+    case 'palomarMueve': {
+      const s = tryWork(state, action);
+      return 'error' in s ? state : s;
+    }
+    case 'palomarPinta':
+      return nivelPalomar(state) >= PINTA_DESDE && esPaloma(action.paloma)
+        ? { ...state, palomar: { ...palomarDe(state), paloma: action.paloma } }
+        : state;
+    case 'visitaVuelve':
+      return vuelveDeVisita(state, action.hero);
+    case 'visitaDeja':
+      return dejaPropina(state, action.n);
+    case 'visitaRecoge':
+      return recogePropina(state, action.n);
+    case 'visitaInvita':
+      return state.beer < 1 ? state : { ...state, beer: state.beer - 1 };
+    case 'regaloManda':
+      return mandaRegalo(state, action.r, action.item);
+    case 'regaloAbre':
+      return abreRegalo(state, action.r);
+    case 'compartidaSale': {
+      const s = structuredClone(state);
+      parten(s, action.c);
+      return s;
+    }
+    case 'compartidaVa':
+      return {
+        ...state,
+        compartidas: state.compartidas?.map((c) =>
+          c.id === action.id ? { ...c, va: true, con: action.con } : c,
+        ),
+      };
+    case 'compartidaSuelta':
+    case 'compartidaRecoge': {
+      if (!state.compartidas?.some((c) => c.id === action.id)) return state;
+      const s = structuredClone(state);
+      const news: DawnEvent[] = [];
+      const home =
+        action.type === 'compartidaSuelta'
+          ? sueltan(s, action.id)
+          : recogen(s, action.id, action.viaje, action.puesto, action.de, news);
+      alTajo(s, home, news);
+      if (news.length) s.incidentNews = news.map((n) => ({ ...n, k: n.k ?? 'good' }));
+      return s;
+    }
+    case 'palomarPostigos': {
+      const { cerrado, ...p } = palomarDe(state);
+      if (!p.nivel || !!cerrado === action.cerrados) return state;
+      return { ...state, palomar: action.cerrados ? { ...p, cerrado: true } : p };
     }
     case 'cancelPaint': {
       if (!state.paints?.some((p) => p.id === action.id)) return state;
@@ -1694,11 +1853,16 @@ function openExpeditions(s: GameState, events: DawnEvent[]): void {
 
 function stepHome(s: GameState, at?: number): { s: GameState; news: DawnEvent[] } {
   const { news, home } = stepExpeditions(s, at ?? gameTime(s));
+  alTajo(s, home, news);
+  return { s, news };
+}
+
+/** Los que acaban de volver, a lo que hacían antes de salir. */
+function alTajo(s: GameState, home: readonly string[], news: DawnEvent[]): void {
   for (const id of home) {
     const h = s.heroes.find((x) => x.id === id);
     if (h && h.status === 'ok' && (h.jobBefore || h.guardBefore)) backToJob(s, h, news);
   }
-  return { s, news };
 }
 
 /**
@@ -1761,19 +1925,20 @@ function settleMission(
       won: r.outcome !== 'Fracaso' && r.outcome !== 'Desastre',
       heroes: roster,
       sim: setup ? { setup, orders: orders ?? [] } : undefined,
+      ...escenaGuardian(m.quest, s.clock),
     };
     if (setup && !orders) r.fight.sim!.auto = true;
     // Vista en directo con el motor nuevo (Beta): a qué hora (el visor la repite a esa hora, J5).
     if (setup && orders && (setup.engine ?? 1) >= 2) r.fight.clock = s.clock ?? 0;
     if (r.fight.won) {
       bump(s, 'bosses');
-      defeated(s, `jefe:${boss}`);
+      defeated(s, rivalKey(m.quest, boss));
       descansa(s, m.quest);
       if (m.quest.guarida) {
         botinGuarida(s, rng, m.quest, r);
         premioRevancha(s, m.quest, r);
       }
-    } else beatenBy(s, `jefe:${boss}`);
+    } else beatenBy(s, rivalKey(m.quest, boss));
   }
   // La pelea de un encargo sin jefe (jugada al empezar): también se puede ver desde el informe.
   if (!boss && m.fight)
@@ -1846,7 +2011,7 @@ export function tickMissions(s: GameState): { next: GameState; news: DawnEvent[]
       news.push({
         t: msg('partida.aviso.jefe', {
           titulo: m.quest.title,
-          jefe: msg(`jefes.jefes.${boss}.corto`),
+          jefe: rivalMsg(m.quest, boss),
         }),
         k: 'warn',
       });
@@ -2451,14 +2616,13 @@ export function endDay(state: GameState, away = false): GameState {
   s.quests = s.quests.filter((q) => q.expires > 0);
   let fresh = 0;
   while (
-    s.quests.filter(
-      (q) => !q.chain && !q.rescue && !q.rumor && !q.urgent && !q.caravan && !q.guarida,
-    ).length <
+    s.quests.filter(cuentaEnTablon).length <
     BOARD_SIZE(s.fac.tab, s.fac.mapas) + (s.fac.torre >= 2 ? 1 : 0) - scaredClients(s)
   ) {
-    s.quests.push(quest(s, rng));
+    s.quests.push(nuevoEncargo(s, rng));
     fresh++;
   }
+  if (ponHumilde(s, rng)) fresh++;
   if (fresh) events.push({ t: msg('partida.noche.nuevos', { n: fresh }) });
 
   // Candidatos: entre los visitantes viene algún aventurero (más cuanta más gente).

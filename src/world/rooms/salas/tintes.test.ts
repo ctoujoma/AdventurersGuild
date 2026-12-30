@@ -47,7 +47,7 @@ describe('colores por sala', () => {
 
   // (Un tema puede coincidir con los colores de la casa: el granate del salón, por ejemplo.)
   it.each(Object.keys(TINT_FROM) as RoomType[])(
-    'en %s, los temas se notan desde el nivel en que se pueden elegir',
+    '%s: los temas se notan desde el nivel en que se pueden elegir',
     (type) => {
       for (let level = TINT_FROM[type]!; level <= roomMax(type); level++)
         for (const w of [1, ROOMS[type].maxW]) {

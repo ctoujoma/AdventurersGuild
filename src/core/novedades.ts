@@ -6,6 +6,7 @@
  */
 import type { GameState } from './model';
 import { isBeta } from './motor/beta';
+import { PINTA_DESDE, nivelPalomar } from './palomar';
 import { worksOpen } from './rooms';
 import { tutorialOn } from './tutorial';
 
@@ -18,18 +19,20 @@ export interface Aviso {
    * vea este no ve después esos, que repetirían lo mismo.
    */
   covers?: readonly string[];
+  /** Ya no enseña nada (lo cuenta una guía, o era de rendimiento): no sale en la guía del gremio. */
+  viejo?: boolean;
 }
 
 /** Del más viejo al más nuevo; un id no se cambia nunca (se guarda en las partidas). */
 export const AVISOS: readonly Aviso[] = [
-  { id: 'obras-cajon', when: worksOpen, covers: ['obras-lateral'] },
-  { id: 'obras-lateral', when: worksOpen },
+  { id: 'obras-cajon', when: worksOpen, covers: ['obras-lateral'], viejo: true },
+  { id: 'obras-lateral', when: worksOpen, viejo: true },
   { id: 'gremio-detalles' },
   { id: 'heroes-filtro' },
   { id: 'almacen-vender' },
   { id: 'recibidor-alto', when: worksOpen },
-  { id: 'fluidez' },
-  { id: 'fluidez-heroes' },
+  { id: 'fluidez', viejo: true },
+  { id: 'fluidez-heroes', viejo: true },
   // Solo con Beta (el combate nuevo): sin ella, ni la línea de la ficha ni el panel salen.
   { id: 'habilidades', when: () => isBeta() },
   // El Roble, la sala que investiga las habilidades (también solo con Beta).
@@ -64,6 +67,22 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'guaridas', when: () => isBeta() },
   // Las seis bandas de los asaltos, el degollador y el chivatazo con ficha (solo con Beta).
   { id: 'bandas', when: () => isBeta() },
+  // La pelea se juega en la escena: los botones bajo los héroes y los avisos (solo con Beta).
+  { id: 'escena', when: () => isBeta() },
+  // El sótano sale de la casa: un hueco a cada lado y bajo el jardín y el anexo.
+  { id: 'sotano', when: worksOpen },
+  // El Palomar, la torre de lo que se juega con amigos (solo con Beta).
+  { id: 'palomar', when: () => isBeta() },
+  // La gaceta de la posta, con sus brindis: a quien ya tiene esa planta (solo con Beta).
+  { id: 'gaceta', when: (s) => nivelPalomar(s) > 1 },
+  // Pintar la paloma y los escudos de los nidos: a quien ya puede pintarla (solo con Beta).
+  { id: 'paloma', when: (s) => nivelPalomar(s) >= PINTA_DESDE },
+  // Visitar la taberna de un amigo, y que él pueda venir a la tuya: con la torre reparada (solo con Beta).
+  { id: 'visitas', when: (s) => nivelPalomar(s) > 0 },
+  // La guía del gremio: todo lo que explica el juego, para repasarlo.
+  { id: 'guia' },
+  // La expedición con amigos: a quien ya puede unirse a una, con la torre reparada (solo con Beta).
+  { id: 'juntos', when: (s) => nivelPalomar(s) > 0 },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */
@@ -86,3 +105,9 @@ export function pendingNews(s: GameState, here: readonly string[] = []): string 
   const seen = [...(s.seenNews ?? []), ...here];
   return AVISOS.find((a) => !seen.includes(a.id) && (a.when?.(s) ?? true))?.id ?? null;
 }
+
+/** Los avisos que se pueden releer en la guía del gremio, del más nuevo al más viejo. */
+export const avisosGuia = (s: GameState): string[] =>
+  AVISOS.filter((a) => !a.viejo && (a.when?.(s) ?? true))
+    .map((a) => a.id)
+    .reverse();

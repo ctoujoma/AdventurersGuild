@@ -9,7 +9,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { DRESS_GOLD, GUARD_BONUS, LEVEL_MAX, MASTER_LEVEL } from '../core/balance';
 import { VET_LEVEL, XP_PER_LEVEL } from '../core/balance';
 import { isVet } from '../core/beds';
-import { craftState, dressStatus, dressingOf } from '../core/crafting';
+import { craftState, dressStatus, dressingOf, enTaller } from '../core/crafting';
 import { hasUnlock, unlockSource } from '../core/goals';
 import { PERKS } from '../core/classes';
 import { canHire, gearInStock, requestAmount } from '../core/game';
@@ -26,7 +26,9 @@ import { HeroKit } from './HeroKit';
 import { HeroTacticas } from './HeroTacticas';
 import type { RamaId } from '../core/arboles';
 import type { Kit } from '../core/clases';
-import { CombateCompara, CombateFicha, avisoPieza, sirveTexto } from './fichaCombate';
+import { CombateCompara, CombateFicha, avisoPieza, ctxOf, sirveTexto } from './fichaCombate';
+import { poderDe } from '../core/fichaVista';
+import { EtiquetaPoder } from './EtiquetaPoder';
 import { CasillaEquipo } from './CasillaEquipo';
 import { LeyendaEquipo } from './PiezaCifras';
 import { ArmaCompara } from './ArmaCompara';
@@ -620,7 +622,9 @@ export function HeroCard({
     !candidate && h.status === 'mision'
       ? t('ficha.herocard.equipo_fuera', {
           nombre: h.name.split(' ')[0]!,
-          exp: !!game.expeditions?.some((e) => e.heroIds.includes(h.id)),
+          exp: [...(game.expeditions ?? []), ...(game.compartidas ?? [])].some((e) =>
+            e.heroIds.includes(h.id),
+          ),
         })
       : null;
   // Equipo olvidado: lo mejor del arcón para sus ranuras (marca en el botón del equipo).
@@ -714,7 +718,7 @@ export function HeroCard({
           />
         )}
         <div class="qs-scroll">
-          <div class="herocard-top">
+          <div class="herocard-top is-ficha">
             <span class="con-marca">
               <Portrait
                 look={lookOf(dressing ? { ...h, dress: draft } : h)}
@@ -724,6 +728,7 @@ export function HeroCard({
                 label={t('ficha.herocard.retrato_de', { nombre: h.name })}
               />
               {!candidate && !gone && <SinArma hero={h} />}
+              {beta && !gone && <EtiquetaPoder n={poderDe(h, ctxOf(game))} />}
             </span>
             <div class="herocard-id">
               {naming ? (
@@ -761,12 +766,6 @@ export function HeroCard({
                 <Icon name="coin" size={10} />
                 {t('ficha.herocard.sem', { prima: candidate, fichaje: h.fee, sueldo: h.salary })}
               </span>
-              {/* En casa, lo que hace ya lo dice el botón de su tarea. */}
-              {(candidate || h.status !== 'ok') && (
-                <span class={`pill pill-${candidate ? 'candidato' : h.status}`}>
-                  {statusLabel(h, candidate, game)}
-                </span>
-              )}
               {!candidate && !gone && (
                 <div class="meters">
                   {/* La vida que se guarda: marcas del 50 % (leve) y del 20 % (grave). */}
@@ -830,20 +829,17 @@ export function HeroCard({
                     </span>
                     <small>{h.morale}</small>
                   </div>
-                  {onDrink && canDrink(game, h.id) && (
-                    <button
-                      class="btn btn-wood hero-drink"
-                      {...help(
-                        t('ficha.herocard.pocion_ayuda', { pct: Math.round(EXP_POTION_HP * 100) }),
-                      )}
-                      onClick={onDrink}
-                    >
-                      <PotionIcon />
-                      {t('ficha.herocard.pocion', { n: game.potions ?? 0 })}
-                    </button>
-                  )}
                 </div>
               )}
+              {/* Lo que le pasa, en su hueco bajo las barras: ahí cabe junto al retrato, y nada se
+                  mueve al aparecer. En casa, lo que hace ya lo dice el botón de su tarea. */}
+              <div class="herocard-linea">
+                {(candidate || h.status !== 'ok') && (
+                  <span class={`pill pill-${candidate ? 'candidato' : h.status}`}>
+                    {statusLabel(h, candidate, game)}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
           {!candidate && !gone && (
@@ -985,6 +981,20 @@ export function HeroCard({
                       <span class="act-label">{task}</span>
                     </button>
                   )}
+                  {onDrink && canDrink(game, h.id) && (
+                    <button
+                      class="act"
+                      {...help(
+                        t('ficha.herocard.pocion_ayuda', { pct: Math.round(EXP_POTION_HP * 100) }),
+                      )}
+                      onClick={onDrink}
+                    >
+                      <PotionIcon />
+                      <span class="act-label">
+                        {t('ficha.herocard.pocion', { n: game.potions ?? 0 })}
+                      </span>
+                    </button>
+                  )}
                   <button
                     class="act"
                     onClick={onLocate}
@@ -1045,6 +1055,14 @@ export function HeroCard({
                 </div>
               )}
               {gearLock && <p class="row-sub gear-lock">{gearLock}</p>}
+              {enTaller(game, h.id).map((c) => (
+                <p key={c.id} class="row-sub gear-lock">
+                  {t('talleres.templar.en_taller', {
+                    objeto: itemName(c.item!),
+                    listo: !!c.ready,
+                  })}
+                </p>
+              ))}
               {open === 'trabajo' && canTask && (
                 <TaskSelect game={game} who={h.id} name={h.name} onTask={(_, t) => onTask!(t)} />
               )}

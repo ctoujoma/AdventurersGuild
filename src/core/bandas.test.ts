@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BANDS } from '../data/raids';
 import { Assault, assaultSetup } from './assault';
+import { RANKS } from './balance';
 import { BANDAS, bandaDe, bandasCon, banditType, eligeBanda } from './bandas';
 import { newGame } from './game';
 import { setBeta } from './motor/beta';
@@ -43,20 +44,20 @@ describe('las bandas de los asaltos', () => {
     const s = newGame('oro');
     const hay = () =>
       assaultSetup(s, 60, new Rng('x'), undefined, 5).bandits.some((b) => b.foe === 'degollador');
-    s.rep = 100;
+    s.rep = RANKS[3]!.at - 1;
     expect(hay()).toBe(false);
-    s.rep = 200;
+    s.rep = RANKS[3]!.at;
     expect(hay()).toBe(true);
   });
 
   /** Un asalto en el patio con uno delante y otro que pega de lejos, contra Mano Negra. */
-  const patio = (seed: string, trampa: boolean) => {
+  const patio = (seed: string, trampa: boolean, delante = 900) => {
     const s = newGame(seed);
-    s.rep = 200;
+    s.rep = RANKS[3]!.at;
     const set = assaultSetup(s, 40, new Rng(seed), undefined, 5);
     const base = { ...set.defenders[0]!, at: 'patio', wake: 0, guard: true, hp: 900, full: 900 };
     set.defenders = [
-      { ...base, id: 'delante', ranged: false, power: 1 },
+      { ...base, id: 'delante', ranged: false, power: 1, hp: delante, full: delante },
       {
         ...base,
         id: 'detras',
@@ -83,5 +84,12 @@ describe('las bandas de los asaltos', () => {
     const cae = log.findIndex((e) => e.kind === 'cepo');
     expect(puesta).toBeGreaterThanOrEqual(0);
     expect(cae).toBeGreaterThan(puesta);
+  });
+
+  it('sin nadie delante, el que va a pie a por los de detrás también la pisa', () => {
+    const log = patio('pie', true, 1);
+    const va = log.find((e) => e.kind === 'trip' && e.cepo && !e.salto);
+    if (va?.kind !== 'trip') throw new Error('nadie cruza');
+    expect(log.some((e) => e.kind === 'cepo' && e.to === va.from && e.t > va.t)).toBe(true);
   });
 });

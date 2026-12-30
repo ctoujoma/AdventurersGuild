@@ -5,6 +5,7 @@ import { gearFront, gearSide, withDye, wearsCrown } from './gear';
 import { dyeOf, garmentFront, garmentSide } from './sastre';
 import {
   ARMS_UP,
+  ARM_WAVE,
   BASE,
   BEARD,
   BODY_H,
@@ -53,6 +54,8 @@ export interface HeroSprites {
   stretch: PixelBuffer;
   /** De frente, bostezando. */
   yawn: PixelBuffer;
+  /** De frente, saludando con una mano: hacia fuera y hacia dentro. */
+  wave: [PixelBuffer, PixelBuffer];
   /** Sentado tras una mesa: de cintura para arriba. */
   sit: PixelBuffer;
   /** Incorporado en la cama: como `sit`, pero con la camisa de dormir y sin sombrero. */
@@ -364,8 +367,8 @@ function headgearOf(look: HeroLook, marks: HeroMarks) {
   return marks.injured && look.headgear === 'casco' ? null : look.headgear;
 }
 
-/** Gestos de frente: celebrar (brazos en alto y boca abierta), estirarse y bostezar. */
-type Gesture = 'cheer' | 'stretch' | 'yawn';
+/** Gestos de frente: celebrar (brazos en alto y boca abierta), estirarse, bostezar y saludar. */
+type Gesture = 'cheer' | 'stretch' | 'yawn' | 'wave0' | 'wave1';
 
 /**
  * La camisa de dormir (en la cama, en lugar del traje): lisa, de lino azulado, con el cuello
@@ -409,11 +412,12 @@ function composeFront(
   body(blink ? withBlink(BASE, [5, 6]) : BASE);
   if (night) stamp(b, NIGHTSHIRT, { ...NIGHT_INK, x: c.x!, X: c.X! }, 0, HEADROOM);
   else body(OUTFITS[look.outfit]);
+  const wave = gesture === 'wave0' ? 0 : gesture === 'wave1' ? 1 : null;
   const up = gesture === 'cheer' || gesture === 'stretch';
-  if (up)
+  if (up || wave !== null)
     // Fuera los brazos caídos (mangas y manos): van en alto, encima de todo.
     for (let y = HEADROOM + 12; y <= HEADROOM + 16; y++)
-      for (const x of [0, 1, 2, 3, 12, 13, 14, 15]) b.clear(x, y);
+      for (const x of up ? [0, 1, 2, 3, 12, 13, 14, 15] : [12, 13, 14, 15]) b.clear(x, y);
   if (look.beard && hg !== 'capucha' && hg !== 'velo') body(BEARD);
   if (hg === 'capucha' || hg === 'velo') body(HELMS[hg]);
   else if (hg === 'casco') {
@@ -436,6 +440,7 @@ function composeFront(
   if (gear) gearFront(b, gear);
   if (look.garment && !cape) garmentFront(b, look.garment, look.dye);
   if (up) body(ARMS_UP);
+  if (wave !== null) body(ARM_WAVE[wave]);
   if (gesture === 'yawn' || gesture === 'cheer') {
     // La boca abierta, bajo la nariz.
     b.rect(7, HEADROOM + 7, 2, 2, P.plum);
@@ -868,6 +873,10 @@ export function heroSprites(look: HeroLook, marks: HeroMarks = {}): HeroSprites 
     cheer: selOut(composeFront(look, marks, false, false, 'cheer')),
     stretch: selOut(composeFront(look, marks, true, false, 'stretch')),
     yawn: selOut(composeFront(look, marks, true, false, 'yawn')),
+    wave: [
+      selOut(composeFront(look, marks, false, false, 'wave0')),
+      selOut(composeFront(look, marks, false, false, 'wave1')),
+    ],
     sit: selOut(front.crop(0, 0, BODY_W, SIT_ROWS)),
     upright: selOut(nightRaw.crop(0, 0, BODY_W, SIT_ROWS)),
     bed: selOut(bedRaw.crop(1, 2, BODY_W - 2, HEADROOM + 10)),

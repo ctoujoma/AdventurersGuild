@@ -3,12 +3,21 @@
  * en el mes y pide cómo van los demás. No se manda nada hasta que se acepta (para los amigos o para la
  * Comarca), y se puede borrar y dejar de mandar.
  */
-import { empieza, lazo, type Peticion, type Respuesta, type Tarjeta } from '../../puente/tablon';
+import {
+  DURA_NOTICIA,
+  empieza,
+  lazo,
+  type DeAmigo,
+  type Peticion,
+  type Respuesta,
+  type Tarjeta,
+} from '../../puente/tablon';
 import { gradoDe } from '../core/balance';
 import { customOf } from '../core/custom';
 import type { GameState } from '../core/model';
 import { mesDe, temporadaDe, type Cual, type Premio } from '../core/temporada';
 import { amigos } from './amigos';
+import { avisaGaceta, loMio } from './gaceta';
 import { PUENTE } from './puente';
 
 const GUARDA = 'jarro:tablon';
@@ -21,6 +30,8 @@ export interface Preferencias {
   nombre: Tarjeta['nombre'] | null;
   /** Ha aceptado que sus cifras se manden (sin esto, nada sale de aquí). */
   sale: boolean;
+  /** Y que sus noticias salgan en la gaceta de sus amigos. */
+  cuenta: boolean;
   /** Hay algo suyo en el puente (si ya no hay a quién enseñarlo, se borra). */
   mandado: boolean;
   /** El último mes acabado del que ya se ha mirado el podio. */
@@ -32,6 +43,7 @@ export function preferencias(): Preferencias {
     comarca: false,
     nombre: null,
     sale: false,
+    cuenta: false,
     mandado: false,
     premio: '',
   };
@@ -42,6 +54,7 @@ export function preferencias(): Preferencias {
       comarca: p?.comarca === true,
       nombre: Array.isArray(n) && n.length === 3 && n.every((x) => Number.isInteger(x)) ? n : null,
       sale: p?.sale === true,
+      cuenta: p?.sale === true && p.cuenta === true,
       mandado: p?.mandado === true,
       premio: typeof p?.premio === 'string' ? p.premio : '',
     };
@@ -51,11 +64,13 @@ export function preferencias(): Preferencias {
 }
 
 export function guardaPreferencias(p: Preferencias): void {
+  const cambia = p.cuenta !== preferencias().cuenta;
   try {
     localStorage.setItem(GUARDA, JSON.stringify(p));
   } catch {
     // Sin sitio donde guardar: vale hasta cerrar.
   }
+  if (cambia) avisaGaceta();
 }
 
 async function pide(x: Omit<Peticion, 'llave' | 'mes'>, deSalida = false): Promise<Respuesta> {
@@ -85,6 +100,7 @@ async function tarjeta(s: GameState | null): Promise<Peticion['apunta'] | null> 
     cifras: { fama, jefes, asaltos, encargos },
     comarca: p.comarca && !!p.nombre && !trucos,
     lazos: await Promise.all(amigos.lista.map((a) => lazo(yo.id, a.id))),
+    ...(p.cuenta ? await loMio(s, yo.id) : {}),
   };
 }
 
@@ -119,15 +135,29 @@ export async function mandaTablon(s: GameState, ya = false): Promise<void> {
   }
 }
 
+/**
+ * Lo de los amigos para la gaceta. En los primeros días del mes, también lo que dejaron en el que acaba
+ * (quien no ha vuelto a jugar aún no está en el nuevo).
+ */
+export async function miraGaceta(s: GameState): Promise<DeAmigo[]> {
+  const suyos = (await miraTablon(s, 'fama')).amigos;
+  if (Date.now() - empieza(mesDe(Date.now())) > DURA_NOTICIA) return suyos;
+  const mira = { cual: 'fama' as const, amigos: amigos.lista.map((a) => a.id) };
+  return [...suyos, ...(await pide({ pasado: true, mira })).amigos];
+}
+
 /** Manda lo de ahora y trae el tablón. */
 export async function miraTablon(s: GameState | null, cual: Cual): Promise<Respuesta> {
   const apunta = await tarjeta(s);
   if (apunta) anota(JSON.stringify(apunta));
   else await limpia(s);
-  return pide({
+  const r = await pide({
     ...(apunta ? { apunta } : {}),
     mira: { cual, amigos: amigos.lista.map((a) => a.id) },
   });
+  // De paso, su escudo: aunque no se coincida nunca con él.
+  for (const f of r.amigos) amigos.ponEscudo(f.id, f.escudo);
+  return r;
 }
 
 /** Cómo quedó el mes pasado. */
@@ -151,9 +181,22 @@ export async function miraPremio(): Promise<Premio | null> {
   }
 }
 
+/** Quita del puente (de este mes y del pasado) lo que se cuenta en la gaceta, y deja de contarlo. */
+export async function callaGaceta(): Promise<void> {
+  await pide({ calla: true });
+  ultima = { que: '', t: 0 };
+  guardaPreferencias({ ...preferencias(), cuenta: false });
+}
+
 /** Borra del puente lo de este juego y deja de mandarlo. */
 export async function borraTablon(): Promise<void> {
   await pide({ borra: true });
   ultima = { que: '', t: 0 };
-  guardaPreferencias({ ...preferencias(), comarca: false, sale: false, mandado: false });
+  guardaPreferencias({
+    ...preferencias(),
+    comarca: false,
+    sale: false,
+    cuenta: false,
+    mandado: false,
+  });
 }

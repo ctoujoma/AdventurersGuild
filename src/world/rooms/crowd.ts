@@ -19,6 +19,7 @@ import {
   type HeroSprites,
   type Sip,
 } from '../../art/heroes/hero';
+import type { Movido } from './raidGestos';
 import { bunkQuilt } from '../props';
 import { HEADROOM } from '../../art/heroes/layers';
 import { TINTS, TINT_IDS, type TintId } from '../../data/custom';
@@ -26,7 +27,13 @@ import { generateLook, messengerLook, strangerLook, type OutfitId } from '../../
 import type { ArmaId } from '../../core/armas';
 import { ARMA_MANO } from '../armaMano';
 import { WEAPONS, type WeaponId } from '../weapons';
-import { MESSENGER_ID, STRANGER_ID, type SceneHero, type SceneVisitors } from '../scene';
+import {
+  MESSENGER_ID,
+  STRANGER_ID,
+  type Gesto,
+  type SceneHero,
+  type SceneVisitors,
+} from '../scene';
 import { GROUND } from '../geometry';
 import { Look, mesh, texture, type Shared } from './gl';
 import { PITCH, STAIR_W, floorY, type RoomsLayout, type Rect, interior } from './layout';
@@ -75,8 +82,14 @@ export interface PaintSpan {
   w: number;
 }
 
-/** Como mucho, tantas figuras animadas a la vez (y de ellas, tantos visitantes). */
-export const MAX_ACTORS = 30;
+/**
+ * La gente de la casa que se dibuja: toda (en modo rendimiento, `TOPE_LIGERO`: cada uno son 1 MB de
+ * dibujo). De golpe, las primeras `DE_GOLPE`; las demás, de una en una (`trae`), que hacer los
+ * dibujos de cien a la vez para un móvil unos segundos.
+ */
+export const TOPE_LIGERO = 60;
+export const DE_GOLPE = 30;
+/** Visitantes a la vez. */
 const MAX_VISITORS = 8;
 /** Los visitantes llegan repartidos entre la mañana y poco antes del anochecer y se quedan un rato. */
 const ARRIVE_FROM = 0.04;
@@ -603,6 +616,8 @@ const SIZES = {
    * manta de `up` y de `upT`, en ese orden (ver `upSlot`). Al final, para no mover lo de antes.
    */
   sip: 3 * (6 + TINT_IDS.length),
+  /** De frente, saludando con la mano: hacia fuera y hacia dentro. */
+  wave: 2,
 } as const;
 
 /** Dónde empieza cada cosa en el atlas. */
@@ -640,7 +655,8 @@ export type Talk =
   | 'nota'
   | 'espada'
   | 'pan'
-  | 'risa';
+  | 'risa'
+  | 'hola';
 const CHAT: Talk[] = [
   'puntos',
   'exclama',
@@ -784,6 +800,8 @@ interface Actor {
   guard?: number;
   /** En el aire (el degollador): lo que lleva, lo que dura, de dónde a dónde y hasta qué alto. */
   salto?: { t: number; dur: number; x0: number; x1: number; alto: number };
+  /** En un asalto, el gesto de su especial o de su reacción (`raidGestos.ts`), si lo hace ahora. */
+  gesto?: Movido | undefined;
   /** Encajando un golpe: lo que le queda (s) y hacia dónde le echa. */
   hurt?: { t: number; push: 1 | -1 };
   /** Cayendo por un golpe: cuánto lleva (s) y hacia dónde le echa. */
@@ -808,11 +826,17 @@ interface Actor {
   turn?: number;
   /** Celebrando (al volver con éxito): hasta cuándo da saltos con los brazos en alto. */
   cheer?: number;
+  /** Haciendo un gesto (el héroe de un amigo, o quien le contesta): desde cuándo. */
+  hace?: { que: Gesto; desde: number };
+  /** La última vez que fue a mirar una sala (`SceneHero.mira.n`). */
+  mirada?: number;
   /**
    * Subiendo o bajando un tramo: la planta de abajo, la columna (x de su hueco), si sube y por
    * dónde va (0 = abajo, 1 = arriba).
    */
   climb?: { lower: number; sx: number; up: boolean; u: number; fl?: Flight } | null;
+  /** De visita en El Palomar (mientras, `gone`: lo pinta la torre): cuándo entró y cuándo sale. */
+  arriba?: { desde: number; hasta: number };
 }
 
 /** La caída: lo que dura, lo que echa hacia atrás y la parte en que aún se tambalea de pie. */
@@ -833,6 +857,15 @@ const MUSTER_STAGGER = 0.45;
  */
 const MUSTER_WAIT = 12;
 const MUSTER_MAX = 90;
+/** Lo que se espera a que alguien llegue a su sala (s): el que está en la escena y el que no cabe. */
+const TARDA_MAX = 75;
+const TARDA_FUERA = 20;
+/** Lo que se queda en una sala el que ha ido a mirarla (s). */
+const MIRA = 25;
+/** Lo que dura un gesto; y los que contestan: a qué distancia, cuántos y lo que tardan (s). */
+const GESTO = 2.4;
+const CONTESTAN = { cerca: 70, cuantos: 2, tarda: 0.7 };
+const DICE: Record<Gesto, Talk> = { saluda: 'hola', brinda: 'jarra', rie: 'risa' };
 const NOD_CYCLE = 4.6;
 /** Lo que dura el gesto de encajar un golpe. */
 const HURT_TIME = 0.25;
@@ -842,6 +875,9 @@ const STAGGER = 0.3;
 const SEAT_TIME = 0.24;
 /** En cada peldaño, la parte del tiempo que se tarda en subirlo (el resto, quieto en él). */
 const LIFT = 0.45;
+/** El Palomar: lo que se tarda por dentro del fuste, los que caben arriba y lo que se quedan (s). */
+export const SUBE = 2;
+const ARRIBA = { caben: 2, min: 60, mas: 40 };
 const smoothstep = (x: number) => x * x * (3 - 2 * x);
 const TURN_TIME = 0.1;
 /** La pesadilla: cada cuánto da un respingo y lo que tarda en beberse el trago. */
@@ -1143,6 +1179,7 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
   put(spr.cheer, F.cheer);
   put(spr.stretch, F.stretch);
   put(spr.yawn, F.yawn);
+  spr.wave.forEach((img, i) => put(img, F.wave + i));
   // En el suelo, caído: la figura de pie tumbada de lado (la cabeza a un lado o al otro).
   const src = spr.idle[0];
   for (const [i, left] of [
@@ -1188,6 +1225,24 @@ function uvOf(f: number): [number, number] {
   const row = Math.floor(f / COLS);
   // La textura va al revés en vertical (la fila 0 del dibujo, arriba del todo).
   return [col / COLS, (ROWS - 1 - row) / ROWS];
+}
+
+/** Lo que hace y hacia dónde va alguien fuera de `Crowd` (de visita en El Palomar), y lo andado. */
+export interface Paso {
+  hace: 'anda' | 'trepa' | 'mira';
+  dir: 1 | -1;
+  anda: number;
+}
+/** Un fotograma: lo que mide, dónde van los pies y lo que ocupa en la textura. */
+export const CELDA = { w: CELL, h: TALL, pies: FEET_Y, uv: [1 / COLS, 1 / ROWS] as const };
+/** Dónde cae en el atlas el fotograma de quien va así. */
+export function pasoDe(p: Paso, t: number): [number, number] {
+  if (p.hace === 'trepa') return uvOf(F.back + (Math.floor(p.anda / 5) % 3));
+  if (p.hace === 'anda')
+    return uvOf((p.dir > 0 ? F.walk : F.walkL) + (Math.floor(p.anda / WALK_PX) % WALK_STEPS));
+  // Mirando: un rato de espaldas (a los nidos, al tablón) y otro de frente.
+  if (t % 9 < 5.5) return uvOf(F.back);
+  return uvOf(t % 4 < 0.15 ? F.blink : F.idle + (Math.floor(t * 1.2) % 2));
 }
 
 /** Fotograma y sitio de alguien acostado: la figura encima del mueble, alineada con su dibujo. */
@@ -1260,6 +1315,8 @@ export class Crowd {
   /** Ya se ha puesto a la gente una vez: quien aparece después, llega andando. */
   private ready = false;
   private musterSeq = 0;
+  /** La escalera por la que se sube a El Palomar (su eje y el último rellano), si se puede subir. */
+  private torre: { x: number; rellano: number } | null = null;
   /**
    * Alguien ha llegado andando a la sala de su tarea (una vez por tarea): así lo que depende de
    * que esté allí (vestirle en la sastrería) empieza cuando se le ve llegar y no antes.
@@ -1278,8 +1335,83 @@ export class Crowd {
     return (this.seed >>> 8) / 16777216;
   };
 
+  // ---------- De visita en El Palomar ----------
+
+  /** Por dónde se sube a la torre (nulo: en ruinas, o no hay). */
+  setTorre(t: { x: number; rellano: number } | null): void {
+    if (JSON.stringify(t) === JSON.stringify(this.torre)) return;
+    this.bajan();
+    this.torre = t;
+  }
+
+  /** Quién está arriba, para que lo pinte la torre. */
+  arriba(): { id: string; img: PixelBuffer; desde: number; hasta: number }[] {
+    const out = [];
+    for (const a of this.actors.values())
+      if (a.arriba) out.push({ id: a.hero.id, img: a.img, ...a.arriba });
+    return out;
+  }
+
+  /** Está en el último tramo, el que sube al fuste (ahí no hay suelo de la casa). */
+  private enTramo(a: Actor): boolean {
+    const t = this.torre;
+    return (
+      !!t &&
+      (a.floor > t.rellano || (!!a.climb && a.climb.lower === t.rellano)) &&
+      Math.abs((a.climb ? a.climb.sx + STAIR_W / 2 : a.x) - t.x) < 1
+    );
+  }
+
+  /** Algo ha cambiado (la hora, el edificio, un asalto): los de arriba, ya en el último rellano. */
+  private bajan(quien: (a: Actor) => boolean = () => true): void {
+    const t = this.torre;
+    if (!t) return;
+    for (const a of this.actors.values()) {
+      if (!(a.arriba || this.enTramo(a)) || !quien(a)) continue;
+      this.sale(a);
+      a.path = [];
+      a.goal = null;
+      this.put(a, { x: t.x, floor: t.rellano });
+    }
+  }
+
+  /** Vuelve a verse en la casa. */
+  private sale(a: Actor): void {
+    if (!a.arriba) return;
+    a.arriba = undefined;
+    a.gone = false;
+    a.mesh.visible = true;
+    a.pose = 'stand';
+    a.wait = 0;
+  }
+
+  /** Un rato a la torre, si hay sitio y se llega a su escalera. */
+  private subeTorre(a: Actor): boolean {
+    const t = this.torre;
+    if (!t || !this.L) return false;
+    const van = [...this.actors.values()].filter((x) => x.arriba || x.goal?.torre).length;
+    const place = { x: t.x, floor: t.rellano };
+    if (van >= ARRIBA.caben || !route(this.L, { x: a.x, floor: a.floor }, place, this.segs))
+      return false;
+    this.go(a, { place, pose: 'stand', torre: true });
+    a.path.push({ x: t.x, floor: t.rellano + 1 });
+    a.pose = 'walk';
+    return true;
+  }
+
+  /** Se acaba la visita: baja por el tramo y sigue con lo suyo. */
+  private bajaTorre(a: Actor): void {
+    const t = this.torre!;
+    this.sale(a);
+    this.put(a, { x: t.x, floor: t.rellano + 1 });
+    a.goal = null;
+    a.path = [{ x: t.x, floor: t.rellano }];
+    a.pose = 'walk';
+  }
+
   /** El edificio ha cambiado: sitios nuevos y cada uno se recoloca si se ha quedado en el aire. */
   setLayout(L: RoomsLayout): void {
+    this.bajan();
     this.L = L;
     this.S = spots(L);
     this.segs = segments(L);
@@ -1346,15 +1478,43 @@ export class Crowd {
   }
 
   /** La gente de la casa: altas, bajas y cambios (sale de misión, vuelve, se hiere…). */
+  /** Se cambia de taberna: nadie de la de antes (ni saliendo por la puerta de la nueva). */
+  vacia(): void {
+    this.bajan();
+    for (const id of [...this.actors.keys()]) this.remove(id);
+    this.faltan = [];
+    this.esperan = [];
+    this.lastStatus = new Map();
+    this.away.clear();
+    this.visitors = { day: -1, kinds: [] };
+    this.ready = false;
+  }
+
   setPeople(heroes: readonly SceneHero[]): void {
+    // A quien le cambia lo que tiene que hacer, deja la visita.
+    this.bajan((a) => {
+      const h = heroes.find((x) => x.id === a.hero.id);
+      return !h || !this.libre(h) || h.goTo !== a.hero.goTo || h.mira?.n !== a.hero.mira?.n;
+    });
+    // (Quien trabaja, antes que quien pasea: si no cabe en la escena, no llega nunca a su sala.)
     const order = (h: SceneHero) =>
-      h.guard || h.vault || h.balcon ? 0 : h.status === 'herido' ? 1 : h.status === 'ok' ? 2 : 3;
+      h.guard || h.vault || h.balcon
+        ? 0
+        : h.status === 'herido'
+          ? 1
+          : h.status !== 'ok'
+            ? 4
+            : h.work
+              ? 2
+              : 3;
     const home = heroes.filter((h) => h.status !== 'mision').sort((a, b) => order(a) - order(b));
-    const shown = new Set(home.slice(0, MAX_ACTORS).map((h) => h.id));
+    const shown = new Set(home.slice(0, this.tope).map((h) => h.id));
+    this.esperan = home.filter((h) => h.due && h.work && h.status === 'ok');
     // Vuelven de misión (aunque no se les viera salir: otra sesión, o un grupo grande).
     for (const h of home)
       if (this.lastStatus.get(h.id) === 'mision' && !this.actors.has(h.id)) this.away.add(h.id);
     this.lastStatus = new Map(heroes.map((h) => [h.id, h.status]));
+    for (const h of home) if (h.deVisita) shown.add(h.id);
     // Los que se van de la casa (despedidos, o candidatos que se cansan de esperar) salen
     // andando por la puerta; si se van muchos a la vez (otra partida), se quitan sin más.
     const lost = [...this.actors.values()].filter(
@@ -1390,6 +1550,7 @@ export class Crowd {
       const balcon = a.hero.balcon;
       const dorm = a.hero.dorm;
       const goTo = a.hero.goTo;
+      const mira = a.hero.mira?.n;
       // Si ha cambiado su dibujo (equipo nuevo, herido o curado, u otra partida con los mismos
       // ids), se le rehace: si no, seguía con el de antes hasta que salía y volvía a entrar.
       const reskin = skinOf(a.hero) !== skinOf(h);
@@ -1398,7 +1559,11 @@ export class Crowd {
       // Tarea nueva (o de guardia): va ya, sin acabar antes el paseo que llevaba.
       // (Otro dormitorio: de noche, va andando a su cama nueva.)
       const post =
-        !guard !== !h.guard || !vault !== !h.vault || !balcon !== !h.balcon || dorm !== h.dorm;
+        !guard !== !h.guard ||
+        !vault !== !h.vault ||
+        !balcon !== !h.balcon ||
+        dorm !== h.dorm ||
+        mira !== h.mira?.n;
       if ((work !== h.work || goTo !== h.goTo || post) && !a.gone && !a.leaving) {
         a.wait = 0;
         // (Decide cuando ya se sabe su sitio nuevo: el de guardia, la puerta; ver abajo.)
@@ -1435,19 +1600,43 @@ export class Crowd {
     // Quien llega nuevo con la partida en marcha (un candidato, alguien que se une) entra por la
     // puerta; si llegan muchos a la vez (al cargar otra partida), ya están en su sitio.
     const fresh = home.filter((h) => shown.has(h.id) && !this.actors.has(h.id));
-    const walkIn = this.ready && fresh.length <= 3;
-    for (const h of fresh) this.add(h, walkIn);
+    // (Los que ya esperaban su turno para aparecer no son nuevos.)
+    const cola = new Set(this.faltan.map((h) => h.id));
+    const nuevos = fresh.filter((h) => !cola.has(h.id));
+    const walkIn = this.ready && nuevos.length <= 3;
+    let caben = DE_GOLPE;
+    for (const a of this.actors.values()) if (!a.hero.visitor) caben--;
+    this.faltan = [];
+    for (const h of fresh) {
+      const llega = walkIn && !cola.has(h.id);
+      if (llega || h.deVisita || this.away.has(h.id) || caben-- > 0) this.add(h, llega);
+      else this.faltan.push(h);
+    }
     if (this.S) this.ready = true;
     this.rehome();
     for (const a of redo) this.decide(a);
     // Quien ya tiene cama en el servicio deja de irse al pueblo (si es de noche, viene mañana).
     for (const a of this.actors.values()) {
-      if (!a.gone || this.village(a) || this.time === 'night' || this.kept.has(a.hero.id)) continue;
+      if (!a.gone || a.arriba || this.village(a) || this.time === 'night') continue;
+      if (this.kept.has(a.hero.id)) continue;
       a.gone = false;
       a.mesh.visible = true;
       this.put(a, outside());
       a.wait = 0;
     }
+  }
+
+  /** Los de la casa que aún no se han dibujado, por orden (ver `trae`). */
+  private faltan: SceneHero[] = [];
+  /** Cuánta gente de la casa se dibuja como mucho. */
+  tope = Infinity;
+
+  /** Pone en su sitio al siguiente de los que faltan por dibujar (la escena, cada poco). */
+  trae(): void {
+    if (this.scripted || !this.S) return;
+    const h = this.faltan.shift();
+    if (!h || this.actors.has(h.id)) return;
+    this.add(h);
   }
 
   /** Los que vuelven de un encargo esperan fuera (sin aparecer) hasta `letIn`. */
@@ -1477,6 +1666,7 @@ export class Crowd {
    * saltitos con los brazos en alto un rato.
    */
   celebrate(ids: readonly string[]): void {
+    this.bajan((a) => ids.includes(a.hero.id));
     for (const id of ids) {
       const a = this.actors.get(id);
       if (!a || a.gone || a.hero.visitor) continue;
@@ -1707,7 +1897,6 @@ export class Crowd {
     }
     if ((a && !a.leaving) || !this.S || !this.L || this.scripted) return;
     if (a) this.remove(STRANGER_ID);
-    // (Sin mirar `MAX_ACTORS`: con la taberna llena no salía, y sin él no hay a quién tocar.)
     this.add({
       id: STRANGER_ID,
       name: t('escena.crowd.forastero_encapuchado'),
@@ -1801,7 +1990,7 @@ export class Crowd {
       const due = tod >= at && tod < at + STAY && this.time === 'day';
       // Con el reloj rápido, que al menos se siente un rato antes de irse.
       const done = this.time !== 'day' || tod >= at + STAY * 2 || (a?.sat ?? 0) >= 6;
-      if (due && !a && present < MAX_VISITORS && this.actors.size < MAX_ACTORS) {
+      if (due && !a && present < MAX_VISITORS) {
         this.addVisitor(id, kinds[i]!, i);
         present++;
       } else if (!due && a && !a.leaving && (tod < at || done)) {
@@ -1847,6 +2036,7 @@ export class Crowd {
   setNight(time: 'day' | 'dusk' | 'night'): void {
     if (time === this.time) return;
     this.time = time;
+    this.bajan();
     if (time === 'day') {
       // Los del pueblo llegan por la mañana, cada uno a su hora.
       for (const a of this.actors.values()) {
@@ -1946,9 +2136,34 @@ export class Crowd {
       .forEach((x, i) => (x.muster = { ...m, go: this.now + i * MUSTER_STAGGER }));
   }
 
+  /** Los que aún no han llegado a su sala, y cuánto llevan (s de la escena, de día). */
+  private esperan: SceneHero[] = [];
+  private tarda = new Map<string, number>();
+
+  /**
+   * A quien no ha podido llegar a su sala (no cabe en la escena, o se ha quedado por el camino) se
+   * le da por llegado pasado un rato: si no, su sala no hacía nada en todo el día.
+   */
+  private rezagados(dt: number): void {
+    if (!this.esperan.length || this.time !== 'day' || this.scripted) {
+      this.tarda.clear();
+      return;
+    }
+    const ids = new Set(this.esperan.map((h) => h.id));
+    for (const id of this.tarda.keys()) if (!ids.has(id)) this.tarda.delete(id);
+    for (const h of this.esperan) {
+      const lleva = (this.tarda.get(h.id) ?? 0) + dt;
+      const llega = lleva > (this.actors.has(h.id) ? TARDA_MAX : TARDA_FUERA);
+      this.tarda.set(h.id, llega ? 0 : lleva);
+      if (llega) this.onArrive?.(h.id, h.work!);
+    }
+  }
+
   update(dt: number, t: number): void {
     this.now = t;
+    this.rezagados(dt);
     for (const a of this.actors.values()) {
+      if (a.arriba && t >= a.arriba.hasta) this.bajaTorre(a);
       if (a.gone) continue;
       if (a.held) {
         this.place(a, t);
@@ -2139,6 +2354,8 @@ export class Crowd {
 
   /** Coge a alguien con el dedo: queda colgando bajo ese punto de la vista (en píxeles de la vista). */
   hold(id: string, v: View, sx: number, sy: number): void {
+    // (Cogido en la torre: deja la visita.)
+    this.bajan((x) => x.hero.id === id);
     const a = this.actors.get(id);
     if (!a || a.gone) return;
     if (!a.held) {
@@ -2187,6 +2404,7 @@ export class Crowd {
   setScripted(on: boolean): void {
     if (on === this.scripted) return;
     this.scripted = on;
+    this.bajan();
     for (const a of this.actors.values()) {
       a.edge = null;
       a.poi = null;
@@ -2388,6 +2606,57 @@ export class Crowd {
     }
   }
 
+  /**
+   * El héroe de un amigo hace un gesto donde está (en la escalera, solo lo dice). A él, los que tiene
+   * al lado sin hacer nada le contestan con el mismo.
+   */
+  haz(id: string, que: Gesto): void {
+    const a = this.actors.get(id);
+    if (!a || a.gone || a.held || a.pose === 'down' || this.scripted) return;
+    a.hace = { que, desde: this.now };
+    if (!a.climb) this.para(a);
+    const cerca = [...this.actors.values()]
+      .filter(
+        (x) =>
+          x !== a &&
+          !x.gone &&
+          x.floor === a.floor &&
+          x.pose === 'stand' &&
+          !x.path.length &&
+          !x.chat &&
+          !x.held &&
+          // (El que ya está con el suyo, lo acaba.)
+          this.now - (x.hace?.desde ?? -Infinity) >= GESTO &&
+          x.hero.status === 'ok' &&
+          !x.hero.bandit &&
+          Math.abs(x.x - a.x) < CONTESTAN.cerca,
+      )
+      .sort((x, y) => Math.abs(x.x - a.x) - Math.abs(y.x - a.x))
+      .slice(0, CONTESTAN.cuantos);
+    cerca.forEach((x, i) => {
+      const desde = this.now + CONTESTAN.tarda * (i + 1);
+      x.hace = { que, desde };
+      x.wait = Math.max(x.wait, desde - this.now + GESTO);
+      x.dir = x.x < a.x ? 1 : -1;
+    });
+  }
+
+  /** Se para donde está, el rato de un gesto. */
+  private para(a: Actor): void {
+    this.standUp(a);
+    this.endChat(a);
+    a.path = [];
+    a.goal = null;
+    a.pose = 'stand';
+    a.wait = GESTO;
+  }
+
+  /** El gesto que está haciendo ahora, si hace alguno. */
+  private haciendo(a: Actor): { que: Gesto; t: number } | null {
+    const t = this.now - (a.hace?.desde ?? Infinity);
+    return a.hace && t >= 0 && t < GESTO ? { que: a.hace.que, t } : null;
+  }
+
   /** Se levanta de la cama (o de la silla) de un salto. */
   wake(id: string): void {
     const a = this.actors.get(id);
@@ -2421,6 +2690,18 @@ export class Crowd {
     a.dir = dir;
     a.swing = 1;
     a.blow = blow ?? golpeDe(a.hero);
+  }
+
+  /** Su gesto ahora (`undefined`: ninguno). */
+  gesto(id: string, g: Movido | undefined): void {
+    const a = this.actors.get(id);
+    if (a) a.gesto = g;
+  }
+
+  /** Sus dibujos de pelea (el recorte para los efectos), o null si no está. */
+  dibujo(id: string): Record<FightPose, PixelBuffer> | null {
+    const a = this.actors.get(id);
+    return a ? fightSprites(a.hero.look, a.hero.marks) : null;
   }
 
   /** Salta hasta `x` por encima de los demás, en `dur` segundos. */
@@ -2720,9 +3001,15 @@ export class Crowd {
    */
   bubbles(): { id: string; talk: Talk }[] {
     const out: { id: string; talk: Talk }[] = [];
-    if (this.time !== 'day' || this.scripted) return out;
+    if (this.scripted) return out;
     const t = this.now;
     for (const a of this.actors.values()) {
+      const g = !a.gone && !a.held && this.haciendo(a);
+      if (g) {
+        out.push({ id: a.hero.id, talk: DICE[g.que] });
+        continue;
+      }
+      if (this.time !== 'day') continue;
       // El forastero no pide nada: espera callado.
       if (a.gone || a.held || a.hero.stranger || a.hero.messenger) continue;
       const c = a.chat;
@@ -2879,6 +3166,11 @@ export class Crowd {
   present(id: string): boolean {
     const a = this.actors.get(id);
     return !!a && !a.gone;
+  }
+
+  /** Si aún tiene que salir por la puerta (también el que está de visita en El Palomar). */
+  porSalir(id: string): boolean {
+    return this.present(id) || !!this.actors.get(id)?.arriba;
   }
 
   private remove(id: string): void {
@@ -3278,6 +3570,11 @@ export class Crowd {
     return g;
   }
 
+  /** De la casa, sano y sin nada que hacer. */
+  private libre(h: SceneHero): boolean {
+    return h.status === 'ok' && !(h.guard || h.vault || h.balcon || h.work || h.staff || h.goTo);
+  }
+
   /** Qué hace ahora alguien que está parado. */
   private decide(a: Actor): void {
     if (!this.S) return;
@@ -3307,6 +3604,21 @@ export class Crowd {
       a.run = Math.max(a.run ?? 1, RUSH);
       return;
     }
+    // De visita: a la sala que mira quien le lleva, y un rato en ella.
+    if (h.mira && h.mira.n !== a.mirada) {
+      const { sala, n } = h.mira;
+      const place = this.roomPlace(sala);
+      if (place && !this.inRoom(a, sala) && this.pathTo(a, place)) {
+        this.go(a, { place, pose: 'stand', stand: NEAR_Z + this.rnd() * 10 });
+        a.run = BRISK;
+        a.wait = 0.5;
+        return;
+      }
+      a.mirada = n;
+      a.wait = MIRA;
+      if (sala === 'palomar') this.subeTorre(a);
+      return;
+    }
     // De guardia en la cámara: da vueltas por ella, de día y de noche (no se acuesta); mientras
     // cabecea, se queda quieto donde esté.
     if (h.vault && h.status === 'ok' && this.nappers.has(h.id) && this.inVault(a)) {
@@ -3328,6 +3640,7 @@ export class Crowd {
       return;
     }
     const free = h.status === 'ok' && !h.guard && !h.balcon && this.time === 'day';
+    if (free && this.torre && this.libre(h) && this.rnd() < 0.12 && this.subeTorre(a)) return;
     // Los libres, a veces, van a charlar con alguien o a hacer algo en un sitio de una sala.
     if (free && !h.visitor) {
       const r = this.rnd();
@@ -3418,11 +3731,25 @@ export class Crowd {
           }
         : { x: c.sx + STAIR_W / 2, floor: c.up ? c.lower + 1 : c.lower }
       : null;
+    // En el último tramo de la torre, arriba no hay suelo: acaba de subir y vuelve al rellano.
+    const alto = this.torre && this.enTramo(a) && (!c || c.up);
+    if (alto) {
+      const { x, rellano } = this.torre!;
+      const pie = { x, floor: rellano };
+      const baja = route(this.L, pie, p, this.segs);
+      return baja && [...(c ? [mid!] : []), pie, ...baja];
+    }
     const rest = route(this.L, mid ?? { x: a.x, floor: a.floor }, p, this.segs);
     return mid && rest ? [mid, ...rest] : rest;
   }
 
   private arrive(a: Actor, g: Goal): void {
+    if (g.torre) {
+      // En lo alto del tramo: desde aquí lo pinta la torre.
+      this.hide(a);
+      a.arriba = { desde: this.now, hasta: this.now + ARRIBA.min + this.rnd() * ARRIBA.mas };
+      return;
+    }
     // El del balcón, a su fondo y mirando a la calle.
     if (a.hero.balcon && g.place === this.S?.balcon) {
       a.lane = BALCON_Z;
@@ -3526,10 +3853,10 @@ export class Crowd {
   private reach(a: Actor): void {
     if (!this.scripted) a.run = undefined;
     if (a.goal && !a.leaving) {
-      this.arrive(a, a.goal);
+      const g = a.goal;
+      this.arrive(a, g);
       // Se mete en la cama: primero incorporado y luego se tumba.
-      if (a.goal.pose === 'bed' && a.goal.bed && !this.scripted)
-        a.edge = { bed: a.goal.bed, t: 0.8, out: false };
+      if (g.pose === 'bed' && g.bed && !this.scripted) a.edge = { bed: g.bed, t: 0.8, out: false };
     } else a.pose = 'stand';
   }
 
@@ -3674,6 +4001,27 @@ export class Crowd {
         z,
       };
     }
+    if (a.gesto && !a.path.length) {
+      const { dir, dx, dy, duele, oculto } = a.gesto;
+      const arco = golpeDe(a.hero) === 'tiro';
+      const pose = a.gesto.pose ?? 'ready';
+      const b = arco
+        ? { frame: (dir > 0 ? F.aim : F.aimL) + (pose === 'ready' ? 0 : 1) }
+        : pose === 'up' || pose === 'thrust'
+          ? { frame: (dir > 0 ? F.drill2 : F.drill2L) + (pose === 'up' ? 0 : 1) }
+          : {
+              frame:
+                (dir > 0 ? F.drill : F.drillL) +
+                (pose === 'windup' ? 1 : pose === 'strike' ? 2 : 0),
+            };
+      return {
+        frame: duele ? (dir > 0 ? F.talk : F.talk + 1) : b.frame,
+        // (Desaparecido: fuera de la vista.)
+        left: a.x + dx - CELL / 2 / k + (oculto ? 1e5 : 0),
+        bottom: top + dy + TALL / k,
+        z,
+      };
+    }
     if (a.salto) {
       // En el aire, el arma en alto y encogido hacia donde cae.
       const u = a.salto.t / a.salto.dur;
@@ -3740,6 +4088,23 @@ export class Crowd {
       // Celebrando: saltitos con los brazos en alto.
       const hop = Math.abs(Math.sin((t + (hash(a.hero.id) % 7) / 10) * Math.PI * 1.8));
       return { frame: F.cheer, left: a.x - CELL / 2 / k, bottom: top + (TALL - hop * 4) / k, z };
+    }
+    const g = this.haciendo(a);
+    if (g && a.pose === 'stand' && !a.path.length) {
+      const paso = Math.floor(g.t * 5);
+      // Riendo, a saltitos pequeños y con los ojos cerrados.
+      const bota = g.que === 'rie' ? (paso % 2) / k : 0;
+      const de = {
+        saluda: F.wave + (paso % 2),
+        brinda: (g.t < 1.3 ? F.toast : F.drink + 1) + (a.dir > 0 ? 0 : g.t < 1.3 ? 1 : 2),
+        rie: F.blink,
+      };
+      return {
+        frame: de[g.que],
+        left: a.x - CELL / 2 / k,
+        bottom: top + TALL / k - bota,
+        z,
+      };
     }
     const job = this.jobAnim(a);
     if (job) {
@@ -3881,12 +4246,13 @@ export class Crowd {
   }
 
   /**
-   * El contorno dorado de quien puede ir a un incidente (o más claro, el personal): el mismo
-   * fotograma que su figura, un pelo por detrás, latiendo. Si ya no toca, se esconde.
+   * El contorno dorado de quien puede ir a un incidente (o más claro, el personal) y, del suyo, el
+   * de quien está de visita (`halo`): el mismo fotograma que su figura, un pelo por detrás, latiendo.
+   * Si ya no toca, se esconde.
    */
   private placeRing(a: Actor, t: number): void {
     const on =
-      !!a.hero.callout &&
+      !!(a.hero.callout || a.hero.halo) &&
       !a.gone &&
       !a.leaving &&
       (a.hero.status === 'ok' || a.hero.status === 'herido');
@@ -3897,7 +4263,7 @@ export class Crowd {
     if (!a.ring) {
       const mat = this.look.outline(
         a.mat.uniforms.map!.value as Texture,
-        a.hero.staff ? P.sand : P.gold,
+        a.hero.halo ?? (a.hero.staff ? P.sand : P.gold),
       );
       mat.uniforms.uUvScale!.value.set(1 / COLS, 1 / ROWS);
       mat.polygonOffset = true;
@@ -3910,7 +4276,10 @@ export class Crowd {
     const m = r.material as ShaderMaterial;
     m.uniforms.map!.value = a.mat.uniforms.map!.value;
     m.uniforms.uUvOffset!.value.copy(a.mat.uniforms.uUvOffset!.value);
-    m.uniforms.uPulse!.value = 0.5 + 0.5 * Math.sin(t * 5);
+    // (El de visita, más tranquilo: lo que cuenta es su color.)
+    m.uniforms.uPulse!.value = a.hero.halo
+      ? 0.15 + 0.15 * Math.sin(t * 2.5)
+      : 0.5 + 0.5 * Math.sin(t * 5);
     r.visible = a.mesh.visible;
     r.position.copy(a.mesh.position);
     r.scale.copy(a.mesh.scale);

@@ -9,7 +9,7 @@ lo que se ve.
 Con el edificio ya a todo lo ancho (7 huecos) y el rango de plata, se compra **el patio
 trasero**: un segundo edificio (el **anexo**) a la derecha, con **un jardín de 3 huecos en
 medio en el que no se construye**. En el anexo se construye igual que en el edificio (salas,
-escaleras, plantas), pero **no se excava**: así los edificios salen más interesantes y, más
+escaleras, plantas), pero **no se excava** (ya sí, desde el 26 dic): así los edificios salen más interesantes y, más
 adelante, con pasarelas entre los dos. El jardín se adorna (hasta un claustro). Al anexo se
 llega por la planta baja, cruzando el jardín.
 
@@ -42,7 +42,7 @@ llega por la planta baja, cruzando el jardín.
 
 1. **Bajo el jardín y el anexo.** Hoy la roca de debajo del edificio (`facade` en
    `textures.ts`, de `L.left` a `L.right`) sigue por debajo del jardín y del anexo. Bajo el
-   jardín, tierra como la de fuera; bajo el anexo, sus cimientos (no se excava).
+   jardín, tierra como la de fuera; bajo el anexo, sus cimientos (no se excavaba; ya sí).
 2. **Salir al jardín.** La sala de la planta baja que da al jardín (la del hueco 6 y la del
    hueco 10) tiene en esa pared un lado `aire` (`sidesOf`); que tenga puerta (como la
    del recibidor) para que se vea por dónde se sale. Mira `inGarden` para distinguirlo del

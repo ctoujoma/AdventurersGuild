@@ -6,7 +6,7 @@
  */
 import type { QuestType, Reward } from '../core/model';
 import type { RoomType } from './rooms';
-import { INCIDENT_FROM_DAY, RAID_FROM, RUMOR_FROM_DAY } from '../core/balance';
+import { INCIDENT_FROM_DAY, RAID_FROM, RANKS, RUMOR_FROM_DAY } from '../core/balance';
 
 export type GoalDef =
   | {
@@ -417,7 +417,7 @@ export const GOALS: readonly GoalDef[] = [
     id: 'hierro',
     text: 'objetivos.objetivos.hierro.texto',
     have: 'rep',
-    n: 40,
+    n: RANKS[1]!.at,
     reward: { gold: 60, unlock: 'roof:paja' },
   },
   {
@@ -425,7 +425,7 @@ export const GOALS: readonly GoalDef[] = [
     after: 'hierro',
     text: 'objetivos.objetivos.plata.texto',
     have: 'rep',
-    n: 100,
+    n: RANKS[2]!.at,
     reward: { gold: 120, unlock: 'tint:ceniza' },
   },
   {
@@ -433,7 +433,7 @@ export const GOALS: readonly GoalDef[] = [
     after: 'plata',
     text: 'objetivos.objetivos.oro-rango.texto',
     have: 'rep',
-    n: 180,
+    n: RANKS[3]!.at,
     reward: { gold: 300, item: 4 },
   },
   {
@@ -441,7 +441,7 @@ export const GOALS: readonly GoalDef[] = [
     after: 'oro-rango',
     text: 'objetivos.objetivos.leyenda.texto',
     have: 'rep',
-    n: 300,
+    n: RANKS[4]!.at,
     reward: { gold: 600, item: 4 },
   },
 ];

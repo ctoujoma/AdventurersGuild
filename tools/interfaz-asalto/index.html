@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Los asaltos, en la escena</title>
+    <meta
+      name="claude:search"
+      content="Maqueta jugable de un juego de gremio en pixel art: un asalto de bandidos a la taberna, con los mandos de hoy y con dos maneras de mandar a los héroes desde la propia escena, más una hoja con preguntas, notas y un botón para copiar las respuestas."
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      // Lo que guarda el juego se queda en memoria: ni pisa una partida ni sale de esta página.
+      (() => {
+        const m = new Map([
+          ['jarro:combate-visto', '["f4-camara"]'],
+          [
+            'jarro:ajustes',
+            '{"lang":"es","music":0,"sfx":0.6,"ambient":0,"beta":true,"auto":false,"autoV":1}',
+          ],
+        ]);
+        const tienda = {
+          getItem: (k) => m.get(k) ?? null,
+          setItem: (k, v) => void m.set(k, String(v)),
+          removeItem: (k) => void m.delete(k),
+          clear: () => m.clear(),
+          key: (i) => [...m.keys()][i] ?? null,
+          get length() {
+            return m.size;
+          },
+        };
+        try {
+          window.__guarda = window.localStorage;
+        } catch {
+          window.__guarda = tienda;
+        }
+        Object.defineProperty(window, 'localStorage', { value: tienda, configurable: true });
+      })();
+    </script>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

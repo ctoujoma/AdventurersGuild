@@ -66,6 +66,56 @@ juego cerrado y qué exploits hay. Resultados, gráficos y propuestas en la pág
 El jugador simulado no amplía el salón, así que en una partida de verdad el salón dará más. Al
 final sobra aún más oro que antes: los **sumideros del modo libre** son ahora lo más urgente.
 
+## La fama (28 de diciembre)
+
+Auditoría pedida por el usuario: con el juego abierto, los siete rangos se acababan en 7 u 8 horas. La
+curva casi no crecía (20–40 de fama por escalón hasta Platino, 1.000 fijos tras Leyenda III) y lo
+que se gana al día se triplica (12 → 32). El 87 % sale de encargos y trofeos.
+
+- **Encargos** (`famaEncargo`, `core/balance.ts`): la fama va con el peligro (0 a 3): éxito 3/3/4/6,
+  brillante 4/4/6/8 (antes, 5 y 8 siempre). Lo que sale a medias o mal, igual. **Trofeos**
+  (`TROPHY_REP`): 3 → 1.
+- **Curva** (`RANKS`): Hierro 35/55/80, Plata 110/160/220, Oro 300/410/550, Platino 720/950/1.250,
+  Mitril 1.650/2.200/2.900, Leyenda 3.800/5.000/6.600. Pasada Leyenda III, cada escalón pide un 30 %
+  más que el anterior.
+- **Historias** (`data/chains.ts`): su fama se ha movido para que cada una siga en el rango de antes.
+- **Partidas de antes** (`estrenaCurva`, `core/ranks.ts`): al cargarlas, una vez (`famaCurva`), al
+  principio del rango en el que estaban (decidido por el usuario; Cobre se queda como está). No
+  pierden nada de lo abierto, y los premios de escalón ya cobrados no se repiten.
+
+Día en que se entra en cada rango (mediana del simulador con Beta; incidentes y objetivos, estimados;
+antes, 16 partidas de 150 días; después, 8 de 200):
+
+| | Hierro | Plata | Oro | Platino | Mitril | Leyenda |
+| --- | --- | --- | --- | --- | --- | --- |
+| Antes | 7 | 13 | 19 | 27 | 46 | 75 |
+| Después | 9 | 21 | 33 | 55 | 95 | 191 (6 de 8) |
+
+Por mirar jugando: lo que abren Oro y Platino llega bastante más tarde.
+
+## Pagas por rango, grandes encargos y humildes (29 de diciembre)
+
+El usuario: los sueldos agobian y obligan a encadenar encargos; el oro no sobra tanto, porque el árbol y
+templar cuestan. En modo libre se pagaba lo mismo en todos los rangos.
+
+- **Paga** (modo libre): +13 % por rango (`PAGA_RANGO`, con sus tercios); «La deuda», igual que antes.
+- **Grandes encargos** (`core/grandes.ts`, `GRANDE`): del 8 % de los que llegan en Plata al 26 % en Leyenda, dos a la
+  vez como mucho. Unos son uno corriente más duro que paga el doble; con Beta, dos de cada tres son contra
+  un guardián que ya ha salido o un jefe con su historia acabada. Solo dan oro. Desde Platino, uno de cada
+  cuatro jefes viene en su versión fuerte y paga ×1,7.
+- **Humildes** (`HUMILDE`): desde Plata, uno de más en el tablón, para uno o dos, a la medida de los más flojos.
+
+Monedas del encargo típico y del mejor de cada diez (`tools/grandes.ts … pagas`):
+
+| | Plata | Oro | Platino | Mitril | Leyenda |
+| --- | --- | --- | --- | --- | --- |
+| Corriente | 135 / 350 | 190 / 485 | 285 / 665 | 355 / 825 | 445 / 990 |
+| Grande | 470 / 630 | 690 / 925 | 945 / 1.265 | 1.210 / 1.640 | 1.500 / 1.985 |
+
+En la auditoría (5 partidas con Beta, 110 días libres) los encargos dan un 70 % más (121.000 → 206.000) con
+los mismos sueldos (~52.000). El simulador no investiga, templa ni para de mandar: le sobra más que a una
+persona. Si al jugar sobra, bajar `PAGA_RANGO` o `GRANDE.sale`.
+
 ## Pendiente (apuntado, sin hacer)
 
 - **Vender lo fabricado da dinero sin fin** (talleres a nivel 3–4 con buen artesano: +7 a +19 por

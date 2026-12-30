@@ -3,13 +3,11 @@ import { audio } from '../audio/audio';
 import type { Cheat } from '../core/cheats';
 import type { BossKind } from '../data/bosses';
 import { BOSSES } from '../data/bosses';
-import { GLOSSARY } from '../data/glossary';
 import { isBeta } from '../core/motor/beta';
 import { canVibrate } from '../platform/haptics';
 import { FPS, UI_STYLES, saveSettings, type Settings } from '../platform/settings';
 import { WEATHER_KINDS, WEATHER_LABEL, type WeatherKind } from '../world/weather';
 import { VERSION } from '../version';
-import { GuideCards } from './GuideCards';
 import { Icon } from './icons';
 import { currentLang, LANGS, langName, t } from '../textos';
 import { SheetGrip } from './SheetGrip';
@@ -28,6 +26,8 @@ interface Props {
   onLightning?: () => void;
   /** El Campo de pruebas (con Beta): su pantalla (`ui/CampoPruebas.tsx`). */
   onCampo?: () => void;
+  /** La guía del gremio (tutoriales, notas, novedades y glosario). */
+  onGuia: () => void;
 }
 
 const CHEATS: { kind: Cheat; label: string }[] = [
@@ -44,6 +44,7 @@ const CHEATS: { kind: Cheat; label: string }[] = [
   { kind: 'pesadilla', label: t('pantallas.settingsmenu.pesadilla') },
   { kind: 'gato', label: t('pantallas.settingsmenu.gato_cazador') },
   { kind: 'arbol', label: t('pantallas.settingsmenu.investigar_arbol') },
+  { kind: 'palomar', label: t('pantallas.settingsmenu.subir_palomar') },
 ];
 
 const SPEEDS: Settings['speed'][] = [1, 1.5, 2];
@@ -59,6 +60,7 @@ export function SettingsMenu({
   onWeather,
   onLightning,
   onCampo,
+  onGuia,
 }: Props) {
   const set = (patch: Partial<Settings>) => onChange({ ...s, ...patch });
   // Silenciar o no está aquí (en el móvil ya no hay botón arriba).
@@ -73,7 +75,6 @@ export function SettingsMenu({
   };
   const [won, setWon] = useState(true);
   const [note, setNote] = useState<string | null>(null);
-  const [guides, setGuides] = useState(false);
   const slider = (key: 'music' | 'sfx' | 'ambient', label: string) => (
     <label class="set-row">
       <span>{label}</span>
@@ -168,9 +169,9 @@ export function SettingsMenu({
             </>
           )}
           <h4 class="qs-sub">{t('pantallas.settingsmenu.tutoriales')}</h4>
-          <p class="tiny">{t('pantallas.settingsmenu.repetir_tutoriales_ayuda')}</p>
-          <button class="btn btn-wood" onClick={() => setGuides(true)}>
-            {t('pantallas.settingsmenu.repetir_tutoriales')}
+          <p class="tiny">{t('pantallas.settingsmenu.guia_ayuda')}</p>
+          <button class="btn btn-wood" onClick={onGuia}>
+            {t('pantallas.settingsmenu.guia')}
           </button>
           <h4 class="qs-sub">{t('pantallas.settingsmenu.lectura')}</h4>
           <label class="set-check">
@@ -316,11 +317,12 @@ export function SettingsMenu({
           <label class="set-check">
             <input
               type="checkbox"
-              checked={s.fewLights}
-              onChange={(e) => set({ fewLights: e.currentTarget.checked })}
+              checked={s.ligero}
+              onChange={(e) => set({ ligero: e.currentTarget.checked })}
             />
-            <span>{t('pantallas.settingsmenu.pocas_luces_solo_las')}</span>
+            <span>{t('pantallas.settingsmenu.modo_rendimiento')}</span>
           </label>
+          <p class="tiny">{t('pantallas.settingsmenu.modo_rendimiento_ayuda')}</p>
           <div class="set-row">
             <span>{t('pantallas.settingsmenu.fotogramas')}</span>
             <div
@@ -444,25 +446,11 @@ export function SettingsMenu({
               </label>
             </>
           )}
-          {/* El glosario, plegado: casi nadie lo lee entero y ocupaba cuatro pantallas. */}
-          <details class="set-fold">
-            <summary class="qs-sub">{t('pantallas.settingsmenu.que_es_cada_cosa')}</summary>
-            <p class="tiny">{t('pantallas.settingsmenu.manten_pulsado_un_boton')}</p>
-            <dl class="glossary">
-              {GLOSSARY.map((g) => (
-                <div key={g.term}>
-                  <dt>{g.term}</dt>
-                  <dd>{g.text}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
           <p class="tiny set-version">
             {t('pantallas.settingsmenu.version', { version: VERSION })}
           </p>
         </div>
       </article>
-      {guides && <GuideCards onClose={() => setGuides(false)} />}
     </div>
   );
 }

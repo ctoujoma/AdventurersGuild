@@ -262,6 +262,9 @@ export function bandRamp(room: Room, theme: Theme, fine: boolean): Ramp | null {
   if (!t) return null;
   // El salón, del 2 en adelante, lleva el color en la pared misma (ver `salonFinish`).
   if (room.type === 'salon' && room.level >= 2) return null;
+  // La cámara del tesoro, en la pared entelada o en sus cortinajes: la cenefa, detrás del oro, la
+  // partía por la mitad (usuario, 29 dic).
+  if (room.type === 'tesoro') return null;
   if (fine && room.level >= 3 && CLOTH[room.type] && (theme === 'yeso' || theme === 'madera'))
     return null;
   return TINTS[t].ramp as unknown as Ramp;
@@ -293,11 +296,14 @@ export function tintRail(b: PixelBuffer, [d, m, l]: Ramp, y: number) {
   b.hline(0, y + 2, b.w, d!);
 }
 
-/** La tela de la pared de una sala (si la lleva): la suya o la de su tema de color. */
+/**
+ * La tela de la pared de una sala (si la lleva): la suya o la de su tema de color. La cámara del
+ * tesoro solo la lleva pintada.
+ */
 function wallCloth(room: Room): [string, string, string] | undefined {
   const house = CLOTH[room.type];
   const t = tintOf(room);
-  if (!house || !t) return house;
+  if (!t || (!house && room.type !== 'tesoro')) return house;
   // Fondo del tono oscuro, rombos de la sombra y el punto del medio: así no se parecen los
   // temas que comparten la sombra (vino, ocre y morado).
   const [a, b, c] = TINTS[t].ramp;

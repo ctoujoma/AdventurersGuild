@@ -593,7 +593,7 @@ mochila:
 
 # La despedida en la escena al salir una expedición (ui/App.tsx).
 salida:
-  saltar: "Toca para ir al visor"
+  saltar: "Ir ya al visor"
 
 # Cuando se abren (bloque 5): la carta del veterano y el tutorial corto (ui/ExpIntro.tsx).
 veterano:
@@ -610,7 +610,7 @@ intro:
   cerrar: "Cerrar"
   paso: "{n} de {total}"
   p1_titulo: "Elige quién va y hacia dónde"
-  p1_texto: "En el mapa, «Nueva expedición». La sala de mapas dice cuántos van. Cada rumbo trae lo suyo: madera y hierbas en el bosque, hierro y cristal en la sierra, hierbas y cuero en las marismas, cristal y objetos en las ruinas."
+  p1_texto: "En el mapa, «Nueva». La sala de mapas dice cuántos van. Cada rumbo trae lo suyo: madera y hierbas en el bosque, hierro y cristal en la sierra, hierbas y cuero en las marismas, cristal y objetos en las ruinas."
   p2_titulo: "Raciones: cuánto duran"
   p2_texto: "Una ración por héroe y día. Cuantas más lleven, más lejos llegan: más peligro y mejor botín. La vuelta tarda la mitad. Si la alquimia ha hecho pociones, llévales alguna."
   p3_titulo: "Síguelos en el visor"

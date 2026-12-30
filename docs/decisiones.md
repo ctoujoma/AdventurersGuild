@@ -634,7 +634,7 @@ Del agente de expediciones, en su propia página: **«Expediciones del Jarro»**
 - **Caché sin pagar:** un −X de moral **permanente** mientras no se pague lo que pide, y poder
   pagarlo después (hoy: −25 de golpe y rencor durante 14 días).
 - **Un día cada 24 h** con el juego cerrado (EX7).
-- **Repetir tutoriales** desde Ajustes (obras, expediciones…).
+- **Repetir tutoriales** desde Ajustes (obras, expediciones…). Ahora, la «Guía del gremio»: [`encargos/tutoriales.md`](encargos/tutoriales.md).
 
 ## Estilo de la interfaz (4 de diciembre)
 
@@ -718,6 +718,16 @@ arena; motor de asedio con el campamento de bandidos como primera raid; asaltos 
 marca PvP o PvE; duelo en directo a medio plazo. Empezar por F0 y F1. Encargo:
 [`encargos/combate.md`](encargos/combate.md).
 
+### Qué peleas de expedición se juegan (28 de diciembre) — Aprobada
+
+Con Beta. Lo que se elige en el visor nunca acaba en una repetición:
+
+- **Buscada** (plantarle cara al oso): «Jugar», con la pausa para colocarse, o «Auto-resolver».
+- **Por sorpresa con el visor delante** (tirada mala en la cueva, el campamento o al rodear al oso;
+  forzar las ruinas; una emboscada): se juega al momento, sin colocarse. A medias, la acaban solos.
+- **Emboscada sin el visor delante:** avisa en la taberna y espera, como los guardianes y los jefes.
+- **Las normales del camino:** solas, y quedan en el diario.
+
 ## 10 · Pulido (8 de diciembre)
 
 ### AR1 · Armería: que su tamaño cuente — Aprobada con cambios (el arcón); (a) en espera
@@ -744,6 +754,12 @@ Mover o ampliar la armería no le quita sitio. Contadores «Equipo 14/40 · Teso
 ficha de la armería y en el arcón. Ojo: una partida vieja con más de lo que cabe vende lo que sobra
 la primera noche. La opción (a) (cuántos equipa) queda en espera: toca el motor de combate, que
 se está rehaciendo.
+
+**29 dic, con el usuario (maquetas: A1, B1, C1, D1 y E): la armería crece hasta 6 huecos** (`maxW: 6`;
+las demás, hasta 3). A nivel 3, de 70 piezas y 50 tesoros con 3 huecos a 130 y 92 con 6. Los bonos a
+los que salen siguen dependiendo solo del nivel. No cruza escaleras: para los 6 huecos hacen falta
+en los extremos de la planta. Con 4 o más, varias lámparas; con 5 y 6, una vitrina con la mejor
+pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y la armería».
 
 ## 11 · Decoración y obras maestras (26 de diciembre)
 

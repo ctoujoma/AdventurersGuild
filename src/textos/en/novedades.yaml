@@ -327,3 +327,106 @@ bandas:
   ficha:
     titulo: "See who is coming"
     texto: "When you get word of a raid, tap the notice in the Guild or on the map. If you already know the band, you'll see who is coming and what weapon to bring."
+escena:
+  nombre: "Fights, right in the scene (Beta)"
+  tocar:
+    titulo: "Tap your heroes"
+    texto: "The buttons at the bottom are gone. Each hero now has one at their feet, in the colour of their special: dark while it recharges, glowing when it's ready. Tap it, or tap the hero, to use it."
+  parar:
+    titulo: "The shield stops the blow"
+    texto: "When an enemy readies an attack, a warning appears with a closing ring. If someone can stop it, their button turns into a shield in the colour of the attack: tap it before the ring closes."
+  ficha:
+    titulo: "Hold or drag"
+    texto: "Hold a hero to see what each ability does. Drag them onto an enemy to send them after it."
+sotano:
+  nombre: "The basement reaches further"
+  lados:
+    titulo: "One more slot on each side"
+    texto: "Underground you can now dig one slot to the left of the house and one to the right of your last plot."
+  jardin:
+    titulo: "Rooms under the garden"
+    texto: "Once you own the back yard, you can dig under the garden too, from the second basement floor down. Three slots fit in a row: just right for a big room."
+  casas:
+    titulo: "Two houses, joined up"
+    texto: "The annex can have a basement now. Dig all the way across and people will walk from one house to the other underground."
+palomar:
+  nombre: "Pigeon Post (Beta)"
+  ruina:
+    titulo: "A tower behind the tavern"
+    texto: "It rises above the roof, half in ruins. It is the Pigeon Post, where you will play with your friends. Tap it to see what it needs."
+  repara:
+    titulo: "Repair it and watch it grow"
+    texto: "You need four level 15 heroes and 2500 gold. Playing with others starts once it is repaired, and each upgrade adds a floor."
+  nidos:
+    titulo: "A nest for each friend"
+    texto: "A lit nest means your friend is playing. Tap it to challenge them to a duel. The friends you already had are waiting there."
+  plantas:
+    titulo: "News and duels"
+    texto: "The first upgrade brings the fame board. The second, your head to head with each friend, who stands out in their party, and your own duel party, ready to go."
+  postigos:
+    titulo: "You choose when"
+    texto: "Close the shutters to go offline without losing your friends. If it is in the way, move it to another staircase for free in building mode."
+gaceta:
+  nombre: "The Region Gazette (Beta)"
+  carbon:
+    titulo: "Coal brings the news"
+    texto: "At dawn, once a day at most, the raven leaves the gazette at the Pigeon Post. He waits on the news floor until you read it. If you don't have Coal yet, you can bring him in right there."
+  noticias:
+    titulo: "The big news from your friends"
+    texto: "Bosses beaten, raids, promotions, stories finished… even if you never play at the same time. Tap “Cheers!” to toast a story: the mug keeps count."
+  brindis:
+    titulo: "And they toast you"
+    texto: "“What they read about you” lists your own news, with the toasts each one has and who raised them. Everyone else only sees the number."
+  tuyo:
+    titulo: "You decide what gets told"
+    texto: "Nobody reads anything about your tavern until you tap “Share my news” on the News tab. You can stop whenever you like."
+paloma:
+  nombre: "Paint your pigeon (Beta)"
+  pinta:
+    titulo: "Paint your pigeon"
+    texto: "Body, neck, wings and ribbon, in twelve colours. At the Pigeon Post: “Friends” → “Your pigeon”. It's free, and you can change it whenever you like."
+  nidos:
+    titulo: "Every nest with its crest"
+    texto: "Your friends see your pigeon just as you paint it, and your tavern's crest hangs below its nest. It reaches them the first time you're both playing."
+  reto:
+    titulo: "And it carries your challenges"
+    texto: "When you challenge a friend, the messenger waiting on their railing wears your colours. Yours also goes out for a turn around your own tower."
+visitas:
+  nombre: "Visiting taverns (Beta)"
+  ir:
+    titulo: "Visit your friends"
+    texto: "At the Pigeon Post, tap a friend's nest and choose which hero goes. If your friend is away, you'll see their tavern as they left it. They need to have opened the Pigeon Post with this version."
+  dentro:
+    titulo: "Make yourself at home"
+    texto: "Drag, zoom and tap anything: you'll see each room's level next to yours. Your own tavern waits meanwhile, and your hero comes back with better morale, once a day."
+  firma:
+    titulo: "Leave a tip and sign"
+    texto: "You'll both need your Pigeon Post at level 2. The tip comes out of your own pocket and arrives in full; in the guest book, you pick a line. One of each a day per friend."
+  cesta:
+    titulo: "And your friends visit yours"
+    texto: "Whatever they leave comes up in the pulley basket: tap it. They can see your tavern whether you're there or not, but never your gold or materials. Close the shutters and nobody gets in."
+guia:
+  nombre: "Guild guide"
+  donde:
+    titulo: "Everything the game explains, in one place"
+    texto: "In the Guild, tap “Guide”. It's also in the gear menu and in Settings."
+  lista:
+    titulo: "Go over any tutorial"
+    texto: "The first days, day to day, building and expeditions, step by step. Going over them changes nothing in your game."
+  notas:
+    titulo: "What you've read and what's left"
+    texto: "It also keeps what's new and Fausto's notes, with the unread ones marked. If you turned the notes off, you can start getting them again there."
+juntos:
+  nombre: "Expedition with friends (Beta)"
+  invita:
+    titulo: "Go exploring with your friends"
+    texto: "With the Pigeon Post at level 3 you can invite up to three, under “Party”; to join, a repaired tower is enough. Six heroes fit between all of you. Everyone on it sees each other's nickname, tavern and heroes."
+  pelea:
+    titulo: "They fight on their own, and you can watch"
+    texto: "If you're in the game, we'll tell you when a fight starts: tap the notice to watch it. They may come back hurt, but nobody dies."
+  vota:
+    titulo: "What they find goes to a vote"
+    texto: "Whoever is in the game decides. If it's a tie, one is picked at random. Coming home is voted on too."
+  ritmo:
+    titulo: "Faster when you're all there"
+    texto: "With everyone in the game, a day of travel takes six minutes. If anyone is missing, a real day. Once they're back, the loot is split evenly."
