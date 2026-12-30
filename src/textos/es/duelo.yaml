@@ -175,7 +175,7 @@ pelea:
   cortado: "Se ha cortado. Intentando volver: esperamos {s} s más."
   dejar: "Dejar el duelo"
   empieza: "Elige a quién va cada uno"
-  empieza_que: "Toca a uno de los tuyos y luego a un rival. Sin elegir a nadie, tocar a un rival manda a todos."
+  empieza_que: "Toca a uno de los tuyos y luego a un rival, o arrástralo hasta él. Sin elegir a nadie, tocar a un rival manda a todos."
   espera: "Esperando a {nombre}…"
   distinto: "Ya no estáis viendo la misma pelea. Acabadla y avisa de este fallo (paso {paso})."
   rendirse: "Rendirse"

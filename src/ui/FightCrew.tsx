@@ -86,7 +86,7 @@ interface Props {
   /** Tocar la tarjeta. */
   onPick?: (id: string) => void;
   /** Empezar a arrastrarla (a un enemigo o a una sala). */
-  onPress?: (id: string) => void;
+  onPress?: (id: string, e: PointerEvent) => void;
   /** En columna (el asalto en escritorio). */
   column?: boolean;
   /** Una nota encima (la repetición: «las habilidades las lanzó su IA»). */
@@ -234,8 +234,8 @@ export function FightCrew({
                 disabled={!playing || h.down}
                 aria-label={label}
                 title={h.name}
-                onPointerDown={() => {
-                  if (playing && !h.down) onPress?.(h.id);
+                onPointerDown={(e) => {
+                  if (playing && !h.down) onPress?.(h.id, e);
                 }}
                 onClick={() => onPick?.(h.id)}
               >
