@@ -319,12 +319,12 @@ export function lantern(): PixelBuffer {
  * Araña de hierro con cuatro velas (la luz del nivel 3) o, en el 4, de latón con seis: igual de
  * alta que el farol al que sustituye, con `chain` filas de cadena encima de las velas.
  */
-export function chandelier(chain: number, brass = false): PixelBuffer {
+export function chandelier(chain: number, brass = false, wide = brass): PixelBuffer {
   const c = chain;
-  const w = brass ? 21 : 15;
+  const w = wide ? 21 : 15;
   const mid = (w - 1) / 2;
   const arm = brass ? P.amber : P.black;
-  const xs = brass ? [1, 4, 7, 13, 16, 19] : [1, 4, 10, 13];
+  const xs = wide ? [1, 4, 7, 13, 16, 19] : [1, 4, 10, 13];
   return Prop.piece(
     w,
     c + 7,

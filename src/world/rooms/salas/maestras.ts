@@ -3,7 +3,7 @@
  * demás, que están en `maestras-cuatro.ts`). Hasta entonces, el material lo pone la planta (yeso, madera, piedra o cueva: ver `acabados.ts`); aquí ya no: cada
  * sala tiene su propia arquitectura, esté en la planta que esté, para que se la reconozca de
  * lejos. La cocina, una galería de arcos con azulejo pintado; el dormitorio, una
- * alcoba de nogal y tela oscura; la bodega, una nave de arcos apuntados llena de barricas; la cámara del tesoro, de
+ * alcoba de noche (el nivel 4 con estrellas y un piso más de camas); la bodega, una nave de arcos apuntados llena de barricas; la cámara del tesoro, de
  * lapislázuli y oro; la sala de armas, la de los campeones, con su friso de guerreros; la galería
  * de tiro, un bosque pintado entre troncos labrados; y la biblioteca, un muro de libros bajo un
  * cielo de constelaciones.
@@ -17,9 +17,19 @@ import type { Room } from '../../../core/model';
 import type { RoomType } from '../../../data/rooms';
 import { beam, planksV, plaster, stoneWall } from '../../paint';
 import { ROOM_H, PITCH } from '../layout';
-import { frame, goldCornice, goldPanels } from './acabados';
+import { bunkQuilt } from '../../props';
+import {
+  CARVED,
+  cornice,
+  damask,
+  frame,
+  frieze,
+  goldCornice,
+  goldPanels,
+  panels,
+} from './acabados';
 import { cellsOf } from './kit';
-import type { Cloth } from './tintes';
+import { cloth, type Cloth } from './tintes';
 import { LAST } from './maestras-cuatro';
 import {
   DARK,
@@ -152,52 +162,45 @@ const cocina: Finish = {
 /** Nogal del zócalo y de la tarima de la alcoba. */
 const NUT = [P.ebony, P.plum, P.bark, P.umber];
 
-/** El zócalo de tablas anchas con su moldura, de `y0` a `y1`. */
-function boards(b: PixelBuffer, y0: number, y1: number) {
-  b.rect(0, y0, b.w, y1 - y0, P.bark);
-  for (let x = 0; x < b.w; x += 12) {
-    b.vline(x, y0, y1 - y0, P.plum);
-    b.vline(x + 1, y0, y1 - y0, P.umber);
-  }
-  b.level = 2;
-  b.hline(0, y0, b.w, P.cocoa);
-  b.hline(0, y0 + 1, b.w, P.umber);
-  b.level = 0;
-  b.hline(0, y0 + 2, b.w, P.ebony);
-}
-
 /**
- * El cuarto de dormir, tranquilo: tela lisa y oscura del color de la sala, que se apaga hacia el
- * techo, unas pocas estrellas arriba y nogal hasta media altura. Ni columnas ni oro.
+ * El cuarto de dormir, de noche: lo mismo que el nivel 4 (tela con dibujo, madera tallada y zócalo
+ * de paneles), en los tonos apagados del color de la sala, y hacia el techo se hace de noche con
+ * unas pocas estrellas.
  */
 const dormitorio: Finish = {
   wall(b, room, wain) {
     const c = restful(room);
     const rail = b.h - wain;
-    nightCloth(b, 3, rail, c);
-    // Unas pocas estrellas entre las camas y el techo, y alguna más abajo.
+    damask(b, 6, rail - 1, b.w, [c[1], c[0], c[2]], P.tan);
+    dusk(b, 12, rail - 14, c);
     for (let x = 5; x < b.w - 4; x += 9) {
       const h = speck(x, 7);
-      b.set(x + Math.round(h * 5), 8 + Math.round(speck(x, 3) * 9), h > 0.7 ? P.tan : c[3]);
+      b.set(x + Math.round(h * 5), 13 + Math.round(speck(x, 3) * 9), h > 0.6 ? P.sand : c[3]);
     }
-    boards(b, rail - 4, b.h);
-    beam(b, 0, 2, b.w, 4, NUT);
+    beam(b, 0, rail, b.w, 3, NUT);
+    panels(b, rail + 3, b.w, wain - 3);
+    frieze(b, 6, b.w, CARVED);
+    cornice(b, 3, b.w, true, P.tan);
   },
   side(b, yt, yb, room) {
-    nightCloth(b, yt, yb - 24, restful(room));
-    boards(b, yb - 24, yb);
-    beam(b, 0, yt + 2, b.w, 5, NUT);
+    const c = restful(room);
+    damask(b, yt + 7, yb - 17, b.w, [c[1], c[0], c[2]], P.tan);
+    dusk(b, yt + 13, yb - 34, c);
+    panels(b, yb - 14, b.w, 14);
+    beam(b, 0, yb - 17, b.w, 3, NUT);
+    frieze(b, yt + 7, b.w, CARVED);
+    cornice(b, yt + 3, b.w, true, P.tan);
   },
   floor(b) {
     planksV(b, 0, 0, b.w, b.h, 'alcoba', [P.plum, P.bark, P.umber, P.mocha], 8);
   },
 };
 
-/** Tela lisa, de la sombra de arriba al color apagado de abajo. */
-function nightCloth(b: PixelBuffer, y0: number, y1: number, c: Cloth) {
+/** La noche sobre la tela: cerrada arriba, en `y0`, y deshecha en trama hasta `y1`. */
+function dusk(b: PixelBuffer, y0: number, y1: number, c: Cloth) {
   for (let y = y0; y < y1; y++)
     for (let x = 0; x < b.w; x++)
-      b.set(x, y, bayer(x, y) < ((y - y0) / (y1 - y0)) * 1.5 - 0.2 ? c[1] : c[0]);
+      if (bayer(x, y) >= ((y - y0) / (y1 - y0)) * 1.2 - 0.1) b.set(x, y, c[0]);
 }
 
 // ---------- La bodega: la nave del vino ----------
@@ -651,7 +654,8 @@ const FINISH: Partial<Record<RoomType, Finish>> = {
  * llevan telas, las cortinas recogidas a los lados. No toca el cristal.
  */
 export function masterWindow(b: PixelBuffer, x: number, y: number, room: Room): void {
-  if (!masterwork(room)) return;
+  // Las cortinas del dormitorio, ya desde el 4.
+  if (!masterwork(room) && !(room.type === 'dormitorio' && room.level === 4)) return;
   const c = tone(room);
   const [L, T, W2, H] = [x - 3, y - 3, 22, 26];
   const rim = (k: string, l: string, d: string) => {
@@ -719,11 +723,13 @@ export function masterWindow(b: PixelBuffer, x: number, y: number, room: Room): 
       }
       break;
     }
-    case 'dormitorio':
+    case 'dormitorio': {
+      const q = room.level >= 5 ? restful(room) : cloth(room, bunkQuilt(4));
       rim(P.umber, P.cocoa, P.plum);
-      drape(restful(room), restful(room)[2]);
+      drape(q, q[2]);
       sill(P.cocoa, P.umber, P.plum);
       break;
+    }
     case 'biblioteca': {
       // Arco de madera labrada con un sol naciente.
       rim(P.oak, P.amber, P.rust);

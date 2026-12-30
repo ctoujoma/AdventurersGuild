@@ -360,54 +360,6 @@ export function copperColumn(b: PixelBuffer, x: number, y: number) {
 /** Madera de nogal de la alcoba, de la sombra a la luz. */
 const NUT: Ramp = [P.ebony, P.plum, P.bark, P.umber, P.cocoa];
 
-/**
- * La litera de la alcoba: tres pisos de nogal. El marco va por delante de todo: dos postes,
- * la cornisa y, en cada piso, la tabla que tapa el canto del colchón; lo de dentro queda metido, con
- * la sombra del marco en los bordes. (Los colchones, donde los de `ROWS`.)
- */
-export function alcoveBunk(q: Ramp): PixelBuffer {
-  // Más alta que los tres pisos: arriba también cabe una cabeza bajo la cornisa.
-  const up = 7;
-  const h = 60 + up;
-  return Prop.piece(24, h, (b) => {
-    // El hueco: el fondo en sombra.
-    b.rect(3, 4, 18, h - 6, NUT[0]!);
-    for (const my of [6 + up, 26 + up, 46 + up]) {
-      // La cama, dentro: almohada, embozo y manta lisa.
-      b.rect(4, my, 6, 5, P.mist);
-      b.hline(4, my, 5, P.white);
-      b.hline(4, my + 4, 6, P.fog);
-      b.rect(10, my, 10, 5, q[2]!);
-      b.hline(10, my, 10, q[3]!);
-      b.vline(10, my, 5, P.mist);
-      b.vline(14, my + 1, 4, q[1]!);
-      // La sombra de los postes, a cada lado.
-      b.vline(3, my, 5, P.steel);
-      b.vline(20, my, 5, q[1]!);
-      // La tabla de delante, de poste a poste.
-      b.rect(3, my + 5, 18, 4, NUT[2]!);
-      b.hline(3, my + 5, 18, NUT[4]!);
-      b.hline(3, my + 8, 18, NUT[1]!);
-    }
-    // Los postes, por delante, con el canto de luz a la izquierda.
-    for (const px of [0, 21]) {
-      b.rect(px, 3, 3, h - 3, NUT[3]!);
-      b.vline(px, 3, h - 3, NUT[4]!);
-      b.vline(px + 2, 3, h - 3, NUT[2]!);
-      b.rect(px, h - 3, 3, 3, NUT[2]!);
-    }
-    // Los travesaños de la escalerilla, encajados en el poste de los pies.
-    for (let y = 11 + up; y < h - 5; y += 5) b.hline(22, y, 2, NUT[1]!);
-    // La cornisa, encima de todo, con su luna tallada y la sombra que echa.
-    b.rect(0, 0, 24, 4, NUT[3]!);
-    b.hline(0, 0, 24, NUT[4]!);
-    b.hline(0, 3, 24, NUT[2]!);
-    b.hline(3, 4, 18, P.black);
-    b.vline(11, 1, 2, P.tan);
-    b.set(12, 1, P.tan);
-  });
-}
-
 /** El armario de la alcoba: nogal liso, con un espejo estrecho entre las dos puertas. */
 export function nutWardrobe(): PixelBuffer {
   return Prop.piece(26, 46, (p) => {

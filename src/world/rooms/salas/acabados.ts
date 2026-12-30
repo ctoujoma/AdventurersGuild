@@ -43,7 +43,7 @@ const homely = (room: Room) => room.type === 'dormitorio';
 /** Los tonos de un remate, de la sombra a la luz: dorado o de madera tallada. */
 type Trim = readonly [string, string, string];
 const GILDED: Trim = [P.rust, P.amber, P.gold];
-const CARVED: Trim = [P.bark, P.rust, P.oak];
+export const CARVED: Trim = [P.bark, P.rust, P.oak];
 
 /** Lo que va encima del zócalo de la pared del fondo, por tema y nivel. */
 export function wallFinish(b: PixelBuffer, room: Room, theme: Theme, wain: number, seed: string) {
@@ -87,7 +87,7 @@ export function wallFinish(b: PixelBuffer, room: Room, theme: Theme, wain: numbe
       for (let x = 0; x < bw; x += 36) pilaster(b, x, 6, rail - 3, trim);
       if (trim === GILDED) goldPanels(b, y0, bw, bh - y0);
     } else for (let x = 0; x < bw; x += 36) post(b, x, 3, 3, rail - 3, WOOD_DARK);
-    cornice(b, 3, bw, lvl >= 3, trim[2]);
+    cornice(b, 3, bw, lvl >= 3, trim === GILDED ? P.gold : P.tan);
   } else if (theme === 'piedra') {
     if (lvl >= 4 && room.type === 'bodega') {
       vaults(b, bw, rail - 3, seed);
@@ -150,7 +150,7 @@ export function sideFinish(b: PixelBuffer, room: Room, theme: Theme, seed: strin
         } else panels(b, yb - 14, w, 14);
       } else boardsH(b, yb - 14, w, 14);
       beam(b, 0, yb - 17, w, 3, WOOD_DARK);
-      cornice(b, yt + 3, w, lvl >= 3, trim[2]);
+      cornice(b, yt + 3, w, lvl >= 3, trim === GILDED ? P.gold : P.tan);
     } else if (theme === 'piedra') {
       if (lvl >= 4 && room.type !== 'bodega' && !homely(room)) {
         marble(b, 0, yt, w, ROOM_H - 21);
@@ -230,7 +230,7 @@ function boardsH(b: PixelBuffer, y0: number, w: number, h: number) {
 }
 
 /** Paneles enmarcados (boiserie): marco claro arriba y a la izquierda, sombra al contrario. */
-function panels(b: PixelBuffer, y0: number, w: number, h: number) {
+export function panels(b: PixelBuffer, y0: number, w: number, h: number) {
   b.rect(0, y0, w, h, P.bark);
   for (let x = 2; x + 14 <= w; x += 18) {
     const ph = h - 3;
@@ -323,7 +323,7 @@ function wallCloth(room: Room): [string, string, string] | undefined {
 }
 
 /** Tela de damasco (rombos) de `y0` a `y1`, con filete de oro arriba y abajo. */
-function damask(
+export function damask(
   b: PixelBuffer,
   y0: number,
   y1: number,
@@ -342,16 +342,23 @@ function damask(
   b.hline(0, y1 - 1, w, edge);
 }
 
-/** El dibujo de la tela (en el 4, con el centro de oro; en las de descansar, casi liso) y su filete. */
+/**
+ * El dibujo de la tela y su filete: en el 4, con el centro de oro; en las de descansar, la misma
+ * tela del 3 (que un nivel no pierda lo que ya tenía el de antes) con el filete de madera clara.
+ */
 function woven(room: Room, cloth: [string, string, string], trim: Trim): [string[], string] {
   if (room.level < 4) return [cloth, P.gold];
-  return trim === GILDED
-    ? [[cloth[0], cloth[1], P.gold], P.gold]
-    : [[cloth[0], cloth[0], cloth[1]], trim[2]];
+  return trim === GILDED ? [[cloth[0], cloth[1], P.gold], P.gold] : [cloth, P.tan];
 }
 
 /** Moldura de madera bajo la viga de arriba; en el nivel 3, con dentellones y un filete de oro. */
-function cornice(b: PixelBuffer, y: number, w: number, rich: boolean, edge: string = P.gold) {
+export function cornice(
+  b: PixelBuffer,
+  y: number,
+  w: number,
+  rich: boolean,
+  edge: string = P.gold,
+) {
   b.rect(0, y, w, 3, P.bark);
   b.hline(0, y, w, P.rust);
   b.hline(0, y + 2, w, P.black);
@@ -374,7 +381,7 @@ function stoneCornice(b: PixelBuffer, y: number, w: number) {
 }
 
 /** Friso pintado de 6 filas: roleos (dorados o tallados) sobre madera oscura, entre dos filetes. */
-function frieze(b: PixelBuffer, y: number, w: number, [, mid, light]: Trim) {
+export function frieze(b: PixelBuffer, y: number, w: number, [, mid, light]: Trim) {
   b.rect(0, y, w, 6, P.ebony);
   b.hline(0, y, w, light);
   b.hline(0, y + 5, w, light);

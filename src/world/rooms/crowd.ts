@@ -7,6 +7,7 @@
 import type { Sex } from '../../core/model';
 import { Group, PlaneGeometry, Vector3, type Mesh, type ShaderMaterial, type Texture } from 'three';
 import { P, type Ramp } from '../../art/palette';
+import { patchwork } from './salas/camas';
 import { PixelBuffer, alpha } from '../../art/pixel';
 import {
   FEET_Y,
@@ -992,11 +993,12 @@ function readCell(front: PixelBuffer, turn: boolean): PixelBuffer {
   return b;
 }
 
-/** La manta de una litera sobre quien duerme: de poste a poste, sin taparlos. */
-function cover(b: PixelBuffer, x: number, y: number, q: Ramp) {
+/** La manta de una litera sobre quien duerme (de poste a poste, sin taparlos); o la de retales. */
+function cover(b: PixelBuffer, x: number, y: number, q: Ramp, patches: boolean) {
   b.rect(x + POST, y, 18, 6, q[2]!);
   b.hline(x + POST, y, 18, q[3]!);
   b.hline(x + POST, y + 5, 18, q[1]!);
+  if (patches) patchwork(b, x + POST + 1, y + 1, 16, q);
 }
 
 /**
@@ -1103,7 +1105,7 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
     const x = i * CELL;
     // El herido, con su venda (aunque no quepa en un catre y duerma en una litera).
     b.blit(h.marks.injured ? spr.bed : spr.sleep, x + TUCK, 0);
-    cover(b, x, 12, q);
+    cover(b, x, 12, q, i >= F.sleep + 4 && i < F.sleep + QUILTS);
   }
   const x = F.cot * CELL;
   b.blit(spr.bed, x, 0);
@@ -1136,7 +1138,8 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
       blanket(x0, UP_DROP);
     }
   };
-  for (const { up, q } of quilts) sitUp(up, (x, d) => cover(b, x, 12 + d, q), 12, TUCK);
+  for (const { up, q } of quilts)
+    sitUp(up, (x, d) => cover(b, x, 12 + d, q, up >= F.up + 4 && up < F.up + QUILTS), 12, TUCK);
   sitUp(
     F.up + QUILTS,
     (x, d) => {

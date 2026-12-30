@@ -767,13 +767,13 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   Jardín queda un resumen y el botón que lleva allí; en Obras se dice que la fachada está en Adornos.
 - **Obras maestras — Pendiente:** activar el último nivel de cada sala, con qué precio, rango y efecto
   ([`salas/niveles-nuevos.md`](salas/niveles-nuevos.md)).
-- **Dormitorio 5 — Rehecho (30 dic):** el usuario lo vio sobrecargado y con colores muy vivos para dormir. Ahora es una
-  alcoba de nogal y tela oscura (el color de la sala, un paso más apagado: `restful`), sin oro ni columnas, y con literas
-  de tres pisos: 6 camas por hueco en vez de 4. Falta su visto bueno.
-- **Dormitorio 4 y 5 — Retocados (30 dic):** el usuario: «hemos mezclado el lujo con el confort». El 4 (ya en el juego)
-  pierde el dorado (pared, cornisa, literas, alfombra, armario y lámpara) y va en madera tallada, lana y hierro; en el 5, el
-  marco de la litera va por delante de los colchones. Quien duerme queda dentro del marco en todas las literas, y con su
-  manta también en el 4 (salía con la sábana del catre). Falta su visto bueno.
+- **Dormitorio 5 — Seis camas por hueco (30 dic):** en vez de 4, con literas de tres pisos y colores apagados (`restful`):
+  el usuario lo vio sobrecargado y muy vivo para dormir. El dibujo, en el punto siguiente.
+- **Dormitorio 4 y 5 — Rehechos (30 dic):** el usuario: «hemos mezclado el lujo con el confort», y al quitar el dorado, «el
+  4 parece una involución del 3». Regla: **cada nivel conserva lo del anterior y suma comodidad, sin más dorado que el 3**.
+  El 4 guarda la pared con dibujo del 3 y suma dosel de lana, respaldo y farolillo en cada cama, colcha de retales,
+  cortinas, seis velas y alfombra tejida, con madera tallada en vez de oro. El 5 es el 4 de noche (estrellas y luna), con
+  la misma litera y un piso más. Quien duerme queda dentro del marco y con su manta. Falta su visto bueno.
 - **Panel de colores — Decidido (30 dic) y hecho:** entre el de antes y la A: seis por fila (cuatro filas), con
   aire y sin nombres; primero los que se tienen; los que faltan, a todo color con un candado. Al tocar uno se ve en la
   sala y debajo sale qué hay que hacer y cuánto se lleva (`unlockProgress`).

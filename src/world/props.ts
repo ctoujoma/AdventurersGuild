@@ -36,8 +36,8 @@ export const bunkQuilt = (level: number): readonly [string, string, string, stri
       [P.navy, P.ocean, P.sky, P.mist],
       // Nivel 4: lana morada, apagada.
       [P.black, P.plum, P.grape, P.rose],
-      // Nivel 5 (la alcoba): gris azulado.
-      [P.navy, P.slate, P.steel, P.fog],
+      // Nivel 5 (la alcoba): azul de noche.
+      [P.navy, P.slate, P.ocean, P.steel],
     ] as const
   )[Math.max(0, Math.min(5, level))]!;
 
