@@ -30,6 +30,7 @@ import type { Compartida, ExpLine, GameState, Heading } from '../core/model';
 import { hashString } from '../core/rng';
 import { t } from '../textos';
 import { amigos } from './amigos';
+import { tardes } from './tardes';
 import { comprime, descomprime } from './visitas';
 
 const GUARDA = 'jarro:compartidas';
@@ -322,11 +323,13 @@ export class Compartidas {
       this.conMesa = !!m.mesa;
       this.entra.clear();
       this.saliendo.clear();
+      for (const x of m.tarde ?? []) tardes.apunta({ ...x, k: 'juntos' });
       for (const id of [...this.mias.keys()]) if (!this.hay.has(id)) this.quita(id);
     } else if (m.k === 'juntosNo') {
       const d = this.mias.get(m.id);
       this.entra.delete(m.id);
       this.porque.set(m.id, m.por);
+      if (m.tarde && !this.saliendo.has(m.id)) tardes.apunta({ ...m.tarde, k: 'juntos' });
       // (Si no se ha llegado, la que ya se tenía sigue ahí.)
       if (d && m.por !== 'nada') delete d.sube;
       else {

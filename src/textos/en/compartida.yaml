@@ -27,6 +27,8 @@ fila:
 hoja:
   titulo: "Expedition with {con}"
   cerrar: "Close"
+  escena: "{rumbo, select, bosque {The forest} sierra {The mountains} marismas {The marshes} other {The ruins}}{n, plural, =0 {.} other {, with {con} and you.}}"
+  esta: "{esta, select, si {In the game} other {Will see it later}}"
   con_quien: "Who with"
   con_quien_n: "Who with ({n} of {max})"
   sin_estar: "{nombre} (not here right now)"
@@ -42,16 +44,15 @@ hoja:
   como_4: "Leftover food and potions go back to each of you according to what you brought."
 # The table: everyone puts in their own and the rest see it straight away.
 mesa:
-  rumbo: "{rumbo, select, bosque {To the forest} sierra {To the mountains} marismas {To the marshes} other {To the ruins}}{mia, select, si {} other { ({con} decides)}}"
   van: "Who's going ({n} of {max})"
+  cambia_rumbo: "change"
+  dias: "{dias, plural, one {# day} other {# days}} out"
+  dias_que: "How long everyone's rations last, and the way back"
   tu: "You"
   otro: "someone else"
   estado: "{que, select, listo {Ready} elige {Choosing} medias {Left it half done} other {Hasn't answered yet}}"
   heroe: "{heroe}, level {nivel}"
   lleva: "Brings {raciones, plural, one {# ration} other {# rations}} and {pociones, plural, one {# potion} other {# potions}}"
-  vacia: "Nobody has signed up yet."
-  total: "Between you all: {raciones, plural, one {# ration} other {# rations}} and {pociones, plural, one {# potion} other {# potions}}. Enough for {dias, plural, one {# day} other {# days}} out, and the way back."
-  tuyo: "What you bring"
   raciones: "Rations from your larder"
   menos_raciones: "Fewer rations"
   mas_raciones: "More rations"
@@ -69,6 +70,12 @@ mesa:
   sin: "Leave without {con}"
   cancela: "Cancel the expedition"
   no_voy: "I'm not going"
+# They were invited and it's gone. {con}: whoever invited them.
+tarde:
+  titulo: "You're late"
+  que: "{por, select, salieron {{con} has already left for the {rumbo, select, bosque {forest} sierra {mountains} marismas {marshes} other {ruins}} without you.} cancelada {{con} has cancelled the expedition to the {rumbo, select, bosque {forest} sierra {mountains} marismas {marshes} other {ruins}}.} other {{con}'s invitation to the {rumbo, select, bosque {forest} sierra {mountains} marismas {marshes} other {ruins}} has expired: nobody set off.}}"
+  casa: "Your heroes and supplies are still at home."
+  otra: "Prepare another"
 # The viewer.
 visor:
   # Who's here and how fast it goes.

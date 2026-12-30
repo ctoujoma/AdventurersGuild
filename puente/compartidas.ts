@@ -113,10 +113,18 @@ export type ACompartidas =
     };
 export type DeCompartidas =
   /** Las suyas, al entrar: las que falten ya no existen. */
-  | { k: 'juntosHay'; ids: string[]; mesa?: true }
+  | { k: 'juntosHay'; ids: string[]; mesa?: true; tarde?: Tarde[] }
   | { k: 'juntos'; va: Vista }
-  /** Esa ya no existe (o no se ha podido). */
-  | { k: 'juntosNo'; id: string; por: PorJuntos };
+  /** Esa ya no existe (o no se ha podido). `tarde`: se preparaba, y él no llegó a decir que estaba listo. */
+  | { k: 'juntosNo'; id: string; por: PorJuntos; tarde?: Tarde };
+/** Una a la que le invitaron y ya no está: salieron sin él, la cancelaron o se pasó el plazo. */
+export interface Tarde {
+  id: string;
+  /** Quién invitaba. */
+  de: string;
+  rumbo: string;
+  por: 'salieron' | 'cancelada' | 'caduca';
+}
 /** (`caben`: otro ha ocupado antes ese sitio.) */
 export type PorJuntos = 'nada' | 'llena' | 'muchas' | 'fallo' | 'caben';
 export type RecadoCompartida =
@@ -124,7 +132,7 @@ export type RecadoCompartida =
   | { k: 'juntosDame'; id: string; aqui: boolean }
   | { k: 'juntosEsta'; aqui: boolean }
   | { k: 'juntosCambia'; va: Vista }
-  | { k: 'juntosBorra'; id: string }
+  | { k: 'juntosBorra'; id: string; tarde?: Tarde }
   | Exclude<ACompartidas, { k: 'juntosInvita' | 'juntosMesa' }>;
 export interface VueltaCompartida {
   /** Cómo está ahora, o por qué no. */
@@ -183,6 +191,8 @@ const buenaParte = (m: Parte, max = CABEN - 1) =>
   entero(m.n, 1, max) && cabe(m.parte, MAX_PARTE) && clave(m.partida);
 const buenRumbo = (x: unknown): x is string => typeof x === 'string' && /^[a-z]{1,12}$/.test(x);
 const listos = (d: Guardada) => d.gente.every((x) => x.listo);
+/** Las que se le guardan hasta que vuelva. */
+const MAX_TARDE = 5;
 const caja = (id: string) => `juntos:${id}`;
 
 export class Compartidas {
@@ -296,7 +306,7 @@ export class Compartidas {
       if (!d.va) {
         const quedan = d.gente.filter((x) => x !== suyo);
         if (suyo === d.gente[0] || quedan.length < 2) {
-          await this.borra(d, yo);
+          await this.borra(d, yo, 'cancelada');
           return {};
         }
         d.gente = quedan;
@@ -372,14 +382,24 @@ export class Compartidas {
     const sin = d.gente.filter((x) => !x.listo);
     d.gente = van;
     this.zarpa(d);
-    await this.despide(d, sin, yo);
+    await this.despide(d, sin, yo, 'salieron');
     return true;
   }
-  /** Para esos ya no existe. */
-  private async despide(d: Guardada, xs: readonly Va[], yo: Yo): Promise<void> {
+  /** Para esos ya no existe. (`por`: se preparaba; a quien no estaba listo se le cuenta qué ha sido de ella.) */
+  private async despide(d: Guardada, xs: readonly Va[], yo: Yo, por?: Tarde['por']): Promise<void> {
+    const { id, rumbo } = d;
     const de = d.gente[0]!.id;
+    const tarde = por && { id, de, rumbo, por };
     await Promise.all(
-      xs.map((x) => this.otro(x.id, { ...yo, de, k: 'juntosBorra', id: d.id }).catch(() => {})),
+      xs.map((x) =>
+        this.otro(x.id, {
+          ...yo,
+          de,
+          k: 'juntosBorra',
+          id,
+          ...(tarde && !x.listo ? { tarde } : {}),
+        }).catch(() => {}),
+      ),
     );
   }
 
@@ -440,7 +460,7 @@ export class Compartidas {
     );
   }
 
-  private async borra(d: Guardada, yo: Yo): Promise<void> {
+  private async borra(d: Guardada, yo: Yo, por?: Tarde['por']): Promise<void> {
     await this.almacen.put(caja(d.id), null);
     await this.almacen.put(
       'juntosCasa',
@@ -450,7 +470,7 @@ export class Compartidas {
     const duena = d.gente[0]!.id;
     if (yo.de !== duena) this.aSuyos({ k: 'juntosNo', id: d.id, por: 'nada' });
     const demas = d.gente.slice(1).filter((x) => x.id !== yo.de && !x.fuera);
-    await this.despide(d, demas, yo);
+    await this.despide(d, demas, yo, por);
   }
 
   // ---------- De otro buzón ----------
@@ -469,7 +489,13 @@ export class Compartidas {
       if (m.k === 'juntosCambia') this.cuenta(m.va);
       else {
         await this.olvida(id);
-        this.aSuyos({ k: 'juntosNo', id, por: 'nada' });
+        const { tarde } = m;
+        this.aSuyos({ k: 'juntosNo', id, por: 'nada', ...(tarde ? { tarde } : {}) });
+        // Si no está, se le cuenta cuando vuelva.
+        if (tarde && !this.cables().some((c) => c.ficha?.mesa)) {
+          const xs = await this.tardes();
+          await this.almacen.put('juntosTarde', [...xs, tarde].slice(-MAX_TARDE));
+        }
       }
       return {};
     }
@@ -532,7 +558,11 @@ export class Compartidas {
         ids.push(x.id);
       }
     }
-    c.send(di({ k: 'juntosHay', ids, mesa: true }));
+    // (Una vez: el juego las guarda. Y solo de los que tiene en su lista.)
+    const tardes = c.ficha!.mesa ? await this.tardes() : [];
+    if (tardes.length) await this.almacen.put('juntosTarde', []);
+    const tarde = tardes.filter((x) => amigos.includes(x.de));
+    c.send(di({ k: 'juntosHay', ids, mesa: true, ...(tarde.length ? { tarde } : {}) }));
     for (const va of vistas) c.send(di({ k: 'juntos', va }));
   }
 
@@ -552,6 +582,9 @@ export class Compartidas {
   }
   private async apuntes(): Promise<Apunte[]> {
     return (await this.almacen.get<Apunte[]>('juntos')) ?? [];
+  }
+  private async tardes(): Promise<Tarde[]> {
+    return (await this.almacen.get<Tarde[]>('juntosTarde')) ?? [];
   }
   private async apunta(x: Apunte): Promise<void> {
     const xs = (await this.apuntes()).filter((y) => y.id !== x.id);
@@ -593,7 +626,7 @@ export class Compartidas {
       if (this.hasta(d) > this.ahora()) continue;
       // Una invitación que se acaba: salen los que estén listos.
       if (d.va || !(await this.conLosQueHay(d, yo))) {
-        await this.borra(d, yo);
+        await this.borra(d, yo, d.va ? undefined : 'caduca');
         continue;
       }
       await this.guarda(d);

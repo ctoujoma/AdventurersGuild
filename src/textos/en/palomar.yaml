@@ -154,6 +154,7 @@ practica:
   varios: "They've practised against your party"
   varios_que: "{quienes}. See how it went on each friend's page."
 hoja:
+  tarde: "{esta, select, si {They challenged you and you didn't answer in time. They are here now: you can challenge them.} other {They challenged you and you didn't answer in time. You can leave them a challenge for when they are back.}}"
   con_mesa: "With the Pigeon Post at level 3 you'll see your score here, and you can practise against their party when they're away."
   duelo: "Live duel"
   directo: "You both play, right now. Best of three."
@@ -237,3 +238,14 @@ invitado:
   cerrado: "Your Pigeon Post is offline. Go back online in the game and open this link again."
   sin_partida: "You don't have a tavern in this browser yet."
   va: "To the game"
+# The bell's notices. {con}: the friend, or friends.
+campana:
+  invita: "{con} invites you on an expedition."
+  prepara: "The expedition with {con} is half prepared."
+  solo_tu: "Only you're missing to set off on the expedition with {con}."
+  listos: "You're all ready for the expedition with {con}: you can set off."
+  vota: "The expedition with {con} is waiting for your vote."
+  tarde: "{por, select, salieron {{con} left on an expedition without you.} cancelada {{con} cancelled the expedition you were invited to.} other {{con}'s expedition invitation has expired.}}"
+  reto: "{con} has left you a duel challenge."
+  juega: "{con} is in the game: you can play your pending duel."
+  reto_tarde: "{con} challenged you to a duel and you didn't answer in time."

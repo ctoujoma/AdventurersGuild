@@ -34,7 +34,7 @@ function enlaceAmigo(codigo: string): string | null {
 }
 
 /** Con el nombre de su taberna, si se sabe. */
-const conCasa = (nombre: string, casa: string) =>
+export const conCasa = (nombre: string, casa: string) =>
   t('palomar.amistad.de', { nombre, casa, hay: !!casa && casa !== nombre });
 
 export function CampoApodo({ valor, onCambia }: { valor: string; onCambia: (x: string) => void }) {

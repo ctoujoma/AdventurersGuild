@@ -4,7 +4,6 @@ abrir: "Pruebas multijugador"
 abrir_ayuda: "Modo prueba: duelos en directo contra un amigo. No toca la partida."
 titulo: "Duelo en directo"
 lema: "Hasta cuatro contra cuatro, con armas romas. Al mejor de tres."
-prototipo: "Prototipo"
 nombre: "Tu nombre"
 # El nombre del rival de prácticas.
 maquina: "El muñeco de paja"
@@ -134,13 +133,21 @@ cerca:
   sin_permiso: "Sin ese permiso puede que no conecte en la misma wifi. Se puede cambiar en el candado de la barra de direcciones."
 sala:
   cortado: "Se ha cortado con {nombre}. Intentando volver: esperamos {s} s más."
-  # {ms}: lo que tarda un mensaje en ir y volver.
-  ping: "{ms} ms"
   otra_version: "Tenéis versiones distintas del juego: recargad los dos la página."
   tu_equipo: "Tu equipo"
   tus_heroes: "Tus héroes"
   # Los que no son de la partida: uno de cada clase.
   de_prueba: "De prueba"
+  # En su puesto: tocarlo enseña lo que lleva.
+  mira: "Ver lo que lleva {nombre}"
+  toca: "Toca a uno para ver lo que lleva."
+  quita: "Quitar"
+  llenos: "Quita a uno para poner a otro."
+  # Bajo cada grupo.
+  estado: "{listo, select, si {¡Listo!} other {Eligiendo}}"
+  lenta: "la conexión va lenta"
+  escena: "{yo} contra {el}"
+  gana_con: "gana quien llegue a {n}"
   cuantos: "{n} de {max}"
   clase_nivel: "{clase} · nivel {n}"
   nadie: "Elige al menos un héroe."

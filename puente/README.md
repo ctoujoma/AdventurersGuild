@@ -21,7 +21,7 @@ hasta tres noticias en claves cortas (qué, cuál y cuándo; nunca texto) y los 
   amigos (quién está, los retos y las peticiones de amistad; tests en `src/platform/amigos.test.ts`). `visitas.ts`: la copia de la
   taberna, las propinas y las firmas (tests en `src/platform/visitas.test.ts`). `practicas.ts`: el grupo de duelo
   y las prácticas (tests en `src/platform/practicas.test.ts`). `compartidas.ts`: la
-  expedición con amigos: la mesa donde se prepara, su reloj y los votos (tests en `src/platform/compartidas.test.ts`). `tablon.ts`:
+  expedición con amigos: la mesa donde se prepara, su reloj, los votos y a quién se le dice que llega tarde (tests en `src/platform/compartidas.test.ts`). `tablon.ts`:
   el tablón de renombre de cada mes (tests en `src/platform/tablon.test.ts`). `worker.ts`: lo que los une a
   Cloudflare.
 - El lado del juego: `src/platform/puente.ts`.

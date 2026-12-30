@@ -41,6 +41,8 @@ import { HoldHelp } from './HoldHelp';
 import { setFpsCap } from '../platform/frames';
 import { haptic, setHaptics } from '../platform/haptics';
 import { loadHushed, saveHushed } from '../platform/hushed';
+import { tardes } from '../platform/tardes';
+import { useAvisosPalomar } from './avisosPalomar';
 import { audio, type Mood, type Sting } from '../audio/audio';
 import { catchUp, waitText } from '../core/away';
 import { dawnIn } from './when';
@@ -160,7 +162,15 @@ import { UncleNote } from './UncleNote';
 import { TripSheet } from './TripSheet';
 import { ExpeditionSheet } from './ExpeditionSheet';
 import { ExpeditionView } from './ExpeditionView';
-import { HojaInvita, HojaMesa, VisorJuntos, esperaTuya, useJuntos, type Abre } from './Juntos';
+import {
+  HojaInvita,
+  HojaMesa,
+  HojaTarde,
+  VisorJuntos,
+  esperaTuya,
+  useJuntos,
+  type Abre,
+} from './Juntos';
 import { compartidas } from '../platform/compartidas';
 import { NextStep } from './NextStep';
 import { RoomCard } from './RoomCard';
@@ -2038,7 +2048,9 @@ export function App() {
     // Preparándola, han salido: a verla.
     if (juntos.que === 'une' && juntosVa) setJuntos({ que: 've', id: juntos.id });
     // Ha vuelto, o la han retirado.
-    if (juntosM) return;
+    if (juntosM || juntos.que === 'tarde') return;
+    // (Si ha salido sin él, o la han cancelado: qué ha sido de ella.)
+    if (tardes.una('juntos', juntos.id)) return setJuntos({ que: 'tarde', id: juntos.id });
     if (juntos.que === 'une') toast(t('compartida.aviso.cerrada'));
     setJuntos(null);
   }, [juntos, juntosM, juntosVa]);
@@ -2479,7 +2491,11 @@ export function App() {
   };
 
   const shown = passing ? sceneGame : game;
-  const allAlerts = useMemo(() => gatherAlerts(shown, worksDone), [shown, worksDone]);
+  const dePalomar = useAvisosPalomar(game, online);
+  const allAlerts = useMemo(
+    () => gatherAlerts(shown, worksDone, dePalomar),
+    [shown, worksDone, dePalomar],
+  );
   // Los descartados, por partida. Se olvidan cuando el aviso deja de estar.
   const [hushed, setHushed] = useState<Hushed>(() => loadHushed(game.seed));
   useEffect(() => setHushed(loadHushed(game.seed)), [game.seed]);
@@ -2540,10 +2556,17 @@ export function App() {
     } else if ('juntos' in g) {
       audio.play('open');
       const m = 'id' in g.juntos ? compartidas.una(g.juntos.id) : undefined;
-      if ('id' in g.juntos && !m) return;
+      if ('id' in g.juntos && !m) {
+        // Un aviso de antes: ya no está.
+        const { id } = g.juntos;
+        if (tardes.una('juntos', id)) setJuntos({ que: 'tarde', id });
+        else if (g.juntos.que !== 'tarde') toast(t('compartida.aviso.cerrada'));
+        return;
+      }
       setJuntos(m ? { que: m.vista.va ? 've' : 'une', id: m.id } : g.juntos);
       if (g.pelea && m?.viaje) veJuntos(m.id);
-    } else if ('quest' in g) {
+    } else if ('amigo' in g) openPalomar('nidos', g.amigo);
+    else if ('quest' in g) {
       openPanel('tablon');
       setQuestId(g.quest);
     } else if ('stranger' in g) {
@@ -3631,6 +3654,15 @@ export function App() {
                   toast(t('compartida.aviso.fallo'));
                   setJuntos(null);
                 }}
+              />
+            )}
+            {juntos.que === 'tarde' && (
+              <HojaTarde
+                key={juntos.id}
+                game={game}
+                id={juntos.id}
+                onOtra={(amigo) => setJuntos({ que: 'prepara', amigo })}
+                onClose={() => setJuntos(null)}
               />
             )}
             {juntos.que === 'une' && juntosM && !juntosM.vista.va && (

@@ -30,6 +30,9 @@ fila:
 hoja:
   titulo: "Expedición con {con}"
   cerrar: "Cerrar"
+  # Lo que se ve en el dibujo, para quien no lo ve.
+  escena: "{rumbo, select, bosque {El bosque} sierra {La sierra} marismas {Las marismas} other {Las ruinas}}{n, plural, =0 {.} other {, con {con} y contigo.}}"
+  esta: "{esta, select, si {Está en el juego} other {Lo verá al volver}}"
   con_quien: "Con quién"
   con_quien_n: "Con quién ({n} de {max})"
   sin_estar: "{nombre} (no está ahora)"
@@ -47,7 +50,6 @@ hoja:
 # La mesa: cada uno pone lo suyo y lo ven los demás al momento.
 mesa:
   # {con}: quien invita.
-  rumbo: "{rumbo, select, bosque {Al bosque} sierra {A la sierra} marismas {A las marismas} other {A las ruinas}}{mia, select, si {} other { (lo elige {con})}}"
   van: "Quién va ({n} de {max})"
   tu: "Tú"
   # Uno que no ha contestado y no es amigo suyo: aún no se dice quién.
@@ -55,10 +57,10 @@ mesa:
   estado: "{que, select, listo {Ya está} elige {Eligiendo} medias {Lo dejó a medias} other {Falta que conteste}}"
   heroe: "{heroe}, nivel {nivel}"
   lleva: "Pone {raciones, plural, one {# ración} other {# raciones}} y {pociones, plural, one {# poción} other {# pociones}}"
-  vacia: "Aún no hay nadie apuntado."
-  # Lo de todos junto.
-  total: "Entre todos: {raciones, plural, one {# ración} other {# raciones}} y {pociones, plural, one {# poción} other {# pociones}}. Dan para {dias, plural, one {# día} other {# días}} de ida, y la vuelta."
-  tuyo: "Lo que pones tú"
+  # Encima del paisaje: cambiar el destino, y para cuánto dan las raciones de todos.
+  cambia_rumbo: "cambiar"
+  dias: "{dias, plural, one {# día} other {# días}} de ida"
+  dias_que: "Para lo que dan las raciones de todos, y la vuelta"
   raciones: "Raciones de tu despensa"
   menos_raciones: "Menos raciones"
   mas_raciones: "Más raciones"
@@ -77,6 +79,12 @@ mesa:
   sin: "Salir sin {con}"
   cancela: "Cancelar la expedición"
   no_voy: "No voy"
+# Le invitaron y ya no está. {con}: quien invitaba.
+tarde:
+  titulo: "Llegas tarde"
+  que: "{por, select, salieron {{con} ya ha salido {rumbo, select, bosque {al bosque} sierra {a la sierra} marismas {a las marismas} other {a las ruinas}} sin ti.} cancelada {{con} ha cancelado la expedición {rumbo, select, bosque {al bosque} sierra {a la sierra} marismas {a las marismas} other {a las ruinas}}.} other {La invitación de {con} {rumbo, select, bosque {al bosque} sierra {a la sierra} marismas {a las marismas} other {a las ruinas}} ha caducado: nadie llegó a salir.}}"
+  casa: "Tus héroes y tus provisiones siguen en casa."
+  otra: "Preparar otra"
 # El visor.
 visor:
   # Quién está y a qué paso va.

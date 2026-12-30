@@ -36,7 +36,7 @@ import { aumentoQueCabe, sigueHueco } from '../ui/lienzo';
 import { pintaCapa, RECIEN } from '../world/intenciones';
 import { AUMENTO, ESCRITORIO } from '../world/visor/encuadre';
 import { DueloEnVisor } from './enVisor';
-import type { Partida } from './partida';
+import { LENTA, type Partida } from './partida';
 
 /** Cuadros por segundo de la escena y cada cuánto se repintan las tarjetas (ms). */
 const CUADRO = 1000 / 30;
@@ -416,7 +416,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
             </span>
           )}
           {p.mira && <span>{t('duelo.practica.repeticion')}</span>}
-          {!p.practica && p.ms !== null && <span>{t('duelo.sala.ping', { ms: p.ms })}</span>}
+          {!p.practica && (p.ms ?? 0) > LENTA && <span>{t('duelo.sala.lenta')}</span>}
           <button
             class="btn btn-wood"
             disabled={!!d.fin && !p.mira}

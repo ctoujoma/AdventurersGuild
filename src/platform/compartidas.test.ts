@@ -403,6 +403,35 @@ describe('expedición con amigos, en el puente', () => {
     expect(ana.va()).toMatchObject({ id: 'y', gente: [{ id: ANA }, { id: LEO }] });
   });
 
+  it('a quien se queda fuera se le dice por qué, también si no estaba', async () => {
+    const { entra, con, ana, leo } = await dos();
+    await ana.soy_(true, [LEO, EVA]);
+    const eva = await con('Eva', EVA, [ANA]);
+    await ana.abre([LEO, EVA]);
+    await ana.pone(2, true);
+    await leo.pone(1, true);
+    await eva.sale();
+    await ana.ya();
+    expect(ana.va().va).toBe(true);
+    const tarde = { id: 'x', de: ANA, rumbo: 'bosque', por: 'salieron' };
+    const vuelve = await con('Eva', EVA, [ANA]);
+    expect(vuelve.de('juntosHay')).toMatchObject({ ids: [], tarde: [tarde] });
+    // Una vez.
+    expect(entra.datos(EVA).get('juntosTarde')).toEqual([]);
+  });
+
+  it('cancelada: lo sabe quien aún no estaba listo; quien sí, no', async () => {
+    const { ana, leo } = await dos();
+    await ana.abre();
+    await ana.fuera();
+    expect(leo.de('juntosNo')).toMatchObject({ id: 'x', tarde: { por: 'cancelada', de: ANA } });
+    // Listo: los suyos vuelven y ya se le dice.
+    await ana.abre();
+    await leo.pone(2, true);
+    await ana.fuera();
+    expect(leo.de('juntosNo')!.tarde).toBeUndefined();
+  });
+
   it('nadie más entra, ni invita quien no es amigo', async () => {
     const { entra, con, ana } = await va();
     const eva = await con('Eva', EVA, [ANA]);
