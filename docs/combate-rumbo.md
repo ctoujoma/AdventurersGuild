@@ -1108,8 +1108,11 @@ la tabla):
 - **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 sin nada). Pedido: poner ya los
   «Próximamente» que falten, para reservar el sitio.
 - **Pergaminos y habilidades secretas.**
-- **El arma de cada héroe al elegir encargo** (usuario, 24 dic: hoy no se tiene en cuenta), con el mensaje de Fausto y el
-  aviso en el tablón de que una historia acaba en jefe. Debatirlo antes de hacer nada.
+- **El arma al elegir encargo** (usuario, 24 dic). Contra jefes, hecho: cuenta en el riesgo y en el grupo sugerido (#427),
+  y el aviso de que la historia acaba en jefe, con su cara y el paso (#459). Falta, y debatirlo antes: que cuente en los
+  encargos normales con pelea, marcar en la hoja quién va a favor o en contra, y el mensaje de Fausto al perder.
+- **Asaltar nosotros** (usuario, 30 dic): bases de bandidos con sus salas y, después, tabernas de amigos; de paso, pulir el
+  asalto de hoy. Es la F5 de `encargos/combate.md`. Lo lleva otra sesión, desde la propuesta.
 - **Maestrías de arma:** hechas (PR #440, en `main`). Efectos, ficha
   y árbol, aprobados (usuario, 25 dic; https://claude.ai/artifact/NUgp8nmFKRHaxe17fx9a4n). **Decidido** (usuario, 25 dic; https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM y
   https://claude.ai/artifact/8a11Hrrkky9r2VsuWyfiNt): dos nodos por arma y rama. **Manejo**, al 8: +10 % de golpe
