@@ -12,6 +12,7 @@ import filtro from '../assets/novedades/heroes-filtro.jpg';
 import vender from '../assets/novedades/almacen-vender.jpg';
 import subir from '../assets/novedades/recibidor-subir.jpg';
 import pasarela from '../assets/novedades/recibidor-pasarela.jpg';
+import entrenoPrado from '../assets/novedades/entreno-prado.jpg';
 import escenaTocar from '../assets/novedades/escena-tocar.jpg';
 import escenaParar from '../assets/novedades/escena-parar.jpg';
 import escenaFicha from '../assets/novedades/escena-ficha.jpg';
@@ -124,6 +125,8 @@ export interface NewsDeck {
   slides: readonly NewsSlide[];
   /** La guía que se ofrece al final («Ver la guía»), si la hay. */
   guide?: GuideId;
+  /** Acaba invitando a entrenar el combate («Entrenar», `ui/Entreno.tsx`). */
+  entreno?: boolean;
 }
 
 /** Una diapositiva con imagen propia (sin marco: no señala nada). */
@@ -354,4 +357,5 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(juntosRitmo, 'ritmo'),
     ],
   },
+  entreno: { slides: [own(entrenoPrado, 'prado')], entreno: true },
 };

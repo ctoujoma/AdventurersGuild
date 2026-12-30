@@ -24,6 +24,7 @@ import {
   drawTele,
   planIntents,
   type Body,
+  RECIEN,
   type FoeIntent,
 } from '../world/intenciones';
 import { drawWord } from '../world/fightLook';
@@ -75,6 +76,24 @@ import {
 import { colorEspecial } from './BotonHeroe';
 import { frameGate } from '../platform/frames';
 
+/**
+ * Quien enseña a pelear (`Entreno.tsx`): frena la escena, deja pasar solo las órdenes de su paso y mira la
+ * pelea en cada cuadro. Solo en directo y sin nadie al otro lado (nunca en un duelo).
+ */
+export interface Tutor {
+  /** A qué ritmo va la escena ahora (1, el suyo; 0, parada). */
+  ritmo: (real: number) => number;
+  vale: (o: Parameters<CombatRun['order']>[0]) => boolean;
+  /** Una orden dada (y aceptada por la pelea). */
+  hecha: (o: Parameters<CombatRun['order']>[0]) => void;
+  /** En cada cuadro; `sitio`: dónde está uno en la ventana (px), con el radio de su aro. */
+  cuadro: (
+    c: CombatRun,
+    real: number,
+    sitio: (id: string) => { x: number; y: number; r: number } | null,
+  ) => void;
+}
+
 interface Props {
   fight: Fight;
   /** La partida: de su informe salen la experiencia y el botín del resultado. */
@@ -94,6 +113,8 @@ interface Props {
   onAuto?: (on: boolean) => void;
   /** La gesta de un héroe con cuatro rasgos, contestada en el resultado (`core/gestas.ts`). */
   onGesta?: (id: string, rasgo: TraitId, quita: TraitId | null) => void;
+  /** El entrenamiento: quien va parando la pelea para explicarla. */
+  tutor?: Tutor;
 }
 
 /** Un texto (dentro de la pelea, `t` es el reloj de la escena). */
@@ -227,6 +248,7 @@ export function BossFight({
   auto = false,
   onGesta,
   onAuto,
+  tutor,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   /** La capa de las flechas (4d), a la resolución de la pantalla, encima del lienzo. */
@@ -256,6 +278,8 @@ export function BossFight({
   /** Los que llevan Alerta, mientras sale su cartel al empezar (T2.3). */
   const [alerta, setAlerta] = useState<string[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  /** A quién se acaba de mandar a por alguien, y cuándo (ms): su flecha se queda a la vista. */
+  const mandados = useRef(new Map<string, number>());
   /**
    * La flecha (4d): mientras se arrastra desde un héroe (su carta o él en la escena), dónde va el
    * dedo (píxeles de la escena) y el enemigo al que se engancha.
@@ -285,7 +309,16 @@ export function BossFight({
   const pon = useRef<PonMandos | null>(null);
   const [eco, setEco] = useState<{ n: number; id: string; color: string } | null>(null);
   const sueltaFreno = useRef(() => {});
-  const ctl = useRef({ speed, paused, auto, chosen, slow, wide, ficha });
+  const ctl = useRef({
+    speed,
+    paused,
+    auto,
+    chosen,
+    slow,
+    wide,
+    ficha,
+    colocando: colocar !== null,
+  });
   const boss = BOSSES[fight.boss];
   // Pelea de expedición: su enemigo y dónde, en vez del jefe y su lugar.
   const foeName = fight.foe ? tx(fight.foe) : boss.name;
@@ -301,7 +334,7 @@ export function BossFight({
       });
   // Con «Auto» se sigue pudiendo tocar a un héroe (usuario, 12 de diciembre).
   const playing = live;
-  ctl.current = { speed, paused, auto, chosen, slow, wide, ficha };
+  ctl.current = { speed, paused, auto, chosen, slow, wide, ficha, colocando: colocar !== null };
   /** Los muñecos de la escena (uno por enemigo de la pelea) y quién va detrás. */
   const dolls = useRef<{ arts: FoeArt[]; atras: boolean[] }>({ arts: [], atras: [] });
 
@@ -558,6 +591,23 @@ export function BossFight({
         }
       }
       const who = ap ? null : ctl.current.chosen;
+      // A quién va cada uno al que se acaba de mandar (en la pausa del principio, todos los elegidos).
+      const ahora = performance.now();
+      for (const [id, desde] of mandados.current) {
+        if (id === who || id === ap?.who) continue;
+        if (!ctl.current.colocando && ahora - desde > RECIEN) {
+          mandados.current.delete(id);
+          continue;
+        }
+        const va = combat.choices(id)?.blanco;
+        const me = va && bodyOf(id);
+        const bl = va && bodyOf(va.id);
+        if (!me || !bl) continue;
+        const col = colorHeroe(heroIds.indexOf(id));
+        aros.push([me.x, me.feet, 7, col, false]);
+        aros.push([bl.x, bl.feet, Math.max(8, bl.half + 3), col, va.tapado]);
+        flechas.push([me.x, me.feet, bl.x, bl.feet, col, va.tapado]);
+      }
       const ch = who ? combat.choices(who) : null;
       if (who && ch) {
         const me = bodyOf(who);
@@ -623,7 +673,7 @@ export function BossFight({
       // Con la ficha de un héroe abierta, la pelea espera.
       const quieta = ctl.current.paused || !!ctl.current.ficha;
       impact.speed = freno ? FRENO.ritmo : ctl.current.speed * (lento ? SLOW : 1);
-      const dt = quieta ? 0 : impact.step(real);
+      const dt = quieta ? 0 : impact.step(real * (isLive && tutor ? tutor.ritmo(real) : 1));
       at += dt;
       wall += quieta ? 0 : real;
       cerca += ((freno ? FRENO.cerca : 1) - cerca) * Math.min(1, real * 9);
@@ -632,13 +682,13 @@ export function BossFight({
       if (!pz.done && at >= 0) {
         at = 0;
         if (!pz.on) empiezaPausa();
-        if (!pz.hold) pz.left -= real;
+        if (!pz.hold && !tutor) pz.left -= real;
         if (pz.left <= 0) listo();
       }
       // La pista de la cámara, la primera pelea (al empezar de verdad).
       if (pz.done && at >= 0 && !pistaVista) {
         pistaVista = true;
-        if (!notaVista(NOTA_CAMARA)) setPista(true);
+        if (!tutor && !notaVista(NOTA_CAMARA)) setPista(true);
       }
       // El jefe ruge al llegar el grupo (y se quita el cartel de la entrada al empezar).
       if (kind && at >= -1.5 && at - dt < -1.5 && !muted) audio.play('roar', 0.8);
@@ -714,6 +764,19 @@ export function BossFight({
         }
         if (palabra) drawWord(ctx, t('peleas.blanco.tapado'), palabra.x, palabra.y, palabra.color);
       }
+      if (isLive && tutor && combat)
+        tutor.cuadro(combat, real, (id) => {
+          const b = bodyOf(id);
+          const r = c.getBoundingClientRect();
+          const e = r.width / c.width;
+          return (
+            b && {
+              x: Math.round(r.left + b.x * e),
+              y: Math.round(r.top + ((b.top + b.feet) / 2) * e),
+              r: 40,
+            }
+          );
+        });
       // Las barras, unas diez veces por segundo.
       if ((ui += real) > 0.1) {
         ui = 0;
@@ -894,7 +957,7 @@ export function BossFight({
       const r =
         id === 'jefe' && !fight.exp && !fight.quest
           ? caraJefe(fight.boss, img)
-          : recorteCara(img, art.big);
+          : (art.cara ?? recorteCara(img, art.big));
       if (!r) return;
       const { x, y, w, h } = r;
       if (cv.width !== w) cv.width = w;
@@ -912,11 +975,13 @@ export function BossFight({
   );
 
   const order = (o: Parameters<CombatRun['order']>[0]) => {
-    if (!playing) return false;
+    if (!playing || tutor?.vale(o) === false) return false;
     const ok = combatRef.current?.order(o) ?? false;
     // Tocar cualquier botón apaga «Auto» entero (4d).
     if (ok && auto && combatRef.current?.autoOn === false) onAuto?.(false);
     if (ok) {
+      if (o.kind === 'target') mandados.current.set(o.who, performance.now());
+      tutor?.hecha(o);
       haptic('select');
       setParty(crewOf(game, combatRef.current!, fight));
     }
@@ -926,7 +991,9 @@ export function BossFight({
   /** Enciende o apaga «Auto» (con su botón o con el cartel de quién manda). */
   const cambiaAuto = onAuto
     ? () => {
-        if (playing) combatRef.current?.order({ kind: 'auto', who: '', on: !auto });
+        const o = { kind: 'auto', who: '', on: !auto } as const;
+        if (playing && tutor?.vale(o) === false) return;
+        if (playing) combatRef.current?.order(o);
         onAuto(!auto);
       }
     : undefined;
@@ -1316,7 +1383,7 @@ export function BossFight({
           />
         )}
         <div class="fight-bandas" ref={franjas} aria-hidden="true" />
-        {live && phase === 'fight' && <QuienManda auto={auto} onManda={cambiaAuto} />}
+        {live && phase === 'fight' && !ficha && <QuienManda auto={auto} onManda={cambiaAuto} />}
         {slow && playing && !colocando && phase === 'fight' && (
           <>
             <span class="fight-slow" aria-hidden="true" />

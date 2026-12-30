@@ -1,4 +1,5 @@
 import { HAIR, P, SKIN, darker } from '../palette';
+import { pajaFrente, pajaLado, tintasPaja } from './paja';
 import { PixelBuffer, alpha, toHex } from '../pixel';
 import type { Grid } from '../sprite';
 import { gearFront, gearSide, withDye, wearsCrown } from './gear';
@@ -328,6 +329,7 @@ function slots(look: HeroLook): Slots {
     X: skin[2]!,
     h: hair[2]!,
     H: hair[1]!,
+    ...(look.paja ? tintasPaja(clothOf(look)) : {}),
   };
 }
 
@@ -441,6 +443,7 @@ function composeFront(
   if (look.garment && !cape) garmentFront(b, look.garment, look.dye);
   if (up) body(ARMS_UP);
   if (wave !== null) body(ARM_WAVE[wave]);
+  if (look.paja) pajaFrente(b, HEADROOM);
   if (gesture === 'yawn' || gesture === 'cheer') {
     // La boca abierta, bajo la nariz.
     b.rect(7, HEADROOM + 7, 2, 2, P.plum);
@@ -791,6 +794,7 @@ function composeSide(
   const gear = gearOf(look, marks);
   if (gear) gearSide(b, gear);
   if (look.garment && look.garment !== 'capa') garmentSide(b, look.garment, look.dye, bob);
+  if (look.paja) pajaLado(b, HEADROOM + bob);
   return b;
 }
 

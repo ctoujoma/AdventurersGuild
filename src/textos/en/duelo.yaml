@@ -7,6 +7,8 @@ lema: "Up to four against four, with blunted weapons. Best of three."
 prototipo: "Prototype"
 nombre: "Your name"
 maquina: "The straw dummy"
+# In the fight only the first word shows: keep it the class.
+muneco: "{clase} dummy"
 menu:
   crea: "Invite a friend"
   crea_que: "Gives you a code to send them."

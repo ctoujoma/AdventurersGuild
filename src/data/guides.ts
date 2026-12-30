@@ -63,6 +63,13 @@ import palomarNidos from '../assets/novedades/palomar-nidos.jpg';
 import gacetaNoticias from '../assets/novedades/gaceta-noticias.jpg';
 import visitasIr from '../assets/novedades/visitas-ir.jpg';
 import visitasFirma from '../assets/novedades/visitas-firma.jpg';
+import combateBlanco from '../assets/novedades/combate-blanco.jpg';
+import combateAuto from '../assets/novedades/combate-auto.jpg';
+import escenaTocar from '../assets/novedades/escena-tocar.jpg';
+import escenaParar from '../assets/novedades/escena-parar.jpg';
+import escenaFicha from '../assets/novedades/escena-ficha.jpg';
+import acechadoresManada from '../assets/novedades/acechadores-manada.jpg';
+import bandasSalto from '../assets/novedades/bandas-salto.jpg';
 import palomarPostigos from '../assets/novedades/palomar-postigos.jpg';
 
 export interface GuideCard {
@@ -72,6 +79,8 @@ export interface GuideCard {
   box: readonly [number, number, number, number];
   /** Clave del paso en `guias.<guía>` (con `titulo` y `texto`). */
   key: string;
+  /** En vez de captura, la lista de los colores de las reacciones. */
+  colores?: boolean;
 }
 
 const BOXES = marcos as unknown as Record<string, [number, number, number, number]>;
@@ -133,6 +142,16 @@ export const GUIDES = {
     card(e9, 'exp-9', 'volver'),
     card(e10, 'exp-10', 'mochila'),
   ],
+  combate: [
+    foto(combateBlanco, 'blanco'),
+    foto(escenaTocar, 'tocar'),
+    foto(escenaParar, 'parar'),
+    { ...foto('', 'colores'), colores: true },
+    foto(escenaFicha, 'ficha'),
+    foto(acechadoresManada, 'lineas'),
+    foto(combateAuto, 'auto'),
+    foto(bandasSalto, 'asaltos'),
+  ],
   talleres: [
     foto(hilosTaller, 'fabricar'),
     foto(templadoMejorar, 'mejorar'),
@@ -163,7 +182,10 @@ export type GuideId = keyof typeof GUIDES;
 /** El orden y los apartados de la lista (`guias.grupo.<clave>`). */
 export const GUIDE_GROUPS: readonly { key: string; guides: readonly GuideId[] }[] = [
   { key: 'empezar', guides: ['primeros', 'diario'] },
-  { key: 'despues', guides: ['obras', 'expediciones', 'talleres', 'habilidades', 'palomar'] },
+  {
+    key: 'despues',
+    guides: ['obras', 'expediciones', 'combate', 'talleres', 'habilidades', 'palomar'],
+  },
 ];
 /** Las de lo que solo está con Beta. */
-export const GUIDES_BETA: readonly GuideId[] = ['talleres', 'habilidades', 'palomar'];
+export const GUIDES_BETA: readonly GuideId[] = ['combate', 'talleres', 'habilidades', 'palomar'];

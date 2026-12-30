@@ -477,6 +477,9 @@ export type FlechaCapa = [number, number, number, number, string, boolean];
 /** Un aro de la capa lisa: x, pies, radio, color y si va a trazos. */
 export type AroCapa = [number, number, number, string, boolean];
 
+/** Lo que se queda la flecha tras mandar a un héroe a por alguien (ms). */
+export const RECIEN = 1500;
+
 /**
  * La capa lisa (4d; la pelea y el asalto): flechas y aros a la resolución de la pantalla, encima
  * del lienzo al píxel. La capa calca la caja del lienzo (su sitio, su tamaño y su desplazamiento o

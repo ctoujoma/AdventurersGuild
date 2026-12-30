@@ -8,6 +8,7 @@ ui:
   antes: "‹ Antes"
   sigue: "Sigue ›"
   hecho: "Hecho"
+  entrenar: "Entrenar"
   paso: "{n}/{de}"
   # Texto alternativo de la captura.
   captura: "Captura del juego: {paso}"
@@ -187,6 +188,53 @@ expediciones:
   mochila:
     titulo: "La mochila"
     texto: "Al llegar, lo que traen, uno a uno; y en su informe, el diario entero y las peleas para verlas."
+combate:
+  nombre: "El combate"
+  lema: "Mandar en la pelea y parar los golpes"
+  blanco:
+    titulo: "Elige a quién atacar"
+    texto: "Si hay varios enemigos, la pelea espera. Toca a un héroe y luego a un enemigo, y pulsa «¡Listo!». Si no eliges, se reparten solos."
+  tocar:
+    titulo: "El botón que brilla"
+    texto: "Los héroes pegan solos. Su especial lo lanzas tú: el botón bajo sus pies está oscuro mientras recarga y brilla cuando está listo. Tócalo."
+  parar:
+    titulo: "Para los golpes"
+    texto: "Cuando un enemigo prepara un ataque, un anillo se cierra sobre él. Si alguien puede pararlo, su botón se vuelve un escudo. Tócalo antes de que se cierre."
+  colores:
+    titulo: "Cada color, su reacción"
+    texto: "Un ataque solo lo para una reacción de su mismo color. Lleva colores distintos en el grupo."
+  ficha:
+    titulo: "Mantén pulsado o arrastra"
+    texto: "Mantén pulsado a un héroe para ver qué hace cada habilidad. Arrástralo hasta un enemigo para que vaya a por él."
+  lineas:
+    titulo: "Dos líneas"
+    texto: "Los de cuerpo a cuerpo van delante y protegen a los de detrás. Si caen, los enemigos llegan a tus magos y arqueros. Algunos saltan por encima."
+  auto:
+    titulo: "Auto"
+    texto: "Con «Auto» se mandan solos, según las tácticas de cada uno. Lo pones y lo quitas en plena pelea."
+  asaltos:
+    titulo: "Cuando asaltan la taberna"
+    texto: "Se manda igual, sala por sala. Además, puedes arrastrar a un héroe a otra sala para que acuda."
+  # La tarjeta de los colores (en vez de una captura).
+  lista:
+    rojo:
+      nombre: "Rojo"
+      que: "Golpes de cerca"
+    naranja:
+      nombre: "Naranja"
+      que: "Tiros y proyectiles"
+    azul:
+      nombre: "Azul"
+      que: "Golpes a varios"
+    verde:
+      nombre: "Verde"
+      que: "Veneno, sangre y fuego"
+    morado:
+      nombre: "Morado"
+      que: "Lo que ata o aturde"
+    amarillo:
+      nombre: "Amarillo"
+      que: "Ayudas a los suyos"
 talleres:
   nombre: "Talleres y Templar"
   lema: "Fabricar armas, mejorarlas, desmontar"

@@ -1,5 +1,6 @@
 import { gearPortraitBack, gearPortraitFront, wearsCrown, withDye } from '../heroes/gear';
 import { aOscuras } from '../heroes/hero';
+import { PAJA, PALO, SACO, pajaCara } from '../heroes/paja';
 import { dyeOf, garmentPortrait } from '../heroes/sastre';
 import type { HeadgearId, HeroLook, HeroMarks, OutfitId } from '../heroes/look';
 import { EYES as EYE_COLORS, HAIR, P, SKIN, type Ramp } from '../palette';
@@ -125,12 +126,13 @@ const PORTRAIT_HAT: Partial<Record<HeadgearId, keyof typeof HEADGEAR>> = {
 };
 
 function slots(look: HeroLook): Slots {
-  const skin = SKIN[look.skin] ?? SKIN[0]!;
-  const hair = HAIR[look.hairColor] ?? HAIR[0]!;
+  const skin = look.paja ? SACO : (SKIN[look.skin] ?? SKIN[0]!);
+  const hair = look.paja ? PAJA : (HAIR[look.hairColor] ?? HAIR[0]!);
   const eye = EYE_COLORS[look.eyes] ?? EYE_COLORS[0]!;
   // Con tinte, la tela del traje toma sus tonos (los filetes, no).
-  const [own, trim] = CLASS[look.outfit];
-  const cloth = dyeOf(look.dye) ?? own;
+  const [own, orla] = CLASS[look.outfit];
+  const trim = look.paja ? own : orla;
+  const cloth = look.paja ? PAJA : (dyeOf(look.dye) ?? own);
   const lip =
     look.sex === 'f' ? ([P.coral, P.rose, P.rose, P.wine][look.skin] ?? P.rose) : skin[1]!;
   return {
@@ -156,10 +158,9 @@ function slots(look: HeroLook): Slots {
     B: trim[1]!,
     C: trim[2]!,
     D: trim[3]!,
-    m: P.slate,
-    n: P.steel,
-    o: P.fog,
-    p: P.mist,
+    ...(look.paja
+      ? { m: PALO[1], n: PALO[2], o: PALO[3], p: PALO[4] }
+      : { m: P.slate, n: P.steel, o: P.fog, p: P.mist }),
     k: P.black,
     R: P.red,
     K: P.plum,
@@ -267,23 +268,26 @@ export function renderPortrait(look: HeroLook, marks: HeroMarks = {}, blink = fa
   stamp(fig, OUTFITS[PORTRAIT_OUTFIT[look.outfit] ?? (look.outfit as keyof typeof OUTFITS)], c);
 
   // Cara.
-  const eyes = blink
-    ? EYES.cerrado
-    : look.sex === 'f'
-      ? EYES.grande
-      : look.brow === 'fruncida'
-        ? EYES.entornado
-        : EYES.normal;
-  stamp(fig, eyes, c);
-  const brow = look.sex === 'm' && look.brow === 'recta' ? BROWS.gruesa : BROWS[look.brow];
-  stamp(fig, brow, c);
-  if (look.sex === 'm' && look.face === 'alargada') stamp(fig, NOSE_BIG, c);
-  stamp(fig, MOUTHS[look.mouth], c);
-  if (look.sex === 'f') stamp(fig, LIPS, c);
-  if (look.sex === 'f' && look.skin < 2) stamp(fig, BLUSH, c);
-  if (look.freckles) stamp(fig, FRECKLES, c);
-  if (look.scar || marks.scar) stamp(fig, SCAR, c);
-  if (look.beard) stamp(fig, look.face === 'alargada' ? BEARDS.perilla : BEARDS.barba, c);
+  if (look.paja) pajaCara(fig, TOP);
+  else {
+    const eyes = blink
+      ? EYES.cerrado
+      : look.sex === 'f'
+        ? EYES.grande
+        : look.brow === 'fruncida'
+          ? EYES.entornado
+          : EYES.normal;
+    stamp(fig, eyes, c);
+    const brow = look.sex === 'm' && look.brow === 'recta' ? BROWS.gruesa : BROWS[look.brow];
+    stamp(fig, brow, c);
+    if (look.sex === 'm' && look.face === 'alargada') stamp(fig, NOSE_BIG, c);
+    stamp(fig, MOUTHS[look.mouth], c);
+    if (look.sex === 'f') stamp(fig, LIPS, c);
+    if (look.sex === 'f' && look.skin < 2) stamp(fig, BLUSH, c);
+    if (look.freckles) stamp(fig, FRECKLES, c);
+    if (look.scar || marks.scar) stamp(fig, SCAR, c);
+    if (look.beard) stamp(fig, look.face === 'alargada' ? BEARDS.perilla : BEARDS.barba, c);
+  }
 
   // Pelo por delante, recortado por el sombrero.
   const front = HAIR_FRONT[hair];

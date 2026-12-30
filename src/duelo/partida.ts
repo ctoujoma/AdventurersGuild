@@ -4,6 +4,7 @@
  * al otro lado haya un amigo o el rival de prácticas (`practica`), que puede ser el grupo de un amigo que no
  * está (`practicaContra`). Una pelea ya jugada se vuelve a ver con `Repeticion`.
  */
+import { SEMILLA_PAJA } from '../art/heroes/paja';
 import {
   Duelo,
   EQUIPO_SERIE,
@@ -12,11 +13,14 @@ import {
   equipoValido,
   otroBando,
   type Bando,
+  type Elegido,
   type Equipo,
   type OrdenDuelo,
 } from '../core/duelo';
 import { Sincro, type MsgPaso } from '../core/duelo-sincro';
 import { conFichas, nivelMedio } from '../core/duelo-ficha';
+import { CLASS_NAMES } from '../data/labels';
+import { t } from '../textos';
 import { esId } from '../../puente/codigo';
 import type { Pelea } from './pelea-guardada';
 import { Conductor } from './tacticas';
@@ -328,6 +332,15 @@ function sola(
   return yo;
 }
 
+/** Los muñecos: el equipo de serie, con cuerpo de paja y el nombre de su clase (solo cambia cómo se ven). */
+export const munecos = (n: number): Elegido[] =>
+  EQUIPO_SERIE.slice(0, n).map((e, i) => {
+    // (Maga y clériga; el explorador, él: «Exploradora» no cabe en su tarjeta del móvil.)
+    const sex = i === 1 || i === 2 ? 'f' : 'm';
+    const name = t('duelo.muneco', { clase: CLASS_NAMES[e.cls][sex] });
+    return { ...e, quien: { id: `muneco-${i}`, name, sex, seed: `${SEMILLA_PAJA}-${i}` } };
+  });
+
 /** Practicar con el muñeco de paja: otros tantos como los tuyos, y de su nivel. */
 export const practica = (nombre: string, rival: string, version: string): Partida =>
   sola(
@@ -336,7 +349,7 @@ export const practica = (nombre: string, rival: string, version: string): Partid
     version,
     (tuyo, ronda) => {
       const niveles = tuyo.heroes.flatMap((h) => (h.ficha ? [h.ficha.lvl] : []));
-      const suyos = EQUIPO_SERIE.slice(0, tuyo.heroes.length);
+      const suyos = munecos(tuyo.heroes.length);
       return {
         semilla: `maquina-${ronda}`,
         heroes: conFichas(suyos, null, nivelMedio(niveles, NIVEL_DUELO)),

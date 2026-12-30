@@ -23,6 +23,7 @@ import { PixelBuffer, alpha, rgba } from '../../art/pixel';
 import { cart, loot } from '../../art/tripProps';
 import { slotOf } from '../../core/gear';
 import { Rng } from '../../core/rng';
+import { deMadera } from '../../art/heroes/paja';
 import { giroDe, pegaMano, posturaDe, tiroDe } from '../enMano';
 import { WEAPONS, type WeaponId } from '../weapons';
 import { manoDe } from '../armaMano';
@@ -702,7 +703,7 @@ export class Gente {
       e.feet - FEET_Y + hd.y,
       giroDe(wid, pose, SWING),
       dir < 0,
-      (col) => tintColor(col, l),
+      (col) => tintColor(h.look.paja ? deMadera(col) : col, l),
     );
   }
 
@@ -1668,7 +1669,7 @@ export class Gente {
           hf - FEET_Y + h2.y + 1,
           giroDe(wid, m2 ? 'strike' : 'ready', SWING) - (m2 ? 0 : 60),
           dir < 0,
-          (col) => tintColor(col, l),
+          (col) => tintColor(h.look.paja ? deMadera(col) : col, l),
         );
       }
       heroSprs[i] = { img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq };
@@ -1777,7 +1778,7 @@ export class Gente {
           hf - FEET_Y + hd.y,
           this.gira(primero ? i : i + 100, ga?.giro ?? giroDe(wid, pose, SWING), c.time),
           dir < 0,
-          (col) => tintColor(col, l),
+          (col) => tintColor(h.look.paja ? deMadera(col) : col, l),
           tiroDe(himg, ga?.tensa ?? tiro?.tensa),
         );
       if (struck) {

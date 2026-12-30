@@ -23,6 +23,12 @@ export interface Aviso {
   viejo?: boolean;
 }
 
+/**
+ * El que invita a entrenar el combate (`core/entreno.ts`). Está hecho, pero aún no sale: es para cuando la
+ * Beta llegue a todos (usuario, 30 dic); entonces, a `AVISOS`.
+ */
+export const AVISO_ENTRENO = 'entreno';
+
 /** Del más viejo al más nuevo; un id no se cambia nunca (se guarda en las partidas). */
 export const AVISOS: readonly Aviso[] = [
   { id: 'obras-cajon', when: worksOpen, covers: ['obras-lateral'], viejo: true },

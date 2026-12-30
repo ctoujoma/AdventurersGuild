@@ -4,6 +4,7 @@
  * la boca de la cueva, los pinares quemados), su tiempo, la hora (J5) y un muñeco por enemigo de la
  * pelea (el jefe calcado y sus esbirros), con su línea (CB8).
  */
+import { estafermo } from '../art/estafermo';
 import { bossFoeArt } from '../art/bossCalco';
 import { crecido } from '../art/crecido';
 import { bloqueArt } from '../art/hielo';
@@ -256,7 +257,7 @@ export function fichaBarra(
  * del enemigo (o la manada) y sus esbirros, como en «Ver la pelea»; los que se invoquen luego, el
  * dibujo del último esbirro (o del enemigo).
  */
-export function artesExp(game: GameState, f: BossFight): (u: Pick<Unit, 'kind'>) => FoeArt {
+export function artesExp(game: GameState, f: BossFight): (u: Pick<Unit, 'kind' | 'foe'>) => FoeArt {
   const ex = replayNow(game, f);
   const all = ex ? foesOf({ ...ex, mode: 'fight' }) : [];
   const units = f.sim?.setup.units.filter((u) => u.side === 'e') ?? [];
@@ -265,6 +266,7 @@ export function artesExp(game: GameState, f: BossFight): (u: Pick<Unit, 'kind'>)
   let i = 0;
   let j = 0;
   return (u) => {
+    if (u.foe === 'muneco_paja') return estafermo;
     const art =
       u.kind === 'esbirro'
         ? (all[Math.min(main + j++, all.length - 1)] ?? all[0])
