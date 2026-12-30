@@ -1114,6 +1114,12 @@ la tabla):
   Maqueta creada (30 dic), esperando respuestas: https://claude.ai/artifact/91xK9LcBPu7EF51Y7m5CtR. Medido (3.683
   encargos simulados, niveles 3–15, mismos héroes cambiando solo el tipo de arma): en las peleas igualadas (promesa del 25
   al 90 %) se gana el 85 % a favor, el 76 igual y el 60 en contra; en las fáciles, 99,9, 99,4 y 97,5.
+  **Enemigo y texto no siempre casan** (30 dic, 6.000 encargos generados; propuesto, sin decidir): `foeOf` lo saca buscando
+  palabras en el título y el texto. De los encargos con pelea segura (73 %), el 7 % saca otra familia («celoso» da «oso»,
+  «mañana» da «araña», «los Cardo» y la palabra «ermita» del lugar dan bandidos, «los muertos del cementerio» da alimañas)
+  y el 17 % otra especie (osos, jabalí, perro y gato salen como lobos; el grifo, como trol; avispas y murciélagos, como
+  ratas, arañas o limos). Propuesta: que cada amenaza lleve apuntado su enemigo y que el lugar no cuente. Con hoja ya
+  hecha: oso, oso pardo, jabalí y culebra. Sin ella: grifo, avispas, murciélagos, perro, gato y orcos.
 - **Asaltar nosotros** (usuario, 30 dic): bases de bandidos con sus salas y, después, tabernas de amigos; de paso, pulir el
   asalto de hoy. Es la F5 de `encargos/combate.md`. Lo lleva otra sesión, desde la propuesta.
 - **Maestrías de arma:** hechas (PR #440, en `main`). Efectos, ficha
