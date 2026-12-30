@@ -774,10 +774,10 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   El 4 guarda la pared con dibujo del 3 y suma dosel de lana, respaldo y farolillo en cada cama, colcha de retales,
   cortinas, seis velas y alfombra tejida, con madera tallada en vez de oro. El 5 es el 4 de noche (estrellas y luna), con
   la misma litera y un piso más. Quien duerme queda dentro del marco y con su manta.
-- **Veteranos, servicio y enfermería 4 — Rehechos (30 dic):** con la regla del dormitorio (pedido del usuario). Los tres
+- **Veteranos, servicio y enfermería 4 — Aprobado (30 dic):** con la regla del dormitorio (pedido del usuario). Los tres
   guardan la pared del 3 con madera tallada. Veteranos: roble, mantas de lana con pieles, respaldo, farolillo y armadura
   de gala. Servicio: pino con un corazón, colcha y jarapa de retales, visillos y guirnalda. Enfermería: blanca y limpia,
-  catres con cabecero y un solo jardín pintado. Falta su visto bueno.
+  catres con cabecero y un solo jardín pintado.
 - **Panel de colores — Decidido (30 dic) y hecho:** entre el de antes y la A: seis por fila (cuatro filas), con
   aire y sin nombres; primero los que se tienen; los que faltan, a todo color con un candado. Al tocar uno se ve en la
   sala y debajo sale qué hay que hacer y cuánto se lleva (`unlockProgress`).
