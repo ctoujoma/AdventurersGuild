@@ -1111,6 +1111,9 @@ la tabla):
 - **El arma al elegir encargo** (usuario, 24 dic). Contra jefes, hecho: cuenta en el riesgo y en el grupo sugerido (#427),
   y el aviso de que la historia acaba en jefe, con su cara y el paso (#459). Falta, y debatirlo antes: que cuente en los
   encargos normales con pelea, marcar en la hoja quién va a favor o en contra, y el mensaje de Fausto al perder.
+  Maqueta creada (30 dic), esperando respuestas: https://claude.ai/artifact/91xK9LcBPu7EF51Y7m5CtR. Medido (3.683
+  encargos simulados, niveles 3–15, mismos héroes cambiando solo el tipo de arma): en las peleas igualadas (promesa del 25
+  al 90 %) se gana el 85 % a favor, el 76 igual y el 60 en contra; en las fáciles, 99,9, 99,4 y 97,5.
 - **Asaltar nosotros** (usuario, 30 dic): bases de bandidos con sus salas y, después, tabernas de amigos; de paso, pulir el
   asalto de hoy. Es la F5 de `encargos/combate.md`. Lo lleva otra sesión, desde la propuesta.
 - **Maestrías de arma:** hechas (PR #440, en `main`). Efectos, ficha
