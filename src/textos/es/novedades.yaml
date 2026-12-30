@@ -4,6 +4,7 @@ ui:
   cerrar: "Cerrar las novedades"
   ver_guia: "Ver la guía"
   entendido: "¡Entendido!"
+  ahora_no: "Ahora no"
 obras-cajon:
   nombre: "Obras renovadas"
   ampliar:
@@ -417,3 +418,8 @@ guia:
   notas:
     titulo: "Lo leído y lo que te falta"
     texto: "También guarda las novedades y las notas de Fausto, con lo que aún no has leído marcado. Si apagaste las notas, ahí puedes volver a recibirlas."
+entreno:
+  nombre: "Entrena el combate"
+  prado:
+    titulo: "Fausto te enseña a pelear"
+    texto: "Tres amigos suyos, tres muñecos de paja y lo que hay que saber para mandar en una pelea. No cambia nada de tu partida. Si ahora no te viene bien, está en la Guía del gremio."

@@ -206,6 +206,7 @@ movimientos_propios:
   mordisco: "Mordisco"
   piel_piedra: "Piel de piedra"
   levanta: "Levanta a los suyos"
+  palo: "Palazo"
 
 # El rótulo al pasar un jefe de fase (a media vida).
 fases:
@@ -543,3 +544,41 @@ armas:
     varita: "varita"
     punos: "puños"
     escudo: "escudo"
+# El entrenamiento, el tutorial del combate (`ui/Entreno.tsx`): lo que dice Fausto en cada paso. Entre
+# asteriscos, en negrita.
+entreno:
+  muneco: "Muñeco"
+  donde: "En el prado de detrás de la taberna"
+  saltar: "Saltar el tutorial"
+  vamos: "Vamos"
+  repetir: "Repetir"
+  hecho: "Hecho"
+  blanco:
+    titulo: "Antes de empezar"
+    texto: "Estos tres, amigos míos, te echan una mano. Toca a uno y luego a un muñeco, y *irá a por ese*. Cuando estéis, *¡Listo!*"
+  especial:
+    titulo: "El especial"
+    texto: "Pegan solos, no hace falta que les grites. Pero cuando su botón *brilla*, tiene lista su mejor maña. *Tócalo.*"
+  parar:
+    titulo: "¡Que gira el palo!"
+    texto: "¿Ves el anillo que se cierra? Es el golpe que prepara. Quien puede pararlo tiene un *escudo de ese mismo color*. *¡Tócalo antes de que se cierre!*"
+  ficha:
+    titulo: "Lo que lleva cada uno"
+    texto: "*Mantén pulsado* a uno de los tuyos y verás qué sabe hacer. Suelta cuando lo hayas leído."
+  arrastra:
+    titulo: "Cambiar de rival"
+    texto: "A media pelea también mandas tú: *arrastra* a un héroe hasta el muñeco que quieras y se irá a por él."
+  libre:
+    titulo: "Acábala tú"
+    texto: "Ya sabes lo que hay que saber. Y si un día no te apetece mandar, con *Auto* se apañan solos. Hala, a sacarles la paja."
+  # Lo que suelta al acertar, sin parar la pelea.
+  bravo:
+    especial: "¡Eso es! Menuda maña."
+    parar: "¡Parado! Así se hace."
+    arrastra: "Eso es. Todos a una."
+  gana:
+    titulo: "¡Bien peleado!"
+    texto: "Ni en mis buenos tiempos. Si algún día se te olvida algo, lo tienes todo en la *Guía del gremio*."
+  pierde:
+    titulo: "Otra vez será"
+    texto: "Tumbado por un muñeco de paja… No se lo cuento a nadie. Repítelo cuando quieras desde la *Guía del gremio*."

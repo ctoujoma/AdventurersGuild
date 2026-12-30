@@ -112,11 +112,14 @@ import { MESSENGER_ID, STRANGER_ID } from '../world/scene';
 import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
 import { NewsSlides } from './NewsSlides';
+import { Entreno } from './Entreno';
 import { GuideCards } from './GuideCards';
+import { leccionesVistas, verLeccion } from './leyenda';
+import { LECCION_ENTRENO, peleaEntreno, tocaEntreno } from '../core/entreno';
 import { GuiaGremio } from './GuiaGremio';
 import { cartaPorAbrir, encargoDeCarta, esRecordatorio, historiaDe } from '../core/cartas';
 import { faltaCronista, esDelCronista } from '../core/cronista';
-import { pendingNews, seenWith } from '../core/novedades';
+import { AVISO_ENTRENO, pendingNews, seenWith } from '../core/novedades';
 import { loadNewsSeenHere, saveNewsSeenHere } from '../platform/news';
 import type { GuideId } from '../data/guides';
 import { Panel } from './Panel';
@@ -405,6 +408,8 @@ export function App() {
     sorpresa?: boolean;
     /** La han buscado ellos: se colocan siempre. */
     buscada?: boolean;
+    /** El entrenamiento (`Entreno.tsx`): al acabarlo o saltarlo, sigue lo que iba a pasar. */
+    entreno?: { luego?: () => void };
   } | null>(null);
   const [card, setCard] = useState<string | null>(null);
   /** La ventana de El Roble (con Beta), con la clase y el nodo que enseña. */
@@ -851,12 +856,28 @@ export function App() {
     };
   }, [screen]);
 
+  /** Al entrenamiento del combate; `luego`, lo que sigue al acabarlo o saltarlo. */
+  const entrena = (luego?: () => void) => {
+    setGuiaOpen(false);
+    setSettingsOpen(false);
+    audio.play('horn');
+    const entreno = luego ? { luego } : {};
+    setWatching({ fight: peleaEntreno().fight, dawn: false, prueba: true, entreno });
+  };
+  /** La primera pelea que se va a jugar: antes, el entrenamiento. False si ya está visto (o no toca). */
+  const antesEntrena = (luego: () => void): boolean => {
+    if (!settings.beta || !tocaEntreno(gameRef.current, leccionesVistas())) return false;
+    entrena(luego);
+    return true;
+  };
+
   /**
    * Ante el jefe: «Ver la pelea» la juega (el resultado sale de la pelea, con las órdenes del
    * jugador); «Que se las apañen» la resuelve ya, sola.
    */
   const facBoss = (id: string, watch: boolean) => {
     setBossWait(null);
+    if (watch && antesEntrena(() => facBoss(id, watch))) return;
     const s = gameRef.current;
     const m = s.missions.find((x) => x.id === id);
     const boss = m && bossOf(m.quest);
@@ -1588,6 +1609,7 @@ export function App() {
     if (!settings.beta || !p || !FIGHT_EVENTS.includes(p.kind)) return false;
     const fight = pendingFight(s, id);
     if (!fight) return false;
+    if (antesEntrena(() => juegaExp(gameRef.current, id, sorpresa))) return true;
     audio.play('horn');
     setWatching({ fight, dawn: false, playExp: id, sorpresa, buscada: p.tras === 'oso' });
     return true;
@@ -1603,6 +1625,12 @@ export function App() {
     if (e?.pending?.kind === 'emboscada' && antes === e.id) juegaExp(game, e.id, true);
   }, [game, expId, watching, card, settingsOpen, guiaOpen]);
   const closeWatch = () => {
+    if (watching?.entreno) {
+      verLeccion(LECCION_ENTRENO);
+      setWatching(null);
+      watching.entreno.luego?.();
+      return;
+    }
     if (watching?.dawn) setDawnChip(gameRef.current.day);
     // Vista (o jugada) entera: la tira de la expedición ya la pinta acabada.
     const seed = watching?.fight.sim?.setup.seed;
@@ -1691,6 +1719,7 @@ export function App() {
     const live = !skip && due && scene.current && !before.over;
     // La noche normal cae con lo abierto delante (la escena oscurece detrás); solo el asalto
     // (hay que verlo) y los saltos del tutorial (los pide el jugador) dejan la pantalla libre.
+    if (live && antesEntrena(() => endDay())) return;
     if (skip || live) clearScreen();
     if (live) {
       const rng = new Rng(raidSeed(before));
@@ -2103,6 +2132,8 @@ export function App() {
       : null;
   /** Un aviso, visto: con él, los más nuevos que ya cuenta (no se repite lo mismo). */
   const leeAviso = (id: string) => {
+    // Ya le han invitado a entrenar: no le salta luego antes de pelear.
+    if (id === AVISO_ENTRENO) verLeccion(LECCION_ENTRENO);
     const ids = seenWith(id);
     for (const x of ids) {
       dispatch({ type: 'newsSeen', id: x });
@@ -3779,6 +3810,10 @@ export function App() {
             // diapositiva (con la del anterior, más allá de las suyas, se rompía y no se cerraba).
             key={news}
             id={news}
+            onEntrena={() => {
+              leeAviso(news);
+              entrena();
+            }}
             onClose={(guide) => {
               audio.play('close');
               leeAviso(news);
@@ -3786,7 +3821,16 @@ export function App() {
             }}
           />
         )}
-        {newsGuide && <GuideCards guide={newsGuide} onClose={() => setNewsGuide(null)} />}
+        {newsGuide && (
+          <GuideCards
+            guide={newsGuide}
+            onClose={() => setNewsGuide(null)}
+            onEntrena={() => {
+              setNewsGuide(null);
+              entrena();
+            }}
+          />
+        )}
         {game.over && !dawnOpen && screen === 'game' && <GameOver game={game} onNew={restart} />}
       </div>
       {/* En el modo obras, la cinta manda: sin pestañas, más escena. */}
@@ -3860,7 +3904,9 @@ export function App() {
         !settings.beta && (
           <ExpFightReplayViejo game={game} fight={watching.fight} onClose={closeWatch} />
         )}
+      {watching?.entreno && <Entreno onSal={closeWatch} />}
       {watching &&
+        !watching.entreno &&
         // Con Beta, «Ver la pelea» de una expedición o de un encargo va también a la pelea de los
         // jefes (la de en directo, como repetición): con las líneas, los gestos y lo demás nuevo.
         (settings.beta ||
@@ -4212,6 +4258,7 @@ export function App() {
           onAviso={leeAviso}
           onAct={dispatch}
           onClose={() => setGuiaOpen(false)}
+          onEntrena={() => entrena()}
           atras={guiaAtras}
         />
       )}

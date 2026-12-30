@@ -26,6 +26,8 @@ interface Props {
   onAviso: (id: string) => void;
   onAct: (a: Action) => void;
   onClose: () => void;
+  /** Al entrenamiento del combate (`Entreno.tsx`). */
+  onEntrena: () => void;
   /** Escape y el botón «atrás»: dan un paso atrás (la tarjeta, el apartado y, al final, la guía). */
   atras: RefObject<() => void>;
 }
@@ -35,7 +37,7 @@ interface Props {
  * notas de Fausto, los avisos de novedades y el glosario). Se abre desde el Gremio, el engranaje y
  * Ajustes. Leer no cambia la partida: solo marca lo leído.
  */
-export function GuiaGremio({ game, leidos, onAviso, onAct, onClose, atras }: Props) {
+export function GuiaGremio({ game, leidos, onAviso, onAct, onClose, onEntrena, atras }: Props) {
   const [vista, setVista] = useState<Vista>('lista');
   const [guide, setGuide] = useState<GuideId | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -165,13 +167,17 @@ export function GuiaGremio({ game, leidos, onAviso, onAct, onClose, atras }: Pro
       </article>
       {guide && (
         <Encima>
-          <GuideCards guide={guide} onClose={() => setGuide(null)} />
+          <GuideCards guide={guide} onClose={() => setGuide(null)} onEntrena={onEntrena} />
         </Encima>
       )}
       {aviso && (
         <Encima>
           <NewsSlides
             id={aviso}
+            onEntrena={() => {
+              cierraAviso();
+              onEntrena();
+            }}
             onClose={(g) => {
               cierraAviso();
               if (g) setGuide(g);

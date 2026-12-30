@@ -121,5 +121,7 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   `src/assets/novedades/visitas-*.jpg`, de `tools/shots/visitas-novedades.mjs`.
 - `guia` (29 dic, sin `when`): la guía del gremio: dónde está, repasar los tutoriales y lo leído y sin leer (novedades y
   notas de Fausto). Imágenes propias `src/assets/novedades/guia-*.jpg`, de `tools/shots/guia-novedades.mjs`.
+- `entreno` (30 dic, con Beta): invita a entrenar el combate con Fausto. Lleva `entreno: true`: acaba en «Entrenar» o
+  «Ahora no». Fotos: `tools/shots/entreno-novedades.mjs`.
 
 Los avisos se pueden releer en la guía del gremio. Si uno deja de enseñar algo útil, ponle `viejo: true` en `AVISOS`: sale de esa lista.

@@ -18833,6 +18833,125 @@ body:has(.tut-focus) > .confirm-backdrop {
   display: none;
 }
 
+/* El entrenamiento, el tutorial del combate (`ui/Entreno.tsx`). */
+.entreno {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  --entreno-velo: rgb(14 12 20 / 0.12);
+}
+.entreno .fight {
+  position: absolute;
+}
+/* La nota de Fausto, arriba: los botones y las tarjetas están abajo. */
+.entreno .notebook.entreno-nota {
+  position: absolute;
+  top: 64px;
+  bottom: auto;
+  z-index: 90;
+}
+/* Ni su cartel ni su cuenta: aquí no hay prisa. */
+.entreno .fpausa-cartel,
+.entreno .fpausa-cuenta {
+  display: none;
+}
+.entreno-salta {
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--rust);
+  text-decoration: underline;
+}
+/* Lo que hay que tocar: un aro que late; lo demás, algo más oscuro. */
+.entreno-foco {
+  position: fixed;
+  z-index: 85;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--lemon),
+    0 0 0 200vmax var(--entreno-velo);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: entreno-late 0.7s steps(3) infinite alternate;
+}
+@keyframes entreno-late {
+  to {
+    box-shadow:
+      0 0 0 7px var(--lemon),
+      0 0 0 200vmax var(--entreno-velo);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entreno-foco {
+    animation: none;
+  }
+}
+.entreno-bravo {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  z-index: 80;
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--lemon);
+  background: var(--sombra-fuerte);
+  font:
+    400 20px/1.2 'Pixelify Sans',
+    monospace;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.entreno-fin {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  background: var(--sombra-fuerte);
+}
+.entreno-fin .notebook.entreno-nota {
+  top: 28%;
+}
+/* Con la ficha abierta, la nota se aparta. */
+.entreno.is-leyendo .entreno-nota {
+  visibility: hidden;
+}
+/* El aviso del enemigo, en el paso de parar: solo el aro. */
+.entreno-foco.is-aviso {
+  box-shadow: 0 0 0 3px var(--lemon);
+  animation: none;
+}
+/* Los colores de las reacciones, en vez de una captura (`ui/GuideCards.tsx`). */
+.guide-colores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  height: 100%;
+  align-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px;
+  list-style: none;
+  background: var(--ink);
+}
+.guide-colores li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--papel);
+  line-height: 1.2;
+}
+.guide-colores i {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.guide-colores b {
+  display: block;
+}
+
 /* ---------- Modo rendimiento ---------- */
 /* Desenfocar lo de detrás obliga a la gráfica a rehacerlo en cada fotograma de la taberna: aquí, no,
    y los fondos van más llenos para que se lea igual. */

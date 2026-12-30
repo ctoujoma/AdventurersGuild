@@ -4,6 +4,7 @@ ui:
   cerrar: "Close what's new"
   ver_guia: "See the guide"
   entendido: "Got it!"
+  ahora_no: "Not now"
 obras-cajon:
   nombre: "Building, reworked"
   ampliar:
@@ -416,3 +417,8 @@ guia:
   notas:
     titulo: "What you've read and what's left"
     texto: "It also keeps what's new and Fausto's notes, with the unread ones marked. If you turned the notes off, you can start getting them again there."
+entreno:
+  nombre: "Combat training"
+  prado:
+    titulo: "Fausto teaches you to fight"
+    texto: "Three friends of his, three straw dummies and all you need to know to lead a fight. It changes nothing in your game. If now's not a good time, it's in the Guild guide."

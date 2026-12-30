@@ -23,6 +23,9 @@ export interface Aviso {
   viejo?: boolean;
 }
 
+/** El que invita a entrenar el combate a quien ya jugaba (`core/entreno.ts`). */
+export const AVISO_ENTRENO = 'entreno';
+
 /** Del más viejo al más nuevo; un id no se cambia nunca (se guarda en las partidas). */
 export const AVISOS: readonly Aviso[] = [
   { id: 'obras-cajon', when: worksOpen, covers: ['obras-lateral'], viejo: true },
@@ -81,6 +84,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'visitas', when: (s) => nivelPalomar(s) > 0 },
   // La guía del gremio: todo lo que explica el juego, para repasarlo.
   { id: 'guia' },
+  // El entrenamiento del combate: invita a probarlo a quien ya jugaba (solo con Beta).
+  { id: AVISO_ENTRENO, when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */
