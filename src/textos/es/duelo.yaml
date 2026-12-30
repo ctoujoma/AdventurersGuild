@@ -8,6 +8,8 @@ prototipo: "Prototipo"
 nombre: "Tu nombre"
 # El nombre del rival de prácticas.
 maquina: "El muñeco de paja"
+# En la pelea se ve solo la primera palabra: que sea la clase.
+muneco: "{clase} de paja"
 menu:
   crea: "Invitar a un amigo"
   crea_que: "Te da un código para mandárselo."

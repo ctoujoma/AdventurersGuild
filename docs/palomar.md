@@ -114,7 +114,7 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
   abajo. Debajo, su MVP, su mejor sanador, tu MVP y sus cifras del mes. El MVP de un duelo es quien más vida ha quitado y
   curado de su grupo. Se apunta en cada duelo acabado, desde cualquier nivel; de los de antes solo hay ganados y perdidos.
 - **Los nombres** (28 de diciembre): dos palabras para todo. **Duelo en directo**, jugáis los dos; **Practicar**, juegas
-  contra el juego (el muñeco de paja o el grupo de un amigo). Las plantas se llaman como sus pestañas (Amigos, Noticias,
+  contra el juego (el muñeco de paja, con un grupo de muñecos con el arma de su clase, o el grupo de un amigo). Las plantas se llaman como sus pestañas (Amigos, Noticias,
   Grupo y Cesta) y «echar los postigos» es «Desconectarme». En el código y en los apuntes de aquí siguen `nidos`,
   `posta`, `mesa`, `envios` y `postigos`.
 
