@@ -43,6 +43,8 @@ import { Rng } from './rng';
 import { EXP_EVENTS } from '../data/expEvents';
 import { msg } from '../textos';
 
+/** Los minutos de un día de viaje con todos jugando: los de la taberna a x1 (el puente lleva el suyo, `DIA_VIVO`). */
+export const DIA_MIN = Math.round(DAY_SECONDS / 60);
 /** Las raciones por cabeza que se pueden llevar. */
 export const RACIONES = { min: 3, max: 20, serie: 8 } as const;
 /** Las peleas que se guardan enteras (para verlas); de las de antes queda su línea del diario. */

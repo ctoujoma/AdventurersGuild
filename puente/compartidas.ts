@@ -10,7 +10,10 @@
 import type { CableBuzon, Cara, DeBuzon } from './buzon';
 import type { Almacen } from './sala';
 
-/** Los segundos de un día de viaje con todos jugando (los de la taberna a x1), y lo que corre si falta alguien. */
+/**
+ * Los segundos de un día de viaje con todos jugando y lo que corre si falta alguien. Son los del juego
+ * (`DAY_SECONDS`, `AWAY_DAY_SECONDS`), que el puente no lee: si dejan de coincidir, falla una prueba.
+ */
 export const DIA_VIVO = 360;
 export const LENTO = DIA_VIVO / 86_400;
 /** Cuántos héroes caben, en cuántas se puede estar a la vez, y cuántas invitaciones pueden esperarle. */

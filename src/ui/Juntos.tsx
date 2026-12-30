@@ -6,7 +6,16 @@
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { CABEN, MAX_COMPARTIDAS, MAX_INVITADOS, libres, type Va } from '../../puente/compartidas';
 import { audio } from '../audio/audio';
-import { RACIONES, bebe, comoPartida, diaDe, pide, pregunta, type Viaje } from '../core/compartida';
+import {
+  DIA_MIN,
+  RACIONES,
+  bebe,
+  comoPartida,
+  diaDe,
+  pide,
+  pregunta,
+  type Viaje,
+} from '../core/compartida';
 import { HEADINGS, headingOpen } from '../core/expedition';
 import type { BossFight, Compartida, GameState, Heading } from '../core/model';
 import type { Action } from '../core/game';
@@ -432,7 +441,7 @@ export function HojaJuntos({
           <h4 class="qs-sub">{t('compartida.hoja.como')}</h4>
           <ul class="juntos-como">
             {(['como_1', 'como_2', 'como_3'] as const).map((k) => (
-              <li key={k}>{t(`compartida.hoja.${k}`)}</li>
+              <li key={k}>{t(`compartida.hoja.${k}`, { min: DIA_MIN })}</li>
             ))}
           </ul>
         </div>
@@ -534,7 +543,7 @@ export function VisorJuntos({
                 : vivo
                   ? 'compartida.visor.vivo'
                   : 'compartida.visor.lento',
-              nombres(vivo ? demas : ausentes),
+              { ...nombres(vivo ? demas : ausentes), min: DIA_MIN },
             )}
           </p>
         ),

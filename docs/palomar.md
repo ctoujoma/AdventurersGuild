@@ -186,7 +186,8 @@ decidió el usuario:
   puede verla, sin jugarla.
 - **Sin final fijado:** siguen hasta que algo o una decisión los hace volver.
 - **El paso:** con todos en el juego, como a x1 (un día, seis minutos). Si falta alguno, a tiempo real (un día, un día de
-  verdad), y se dice.
+  verdad), y se dice. Sale de `DAY_SECONDS`; el puente lleva su copia (`DIA_VIVO`) y una prueba avisa si no coinciden.
+  Si algún día se cambia, mirar los viajes en marcha: su reloj va en segundos.
 - **Encuentros y decisiones:** se avisa a quien esté; si están varios, votan, y si empatan, al azar.
 - **Seis héroes entre todos**, los que cada uno quiera o pueda. Mientras tanto están fuera, como en cualquier otra.
 - **Con varios amigos** (usuario: «añade tres amigos»): se invita hasta a tres (`MAX_INVITADOS`), cuatro tabernas en

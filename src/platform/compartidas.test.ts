@@ -6,10 +6,13 @@ import {
   DURA_VIAJE,
   libres,
   LENTO,
+  DIA_VIVO,
   MAX_COMPARTIDAS,
   MAX_VIAJE,
   PULSO,
 } from '../../puente/compartidas';
+import { AWAY_DAY_SECONDS, DAY_SECONDS } from '../core/balance';
+import { HOUR } from '../core/expedition';
 import { newGame, reduce } from '../core/game';
 import { generateHero } from '../core/generate';
 import type { ExpLine, GameState } from '../core/model';
@@ -128,6 +131,11 @@ describe('expedición con amigos, en el puente', () => {
     expect(entra.datos(ANA).get('juntos:x')).toBeNull();
   });
 
+  it('el paso del puente es el del juego: si cambia lo que dura un día, hay que cambiar los dos', () => {
+    expect(DIA_VIVO).toBe(DAY_SECONDS);
+    expect(LENTO).toBe(DAY_SECONDS / AWAY_DAY_SECONDS);
+  });
+
   it('con todos jugando corre como la taberna; si falta uno, a tiempo real', async () => {
     const { entra, con, ana, leo } = await va();
     await entra.pasa(60_000);
@@ -139,7 +147,7 @@ describe('expedición con amigos, en el puente', () => {
     // Un día de verdad, un día de viaje.
     await con('Leo', LEO, [ANA]);
     expect(ana.va().vivo).toBe(true);
-    expect(ana.va().seg).toBeCloseTo(60 + 360);
+    expect(ana.va().seg).toBeCloseTo(60 + DIA_VIVO);
     // Detrás de otra app es como no estar.
     await ana.soy_(false);
     expect(leo.va().seg).toBeGreaterThan(0);
@@ -444,11 +452,11 @@ describe('expedición con amigos, en los juegos', () => {
       expect(g.s.compartidas![0]!.va).toBe(true);
       expect(g.mia.viaje!.e.heroIds).toEqual(['0.h1', '0.h2', '0.h3', '1.h1', '1.h2']);
     }
-    // Una hora de viaje cada 15 s, y la ven los dos.
-    await pasa(15_000);
+    // Hora a hora, y la ven los dos.
+    await pasa(HOUR * 1000);
     expect(a.mia.viaje!.e.hours).toBe(1);
     expect(b.mia.viaje).toEqual(a.mia.viaje);
-    for (let i = 0; i < 400 && a.s.compartidas!.length; i++) await pasa(15_000);
+    for (let i = 0; i < 400 && a.s.compartidas!.length; i++) await pasa(HOUR * 1000);
     for (const g of [a, b]) {
       expect(g.s.compartidas).toEqual([]);
       expect(g.s.heroes.every((h) => h.status === 'ok' || h.status === 'herido')).toBe(true);
@@ -467,7 +475,7 @@ describe('expedición con amigos, en los juegos', () => {
     await b.yo.acepta(b.s, b.mia, ['h1'], b.sale);
     await asienta();
     a.yo.tic = () => {};
-    await pasa(15_000);
+    await pasa(HOUR * 1000);
     expect(b.mia.viaje!.e.hours).toBe(0);
     await pasa(6000);
     expect(b.mia.viaje!.e.hours).toBe(1);

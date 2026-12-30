@@ -49,7 +49,8 @@ hoja:
   van: "Van con {con}"
   como: "Cómo funciona"
   como_1: "Se van hasta que decidáis que vuelvan, se queden sin raciones o alguien salga malherido."
-  como_2: "Si estáis todos en el juego, un día de viaje dura seis minutos. Si falta alguien, un día de verdad."
+  # {min}: lo que dura un día de juego a x1.
+  como_2: "Si estáis todos en el juego, un día de viaje dura {min, plural, one {# minuto} other {# minutos}}. Si falta alguien, un día de verdad."
   como_3: "Pueden volver heridos, pero nadie muere. Lo que traigan se reparte a partes iguales."
   faltan: "En tu despensa hay {hay} raciones y hacen falta {n}."
   # {n}: los héroes (-1: aún no hay a quién); {k}: los amigos.
@@ -59,7 +60,7 @@ hoja:
 # El visor.
 visor:
   # Quién está y a qué paso va.
-  vivo: "{n, plural, one {{con} está en el juego} other {{con} están en el juego}}: un día de viaje dura seis minutos."
+  vivo: "{n, plural, one {{con} está en el juego} other {{con} están en el juego}}: un día de viaje dura {min, plural, one {# minuto} other {# minutos}}."
   lento: "{n, plural, one {{con} no está} other {{con} no están}}: el viaje va a tiempo real, un día de viaje por cada día de verdad."
   sin_red: "Sin conexión: verás lo que ha pasado cuando vuelva."
   de: "de {con}"

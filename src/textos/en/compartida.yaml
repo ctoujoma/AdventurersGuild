@@ -46,7 +46,7 @@ hoja:
   van: "They go with {con}"
   como: "How it works"
   como_1: "They keep going until you decide they come back, they run out of rations or someone is badly hurt."
-  como_2: "With all of you in the game, a day of travel takes six minutes. If anyone is missing, a real day."
+  como_2: "With all of you in the game, a day of travel takes {min, plural, one {# minute} other {# minutes}}. If anyone is missing, a real day."
   como_3: "They may come back hurt, but nobody dies. Whatever they bring is split evenly."
   faltan: "Your larder has {hay} rations and you need {n}."
   invita: "{n, plural, =-1 {Choose with whom} =0 {Choose who goes} other {{k, plural, one {Invite {con}} other {Invite # friends}}}}"
@@ -55,7 +55,7 @@ hoja:
 # The viewer.
 visor:
   # Who's here and how fast it goes.
-  vivo: "{n, plural, one {{con} is in the game} other {{con} are in the game}}: a day of travel takes six minutes."
+  vivo: "{n, plural, one {{con} is in the game} other {{con} are in the game}}: a day of travel takes {min, plural, one {# minute} other {# minutes}}."
   lento: "{n, plural, one {{con} isn't here} other {{con} aren't here}}: the trip runs in real time, one day of travel for each real day."
   sin_red: "No connection: you'll see what happened once it's back."
   de: "{con}'s"
