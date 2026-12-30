@@ -7,7 +7,7 @@
 import type { Sex } from '../../core/model';
 import { Group, PlaneGeometry, Vector3, type Mesh, type ShaderMaterial, type Texture } from 'three';
 import { P, type Ramp } from '../../art/palette';
-import { patchwork } from './salas/camas';
+import { folkPatch, patchwork } from './salas/piezas';
 import { PixelBuffer, alpha } from '../../art/pixel';
 import {
   FEET_Y,
@@ -567,6 +567,8 @@ const UPS = QUILTS + 2;
 const POST = 5;
 /** Lo que se corre a quien duerme en una litera, para que quede dentro del marco. */
 const TUCK = 4;
+/** Lo mismo en el catre, para que no tape el cabecero. */
+const COT_TUCK = 3;
 
 /** Cuántos fotogramas tiene cada cosa, en el orden del atlas. */
 const SIZES = {
@@ -993,12 +995,17 @@ function readCell(front: PixelBuffer, turn: boolean): PixelBuffer {
   return b;
 }
 
+type Patches = (b: PixelBuffer, x: number, y: number, w: number, q: Ramp) => void;
+/** Los retales de la manta de un nivel, si los lleva: la del servicio (0) y las del 4 y el 5. */
+const patchOf = (lvl: number): Patches | undefined =>
+  lvl === 0 ? folkPatch : lvl === 4 || lvl === 5 ? patchwork : undefined;
+
 /** La manta de una litera sobre quien duerme (de poste a poste, sin taparlos); o la de retales. */
-function cover(b: PixelBuffer, x: number, y: number, q: Ramp, patches: boolean) {
+function cover(b: PixelBuffer, x: number, y: number, q: Ramp, patches?: Patches) {
   b.rect(x + POST, y, 18, 6, q[2]!);
   b.hline(x + POST, y, 18, q[3]!);
   b.hline(x + POST, y + 5, 18, q[1]!);
-  if (patches) patchwork(b, x + POST + 1, y + 1, 16, q);
+  patches?.(b, x + POST + 1, y + 1, 16, q);
 }
 
 /**
@@ -1105,12 +1112,12 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
     const x = i * CELL;
     // El herido, con su venda (aunque no quepa en un catre y duerma en una litera).
     b.blit(h.marks.injured ? spr.bed : spr.sleep, x + TUCK, 0);
-    cover(b, x, 12, q, i >= F.sleep + 4 && i < F.sleep + QUILTS);
+    cover(b, x, 12, q, patchOf(i - F.sleep));
   }
   const x = F.cot * CELL;
-  b.blit(spr.bed, x, 0);
-  b.rect(x + 4, 14, 20, 4, P.white);
-  b.hline(x + 4, 17, 20, P.mist);
+  b.blit(spr.bed, x + COT_TUCK, 0);
+  b.rect(x + 7, 14, 17, 4, P.white);
+  b.hline(x + 7, 17, 17, P.mist);
   // En el jergón del servicio: una manta parda de lana.
   const m = F.mat * CELL;
   b.blit(h.marks.injured ? spr.bed : spr.sleep, m, 0);
@@ -1139,14 +1146,15 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
     }
   };
   for (const { up, q } of quilts)
-    sitUp(up, (x, d) => cover(b, x, 12 + d, q, up >= F.up + 4 && up < F.up + QUILTS), 12, TUCK);
+    sitUp(up, (x, d) => cover(b, x, 12 + d, q, patchOf(up - F.up)), 12, TUCK);
   sitUp(
     F.up + QUILTS,
     (x, d) => {
-      b.rect(x + 4, 14 + d, 20, 4, P.white);
-      b.hline(x + 4, 17 + d, 20, P.mist);
+      b.rect(x + 7, 14 + d, 17, 4, P.white);
+      b.hline(x + 7, 17 + d, 17, P.mist);
     },
     14,
+    COT_TUCK,
   );
   sitUp(
     F.up + QUILTS + 1,
@@ -1782,7 +1790,8 @@ export class Crowd {
     // más abajo.
     const bunk = a.goal?.bed?.kind === 'litera' || a.edge?.bed.kind === 'litera';
     const nudge = bunk ? 0 : 2;
-    const tuck = bunk ? TUCK : 0;
+    const cot = a.goal?.bed?.kind === 'catre' || a.edge?.bed.kind === 'catre';
+    const tuck = bunk ? TUCK : cot ? COT_TUCK : 0;
     return {
       x: f.left + ((up ? 8 : 6) + tuck) / k,
       y: f.bottom - TALL / k + (up ? UP_DROP + 6 : 8) / k,

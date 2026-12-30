@@ -11,7 +11,7 @@ import { stoneWall } from '../../paint';
 import * as Prop from '../../props';
 import { W } from './kit';
 import { gem, stamp } from './maestras-kit';
-import { candleOn, cheese, jar, loaf } from './piezas';
+import { candleOn, cheese, jar, loaf, folkPatch, patchwork } from './piezas';
 import type { Cloth } from './tintes';
 
 const RAINBOW: readonly Cloth[] = TINT_IDS.map((id) => TINTS[id].ramp);
@@ -70,35 +70,35 @@ export function honorLectern(c: Cloth): PixelBuffer {
   });
 }
 
-/** La armadura de gala: acero bruñido con filos de oro, penacho y faldón del color. */
+/** La armadura de gala: acero bruñido con filos de latón viejo, penacho y faldón del color. */
 export function paradeArmor(c: Cloth): PixelBuffer {
   return Prop.piece(18, 32, (p) => {
     p.rect(4, 29, 10, 3, W[3]!);
-    p.hline(4, 29, 10, P.gold);
+    p.hline(4, 29, 10, P.tan);
     p.rect(8, 22, 2, 7, W[4]!);
     // El faldón, de dos colores.
     for (let y = 19; y < 27; y++) {
       const hw = 4 + Math.floor((y - 19) / 3);
-      p.hline(9 - hw, y, hw, c[2]);
-      p.hline(9, y, hw, c[1]);
+      p.hline(9 - hw, y, hw, c[1]);
+      p.hline(9, y, hw, c[0]);
     }
-    p.hline(3, 26, 12, P.gold);
+    p.hline(3, 26, 12, P.tan);
     // El peto y las hombreras.
     p.ellipse(9, 15, 5.5, 5.5, P.steel);
     p.ellipse(7.8, 13.8, 3.6, 4, P.fog);
     p.set(6, 12, P.white);
-    p.vline(9, 11, 8, P.gold);
-    p.hline(5, 19, 8, P.gold);
+    p.vline(9, 11, 8, P.tan);
+    p.hline(5, 19, 8, P.tan);
     for (const x of [3, 15]) {
       p.ellipse(x, 11.5, 3, 2.4, x < 9 ? P.mist : P.fog);
-      p.hline(x - 2, 13, 5, P.gold);
+      p.hline(x - 2, 13, 5, P.tan);
     }
     // El yelmo con el penacho.
     p.ellipse(9, 6, 3.8, 4.2, P.steel);
     p.ellipse(8, 5, 2.4, 2.8, P.mist);
     p.hline(6, 6, 7, P.black);
-    p.vline(9, 6, 4, P.gold);
-    p.hline(6, 9, 7, P.gold);
+    p.vline(9, 6, 4, P.tan);
+    p.hline(6, 9, 7, P.tan);
     for (let k = 0; k < 6; k++) {
       p.set(9 + k, Math.round(0.6 + k * k * 0.2), c[2]);
       p.set(9 + k, Math.round(1.6 + k * k * 0.2), c[1]);
@@ -127,48 +127,52 @@ export function gild(img: PixelBuffer, c: Cloth): PixelBuffer {
 
 // ---------- Enfermería ----------
 
-/** El catre bueno: cabecero tallado con la hoja, colchón mullido y embozo del color. */
-export function carvedCot(q: readonly string[], c: Cloth): PixelBuffer {
+/** El catre bueno: cabecero de tablas con la hoja tallada, dos almohadas y colcha gruesa. */
+export function carvedCot(q: readonly string[]): PixelBuffer {
   return Prop.piece(28, 16, (b) => {
-    b.rect(0, 0, 3, 15, P.white);
-    b.vline(2, 0, 15, P.mist);
-    b.set(1, 3, c[2]);
-    b.set(1, 5, c[1]);
-    b.hline(0, 0, 3, P.gold);
-    b.rect(26, 6, 2, 9, P.white);
-    b.hline(26, 6, 2, P.gold);
-    b.rect(2, 9, 25, 3, P.white);
-    b.hline(2, 11, 25, P.fog);
-    for (let x = 5; x < 25; x += 5) b.set(x, 10, c[2]);
+    for (const x of [2, 24]) b.rect(x, 12, 2, 4, W[3]!);
+    b.rect(2, 9, 25, 3, W[4]!);
+    b.hline(2, 9, 25, W[5]!);
+    b.hline(2, 11, 25, W[2]!);
     b.rect(3, 5, 23, 4, P.white);
     b.hline(3, 8, 23, P.mist);
-    b.rect(3, 2, 7, 4, P.white);
+    b.rect(3, 1, 7, 5, P.white);
     b.hline(3, 5, 7, P.fog);
-    b.rect(17, 4, 9, 5, q[1]!);
-    b.hline(17, 4, 9, q[2]!);
-    b.vline(17, 4, 5, P.white);
-    b.hline(17, 8, 9, P.gold);
-    for (const x of [2, 24]) b.rect(x, 12, 2, 4, P.gold);
+    b.hline(3, 3, 7, P.mist);
+    // La colcha, hasta media cama, con el embozo vuelto.
+    b.rect(14, 4, 12, 5, q[1]!);
+    b.hline(14, 4, 12, q[2]!);
+    b.hline(14, 8, 12, q[0]!);
+    b.rect(13, 4, 2, 5, P.white);
+    b.vline(14, 5, 4, P.mist);
+    for (const x of [17, 21, 25]) b.set(x, 6, q[2]!);
+    // El cabecero y los pies, por delante.
+    b.rect(0, 0, 3, 15, W[4]!);
+    b.vline(0, 0, 15, W[5]!);
+    b.vline(2, 0, 15, W[3]!);
+    b.set(1, 3, P.leaf);
+    b.set(1, 4, P.forest);
+    b.rect(26, 5, 2, 10, W[4]!);
+    b.vline(26, 5, 10, W[5]!);
   });
 }
 
-/** La mesa del boticario mayor: mármol, alambique chico, ramo y el libro. */
+/** La mesa del boticario mayor: nogal con tapa de mármol, alambique chico, ramo y el libro. */
 export function healerMarble(c: Cloth): PixelBuffer {
   return Prop.piece(24, 21, (p) => {
     p.rect(0, 11, 24, 3, P.mist);
     p.hline(0, 11, 24, P.white);
-    p.hline(0, 13, 24, P.amber);
-    p.rect(2, 14, 20, 5, c[1]);
-    p.hline(2, 14, 20, c[0]);
+    p.hline(0, 13, 24, W[4]!);
+    p.rect(2, 14, 20, 5, W[3]!);
+    p.hline(2, 14, 20, W[2]!);
     p.rect(10, 15, 4, 3, P.white);
     p.rect(11, 14, 2, 5, P.white);
-    paw(p, 2, 16, 21);
-    paw(p, 19, 16, 21);
+    for (const x of [2, 19]) p.rect(x, 14, 3, 7, W[4]!);
     candleOn(p, 1, 11, 4);
     p.ellipse(8, 8, 3, 3, P.mist);
     p.ellipse(8, 8.6, 2.2, 1.8, c[2]);
     p.rect(7, 3, 2, 3, P.white);
-    p.line(9, 3, 13, 7, P.gold);
+    p.line(9, 3, 13, 7, P.fog);
     p.rect(12, 7, 3, 4, P.mist);
     p.rect(12, 9, 3, 2, P.cyan);
     // El ramo de manzanilla.
@@ -186,29 +190,30 @@ export function healerMarble(c: Cloth): PixelBuffer {
   });
 }
 
-/** El botiquín de vitrina: arco, columnillas y tarros de loza con luz dentro. */
+/** El botiquín de vitrina: arco de nogal con la cruz y tarros de loza con luz dentro. */
 export function apothecaryCase(c: Cloth): PixelBuffer {
   return Prop.piece(24, 38, (p) => {
     for (let x = 0; x < 24; x++) {
       const k = Math.round(6 * Math.sin((x / 23) * Math.PI));
-      p.vline(x, 7 - k, k + 2, P.white);
-      p.set(x, 7 - k, P.gold);
+      p.vline(x, 7 - k, k + 2, W[4]!);
+      p.set(x, 7 - k, W[5]!);
     }
     p.rect(11, 3, 2, 5, c[2]);
     p.rect(9, 4, 6, 2, c[2]);
-    p.rect(0, 8, 24, 30, P.white);
-    p.rect(3, 9, 18, 25, c[0]);
-    p.hline(0, 8, 24, P.gold);
-    for (const x of [0, 21]) p.vline(x + 2, 9, 26, P.mist);
+    p.rect(0, 8, 24, 30, W[4]!);
+    p.rect(3, 9, 18, 25, W[1]!);
+    p.hline(0, 8, 24, W[5]!);
+    p.vline(0, 8, 30, W[5]!);
+    p.vline(23, 8, 30, W[2]!);
     const tones = [P.lime, P.rose, P.cyan, P.gold, P.coral];
     let k = 0;
     for (const y of [16, 25, 33]) {
-      p.hline(3, y, 18, P.gold);
+      p.hline(3, y, 18, W[5]!);
       for (let x = 4; x < 19; x += 4, k++) {
         if (k % 3 === 0) {
           p.rect(x, y - 5, 3, 5, P.white);
           p.hline(x, y - 3, 3, P.ocean);
-          p.set(x + 1, y - 6, P.gold);
+          p.set(x + 1, y - 6, P.tan);
         } else {
           p.rect(x, y - 4, 3, 4, tones[k % 5]!);
           p.set(x, y - 3, P.white);
@@ -216,24 +221,24 @@ export function apothecaryCase(c: Cloth): PixelBuffer {
         }
       }
     }
-    p.rect(0, 35, 24, 3, P.mist);
-    p.hline(0, 35, 24, P.gold);
+    p.rect(0, 35, 24, 3, W[3]!);
+    p.hline(0, 35, 24, W[5]!);
   });
 }
 
-/** La fuente de lavarse: la concha de mármol con su caño dorado. */
+/** La fuente de lavarse: la concha de mármol con su caño de estaño. */
 export function shellBasin(c: Cloth): PixelBuffer {
   return Prop.piece(14, 20, (p) => {
     p.ellipse(7, 4, 5, 4.5, P.white);
     for (const x of [4, 7, 10]) p.vline(x, 1, 6, P.mist);
-    p.rect(6, 4, 3, 2, P.gold);
+    p.rect(6, 4, 3, 2, P.steel);
     p.vline(7, 6, 4, P.cyan);
     p.ellipse(7, 10, 7, 2.6, P.white);
     p.ellipse(7, 9.6, 5, 1.3, P.sky);
     p.rect(5, 12, 4, 6, P.mist);
     p.vline(5, 12, 6, P.white);
     p.hline(4, 14, 6, c[2]);
-    p.rect(3, 18, 8, 2, P.gold);
+    p.rect(3, 18, 8, 2, P.steel);
   });
 }
 
@@ -605,103 +610,135 @@ export function runeTrough(c: Cloth): PixelBuffer {
 
 // ---------- Veteranos y servicio ----------
 
-/** La litera de los veteranos: columnas talladas, astas en el copete y mantas de tartán. */
-export function oakBunk(c: Ramp): PixelBuffer {
+/**
+ * La litera de los veteranos: roble oscuro con la cornamenta en el copete y, en cada piso, el
+ * respaldo de tablas, el farolillo, la manta de lana y una piel a los pies.
+ */
+export function oakBunk(q: Ramp): PixelBuffer {
   const up = 6;
   const h = 40 + up;
   return Prop.piece(24, h, (b) => {
-    for (const x of [0, 21]) {
-      b.rect(x, 4, 3, h - 4, W[2]!);
-      b.vline(x, 4, h - 4, W[4]!);
-      for (let y = 9; y < h; y += 5) b.set(x + 1, y, P.gold);
-      b.rect(x, 3, 3, 2, P.gold);
-      b.rect(x, h - 2, 3, 2, P.amber);
+    for (const my of [6 + up, 26 + up]) {
+      bedBack(b, my, W);
+      lamplet(b, my);
+      bedding(b, my, q);
+      patchwork(b, 9, my + 1, 12, q);
+      // La piel, con el pelo de punta.
+      b.rect(16, my, 5, 5, P.umber);
+      b.hline(16, my, 5, P.cocoa);
+      for (let y = 1; y < 5; y++) b.set(16 + (y % 2), my + y, P.cocoa);
+      b.set(18, my + 2, P.cocoa);
+      b.set(20, my + 3, P.cocoa);
+      plank(b, my, W);
     }
-    b.rect(3, 5, 18, 5, W[2]!);
-    b.hline(3, 5, 18, W[4]!);
-    // La cornamenta del copete.
+    for (const x of [0, 21]) {
+      b.rect(x, 3, 3, h - 3, W[3]!);
+      b.vline(x, 3, h - 3, W[4]!);
+      b.vline(x + 2, 3, h - 3, W[2]!);
+      b.rect(x, 2, 3, 2, W[5]!);
+    }
+    for (let y = 14; y < h - 10; y += 5) b.hline(21, y, 3, W[2]!);
+    // El copete tallado, con la cornamenta.
+    b.rect(3, 4, 18, 3, W[2]!);
+    b.hline(3, 4, 18, W[4]!);
     for (const d of [-1, 1]) {
       const at = (n: number) => 12 + d * n - (d > 0 ? 1 : 0);
-      b.line(at(1), 7, at(6), 5, P.sand);
-      b.line(at(6), 5, at(8), 1, P.sand);
-      b.set(at(4), 3, P.sand);
-      b.set(at(4), 4, P.tan);
-      b.set(at(6), 2, P.tan);
+      b.line(at(1), 5, at(6), 3, P.tan);
+      b.line(at(6), 3, at(7), 0, P.tan);
+      b.set(at(4), 2, P.clay);
     }
-    b.rect(11, 6, 2, 3, P.gold);
-    for (const my of [6 + up, 26 + up]) {
-      b.rect(3, my + 6, 18, 3, W[3]!);
-      b.hline(3, my + 6, 18, P.gold);
-      b.hline(3, my + 8, 18, W[1]!);
-      b.rect(3, my + 1, 18, 5, P.white);
-      b.rect(3, my - 1, 6, 4, P.white);
-      b.hline(3, my + 2, 6, P.mist);
-      for (let y = 0; y < 6; y++)
-        for (let x = 0; x < 12; x++) {
-          const [u, v] = [x % 6 < 3, y % 4 < 2];
-          b.set(9 + x, my + y, x % 6 === 5 ? P.gold : u && v ? c[3]! : u || v ? c[2]! : c[1]!);
-        }
-    }
+    b.rect(11, 4, 2, 3, W[5]!);
   });
 }
 
-/** La litera de tres del servicio, pintada: postes de cinta, flores y colcha de retales. */
-export function folkBunk(c: Cloth): PixelBuffer {
+/** El respaldo de tablas de un piso de litera, contra la pared (`my`: la fila de la manta). */
+function bedBack(b: PixelBuffer, my: number, wood: Ramp) {
+  b.rect(3, my - 5, 18, 6, wood[2]!);
+  b.hline(3, my - 5, 18, wood[3]!);
+  for (const x of [8, 13, 18]) b.vline(x, my - 4, 4, wood[1]!);
+}
+
+/** El farolillo del que lee en la cama. */
+function lamplet(b: PixelBuffer, my: number) {
+  b.rect(15, my - 6, 3, 4, P.oak);
+  b.rect(15, my - 5, 3, 2, P.tan);
+  b.set(16, my - 5, P.lemon);
+}
+
+/** Colchón, almohada y manta de un piso (la manta, donde la de quien duerme). */
+function bedding(b: PixelBuffer, my: number, q: Ramp) {
+  b.rect(3, my + 1, 18, 5, P.sand);
+  b.hline(3, my + 5, 18, P.tan);
+  b.rect(3, my - 1, 6, 4, P.white);
+  b.hline(3, my + 2, 6, P.mist);
+  b.rect(8, my, 13, 6, q[2]!);
+  b.hline(8, my, 13, q[3]!);
+  b.hline(8, my + 5, 13, q[1]!);
+  b.vline(8, my, 6, q[1]!);
+}
+
+/** La tabla de delante de un piso. */
+function plank(b: PixelBuffer, my: number, wood: Ramp) {
+  b.rect(3, my + 6, 18, 3, wood[3]!);
+  b.hline(3, my + 6, 18, wood[4]!);
+  b.hline(3, my + 8, 18, wood[1]!);
+}
+
+/** Pino claro del servicio, de la sombra a la luz. */
+const PINE: Ramp = [P.bark, P.rust, P.oak, P.clay, P.tan, P.sand];
+
+/** La litera de tres del servicio: la de pino de siempre, con un corazón tallado y retales. */
+export function folkBunk(q: Ramp, c: Cloth): PixelBuffer {
   return Prop.piece(24, 60, (b) => {
-    for (const x of [0, 21]) {
-      b.rect(x, 0, 3, 60, c[1]);
-      b.vline(x, 0, 60, c[2]);
-      b.rect(x, 0, 3, 2, P.gold);
-      for (let y = 5; y < 58; y += 7) {
-        b.set(x + 1, y, P.white);
-        b.set(x + 1, y + 2, P.white);
-        b.set(x, y + 1, P.white);
-        b.set(x + 2, y + 1, P.white);
-        b.set(x + 1, y + 1, P.gold);
-        b.set(x + 1, y + 4, P.lime);
-      }
+    for (const my of [6, 26, 46]) {
+      bedBack(b, my, PINE);
+      // El corazón, en una tablilla clara del respaldo.
+      const [x, y] = [14, my - 5];
+      b.rect(x - 1, y, 7, 5, PINE[4]!);
+      b.rect(x, y, 2, 1, c[1]);
+      b.rect(x + 3, y, 2, 1, c[1]);
+      b.hline(x, y + 1, 5, c[1]);
+      b.hline(x + 1, y + 2, 3, c[1]);
+      b.set(x + 2, y + 3, c[1]);
+      bedding(b, my, q);
+      folkPatch(b, 9, my + 1, 12);
+      plank(b, my, PINE);
     }
-    const patch = [c[2], P.white, P.sky, P.gold, P.leaf, P.sand, P.ocean, P.coral];
-    [6, 26, 46].forEach((my, r) => {
-      b.rect(3, my + 6, 18, 3, c[1]);
-      b.hline(3, my + 6, 18, c[2]);
-      b.hline(3, my + 8, 18, c[0]);
-      for (let x = 5; x < 20; x += 4) b.set(x, my + 7, P.gold);
-      b.rect(3, my + 1, 18, 5, P.white);
-      b.rect(3, my - 1, 6, 4, P.white);
-      b.hline(3, my + 2, 6, c[2]);
-      for (let k = 0; k < 8; k++) {
-        const [x, y] = [9 + (k % 4) * 3, my + Math.floor(k / 4) * 3];
-        b.rect(x, y, 3, 3, patch[(k * 3 + r * 2) % 8]!);
-      }
-    });
+    for (const x of [0, 21]) {
+      b.rect(x, 0, 3, 60, PINE[3]!);
+      b.vline(x, 0, 60, PINE[4]!);
+      b.vline(x + 2, 0, 60, PINE[2]!);
+      b.rect(x, 0, 3, 2, PINE[5]!);
+    }
+    for (let y = 8; y < 50; y += 5) b.hline(21, y, 3, PINE[2]!);
   });
 }
 
-/** El arca pintada del servicio: un corazón entre dos pájaros. */
+/** El arca de pino del servicio, con su tabla pintada: un corazón entre dos pájaros. */
 export function folkChest(c: Cloth): PixelBuffer {
   return Prop.piece(24, 17, (p) => {
-    p.ellipse(12, 5, 12, 4.5, c[1]);
-    p.hline(3, 1, 16, c[2]);
-    p.rect(0, 5, 24, 11, c[1]);
-    p.hline(0, 5, 24, P.gold);
-    p.rect(2, 7, 20, 7, P.white);
-    p.rect(10, 8, 2, 2, P.red);
-    p.rect(13, 8, 2, 2, P.red);
-    p.rect(10, 9, 5, 2, P.red);
-    p.hline(11, 11, 3, P.red);
-    p.set(12, 12, P.red);
+    p.ellipse(12, 5, 12, 4.5, PINE[3]!);
+    p.hline(3, 1, 16, PINE[4]!);
+    p.rect(0, 5, 24, 11, PINE[3]!);
+    p.hline(0, 5, 24, PINE[1]!);
+    p.hline(0, 15, 24, PINE[2]!);
+    p.rect(2, 7, 20, 7, P.sand);
+    p.rect(10, 8, 2, 2, c[1]);
+    p.rect(13, 8, 2, 2, c[1]);
+    p.rect(10, 9, 5, 2, c[1]);
+    p.hline(11, 11, 3, c[1]);
+    p.set(12, 12, c[1]);
     for (const [x, d] of [
       [5, 1],
       [19, -1],
     ] as const) {
       p.rect(x - 1, 9, 3, 2, P.ocean);
       p.set(x + d * 2, 8, P.ocean);
-      p.set(x - d * 2, 11, P.sky);
-      p.set(x, 12, P.leaf);
+      p.set(x - d * 2, 11, P.steel);
+      p.set(x, 12, P.forest);
     }
-    p.rect(1, 16, 3, 1, P.gold);
-    p.rect(20, 16, 3, 1, P.gold);
+    p.rect(1, 16, 3, 1, PINE[2]!);
+    p.rect(20, 16, 3, 1, PINE[2]!);
   });
 }
 

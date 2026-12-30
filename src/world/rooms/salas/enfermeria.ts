@@ -255,6 +255,36 @@ function emblem(b: PixelBuffer, x: number, level: number, tapestry: string = P.l
   b.set(x - 2, 16, P.red);
 }
 
+/** El jardín de la botica: un arco pintado con su ciprés, la fuente y el arriate de lavanda. */
+function gardenMural(): PixelBuffer {
+  return Prop.piece(22, 23, (p) => {
+    const top = (x: number) => Math.round(7 - 7 * Math.sqrt(1 - ((x - 10.5) / 11) ** 2));
+    for (let x = 0; x < 22; x++) p.vline(x, top(x), 23 - top(x), x < 20 ? W[4]! : W[3]!);
+    for (let x = 2; x < 20; x++) {
+      const y0 = top(x) + 2;
+      p.vline(x, y0, 20 - y0, y0 > 5 ? P.mist : P.white);
+      p.vline(x, y0, Math.max(0, 7 - y0), P.mist);
+      const hill = 11 + Math.round(Math.sin(x * 0.5) * 1.4);
+      p.vline(x, hill, 20 - hill, P.fog);
+      p.vline(x, 14, 6, P.leaf);
+      p.set(x, 14, P.forest);
+      p.set(x, 17 + (x % 2), x % 3 ? P.rose : P.grape);
+      p.set(x, 19, P.forest);
+    }
+    // El ciprés y la fuente.
+    p.rect(15, 6, 2, 9, P.forest);
+    p.vline(15, 7, 7, P.leaf);
+    p.set(15, 5, P.forest);
+    p.rect(6, 13, 5, 2, P.white);
+    p.vline(8, 10, 3, P.sky);
+    p.set(7, 10, P.sky);
+    p.set(9, 10, P.sky);
+    // El alféizar.
+    p.rect(0, 20, 22, 3, W[4]!);
+    p.hline(0, 20, 22, W[5]!);
+  });
+}
+
 // ---------- Pared y sala ----------
 
 function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: WallCtx): void {
@@ -287,6 +317,8 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
       const bunches = Math.min(Math.floor((winL - left - 4) / 7), chartHere ? 3 : 2 + lvl);
       b.hline(left, 12, bunches * 7 + 2, P.slate);
       for (let k = 0; k < bunches; k++) herbs(b, left + 1 + k * 7, 13, k % 3 === 2);
+      // En el 4, el jardín de la botica, pintado como una ventana más.
+      if (lvl >= 4) b.blit(gardenMural(), left, 24);
       // Desde el nivel 2: estante de frascos (y la lámina en el 3) entre el botiquín y la ventana.
       if (lvl >= 2) {
         const sx = bx(c.x0 + 36);
@@ -331,7 +363,7 @@ function things(room: Room, w: number): Thing[] {
     lvl >= 3 ? { dy: 20, r: 36, color: [140, 255, 200], power: 0.35, flicker: 0.04 } : undefined;
   const t: Thing[] = [
     lampOver(cells, w, lvl, grandLamp(room.type, lvl)),
-    ...cots.map((x) => at(grand ? Grand.carvedCot(quilt, c) : Prop.cot(quilt), x, COT_Z)),
+    ...cots.map((x) => at(grand ? Grand.carvedCot(quilt) : Prop.cot(quilt), x, COT_Z)),
   ];
   if (room.w === 1) {
     const items: { img: PixelBuffer; light?: Glow }[] = [{ img: table, light: tableLight }];

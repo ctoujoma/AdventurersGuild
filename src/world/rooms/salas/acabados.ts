@@ -21,7 +21,7 @@ import type { Theme } from '../textures';
 import { tintOf } from './tintes';
 import { TINTS, type TintId } from '../../../data/custom';
 
-const WOOD_DARK: Ramp = [P.black, P.plum, P.bark, P.rust];
+export const WOOD_DARK: Ramp = [P.black, P.plum, P.bark, P.rust];
 const WAINSCOT: Ramp = [P.ebony, P.plum, P.bark, P.rust];
 /** Yeso fino (encalado) de los niveles altos: más claro que el de siempre. */
 export const PLASTER_FINE: Ramp = [P.clay, P.skinS, P.skin, P.sand, P.white];
@@ -312,7 +312,7 @@ export function tintRail(b: PixelBuffer, [d, m, l]: Ramp, y: number) {
  * La tela de la pared de una sala (si la lleva): la suya o la de su tema de color. La cámara del
  * tesoro solo la lleva pintada.
  */
-function wallCloth(room: Room): [string, string, string] | undefined {
+export function wallCloth(room: Room): [string, string, string] | undefined {
   const house = CLOTH[room.type];
   const t = tintOf(room);
   if (!t || (!house && room.type !== 'tesoro')) return house;
@@ -395,7 +395,13 @@ export function frieze(b: PixelBuffer, y: number, w: number, [, mid, light]: Tri
 }
 
 /** Pilastra de 5 de ancho, con capitel arriba y basa abajo (centrada en `x + 1`). */
-function pilaster(b: PixelBuffer, x: number, y0: number, y1: number, [low, mid, light]: Trim) {
+export function pilaster(
+  b: PixelBuffer,
+  x: number,
+  y0: number,
+  y1: number,
+  [low, mid, light]: Trim,
+) {
   b.rect(x - 1, y0, 5, y1 - y0, P.bark);
   b.vline(x - 1, y0, y1 - y0, P.rust);
   b.vline(x + 1, y0 + 3, y1 - y0 - 6, P.plum);

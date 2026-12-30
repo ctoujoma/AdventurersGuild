@@ -41,7 +41,7 @@ import { grandLamp } from './lamparas';
 import { tone } from './maestras-kit';
 import * as Grand from './maestras-muebles';
 import * as Last from './cuatro-muebles';
-import { candleOn, web } from './piezas';
+import { candleOn, patchwork, web } from './piezas';
 import { cloth } from './tintes';
 
 type Style = 'tropa' | 'servicio' | 'veterano';
@@ -217,19 +217,6 @@ export function bunk(
     all.hline(0, 3, 24, quilt[2]!);
     for (let x = 1; x < 24; x += 4) all.hline(x, 4, 2, quilt[1]!);
   });
-}
-
-/** Colcha de retales de los niveles altos: dos filas de cuadros al tresbolillo con su pespunte. */
-export function patchwork(b: PixelBuffer, x0: number, y0: number, w: number, q: Ramp) {
-  for (let i = 0; i < w; i++) {
-    const k = Math.floor(i / 4);
-    for (let j = 0; j < 4; j++) {
-      const c = q[(k + (j > 1 ? 1 : 0)) % 2 ? 1 : 2]!;
-      b.set(x0 + i, y0 + j, c);
-    }
-    if (i % 8 === 1) b.set(x0 + i, y0 + 1, q[3]!);
-    if (i % 8 === 5) b.set(x0 + i, y0 + 3, q[3]!);
-  }
 }
 
 /** Litera rota: un poste caído y el somier de través. */
@@ -541,9 +528,20 @@ function diceTable(): PixelBuffer {
 
 // ---------- Pared, suelo y sala ----------
 
-/** Nivel de la manta (el de `bedsOf`; ver `bunkQuilt`). */
+/**
+ * Nivel de la manta (el de `bedsOf`; ver `bunkQuilt`). En el nivel 4, los veteranos llevan la de
+ * lana azul de noche (5) y el servicio la suya de retales (0, ver `folkPatch`).
+ */
 const quiltOf = (room: Room) =>
-  room.type === 'veteranos' ? 3 : room.type === 'servicio' ? 1 : room.level;
+  room.type === 'veteranos'
+    ? room.level >= 4
+      ? 5
+      : 3
+    : room.type === 'servicio'
+      ? room.level >= 4
+        ? 0
+        : 1
+      : room.level;
 /** El dormitorio 4 lleva una araña de hierro como la del 3, con seis velas; no la de latón. */
 const softLamp = (room: Room) =>
   room.type === 'dormitorio' && room.level >= 4 ? chandelier(2, false, true) : undefined;
@@ -598,12 +596,13 @@ function floor(b: PixelBuffer, room: Room): void {
   // (La morada del 4, un tono más clara que la manta: en el suelo se perdía.)
   const plain =
     room.level === 4 ? ([P.plum, P.grape, P.rose, P.coral] as const) : Prop.bunkQuilt(room.level);
-  const c = cloth(room, plain);
-  const [edge, base, dot] = vet
-    ? [P.bark, P.umber, P.cocoa]
-    : room.level === 3
-      ? [c[0], c[1], P.gold]
-      : [c[0], c[1], c[2]];
+  const c = cloth(room, vet ? Prop.bunkQuilt(5) : plain);
+  const [edge, base, dot] =
+    vet && room.level < 4
+      ? [P.bark, P.umber, P.cocoa]
+      : room.level === 3
+        ? [c[0], c[1], P.gold]
+        : [c[0], c[1], c[2]];
   for (const s of stretchesOf(room, b.w)) {
     if (s.kind === 'right') continue;
     const x0 = Math.round(s.x0 + 6);
@@ -612,7 +611,7 @@ function floor(b: PixelBuffer, room: Room): void {
     b.rect(x0 + 1, 10, x1 - x0 - 2, FLOOR_D - 20, base);
     for (let x = x0 + 3; x < x1 - 2; x += 4) b.set(x, FLOOR_D / 2, dot);
     // Del nivel 4 en adelante, tejida: rombos, una cenefa clara dentro y flecos en las puntas.
-    if (room.level >= 4 && !vet) {
+    if (room.level >= 4) {
       const mid = FLOOR_D / 2;
       for (let x = x0 + 8; x < x1 - 6; x += 10) {
         b.rect(x - 2, mid, 5, 1, c[2]);
@@ -687,7 +686,7 @@ function things(room: Room, w: number): Thing[] {
           : lvl >= 4 && style === 'veterano'
             ? Last.oakBunk(quiltRamp(room))
             : lvl >= 4 && style === 'servicio' && tiers === 3
-              ? Last.folkBunk(tone(room))
+              ? Last.folkBunk(quiltRamp(room), tone(room))
               : bunk(quiltOf(room), tiers === 3 ? 3 : 2, style, quiltRamp(room)),
         x,
         BED_Z,

@@ -291,13 +291,13 @@ function guildCrown(): PixelBuffer {
 
 /** Enfermería: tres campanillas de cristal con luz, y hojas. */
 const bellFlowers = () =>
-  lowLamp(27, [P.leaf, P.forest], 2, (p, mid) => {
+  lowLamp(27, [P.oak, P.bark], 2, (p, mid) => {
     for (const x of [4, mid - 1, 21]) {
       p.rect(x, 7, 3, 3, P.white);
-      p.hline(x - 1, 10, 5, P.lemon);
-      p.set(x + 1, 9, P.gold);
+      p.hline(x - 1, 10, 5, P.mist);
+      p.set(x + 1, 9, P.lemon);
     }
-    for (const x of [2, 8, 10, 16, 18, 24]) p.set(x, 5, P.lime);
+    for (const x of [2, 8, 10, 16, 18, 24]) p.set(x, 5, P.leaf);
   });
 
 /** Capilla: la corona de luz, de oro, con los rayos y la cruz. */
@@ -340,7 +340,7 @@ const shieldLamp = () =>
 
 /** Veteranos: dos cuernos de beber de punta a punta. */
 const hornLamp = () =>
-  lowLamp(29, [P.gold, P.rust], 6, (p, mid) => {
+  lowLamp(29, [P.oak, P.bark], 6, (p, mid) => {
     for (const d of [-1, 1])
       for (let k = 2; k < 13; k++) {
         const y = 9 - Math.round((k / 12) ** 2 * 4);
@@ -348,16 +348,16 @@ const hornLamp = () =>
           mid + d * k,
           y - (k < 5 ? 1 : 0),
           k < 5 ? 3 : 2,
-          k < 4 ? P.gold : k % 2 ? P.sand : P.tan,
+          k < 4 ? P.rust : k % 2 ? P.tan : P.clay,
         );
       }
-    p.rect(mid - 1, 7, 3, 3, P.red);
-    p.set(mid, 8, P.lemon);
+    p.rect(mid - 1, 7, 3, 3, P.bark);
+    p.set(mid, 8, P.tan);
   });
 
 /** Servicio: los corazones y las flores pintados en la rueda del carro. */
 const heartLamp = () =>
-  lowLamp(27, [P.white, P.tan], 4, (p, mid) => {
+  lowLamp(27, [P.clay, P.rust], 4, (p, mid) => {
     for (const [x, c] of [
       [4, P.red],
       [mid - 1, P.ocean],

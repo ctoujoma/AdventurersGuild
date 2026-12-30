@@ -133,3 +133,29 @@ export function web(b: PixelBuffer, x: number, y: number, dir: 1 | -1) {
   b.set(x + dir * 2, y + 1, P.fog);
   b.set(x + dir, y + 2, P.fog);
 }
+
+/** Colcha de retales de los niveles altos: dos filas de cuadros al tresbolillo con su pespunte. */
+export function patchwork(b: PixelBuffer, x0: number, y0: number, w: number, q: Ramp) {
+  for (let i = 0; i < w; i++) {
+    const k = Math.floor(i / 4);
+    for (let j = 0; j < 4; j++) {
+      const c = q[(k + (j > 1 ? 1 : 0)) % 2 ? 1 : 2]!;
+      b.set(x0 + i, y0 + j, c);
+    }
+    if (i % 8 === 1) b.set(x0 + i, y0 + 1, q[3]!);
+    if (i % 8 === 5) b.set(x0 + i, y0 + 3, q[3]!);
+  }
+}
+
+/**
+ * La colcha del servicio: retales de sobras de tela, cada uno de un color (apagados: es para
+ * dormir), en cuadros de tres por dos.
+ */
+export function folkPatch(b: PixelBuffer, x0: number, y0: number, w: number) {
+  const bits = [P.wine, P.clay, P.ocean, P.tan, P.brick, P.steel, P.forest, P.sand];
+  for (let i = 0; i < w; i++)
+    for (let j = 0; j < 4; j++) {
+      const k = Math.floor(i / 3) * 3 + (j > 1 ? 4 : 0);
+      b.set(x0 + i, y0 + j, bits[k % bits.length]!);
+    }
+}

@@ -810,11 +810,10 @@ export function masterWindow(b: PixelBuffer, x: number, y: number, room: Room): 
       sill(P.lemon, P.gold, P.rust);
       break;
     case 'enfermeria':
-      rim(P.mist, P.white, P.fog);
-      lune(8, 4, P.white);
-      b.rect(x + 7, T - 3, 2, 4, c[2]);
-      b.hline(x + 6, T - 2, 4, c[2]);
-      sill(P.white, P.mist, P.fog);
+      // Visillos blancos.
+      rim(P.rust, P.oak, P.bark);
+      drape([P.steel, P.fog, P.mist, P.white], P.white);
+      sill(P.oak, P.rust, P.bark);
       break;
     case 'capilla':
       rim(P.amber, P.gold, P.rust);
@@ -849,29 +848,19 @@ export function masterWindow(b: PixelBuffer, x: number, y: number, room: Room): 
       for (const j of [2, 8, 14, 20]) for (const i of [0, W2 - 1]) b.set(L + i, T + j, P.lemon);
       sill(P.gold, P.amber, P.rust);
       break;
-    case 'veteranos':
+    case 'veteranos': {
+      // De la lana de las mantas.
+      const q = cloth(room, bunkQuilt(5));
       rim(P.rust, P.oak, P.bark);
-      b.hline(L, T - 1, W2, P.gold);
-      b.hline(L + 1, T - 2, W2 - 2, P.rust);
-      sill(P.gold, P.rust, P.bark);
+      drape(q, q[2]);
+      sill(P.oak, P.rust, P.bark);
       break;
+    }
     case 'servicio':
-      // Contraventanas pintadas, con su corazón.
-      rim(P.sand, P.white, P.tan);
-      for (const i of [L - 5, L + W2]) {
-        b.rect(i, T, 5, H - 4, c[1]);
-        b.vline(i, T, H - 4, c[2]);
-        b.set(i + 1, T + 5, P.white);
-        b.set(i + 3, T + 5, P.white);
-        b.hline(i + 1, T + 6, 3, P.white);
-        b.set(i + 2, T + 7, P.white);
-        b.hline(i, T + 12, 5, c[0]);
-      }
-      sill(P.white, P.sand, P.tan);
-      for (let i = 0; i < W2; i += 3) {
-        b.vline(L + i, y + 20, 3, P.leaf);
-        b.rect(L + i, y + 19, 2, 2, i % 2 ? P.white : c[2]);
-      }
+      // Visillos de lienzo crudo.
+      rim(P.rust, P.oak, P.bark);
+      drape([P.oak, P.clay, P.tan, P.sand], P.sand);
+      sill(P.oak, P.rust, P.bark);
       break;
     case 'despensa':
       rim(P.sand, P.white, P.tan);

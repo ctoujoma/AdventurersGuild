@@ -1,20 +1,33 @@
 /**
  * Las obras maestras de las salas que acaban en el nivel 4 (ver `maestras.ts`): como en las siete
  * grandes, cada una con su propia arquitectura sea cual sea su planta. El recibidor, un vestíbulo
- * de honor con escudos; la enfermería, un jardín de botica pintado tras una pérgola; la capilla,
+ * de honor con escudos; la enfermería, blanca y limpia, con un jardín pintado; la capilla,
  * una nave de oro bajo la bóveda de estrellas; los mapas, una carta de marear de lado a lado; la
  * armería, un arsenal de hornacinas de terciopelo; la forja, de basalto con ríos de lava; los
- * veteranos, un salón de tartán; el servicio, una casa pintada con flores; la despensa, un
+ * veteranos, roble, lana y pieles; el servicio, pino y retales; la despensa, un
  * mercado bajo bóvedas de ladrillo; la sastrería, seda capitoné; la alquimia, tubos encendidos y
  * un círculo en el suelo; el pintor, un fresco a medio acabar; y el almacén, un depósito de hierro.
  */
 import { P, type Ramp } from '../../../art/palette';
 import { type PixelBuffer, bayer, rampAt } from '../../../art/pixel';
 import { TINTS, TINT_IDS } from '../../../data/custom';
+import type { Room } from '../../../core/model';
 import type { RoomType } from '../../../data/rooms';
-import { planksV, plaster, stoneWall } from '../../paint';
+import { beam, planksV, plaster, stoneWall } from '../../paint';
 import { ROOM_H } from '../layout';
-import { frame, goldCornice, goldPanels } from './acabados';
+import {
+  CARVED,
+  PLASTER_FINE,
+  WOOD_DARK,
+  cornice,
+  damask,
+  frame,
+  frieze,
+  goldCornice,
+  panels,
+  pilaster,
+  wallCloth,
+} from './acabados';
 import {
   GILT,
   PALE,
@@ -150,129 +163,59 @@ const recibidor: Finish = {
   },
 };
 
-// ---------- La enfermería: el jardín de la botica ----------
+// ---------- Las de descansar: casa cómoda ----------
 
-/** Un ciprés del jardín pintado, con la base en `y`. */
-function cypress(b: PixelBuffer, x: number, y: number, h: number) {
-  for (let j = 0; j < h; j++) {
-    const hw = Math.round(3 * Math.sin(Math.min(1, (j + 1) / (h * 0.75)) * 1.7));
-    for (let i = -hw; i <= hw; i++)
-      b.set(x + i, y - h + j, i < 0 ? (speck(x + i, j) < 0.4 ? P.lime : P.leaf) : P.forest);
+/**
+ * La pared de las salas de descansar (veteranos, servicio y enfermería), como la del dormitorio 4:
+ * la misma del nivel 3 (su tela o su enlucido) con la madera tallada en vez de oro. Cada nivel
+ * conserva lo del anterior y suma comodidad (usuario, 30 dic).
+ */
+function cozyWall(
+  b: PixelBuffer,
+  room: Room,
+  y0: number,
+  y1: number,
+  seed: string,
+  posts: boolean,
+) {
+  const cloth = wallCloth(room);
+  if (cloth) damask(b, y0 + 6, y1 - 1, b.w, cloth, P.tan);
+  else plaster(b, 0, y0 + 6, b.w, y1 - y0 - 7, seed, PLASTER_FINE);
+  frieze(b, y0 + 6, b.w, CARVED);
+  if (posts) for (let x = 0; x < b.w; x += 36) pilaster(b, x, y0 + 6, y1 - 3, CARVED);
+  beam(b, 0, y1, b.w, 3, WOOD_DARK);
+  cornice(b, y0 + 3, b.w, true, P.tan);
+}
+
+// ---------- La enfermería: blanco limpio ----------
+
+/** Zócalo de cuarterones encalados, de `y0` a `y1`. */
+function paleDado(b: PixelBuffer, y0: number, y1: number) {
+  b.rect(0, y0, b.w, y1 - y0, P.fog);
+  b.hline(0, y0, b.w, P.mist);
+  for (let x = 2; x + 14 <= b.w; x += 18) {
+    b.rect(x, y0 + 2, 14, y1 - y0 - 4, P.mist);
+    b.hline(x, y0 + 2, 14, P.steel);
+    b.vline(x, y0 + 2, y1 - y0 - 4, P.steel);
+    b.hline(x + 1, y1 - 3, 13, P.white);
   }
+  b.hline(0, y1 - 1, b.w, P.steel);
 }
 
 const enfermeria: Finish = {
-  wall(b, room, wain) {
-    const c = tone(room);
-    const [bw, rail] = [b.w, b.h - wain];
-    const bays = baysOf(room, bw);
-    // El cielo claro, los montes y los setos del jardín.
-    for (let y = 3; y < rail; y++)
-      for (let x = 0; x < bw; x++) {
-        const t = (y - 3) / 40;
-        b.set(x, y, rampAt([P.sky, P.mist, P.mist, P.white], t, x, y, 0.9));
-      }
-    for (let x = 0; x < bw; x++) {
-      const far = Math.round(38 + Math.sin(x * 0.08) * 3 + Math.sin(x * 0.21) * 2);
-      b.vline(x, far, rail - far, P.fog);
-      const near = Math.round(44 + Math.sin(x * 0.13 + 2) * 2);
-      for (let y = near; y < rail; y++) b.set(x, y, bayer(x, y) < 0.35 ? P.lime : P.leaf);
-      // Arriates de lavanda, salvia y caléndula, por franjas.
-      if (x % 2 === 0) {
-        const bed = Math.floor(x / 14) % 3;
-        const f = [P.rose, P.white, P.gold][bed]!;
-        b.set(x, 52 + (x % 4 ? 1 : 0), f);
-        b.set(x + 1, 54, f);
-      }
-      b.set(x, 51, P.forest);
-      if (x % 3 === 0) b.set(x, 55, P.forest);
-    }
-    for (const s of bays) {
-      const w = s.x1 - s.x0;
-      if (w < 20) continue;
-      cypress(b, s.x0 + 7, 51, 21);
-      cypress(b, s.x1 - 6, 51, 17);
-      if (s.win || w < 26) continue;
-      // En medio, la fuente de la salud.
-      const x = Math.round((s.x0 + s.x1) / 2);
-      b.rect(x - 4, 48, 9, 3, P.white);
-      b.hline(x - 5, 47, 11, P.mist);
-      b.vline(x, 41, 6, P.fog);
-      b.hline(x - 2, 42, 5, P.white);
-      for (const d of [-1, 1]) {
-        b.set(x + d, 40, P.cyan);
-        b.set(x + d * 2, 41, P.white);
-        b.vline(x + d * 3, 43, 4, P.cyan);
-      }
-      b.set(x, 39, P.white);
-    }
-    // La pérgola: arcos encalados con la enredadera.
-    arcade(b, bays, {
-      top: 3,
-      spring: 20,
-      rise: 12,
-      ring: 2,
-      fill: (x, y) =>
-        y < 6 ? P.mist : (x + y) % 6 === 0 || (x - y + 300) % 6 === 0 ? c[2] : P.white,
-      stone: (k) => (k % 2 ? P.mist : P.white),
-      edge: P.fog,
-    });
-    for (let x = 0; x < bw; x++) {
-      const y = 6 + Math.round(Math.sin(x * 0.4) * 1.5 + speck(x, 3) * 2);
-      b.set(x, y, P.leaf);
-      if (speck(x, 1) < 0.5) b.set(x, y + 1, P.forest);
-      if (speck(x, 2) < 0.4) b.set(x, y - 1, P.lime);
-      if (x % 11 === 5) {
-        b.set(x, y + 1, P.rose);
-        b.set(x + 1, y + 1, P.white);
-      }
-    }
-    talavera(b, rail, b.h, bw, c);
-    b.rect(0, rail - 3, bw, 3, P.white);
-    b.hline(0, rail - 3, bw, c[2]);
-    b.hline(0, rail - 1, bw, c[0]);
-    for (const x of edgesOf(bays)) column(b, x, 19, rail - 2, PALE, [c[0], c[1], c[2], P.white]);
+  wall(b, room, wain, seed) {
+    const rail = b.h - wain;
+    cozyWall(b, room, 0, rail, seed, true);
+    paleDado(b, rail + 3, b.h);
   },
-  side(b, yt, yb, room) {
-    const c = tone(room);
-    for (let y = yt; y < yb; y++)
-      for (let x = 0; x < b.w; x++)
-        b.set(x, y, rampAt([P.mist, P.white, P.white], (y - yt) / 50, x, y, 0.8));
-    // La celosía con la enredadera, arriba, y el zócalo de azulejo.
-    for (let y = yt; y < yt + 24; y++)
-      for (let x = 0; x < b.w; x++)
-        if ((x + y) % 8 === 0 || (x - y + 800) % 8 === 0) b.set(x, y, c[2]);
-    for (let x = 0; x < b.w; x++) {
-      const y = yt + 24 + Math.round(Math.sin(x * 0.5) * 2);
-      b.vline(x, y, 2 + (x % 3), x % 2 ? P.leaf : P.forest);
-    }
-    const y = yb - 20;
-    b.rect(0, y, b.w, 20, P.white);
-    b.hline(0, y, b.w, c[2]);
-    b.hline(0, y + 1, b.w, c[0]);
-    b.rect(0, y + 5, b.w, 9, c[1]);
-    for (let x = 3; x < b.w; x += 10) {
-      b.rect(x, y + 8, 4, 3, P.white);
-      b.set(x + 1, y + 9, P.gold);
-    }
-    b.hline(0, yb - 1, b.w, c[0]);
+  side(b, yt, yb, room, seed) {
+    cozyWall(b, room, yt, yb - 17, seed, false);
+    paleDado(b, yb - 14, yb);
   },
-  floor(b, room) {
-    // Hexágonos blancos con florones del color.
-    const c = tone(room);
-    for (let y = 0; y < b.h; y++)
-      for (let x = 0; x < b.w; x++) {
-        const row = Math.floor(y / 4);
-        const tx = (x + (row % 2) * 6) % 12;
-        const edge = tx === 0 || y % 4 === 0;
-        const flower = (Math.floor((x + (row % 2) * 6) / 12) + row) % 3 === 0;
-        b.set(
-          x,
-          y,
-          edge ? P.fog : flower ? (tx === 6 ? P.white : c[2]) : tx < 4 ? P.white : P.mist,
-        );
-      }
-    frame(b, b.w, b.h, c[0], c[2]);
+  floor(b) {
+    // Baldosas claras, casi del mismo tono, fregadas.
+    checker(b, 10, [P.fog, P.mist], [P.mist, P.white]);
+    frame(b, b.w, b.h, P.steel, P.mist);
   },
 };
 
@@ -823,55 +766,17 @@ const forja: Finish = {
   },
 };
 
-// ---------- Los veteranos: el salón de tartán ----------
-
-/** Un punto del tartán: dos anchos de banda cruzados, en sarga, con su hilo de oro. */
-function tartan(x: number, y: number, [d, m, l]: Cloth): string {
-  const [u, v] = [((x % 16) + 16) % 16, ((y % 16) + 16) % 16];
-  if (u === 12 || v === 12) return (x + y) % 2 ? P.gold : m;
-  const [a, b] = [u < 7, v < 7];
-  if (a && b) return d;
-  if (a || b) return (x + y) % 2 ? d : m;
-  return u === 9 && v === 9 ? l : m;
-}
-
-const HOUND = [
-  '.....................',
-  '...kk.......kk....k..',
-  '..kkkk.....kkkkkkkk..',
-  'kkkkkkkkkkkkkkkk.....',
-  '..kkkkkkkkkkkkkk.....',
-  '...kkk....kkkkkkk....',
-  '.kk..kk..kk.....kk...',
-];
+// ---------- Los veteranos: roble y lana ----------
 
 const veteranos: Finish = {
-  wall(b, room, wain) {
-    const c = tone(room);
-    const [bw, rail] = [b.w, b.h - wain];
-    const bays = baysOf(room, bw);
-    for (let y = 3; y < rail; y++) for (let x = 0; x < bw; x++) b.set(x, y, tartan(x, y, c));
-    // El friso de la cacería, de plata sobre roble oscuro.
-    b.rect(0, 3, bw, 11, P.umber);
-    b.hline(0, 3, bw, P.oak);
-    b.hline(0, 13, bw, P.gold);
-    b.hline(0, 14, bw, P.bark);
-    for (let x = 2, k = 0; x < bw - 8; x += 25, k++)
-      stamp(b, x, 5, HOUND, { k: k % 4 === 3 ? P.gold : P.tan }, true);
-    // Pilastras de roble con volutas y el arrimadero de cuarterones.
-    goldPanels(b, rail - 3, bw, wain + 3);
-    for (const x of edgesOf(bays)) {
-      column(b, x, 13, rail - 2, [P.black, P.bark, P.rust, P.oak], GILT);
-      for (let y = 20; y < rail - 6; y += 6) b.set(x, y, P.gold);
-    }
+  wall(b, room, wain, seed) {
+    const rail = b.h - wain;
+    cozyWall(b, room, 0, rail, seed, true);
+    panels(b, rail + 3, b.w, wain - 3);
   },
-  side(b, yt, yb, room) {
-    const c = tone(room);
-    for (let y = yt; y < yb; y++) for (let x = 0; x < b.w; x++) b.set(x, y, tartan(x, y, c));
-    b.rect(0, yt, b.w, 17, P.umber);
-    b.hline(0, yt + 16, b.w, P.gold);
-    b.hline(0, yt + 17, b.w, P.bark);
-    dado(b, yb - 21, yb, [P.plum, P.bark, P.oak]);
+  side(b, yt, yb, room, seed) {
+    cozyWall(b, room, yt, yb - 17, seed, false);
+    panels(b, yb - 14, b.w, 14);
   },
   floor(b) {
     // Parqué de espiga.
@@ -892,111 +797,49 @@ const veteranos: Finish = {
                 : P.umber,
         );
       }
-    frame(b, b.w, b.h, P.plum, P.gold);
+    frame(b, b.w, b.h, P.plum, P.oak);
   },
 };
 
-// ---------- El servicio: la casa de las flores ----------
+// ---------- El servicio: pino y retales ----------
 
-/** Un ramo pintado, de los de las casas de campo: corazón, dos pájaros y flores en espejo. */
-const POSY = [
-  '.....l.......l.....',
-  '....lgl.....lgl....',
-  '.....l...r...l.....',
-  '..b..k..rcr..k..b..',
-  '.bbb.k.rcwcr.k.bbb.',
-  'bbwb.kk.rcr.kk.bwbb',
-  '.bbbb.k..r..k.bbbb.',
-  '..bb..kk.k.kk..bb..',
-  '...k...kkkkk...k...',
-  '....k...kkk...k....',
-  '.....kk..k..kk.....',
-  '.......krkrk.......',
-  '.......rrrrr.......',
-  '........rrr........',
-  '.........r.........',
-];
+/** Una guirnalda pintada, menuda: hojas oscuras y una flor del color de la sala cada tanto. */
+function garland(b: PixelBuffer, y: number, c: Cloth) {
+  for (let x = 0; x < b.w; x++) {
+    const yy = y + Math.round(Math.sin((x / 18) * Math.PI * 2));
+    if (x % 3 !== 2) b.set(x, yy, P.forest);
+    if (x % 6 === 1) b.set(x, yy - 1, P.leaf);
+    if (x % 18 === 9) {
+      b.hline(x - 1, yy, 3, c[2]);
+      b.set(x, yy - 1, c[2]);
+      b.set(x, yy + 1, c[1]);
+      b.set(x, yy, P.sand);
+    }
+  }
+}
 
 const servicio: Finish = {
   wall(b, room, wain, seed) {
-    const c = tone(room);
-    const [bw, rail] = [b.w, b.h - wain];
-    const bays = baysOf(room, bw);
-    plaster(b, 0, 0, bw, rail, seed, [P.tan, P.sand, P.white, P.white, P.white]);
-    let k = 0;
-    for (const s of bays) {
-      if (s.win || s.x1 - s.x0 < 22) continue;
-      const mid = Math.round((s.x0 + s.x1) / 2);
-      const [q, h] = [k % 2 ? P.ocean : c[1], k % 2 ? P.sky : c[2]];
-      k++;
-      stamp(b, mid - 9, 14, POSY, {
-        r: q,
-        c: h,
-        w: P.white,
-        l: P.gold,
-        g: P.brick,
-        b: k % 2 ? P.ocean : P.rust,
-        k: P.leaf,
-      });
-    }
-    // Guirnalda pintada bajo la viga y zócalo de tablas del color, con sus flores.
-    for (let x = 0; x < bw; x++) {
-      const y = 7 + Math.round(Math.sin((x / 18) * Math.PI * 2) * 2);
-      b.set(x, y, P.leaf);
-      if (x % 3 === 0) b.set(x, y + (x % 6 ? 1 : -1), P.forest);
-      if (x % 9 === 4) {
-        b.rect(x - 1, y - 1, 3, 3, x % 18 === 4 ? c[2] : P.sky);
-        b.set(x, y, P.gold);
-      }
-    }
-    planksV(b, 0, rail - 2, bw, wain + 2, seed, [c[0], c[1], c[1], c[1]], 7);
-    b.rect(0, rail - 4, bw, 3, P.white);
-    b.hline(0, rail - 4, bw, P.sand);
-    b.hline(0, rail - 2, bw, P.tan);
-    // Encaje de la repisa y margaritas en las tablas.
-    for (let x = 0; x < bw; x += 4) {
-      b.hline(x, rail - 1, 3, P.white);
-      b.set(x + 1, rail, P.white);
-    }
-    for (let x = 10; x < bw; x += 21) {
-      b.set(x, rail + 6, P.gold);
-      for (const [dx, dy] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const)
-        b.set(x + dx, rail + 6 + dy, P.white);
-      b.set(x + 2, rail + 8, P.lime);
-      b.set(x - 2, rail + 8, P.lime);
-    }
-    for (const x of edgesOf(bays)) {
-      // Postes pintados, con su cinta en espiral.
-      b.level = 4;
-      b.rect(x - 2, 3, 4, rail - 6, P.white);
-      b.vline(x + 1, 3, rail - 6, P.tan);
-      for (let y = 4; y < rail - 4; y++) b.set(x - 2 + (y % 4), y, y % 8 < 4 ? c[2] : P.ocean);
-      b.level = 0;
-    }
+    const rail = b.h - wain;
+    cozyWall(b, room, 0, rail, seed, false);
+    garland(b, 16, tone(room));
+    for (let x = 0; x < b.w; x += 36) pilaster(b, x, 6, rail - 3, CARVED);
+    panels(b, rail + 3, b.w, wain - 3);
   },
   side(b, yt, yb, room, seed) {
-    const c = tone(room);
-    plaster(b, 0, yt, b.w, ROOM_H, seed, [P.tan, P.sand, P.white, P.white, P.white]);
-    b.rect(0, yt + 8, b.w, 2, P.leaf);
-    for (let x = 4; x < b.w; x += 10) b.rect(x, yt + 7, 4, 4, x % 20 === 4 ? c[2] : P.sky);
-    planksV(b, 0, yb - 20, b.w, 20, seed, [c[0], c[1], c[1], c[1]], 9);
-    b.rect(0, yb - 23, b.w, 4, P.white);
-    b.hline(0, yb - 20, b.w, P.tan);
+    cozyWall(b, room, yt, yb - 17, seed, false);
+    garland(b, yt + 17, tone(room));
+    panels(b, yb - 14, b.w, 14);
   },
   floor(b, room) {
-    // Tarima clara de pino, con una jarapa de colores a lo largo.
+    // Tarima de pino con la jarapa a lo largo: tiras de trapo entre hilo crudo.
     const c = tone(room);
-    planksV(b, 0, 0, b.w, b.h, 'pino', [P.oak, P.clay, P.tan, P.sand], 8);
-    const cols = [c[1], P.white, P.ocean, P.sand, P.leaf, P.white, c[2], P.gold];
+    planksV(b, 0, 0, b.w, b.h, 'pino', [P.bark, P.rust, P.oak, P.clay], 8);
+    const cols = [c[1], P.clay, P.tan, P.clay, P.ocean, P.clay, P.tan, P.clay];
     for (let x = 8; x < b.w - 8; x++)
-      for (let y = 8; y < b.h - 9; y++)
-        b.set(x, y, (x + y) % 5 === 0 ? P.tan : cols[Math.floor(x / 3) % cols.length]!);
-    for (const x of [7, b.w - 8]) for (let y = 8; y < b.h - 9; y += 2) b.set(x, y, P.white);
+      for (let y = 10; y < b.h - 10; y++)
+        b.set(x, y, (x + y) % 5 === 0 ? P.clay : cols[Math.floor(x / 4) % cols.length]!);
+    for (const x of [7, b.w - 8]) for (let y = 10; y < b.h - 10; y += 2) b.set(x, y, P.sand);
   },
 };
 
