@@ -2,8 +2,9 @@
 
 26 de diciembre. Pedido del usuario: «una propuesta de plan para diseñar un sistema de decoración que
 nos deje añadir ítems decorativos en las salas y moverlos de sitio», y si el pintor se junta con
-esto o va aparte. **No hay código**: se decide por partes (**DE1–DE8**, al final).
-Resumen en página: https://claude.ai/artifact/X6ixTDFUWMKwVmL4VkGLWP.
+esto o va aparte. **No hay código**: se decide por partes (**DE1–DE9**, al final).
+Se valida en el documento https://claude.ai/artifact/3oVy91JzErZqzosJchA2A3 (con los 12 primeros objetos y de dónde
+sale cada uno). Resumen en página: https://claude.ai/artifact/X6ixTDFUWMKwVmL4VkGLWP.
 
 ## 1. En corto
 
@@ -58,6 +59,14 @@ los colores y, con cada nivel, abre objetos del catálogo. Así nadie se queda s
 De lado se mueve a pasos de 4 píxeles. Las reglas no son nuevas: son las que ya comprueba
 `furniture.test.ts` para los muebles (dentro de la sala, nada alto ante una ventana). Habría que
 sacarlas del test a una función, `freeSpans(sala, sitio)`, que use también la interfaz.
+
+### Cuánto sitio hay (medido el 30 de diciembre, con los muebles puestos)
+
+- **Techo:** unos 8 objetos de 12 píxeles por hueco en todas las salas.
+- **Pared:** hasta 5 de 16 píxeles por hueco (en la armería, 1 desde el nivel 2). No descuenta lo que ya va pintado
+  en la textura de la pared (cuadros, estantes): de ahí sale DE9.
+- **Fondo:** casi nada en 7 de 20 (enfermería, capilla, mapas, despensa, armas, tiro y biblioteca).
+- **Delante:** sitio en todas, menos en salón, recibidor y capilla; falta contar por dónde anda la gente.
 
 ### Si la sala cambia
 
@@ -124,3 +133,4 @@ los pasos y el arrastre por encima del dedo); y que el arte de cada objeto pega 
 | DE6 | ¿Comprar, ganar o las dos? | Las dos. |
 | DE7 | ¿Qué va primero? | Pared y techo. |
 | DE8 | ¿Los colores se ven también en las obras maestras que no llevaban telas? | Sí (ya está preparado para cocina, tesoro, armería y sastrería). |
+| DE9 | ¿Se puede quitar lo que ya cuelga pintado en la pared? | Sí, para dejar sitio; obliga a separarlo del dibujo, sala por sala. |
