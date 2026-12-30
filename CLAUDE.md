@@ -21,6 +21,8 @@
 - Rendimiento con la taberna grande (qué pesaba, cómo medirlo, lo que queda): [`docs/rendimiento.md`](docs/rendimiento.md).
 - Enseñar ya lo importante y cargar luego el detalle (paneles, listas, cámara, obras; plan por fases):
   [`docs/carga-progresiva.md`](docs/carga-progresiva.md).
+- Tráileres (graban el juego fotograma a fotograma, montan y ponen el sonido; reglas de dirección y página del plan):
+  [`tools/trailer/README.md`](tools/trailer/README.md).
 - Guía del gremio (tutoriales, notas, novedades y glosario para repasar; cómo añadir una guía): [`docs/encargos/tutoriales.md`](docs/encargos/tutoriales.md).
 - Plan del juego completo (lo decidido, por fases y quién hace qué): [`docs/plan.md`](docs/plan.md).
   Ideas y detalle: [`docs/futuro.md`](docs/futuro.md).
