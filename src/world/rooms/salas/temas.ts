@@ -91,9 +91,11 @@ const TEMAS: Record<ThemeId, Tema> = {
   // Azul de madrugada, con estrellas en la pared y en el techo.
   noche: {
     pared: [P.black, P.black, P.navy, P.navy, P.slate],
-    madera: [P.black, P.navy, P.slate, P.steel, P.fog],
+    madera: [P.black, P.black, P.navy, P.slate, P.steel],
     suelo: [P.black, P.black, P.navy, P.navy, P.slate],
     techo: [P.black, P.black, P.black, P.navy, P.navy],
+    zocalo: [P.black, P.black, P.black, P.navy, P.slate],
+    ribete: P.steel,
     luz: [170, 195, 255],
     dibujo: (x, y) => (y < 46 ? estrella(x, y, 0.012) : undefined),
     arriba: (x, y) => estrella(x, y, 0.03),
@@ -104,6 +106,8 @@ const TEMAS: Record<ThemeId, Tema> = {
     madera: [P.black, P.black, P.ebony, P.plum, P.rust],
     suelo: [P.black, P.ebony, P.ebony, P.plum, P.bark],
     techo: [P.black, P.black, P.ebony, P.ebony, P.plum],
+    zocalo: [P.black, P.black, P.ebony, P.ebony, P.plum],
+    ribete: P.brick,
     luz: [255, 150, 90],
     dibujo: (x, y) => {
       const fila = Math.floor(y / 5);
@@ -169,6 +173,8 @@ const TEMAS: Record<ThemeId, Tema> = {
     madera: [P.black, P.ebony, P.plum, P.bark, P.oak],
     suelo: [P.black, P.navy, P.navy, P.slate, P.steel],
     techo: [P.black, P.black, P.navy, P.navy, P.slate],
+    zocalo: [P.black, P.black, P.navy, P.navy, P.slate],
+    ribete: P.wine,
     luz: [255, 220, 170],
     dibujo: escudo,
   },

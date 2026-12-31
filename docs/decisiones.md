@@ -809,10 +809,12 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   | Tema Blasón | 5 expediciones con un amigo (Beta) |
 
 - **Temas aparte de los colores — Aprobado (31 dic):** «me gusta mucho la idea». Las cifras de la tabla son las suyas.
-- **Los temas claros, con contraste — Pendiente de aprobar (31 dic):** mitril, marfil, cielo y fiesta dejaban la sala
+- **Los temas claros, con contraste — Aprobado (31 dic: «está mucho mejor»):** mitril, marfil, cielo y fiesta dejaban la sala
   lavada y los muebles despegados. Ahora la pared baja un punto y va entre vigas, suelo y techo oscuros, con un friso y
   un ribete propios (`zocalo` y `ribete` en `salas/temas.ts`): acero y azul, marfil y nogal con oro, cielo y azul
   hondo, lona y granate con oro.
+  El mismo criterio en los otros tres (usuario): noche, dragón y blasón también llevan el friso de abajo más oscuro que
+  la pared, con su ribete (gris luna, brasa y granate); las vigas de noche, oscuras.
 - **Lo ya hecho cuenta — Hecho (30 dic):** al amanecer se apuntan las piezas ya ganadas (`guardaGanadas`); el rango
   que se pisó vale aunque baje la fama; y las visitas recibidas y los regalos de antes salen del libro de visitas del
   navegador (`consta`). Las idas cuentan una al día por amigo, como las que hacen ellos. Lo que no dejó rastro: las idas
