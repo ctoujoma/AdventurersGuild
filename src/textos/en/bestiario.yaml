@@ -8,6 +8,7 @@ seccion:
   marismas: "Expeditions: the marshes"
   ruinas: "Expeditions: the ruins"
   bandas: "Gangs that raid the tavern"
+guardianes: "Its guardians"
 desconocido: "???"
 vencido: "{n, plural, one {Defeated once} other {Defeated # times}} · first on day {dia}"
 veces: "×{n}"

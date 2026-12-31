@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { bossArtFor, bossStill } from '../../art/bossCalco';
 import { bandit, cabecilla, type FoeArt } from '../../art/foes';
 import { expFoeArt, expGuardianArt } from '../../art/expFoes';
-import { breathe } from '../../art/heroes/hero';
-import type { PixelBuffer } from '../../art/pixel';
+import { breathe, renderHero } from '../../art/heroes/hero';
+import { PixelBuffer } from '../../art/pixel';
 import { HEADINGS } from '../../core/expedition';
-import type { GameState, Heading } from '../../core/model';
+import type { GameState, Heading, Hero } from '../../core/model';
 import { Rng } from '../../core/rng';
 import { BOSSES, type BossKind } from '../../data/bosses';
 import { HISTORIAS } from '../../data/chains';
@@ -18,9 +19,11 @@ import { paraDe } from '../../core/replicas';
 import { movesByPhase, tipoDe } from '../../data/enemigos';
 import { FAMILY_HEX, intentIcon } from '../../art/intenciones';
 import { BufferImage } from '../BufferImage';
-import { acechaDe, fichasDe, genteDe, presaDe, tiposDe } from '../bestiario';
+import { acechaDe, aRas, escalaLista, fichasDe, genteDe, presaDe, tiposDe } from '../bestiario';
 import { TipoIcon, tipoNombre } from '../armaVista';
+import { Icon } from '../icons';
 import { PixIcon } from '../PixIcon';
+import { lookOf, marksOf } from '../view';
 import { msg, t, tl, tx, type Txt } from '../../textos';
 
 /** Una entrada del bestiario: su clave (`core/bestiary.ts`), el nombre, la pista y el dibujo. */
@@ -28,6 +31,8 @@ interface Entry {
   key: string;
   name: Txt;
   hint: Txt;
+  /** Un guardián: va aparte de los corrientes, con su marco. */
+  guardian?: true;
   art: () => PixelBuffer;
   /** En guardia, respirando (para la ficha). */
   idle: () => readonly PixelBuffer[];
@@ -76,6 +81,7 @@ function sections(): Section[] {
       key: `guardian:${g.key}`,
       name: msg(`expediciones.guardianes.${g.key}`),
       hint: msg('bestiario.pista.guardian', { rumbo: rumbo(h) }),
+      guardian: true,
       art: () => still(expGuardianArt(h, i)),
       idle: () => breath(expGuardianArt(h, i)),
     }));
@@ -109,33 +115,33 @@ function movesOfEntry(key: string): { foe: string; move: MoveId; name?: string }
 /** Lo apuntado de uno conocido. */
 type Visto = NonNullable<GameState['bestiary']>[string];
 
-/** Cada dibujo, una vez (son caros de hacer). */
+/** Cada dibujo, una vez (son caros de hacer), recortado a lo que se ve. */
 const drawn = new Map<string, PixelBuffer>();
 const artOf = (e: Entry) => {
   let b = drawn.get(e.key);
-  if (!b) drawn.set(e.key, (b = e.art()));
+  if (!b) drawn.set(e.key, (b = aRas([e.art()])[0]!));
   return b;
 };
-
-/** Escala para que quepa en su hueco (sin pasar de ×2: los pequeños no se emborronan). */
-const fit = (b: PixelBuffer, w: number, h: number) => Math.min(2, w / b.w, h / b.h);
 
 /** Primera letra en mayúscula (los nombres van en minúscula para ir dentro de una frase). */
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * El bestiario (usuario, 27 de noviembre), como un cuaderno de cazador: cada enemigo vencido con su
- * dibujo y las veces; lo que aún no, en sombra con una pista. Al tocar uno, su ficha arriba.
+ * dibujo y las veces; lo que aún no, en sombra con una pista. Todos a la misma escala, y los
+ * guardianes de cada rumbo aparte, con su marco. Al tocar uno, su ficha en una ventana flotante.
  */
 export function BestiaryPanel({
   game,
   calm,
-  abre,
+  pick,
+  onPick,
 }: {
   game: GameState;
   calm: boolean;
-  /** La ficha que se abre al entrar (la banda del chivatazo). */
-  abre?: string;
+  /** La ficha abierta (al entrar, la de la banda del chivatazo). La lleva `App`: Escape y «atrás». */
+  pick?: string;
+  onPick: (key?: string) => void;
 }) {
   const beta = isBeta();
   // Los conocidos: los vencidos y, con Beta, los que han ganado al gremio.
@@ -149,76 +155,102 @@ export function BestiaryPanel({
   }));
   const total = all.reduce((a, s) => a + s.entries.length, 0);
   const got = all.reduce((a, s) => a + s.entries.filter((e) => seen[e.key]?.n).length, 0);
-  const [pick, setPick] = useState<string | null>(abre ?? null);
   const chosen = all.flatMap((s) => s.entries).find((e) => e.key === pick);
+  const scale = escalaLista(window.devicePixelRatio || 1);
+  const cell = (e: Entry) => {
+    const s = seen[e.key];
+    const on = pick === e.key;
+    return (
+      <button
+        key={e.key}
+        class={`bestiary-cell ${e.guardian ? 'is-guardian' : ''} ${s ? '' : 'is-unknown'} ${on ? 'is-on' : ''}`}
+        aria-label={s ? cap(tx(e.name)) : t('bestiario.desconocido')}
+        aria-pressed={on}
+        onClick={() => onPick(on ? undefined : e.key)}
+      >
+        <span class="bestiary-art">
+          <BufferImage buf={artOf(e)} scale={scale} />
+        </span>
+        <span class="bestiary-name">{s ? cap(tx(e.name)) : t('bestiario.desconocido')}</span>
+        {beta && s && (
+          <span class="bestiary-tipos">
+            {tiposDe(e.key).map((x) => (
+              <TipoIcon key={x.tipo} tipo={x.tipo} size={12} />
+            ))}
+          </span>
+        )}
+        {s && s.n > 0 && <span class="bestiary-count">{t('bestiario.veces', { n: s.n })}</span>}
+        {s && !s.n && <span class="bestiary-count is-lost">{t('bestiario.sin_vencer')}</span>}
+      </button>
+    );
+  };
   return (
     <div class="bestiary">
       <p class="row-sub">{t('bestiario.intro', { n: got, total })}</p>
-      {chosen && (
-        <Card key={chosen.key} entry={chosen} seen={seen[chosen.key]} beta={beta} calm={calm} />
-      )}
-      {all.map((sec) => (
-        <section key={sec.id}>
-          <h3 class="sec-title">{t(`bestiario.seccion.${sec.id}`)}</h3>
-          <div class="bestiary-grid">
-            {sec.entries.map((e) => {
-              const s = seen[e.key];
-              const b = artOf(e);
-              return (
-                <button
-                  key={e.key}
-                  class={`bestiary-cell ${s ? '' : 'is-unknown'} ${pick === e.key ? 'is-on' : ''}`}
-                  aria-label={s ? cap(tx(e.name)) : t('bestiario.desconocido')}
-                  aria-pressed={pick === e.key}
-                  onClick={() => setPick(pick === e.key ? null : e.key)}
-                >
-                  <span class="bestiary-art">
-                    <BufferImage buf={b} scale={fit(b, 64, 52)} />
-                  </span>
-                  <span class="bestiary-name">
-                    {s ? cap(tx(e.name)) : t('bestiario.desconocido')}
-                  </span>
-                  {beta && s && (
-                    <span class="bestiary-tipos">
-                      {tiposDe(e.key).map((x) => (
-                        <TipoIcon key={x.tipo} tipo={x.tipo} size={12} />
-                      ))}
-                    </span>
-                  )}
-                  {s && s.n > 0 && (
-                    <span class="bestiary-count">{t('bestiario.veces', { n: s.n })}</span>
-                  )}
-                  {s && !s.n && (
-                    <span class="bestiary-count is-lost">{t('bestiario.sin_vencer')}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+      {all.map((sec) => {
+        const guardianes = sec.entries.filter((e) => e.guardian);
+        return (
+          <section key={sec.id}>
+            <h3 class="sec-title">{t(`bestiario.seccion.${sec.id}`)}</h3>
+            <div class="bestiary-grid">{sec.entries.filter((e) => !e.guardian).map(cell)}</div>
+            {guardianes.length > 0 && (
+              <>
+                <h4 class="bestiary-guardianes">{t('bestiario.guardianes')}</h4>
+                <div class="bestiary-grid is-guardianes">{guardianes.map(cell)}</div>
+              </>
+            )}
+          </section>
+        );
+      })}
+      {chosen &&
+        // Fuera del panel: dentro, su animación descoloca lo que va en posición fija.
+        createPortal(
+          <Ficha
+            key={chosen.key}
+            entry={chosen}
+            seen={seen[chosen.key]}
+            beta={beta}
+            calm={calm}
+            heroe={game.heroes[0]}
+            onClose={() => onPick(undefined)}
+          />,
+          document.body,
+        )}
     </div>
   );
 }
 
-/** El fotograma de ahora de uno en guardia (con solo dos, más pausado); en sombra o en calma, ninguno. */
-function useBreath(entry: Entry, on: boolean): PixelBuffer | undefined {
-  const [frames] = useState(() => (on ? (entry.foto?.vista ?? entry.idle)() : []));
+/** El fotograma de ahora de uno en guardia (con solo dos, más pausado); en calma, el primero. */
+function useBreath(frames: readonly PixelBuffer[], on: boolean): PixelBuffer {
   const [i, setI] = useState(0);
   useEffect(() => {
     if (!on || frames.length < 2) return;
     const id = setInterval(() => setI((n) => n + 1), frames.length > 2 ? 200 : 500);
     return () => clearInterval(id);
   }, [on, frames]);
-  return on ? frames[i % frames.length] : undefined;
+  return frames[on ? i % frames.length : 0]!;
 }
 
-/** La ficha de uno: grande, con su nombre y cuántas veces (o, si no, la pista). */
-function Card({
+/** Un héroe del gremio mirando al enemigo (del revés: los dibujos miran a la derecha). */
+const deFrente = (h: Hero): PixelBuffer => {
+  const b = renderHero(lookOf(h), marksOf(h));
+  const o = new PixelBuffer(b.w, b.h);
+  o.blit(b, 0, 0, true);
+  return aRas([o])[0]!;
+};
+
+/**
+ * La ficha de uno, en su ventana: en el móvil, encima del panel; en PC, en medio de la escena, con
+ * la lista al lado para ir de uno a otro. Con su dibujo junto a un héroe de casa, a la misma escala
+ * los dos (cuánto de grande es), cuántas veces se le ha vencido o, si aún no, la pista.
+ */
+function Ficha({
   entry,
   seen,
   beta,
   calm,
+  heroe,
+  onClose,
 }: {
   entry: Entry;
   seen?: Visto;
@@ -226,21 +258,43 @@ function Card({
   beta: boolean;
   /** «Menos movimiento»: quieto. */
   calm: boolean;
+  /** Con quién se compara. */
+  heroe?: Hero;
+  onClose: () => void;
 }) {
   const foto = entry.foto;
-  const b = foto ? (seen ? foto.vista()[0]! : foto.sombra()) : artOf(entry);
-  const now = useBreath(entry, !!seen && !calm) ?? b;
+  const frames = useMemo(
+    () =>
+      foto ? (seen ? foto.vista() : [foto.sombra()]) : aRas(seen ? entry.idle() : [entry.art()]),
+    [entry.key, !!seen],
+  );
+  const now = useBreath(frames, !!seen && !calm);
+  const junto = useMemo(() => (foto || !heroe ? null : deFrente(heroe)), [entry.key, heroe?.id]);
+  // Enteros: ×3, y ×2 en las pantallas pequeñas (el más grande, con el héroe, no cabría).
+  const scale = foto || window.innerWidth < 380 || window.innerHeight < 600 ? 2 : 3;
   const presa = presaDe(entry.key);
   const gente = genteDe(entry.key);
   const para = fichasDe(entry.key).flatMap(paraDe);
   const moves = beta ? movesOfEntry(entry.key) : [];
+  const nombre = seen ? cap(tx(entry.name)) : t('bestiario.desconocido');
   return (
-    <article class={`bestiary-card ${seen ? '' : 'is-unknown'} ${foto ? 'is-foto' : ''}`}>
-      <span class={`bestiary-art ${foto ? 'is-foto' : 'is-big'}`}>
-        <BufferImage buf={now} scale={foto ? 2 : Math.min(3, 150 / b.w, 110 / b.h)} />
-      </span>
-      <div>
-        <b>{seen ? cap(tx(entry.name)) : t('bestiario.desconocido')}</b>
+    <div class="bestiary-velo" onClick={onClose}>
+      <article
+        class={`equip-pop bestiary-ficha ${entry.guardian ? 'is-guardian' : ''} ${seen ? '' : 'is-unknown'}`}
+        role="dialog"
+        aria-label={nombre}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h4>
+          <span>{nombre}</span>
+          <button class="btn-icon" aria-label={t('barra.panel.cerrar')} onClick={onClose}>
+            <Icon name="close" size={12} />
+          </button>
+        </h4>
+        <span class={`bestiary-escena ${foto ? 'is-foto' : ''}`}>
+          <BufferImage buf={now} scale={scale} class="bestiary-el" />
+          {junto && <BufferImage buf={junto} scale={scale} />}
+        </span>
         {!!seen?.n && (
           <span class="row-sub">{t('bestiario.vencido', { n: seen.n, dia: seen.day })}</span>
         )}
@@ -299,7 +353,7 @@ function Card({
             ))}
           </span>
         )}
-      </div>
-    </article>
+      </article>
+    </div>
   );
 }

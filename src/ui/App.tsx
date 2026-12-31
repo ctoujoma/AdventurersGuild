@@ -1787,6 +1787,8 @@ export function App() {
     // Las hojas del mapa, antes que el mapa.
     else if (tripId) setTripId(null);
     else if (expId) setExpId(null);
+    // La ficha del bestiario, antes que su lista.
+    else if (panel === 'bestiario' && ficha) setFicha(undefined);
     else if (panel) openPanel(null);
     else if (hojaVisita) setHojaVisita(null);
     else if (fichaVisita) setFichaVisita('');
@@ -3568,7 +3570,7 @@ export function App() {
             onClose={() => openPanel(null)}
             luego
           >
-            <BestiaryPanel game={game} calm={settings.calm} abre={ficha} />
+            <BestiaryPanel game={game} calm={settings.calm} pick={ficha} onPick={setFicha} />
           </Panel>
         )}
         {panel === 'historial' && (

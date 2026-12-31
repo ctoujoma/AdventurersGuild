@@ -12833,19 +12833,24 @@ body:has(.tut-focus) > .confirm-backdrop {
 /* ---------- El bestiario (ui/panels/BestiaryPanel.tsx) ---------- */
 .bestiary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }
+/* El dibujo, a su tamaño y con los pies en la misma línea en toda la fila; el hueco de arriba, para
+   el tipo y las veces. */
 .bestiary-cell {
   position: relative;
   display: grid;
+  grid-template-rows: 1fr auto;
   justify-items: center;
   gap: 4px;
-  padding: 8px 4px 6px;
+  min-width: 0;
+  padding: 24px 2px 6px;
   background: var(--sand);
   border: 2px solid var(--ink);
   box-shadow: 0 2px 0 var(--ink);
+  color: inherit;
   font: inherit;
   cursor: pointer;
 }
@@ -12855,39 +12860,21 @@ body:has(.tut-focus) > .confirm-backdrop {
     0 2px 0 var(--ink);
 }
 .bestiary-art {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 52px;
+  align-self: end;
+  line-height: 0;
 }
-.bestiary-art.is-big {
-  width: 150px;
-  height: 110px;
-  flex: none;
-}
-/* La foto de una banda: los seis juntos, a ×2; el texto, al lado o debajo si no cabe. */
-.bestiary-card.is-foto {
-  flex-wrap: wrap;
-  align-items: flex-start;
-}
-.bestiary-card.is-foto > div {
-  flex: 1 1 220px;
-}
-.bestiary-art.is-foto {
-  width: 320px;
-  max-width: 100%;
-  height: auto;
-  margin: 0 auto;
-  justify-content: center;
-  overflow: hidden;
-}
-.bestiary-card:not(.is-unknown) .bestiary-art.is-foto {
-  outline: 2px solid var(--ink);
-}
-.is-unknown .bestiary-art canvas {
+.is-unknown .bestiary-art canvas,
+.is-unknown .bestiary-el {
   filter: brightness(0) opacity(0.45);
 }
+/* Sobre el vidrio oscuro, la sombra en claro: en negro no se veía. */
+[data-estilo='cristal'] .is-unknown :is(.bestiary-art canvas, .bestiary-el) {
+  filter: brightness(0) invert(1) opacity(0.2);
+}
 .bestiary-name {
+  display: grid;
+  align-items: center;
+  min-height: 2.3em;
   font-size: 12px;
   line-height: 1.15;
   text-align: center;
@@ -12916,6 +12903,94 @@ body:has(.tut-focus) > .confirm-backdrop {
   padding: 2px;
   background: var(--ink);
 }
+/* Los guardianes: su fila aparte, de tres, con un marco de oro remachado. */
+.bestiary-guardianes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font: var(--t-m) / 1.2 var(--pixel);
+  font-weight: 400;
+}
+.bestiary-guardianes::before,
+.bestiary-guardianes::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: var(--gold);
+}
+.bestiary-grid.is-guardianes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bestiary-cell.is-guardian {
+  --remache: linear-gradient(var(--ink), var(--ink));
+  padding: 28px 4px 8px;
+  background:
+    var(--remache) 5px 5px / 3px 3px no-repeat,
+    var(--remache) calc(100% - 5px) 5px / 3px 3px no-repeat,
+    var(--remache) 5px calc(100% - 5px) / 3px 3px no-repeat,
+    var(--remache) calc(100% - 5px) calc(100% - 5px) / 3px 3px no-repeat,
+    color-mix(in srgb, var(--gold) 24%, var(--sand));
+  box-shadow:
+    inset 0 0 0 3px var(--gold),
+    0 2px 0 var(--ink);
+}
+.bestiary-cell.is-guardian.is-on {
+  box-shadow:
+    inset 0 0 0 3px var(--gold),
+    0 0 0 2px var(--gold),
+    0 2px 0 var(--ink);
+}
+.bestiary-cell.is-guardian > :is(.bestiary-count, .bestiary-tipos) {
+  top: 10px;
+}
+.bestiary-cell.is-guardian > .bestiary-count {
+  right: 10px;
+}
+.bestiary-cell.is-guardian > .bestiary-tipos {
+  left: 10px;
+}
+.bestiary-ficha.is-guardian {
+  box-shadow:
+    inset 0 0 0 3px var(--gold),
+    0 0 0 2px var(--bark),
+    0 0 0 4px var(--ink),
+    0 8px 14px var(--sombra-fuerte);
+}
+/* La ficha de uno, en su ventana: en el móvil, encima del panel. */
+.bestiary-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: var(--velo);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.bestiary-ficha {
+  gap: 6px;
+}
+.bestiary-escena {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+  padding: 14px 4px 0;
+  overflow: hidden;
+  border-bottom: 4px solid var(--bark);
+}
+.bestiary-escena canvas {
+  flex: none;
+}
+.bestiary-escena.is-foto {
+  padding: 2px;
+  border: 0;
+}
+.bestiary-ficha:not(.is-unknown) > .is-foto > canvas {
+  outline: 2px solid var(--ink);
+}
 .bestiary-tipo {
   display: flex;
   flex-wrap: wrap;
@@ -12927,24 +13002,30 @@ body:has(.tut-focus) > .confirm-backdrop {
   padding: 2px;
   background: var(--ink);
 }
-.bestiary-card .bestiary-lost {
+.bestiary-ficha .bestiary-lost {
   color: var(--text-bad);
 }
-.bestiary-card {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 10px;
-  margin: 8px 0 12px;
-  background: var(--sand);
-  border: 2px solid var(--ink);
-  box-shadow:
-    0 0 0 2px var(--gold),
-    0 3px 0 var(--ink);
+/* Con el panel en la columna de la derecha (PC), en medio de la escena y sin velo: la lista sigue a
+   la vista y se puede ir de uno a otro. */
+@media (orientation: landscape) and (min-width: 900px) {
+  .bestiary-velo {
+    right: 420px;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: none;
+  }
+  [data-estilo='cristal'] .bestiary-velo {
+    right: 480px;
+  }
+  .bestiary-ficha {
+    pointer-events: auto;
+  }
 }
-.bestiary-card > div {
-  display: grid;
-  gap: 4px;
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 600px) {
+  .bestiary-velo {
+    left: 200px;
+  }
 }
 
 /* Pagar a Merlo todo lo que queda de una vez (abre el modo libre). */

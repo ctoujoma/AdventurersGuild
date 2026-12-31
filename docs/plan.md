@@ -536,6 +536,9 @@ eventos).
 
 ## Bestiario y bandidos (28 de noviembre)
 
+- **La ficha del bestiario, en su ventana** (usuario, 31 de diciembre): en el móvil flota encima del panel y en PC,
+  en medio de la escena, con la lista a la vista. Todos los dibujos, a la misma escala (`escalaLista`) y, en la
+  ficha, junto a un héroe de casa; los guardianes de cada rumbo, en su fila aparte con marco de oro.
 - **Bestiario** (Gremio › Bestiario, `ui/panels/BestiaryPanel.tsx`, `core/bestiary.ts`): cada
   enemigo vencido (los 6 jefes, los 4 enemigos y el guardián de cada rumbo, y las 6 bandas), con su
   dibujo (el de la pelea, calcos incluidos), cuántas veces y el primer día; lo que no, en sombra

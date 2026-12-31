@@ -1,4 +1,5 @@
 /** De cada entrada del bestiario (`core/bestiary.ts`), con quién se pelea: sus fichas y sus tipos. */
+import type { PixelBuffer } from '../art/pixel';
 import { ganaA, type TipoArma } from '../core/armas';
 import { BANDAS } from '../core/bandas';
 import type { Heading } from '../core/model';
@@ -51,3 +52,29 @@ export function presaDe(key: string): 'debil' | 'lejos' | 'azar' | 'delante' | u
   const fs = fichasDe(key);
   return fs.length === 1 ? foeDef(fs[0])?.prefer : undefined;
 }
+
+/**
+ * Los fotogramas, recortados todos igual a lo que ocupan: sin el aire de los lados y de arriba (los
+ * lienzos son mucho más anchos que el bicho). El de abajo se queda: es la altura a la que vuelan.
+ */
+export function aRas(frames: readonly PixelBuffer[]): readonly PixelBuffer[] {
+  const { w, h } = frames[0]!;
+  if (frames.some((b) => b.w !== w || b.h !== h)) return frames;
+  let [x0, x1, y0] = [w, -1, h];
+  for (const b of frames)
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        if (b.data[y * w + x]) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y);
+        }
+  return x1 < 0 ? frames : frames.map((b) => b.crop(x0, y0, x1 - x0 + 1, h - y0));
+}
+
+/**
+ * La escala de la lista, la misma para todos (así se ve cuál es más grande): la mayor, sin pasar de
+ * `tope`, que cae en píxeles enteros de la pantalla (`dpr`: los que tiene cada píxel de la página).
+ */
+export const escalaLista = (dpr: number, tope = 1.34): number =>
+  Math.max(1, Math.floor(tope * dpr) / dpr);
