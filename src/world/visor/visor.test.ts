@@ -47,6 +47,22 @@ describe('visor de las expediciones', () => {
       }
   });
 
+  it('con un espectro delante el cielo se nubla poco a poco', () => {
+    const rival = { heading: 'ruinas' as const, idx: 5, guardian: false };
+    const m: MarchNow = { ...base, terrain: 'ruina', mode: 'fight', rival };
+    const claro = new Visor(MOVIL).luz(m, {}, true).clima.cloud;
+    expect(new Visor(MOVIL).luz(m).clima.cloud).toBeGreaterThan(0.9);
+    expect(new Visor(MOVIL).luz({ ...m, rival: { ...rival, idx: 0 } }).clima.cloud).toBe(claro);
+    // El primer fotograma, el cielo de antes; luego cambia sin saltos.
+    const v = new Visor(MOVIL);
+    const sin = new Visor(MOVIL);
+    const cielo = (b: { data: Uint32Array }) => [...b.data.slice(0, 40)];
+    const uno = cielo(v.frame(m, 0));
+    expect(uno).toEqual(cielo(sin.frame({ ...m, rival: { ...rival, idx: 0 } }, 0)));
+    for (let t = 0.1; t < 8; t += 0.1) v.frame(m, t);
+    expect(cielo(v.frame(m, 8))).not.toEqual(uno);
+  });
+
   it('cada rumbo tiene su paisaje y su tiempo, sin huecos', () => {
     const rumbos: [MarchNow['terrain'], MarchNow['weather'][]][] = [
       ['monte', ['nieve', 'viento']],

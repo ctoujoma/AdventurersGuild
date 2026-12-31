@@ -5,6 +5,7 @@
  * lejanía y se recolorean solo cuando cambia la luz; cada fotograma solo copia y pega.
  */
 import { hashString } from '../../core/rng';
+import { expFoeArt } from '../../art/expFoes';
 import { PixelBuffer } from '../../art/pixel';
 import type { ExpWeather } from '../../core/model';
 import { drawAnimals } from './animales';
@@ -46,6 +47,15 @@ const TORMENTA_TAU = 1.6;
 /** Un guardián que llega con el cielo cerrado: mientras pelean (y sin tiempo forzado). */
 const cerrado = (m: MarchNow, f: VisorForce) =>
   !f.weather && m.mode === 'fight' && !!m.rival?.guardian && !!m.rival.tormenta;
+/** Lo que tarda en nublarse con un espectro (más suave que la tormenta de un guardián). */
+const ESPECTRO_TAU = 3;
+/** Hay un espectro delante: mientras pelean, el cielo se nubla (usuario, 31 de diciembre). */
+const espectral = (m: MarchNow, f: VisorForce) =>
+  !f.weather &&
+  m.mode === 'fight' &&
+  (m.rival
+    ? !m.rival.guardian && expFoeArt(m.rival.heading, m.rival.idx).art.what === 'espectro'
+    : !!m.foes?.some((x) => x.what === 'espectro'));
 /** Segundos del fundido entre un paisaje y el siguiente (al alejarse, mojarse o nevar). */
 const FADE = 1.6;
 const CLIMA_KEYS = [
@@ -75,6 +85,8 @@ export class Visor {
   private clima: Clima | null = null;
   /** Segundos que el cielo aún cambia deprisa (al cerrarse con un guardián y al escampar). */
   private rapido = 0;
+  /** Segundos que el cielo aún va al paso del espectro (al nublarse y al escampar). */
+  private nublado = 0;
   private colorKey = '';
   private sky: PixelBuffer | null = null;
   private skyKey = '';
@@ -142,8 +154,8 @@ export class Visor {
     }
   }
 
-  /** La luz y el tiempo de ahora. */
-  luz(m: MarchNow, f: VisorForce = {}): Luz {
+  /** La luz y el tiempo de ahora (`antes`: sin las nubes que trae un espectro). */
+  luz(m: MarchNow, f: VisorForce = {}, antes = false): Luz {
     const hour = f.hour ?? m.hour ?? (m.night ? 23 : 12);
     const tormenta = cerrado(m, f) ? climaTormenta(m.rival?.heading) : undefined;
     const clima: Clima = this.invoca
@@ -151,6 +163,11 @@ export class Visor {
         ? conTormenta(this.invoca, tormenta)
         : climaFase(this.invoca)
       : (tormenta ?? climaOf(f.weather ?? m.weather ?? 'claro', hour, m.wild, m.day ?? 1, m.seed));
+    if (!antes && espectral(m, f)) {
+      clima.cloud = Math.max(clima.cloud, 0.95);
+      clima.fog = Math.max(clima.fog, 0.25);
+      clima.sombra = Math.max(clima.sombra ?? 0, 0.4);
+    }
     // Los pinares quemados (pelea de jefe, con Beta): el aire, de ceniza.
     if (m.lugar === 'quemado') clima.ash = Math.max(clima.ash ?? 0, 0.75);
     const l = luzAt(hour, clima);
@@ -204,12 +221,16 @@ export class Visor {
     this.invoca = isBeta() && !f.weather && fase ? invocado(m, fase.at, fase.ct) : undefined;
     const deprisa = cerrado(m, f) || !!this.invoca;
     if (deprisa) this.rapido = 5;
+    // (Al abrir «Ver la pelea», el cielo empieza como estaba y se nubla a la vista.)
+    const nublan = espectral(m, f);
+    if (nublan) this.nublado = 10;
     const fuera = this.smoothed(
-      this.luz(m, f),
+      this.luz(m, f, !this.clima),
       dt,
       !!f.weather,
-      this.rapido > 0 ? TORMENTA_TAU : CLIMA_TAU,
+      this.rapido > 0 ? TORMENTA_TAU : this.nublado > 0 ? ESPECTRO_TAU : CLIMA_TAU,
     );
+    if (!nublan) this.nublado = Math.max(0, this.nublado - dt);
     this.rapido = deprisa ? 5 : Math.max(0, this.rapido - dt);
     // Dentro de una cueva (pelea de expedición, con Beta): su luz, la misma a cualquier hora.
     const gruta = m.lugar === 'gruta';

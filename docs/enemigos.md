@@ -65,7 +65,8 @@ Murciélago, avispa y espectro (tres colores cada uno). Orco no hay: el usuario 
 «Enemigos nuevos: a decidir», https://claude.ai/artifact/JgummXX5NJaSes3Ego2tB5. Ya salen en los encargos y las expediciones. Colores: murciélago pardo (en la sierra,
 ceniciento), avispa amarilla (en las marismas, verdosa); el rojizo y la naranja son sus acechadores, uno por grupo
 (`art/acechadores.ts`). El espectro, verdemar o gris al azar (brujo: su lamento); el violeta es otro tipo, tirador: desde 6 días va detrás del
-normal y pega con el rayo de los conjuros (`FoeArt.rayo`). Lo que dijo el usuario:
+normal y pega con el rayo de los conjuros (`FoeArt.rayo`). Mientras pelean con un espectro el cielo se nubla poco a poco y luego
+escampa (`espectral`, `visor/escena.ts`). Lo que dijo el usuario:
 
 - **Murciélago:** vale. Bosque y ruinas; solo de noche, al anochecer y al amanecer (nunca a pleno sol) o al entrar
   en cuevas. Cuevas (las hace
