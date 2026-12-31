@@ -22,7 +22,9 @@ import {
   leeAporta,
   leeViaje,
   sale,
+  sortea,
   type Aporta,
+  type SeVa,
   type Viaje,
 } from '../core/compartida';
 import { HEADINGS, HOUR } from '../core/expedition';
@@ -70,7 +72,7 @@ export type Toca =
   | { que: 'va'; id: string; con: string }
   /** (`cambio`: ya no vale que dijera que estaba listo, porque quien invita ha cambiado a dónde van.) */
   | { que: 'suelta'; id: string; con: string; va: boolean; por?: PorJuntos | 'cambio' }
-  | { que: 'recoge'; id: string; viaje: Viaje; puesto: number; de: number };
+  | { que: 'recoge'; id: string; viaje: Viaje; puesto: number; de: number; van: SeVa[] };
 
 /** De qué partida son los suyos: en el mismo navegador puede haber otras. */
 export const partidaDe = (s: GameState): string => hashString(s.seed).toString(36);
@@ -268,6 +270,11 @@ export class Compartidas {
     amigos.compartidas({ k: 'juntosVota', id: m.id, en: m.vista.de, clave, voto });
   }
 
+  /** Si quiere en su gremio a uno de los que se han unido por el camino. */
+  quiere(m: Mia, heroe: string, si: boolean): void {
+    amigos.compartidas({ k: 'juntosQuiere', id: m.id, en: m.vista.de, heroe, si });
+  }
+
   /** Algo que hace él en el viaje sin votar (dar una poción). */
   cambia(m: Mia, f: (v: Viaje) => Viaje | null): void {
     const d = m as Dentro;
@@ -284,8 +291,15 @@ export class Compartidas {
       const m = this.mias.get(c.id);
       const yo = m && this.yo(m);
       const puesto = m ? m.vista.gente.findIndex((x) => x.id === amigos.id) : -1;
-      const recoge = () =>
-        ({ que: 'recoge', id: c.id, viaje: m!.viaje!, puesto, de: m!.vista.gente.length }) as const;
+      const recoge = () => {
+        const { gente, quieren } = m!.vista;
+        const viaje = m!.viaje!;
+        const ids = gente.map((x) => x.id);
+        const van = sortea(viaje, ids, quieren).map((x) =>
+          x.puesto === null ? x : { ...x, con: this.nombre(gente[x.puesto]!) },
+        );
+        return { que: 'recoge', id: c.id, viaje, puesto, de: gente.length, van } as const;
+      };
       const por = this.porque.get(c.id);
       const suelta = {
         que: 'suelta',

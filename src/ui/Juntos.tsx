@@ -17,10 +17,11 @@ import {
   pregunta,
   type Viaje,
 } from '../core/compartida';
-import { HEADINGS, headingOpen, minRations, potionsMax } from '../core/expedition';
+import { HEADINGS, headingOpen, minRations, potionsMax, unidos } from '../core/expedition';
 import type { BossFight, Compartida, GameState, Heading } from '../core/model';
-import type { Action } from '../core/game';
+import { roster, type Action } from '../core/game';
 import { customOf } from '../core/custom';
+import { beds } from '../core/rooms';
 import { palomarDe } from '../core/palomar';
 import { amigos, type Amigo } from '../platform/amigos';
 import { compartidas, type Mia } from '../platform/compartidas';
@@ -467,7 +468,7 @@ function ComoVa() {
     <details class="juntos-como">
       <summary>{t('compartida.hoja.como')}</summary>
       <ul>
-        {(['como_1', 'como_2', 'como_3', 'como_4'] as const).map((k) => (
+        {(['como_1', 'como_2', 'como_3', 'como_4', 'como_5'] as const).map((k) => (
           <li key={k}>{t(`compartida.hoja.${k}`, { min: DIA_MIN })}</li>
         ))}
       </ul>
@@ -979,11 +980,14 @@ function paraVer(v: Viaje, vivo: boolean): Viaje {
 
 export function VisorJuntos({
   m,
+  game,
   onHero,
   onWatch,
   onClose,
 }: {
   m: Mia;
+  /** Su partida. */
+  game: GameState;
   /** Uno de los suyos (su id en casa). */
   onHero: (id: string) => void;
   onWatch: (fight: BossFight, casa: GameState) => void;
@@ -1012,6 +1016,20 @@ export function VisorJuntos({
   /** Los que están y aún no han votado eso. */
   const faltan = (xs: Record<string, string>) => demas.filter((x) => x.aqui && !xs[x.id]);
   const nombres = (xs: Va[]) => ({ con: xs.length ? compartidas.con(m, xs) : '', n: xs.length });
+  /** Su marca: el color de su escudo y su inicial (dos letras, si coincide con la de otro). */
+  const letras = (x: Va, n: number) =>
+    [...compartidas.nombre(x).trim()].slice(0, n).join('').toLocaleUpperCase();
+  const jugador = (x: Va) => {
+    const igual = vista.gente.some((y) => y !== x && letras(y, 1) === letras(x, 1));
+    const soy = x.id === amigos.id;
+    const suyo = x.cara?.escudo ?? amigos.lista.find((a) => a.id === x.id)?.escudo;
+    return {
+      id: x.id,
+      nombre: compartidas.nombre(x),
+      letras: letras(x, igual ? 2 : 1),
+      color: (soy ? miEscudo(game) : (suyo ?? CUALQUIERA))[0],
+    };
+  };
   const vuelta = que && vista.votaciones.find((x) => x.clave === que);
   const pidio = vuelta && Object.keys(vuelta.votos)[0];
   const miVuelta = vuelta && amigos.id ? vuelta.votos[amigos.id] : undefined;
@@ -1046,10 +1064,24 @@ export function VisorJuntos({
         ),
         de: (id) => {
           const x = deQuien(id);
-          if (!x) return '';
-          return x.id === amigos.id
-            ? t('compartida.visor.tuyo')
-            : t('compartida.visor.de', { con: compartidas.nombre(x) });
+          if (!x) return null;
+          const texto =
+            x.id === amigos.id
+              ? t('compartida.visor.tuyo')
+              : t('compartida.visor.de', { con: compartidas.nombre(x) });
+          return { texto, jugador: jugador(x) };
+        },
+        quiere: (id) => {
+          const dicen = vista.quieren?.[id] ?? {};
+          const xs = vista.gente.filter((x) => dicen[x.id]);
+          const mio = amigos.id ? dicen[amigos.id] : undefined;
+          return {
+            ...(mio === undefined ? {} : { mio }),
+            quienes: xs.map(jugador),
+            otros: nombres(xs.filter((x) => x.id !== amigos.id)),
+            lleno: roster(game).length >= beds(game.building),
+            onQuiere: (si) => compartidas.quiere(m, id, si),
+          };
         },
         votos: {
           de: (o) =>
@@ -1188,6 +1220,7 @@ export function useJuntos({
   useCompartidas();
   /** De las que se preparan, lo último que se ha avisado. */
   const dicho = useRef(new Map<string, string>());
+  const preguntado = useRef(new Set<string>());
   const cuadra = () => {
     for (let x = compartidas.toca(gameRef.current); x; x = compartidas.toca(gameRef.current)) {
       const id = x.id;
@@ -1203,8 +1236,8 @@ export function useJuntos({
         else if (x.por)
           toast(t('compartida.aviso.suelta', { con, por: x.por }), { juntos: { que: 'une', id } });
       } else {
-        const { viaje, puesto, de } = x;
-        dispatch({ type: 'compartidaRecoge', id, viaje, puesto, de });
+        const { viaje, puesto, de, van } = x;
+        dispatch({ type: 'compartidaRecoge', id, viaje, puesto, de, van });
         toast(t('compartida.aviso.vuelven', { con }));
       }
     }
@@ -1243,6 +1276,12 @@ export function useJuntos({
     const go = { juntos: { que: 've', id: m.id } } as const;
     const e = m.viaje!.e;
     const peleas = lineas.filter((l) => l.k === 'pelea');
+    // Uno que se ha unido, si aún no ha dicho si lo quiere (una vez).
+    const nuevo = unidos(e).find(
+      (h) =>
+        m.vista.quieren?.[h.id]?.[amigos.id ?? ''] === undefined &&
+        !preguntado.current.has(`${m.id} ${h.id}`),
+    );
     if (e.pending && lineas.some((l) => l.k === 'suceso'))
       toast(
         t('compartida.aviso.decide', {
@@ -1252,7 +1291,10 @@ export function useJuntos({
         go,
       );
     else if (e.llego) return;
-    else if (luego) toast(t('compartida.aviso.luego', { con, n: peleas.length }), go);
+    else if (nuevo) {
+      preguntado.current.add(`${m.id} ${nuevo.id}`);
+      toast(t('compartida.aviso.se_une', { con, heroe: nuevo.name.split(' ')[0]! }), go);
+    } else if (luego) toast(t('compartida.aviso.luego', { con, n: peleas.length }), go);
     else if (peleas.some((l) => l.fight))
       toast(t('compartida.aviso.pelea', { con }), { ...go, pelea: true });
   };

@@ -14,6 +14,7 @@ import {
   itemGlow,
   matGlow,
   riskNow,
+  unidos,
 } from '../core/expedition';
 import type { BossFight, Expedition, GameState } from '../core/model';
 import { ExpeditionAnswer, ExpeditionCard, type Votos } from './ExpeditionCard';
@@ -33,6 +34,7 @@ import { marchNow } from './expedition';
 import { lookOf, marksOf, heroFrame } from './view';
 import { t, tx } from '../textos';
 import { SheetGrip } from './SheetGrip';
+import { FichaUnido, Marca, Unido, type Jugador, type Quiere } from './UnidoCamino';
 
 interface Props {
   game: GameState;
@@ -53,7 +55,9 @@ interface Props {
   /** Es una con un amigo (`Juntos.tsx`): cómo va, de quién es cada héroe, lo votado y si han pedido volver. */
   juntos?: {
     estado: ComponentChildren;
-    de: (heroId: string) => string;
+    de: (heroId: string) => { texto: string; jugador: Jugador } | null;
+    /** Uno de los que se han unido por el camino: quién lo quiere. */
+    quiere: (heroId: string) => Quiere;
     votos: Votos;
     vuelta?: ComponentChildren;
   };
@@ -207,11 +211,34 @@ export function ExpeditionView({
   }, [e.log.length]);
 
   const heroes = e.heroIds.map((id) => game.heroes.find((h) => h.id === id)).filter((h) => !!h);
-  // El que se les unió por el camino: va con ellos, aún sin ficha (al volver se decide si se queda).
-  const guest = e.guest;
-  const guestTip = guest
-    ? t('expediciones.expeditionview.nuevo_ayuda', { nombre: guest.name })
-    : '';
+  // Los que se les han unido por el camino: van con ellos, y al volver se decide si se quedan.
+  const nuevos = unidos(e);
+  const [cual, setCual] = useState<string | null>(null);
+  const visto = nuevos.find((h) => h.id === cual);
+  const retratos = (grande: boolean) =>
+    nuevos.map((h) => (
+      <Unido
+        key={h.id}
+        hero={h}
+        grande={grande}
+        abierto={h.id === cual}
+        quiere={juntos?.quiere(h.id)}
+        onAbre={(si) => {
+          audio.play('select', 0.5);
+          setCual(si ? h.id : null);
+        }}
+      />
+    ));
+  const ficha = visto && (
+    <FichaUnido
+      hero={visto}
+      fac={game.fac}
+      quiere={juntos?.quiere(visto.id)}
+      onCierra={() => setCual(null)}
+    />
+  );
+  // En la de amigos, a quien aún no ha dicho si lo quiere.
+  const sinDecir = juntos ? nuevos.find((h) => juntos.quiere(h.id).mio === undefined) : undefined;
   const dist = distAt(e);
   const risk = riskNow(game, e);
   const sky = expWeather(e);
@@ -264,15 +291,7 @@ export function ExpeditionView({
                 <LifeBar hero={h} />
               </button>
             ))}
-            {guest && (
-              <div class="exp-big-member is-guest" title={guestTip}>
-                <span class="pick-name">
-                  {guest.name.split(' ')[0]}{' '}
-                  <span class="exp-guest-tag">{t('expediciones.expeditionview.nuevo')}</span>
-                </span>
-                <LifeBar hero={guest} />
-              </div>
-            )}
+            {retratos(true)}
           </div>
           <button
             class="btn-icon"
@@ -290,7 +309,10 @@ export function ExpeditionView({
             <Icon name="close" size={14} />
           </button>
         </header>
-        <div class="exp-big-stage">{scene}</div>
+        <div class="exp-big-stage">
+          {scene}
+          {ficha}
+        </div>
         <footer class="exp-big-strip">
           {e.pending ? (
             <ExpeditionCard game={game} exp={e} onChoose={choose} votos={juntos?.votos} />
@@ -416,49 +438,51 @@ export function ExpeditionView({
             )}
           </div>
           <div class="exp-crew">
-            {heroes.map((h) => (
-              <div key={h.id} class="exp-member-wrap">
-                <button class="exp-member" onClick={() => onHero(h.id)}>
-                  <Portrait
-                    look={lookOf(h)}
-                    marks={marksOf(h)}
-                    frame={heroFrame(h)}
-                    scale={1}
-                    alive={false}
-                  />
-                  <span class="pick-name">{h.name.split(' ')[0]}</span>
-                  {juntos && <small class="juntos-de">{juntos.de(h.id)}</small>}
-                  <LifeBar hero={h} />
-                </button>
-                {canDrink(game, h.id, e.id) && (
-                  <button
-                    class="btn btn-wood exp-drink"
-                    aria-label={t('expediciones.expeditionview.pocion_a', { heroe: h.name })}
-                    onClick={() => onDrink(h.id)}
-                  >
-                    <PotionIcon />
-                    {t('expediciones.expeditionview.pocion')}
+            {heroes.map((h) => {
+              const dueno = juntos?.de(h.id);
+              return (
+                <div key={h.id} class="exp-member-wrap">
+                  <button class="exp-member" onClick={() => onHero(h.id)}>
+                    <span class="exp-cara">
+                      <Portrait
+                        look={lookOf(h)}
+                        marks={marksOf(h)}
+                        frame={heroFrame(h)}
+                        scale={1}
+                        alive={false}
+                      />
+                      {dueno && <Marca {...dueno.jugador} />}
+                    </span>
+                    <span class="pick-name">{h.name.split(' ')[0]}</span>
+                    {dueno && <span class="sr-only">{dueno.texto}</span>}
+                    <LifeBar hero={h} />
                   </button>
-                )}
+                  {canDrink(game, h.id, e.id) && (
+                    <button
+                      class="btn btn-wood exp-drink"
+                      aria-label={t('expediciones.expeditionview.pocion_a', { heroe: h.name })}
+                      onClick={() => onDrink(h.id)}
+                    >
+                      <PotionIcon />
+                      {t('expediciones.expeditionview.pocion')}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {retratos(false).map((x) => (
+              <div key={x.key} class="exp-member-wrap">
+                {x}
               </div>
             ))}
-            {guest && (
-              <div class="exp-member-wrap">
-                <div class="exp-member is-guest" title={guestTip} aria-label={guestTip}>
-                  <span class="exp-guest-tag">{t('expediciones.expeditionview.nuevo')}</span>
-                  <Portrait
-                    look={lookOf(guest)}
-                    marks={marksOf(guest)}
-                    frame={heroFrame(guest)}
-                    scale={1}
-                    alive={false}
-                  />
-                  <span class="pick-name">{guest.name.split(' ')[0]}</span>
-                  <LifeBar hero={guest} />
-                </div>
-              </div>
-            )}
           </div>
+          {ficha}
+          {sinDecir && !ficha && (
+            <p class="unido-pista">
+              <Icon name="mano" size={12} />
+              {t('expediciones.unido.pista', { nombre: sinDecir.name.split(' ')[0]! })}
+            </p>
+          )}
           <h4 class="qs-sub" ref={diaryRef}>
             {t('expediciones.expeditionview.diario')}
           </h4>

@@ -14,6 +14,7 @@ import {
   pregunta,
   recogen,
   sale,
+  sortea,
   sueltan,
   type Viaje,
 } from './compartida';
@@ -257,6 +258,55 @@ describe('expedición con amigos', () => {
       expect(s.gold - oro).toBeGreaterThanOrEqual(Math.ceil(v.e.bag.gold / 3));
       expect(s.heroes.some((h) => h.status === 'mision' || h.status === 'muerto')).toBe(false);
     });
+  });
+
+  it('quien se une por el camino se sortea entre los que lo quieren', () => {
+    const v = entero(viaje());
+    const [uno, dos] = ['Ada', 'Leo'].map((name, i) => ({
+      ...v.heroes[0]!,
+      id: `h${90 + i}`,
+      name,
+    }));
+    const e = { ...v.e, guest: uno!, guests: [dos!] };
+    const gente = ['A', 'B', 'C'];
+    const con = (quieren: Record<string, Record<string, boolean>>, seed = 'x') =>
+      sortea({ ...v, e: { ...e, seed } }, gente, quieren).map((x) => x.puesto);
+    const semillas = Array.from({ length: 60 }, (_, i) => `s${i}`);
+    const salen = (q: Record<string, boolean>) =>
+      [...new Set(semillas.map((x) => con({ h90: q }, x)[0]))].sort();
+    // Solo lo quiere una; dos; nadie ha dicho nada; uno dice que no; y no lo quiere nadie.
+    expect(salen({ B: true, A: false })).toEqual([1]);
+    expect(salen({ B: true, C: true })).toEqual([1, 2]);
+    expect(salen({})).toEqual([0, 1, 2]);
+    expect(salen({ A: false })).toEqual([1, 2]);
+    expect(salen({ A: false, B: false, C: false })).toEqual([null]);
+    // Cada uno, por su lado.
+    expect(con({ h90: { A: true }, h91: { C: true } })).toEqual([0, 2]);
+  });
+
+  it('cada taberna recibe a los que le tocan, y se le cuenta con quién se van los demás', () => {
+    const v = entero(viaje());
+    const [uno, dos] = ['Ada', 'Leo'].map((name, i) => ({
+      ...v.heroes[0]!,
+      id: `h${90 + i}`,
+      name,
+    }));
+    const con = { ...v, e: { ...v.e, guest: uno!, guests: [dos!] } };
+    const quieren = { h90: { A: true, B: true }, h91: { A: false, B: false } };
+    const van = sortea(con, ['A', 'B'], quieren).map((x) => ({ ...x, con: 'Bea' }));
+    const gana = van[0]!.puesto!;
+    const vuelve = (puesto: number) => {
+      const s = casa(puesto ? 'bea' : 'ana');
+      parten(s, { id: 'x', heading: 'sierra', heroIds: ids(s), raciones: 0, con: '?' });
+      recogen(s, 'x', con, puesto, 2, [], van);
+      const chips = s.reports.at(-1)!.chips.map((c) => (c.t as { k: string }).k);
+      return { s, chips: chips.filter((k) => k.startsWith('compartida.')) };
+    };
+    const [si, no] = [vuelve(gana), vuelve(1 - gana)];
+    expect(si.s.joiners?.map((h) => h.name)).toEqual(['Ada']);
+    expect(si.chips).toEqual(['compartida.informe.te_toca', 'compartida.informe.se_despide']);
+    expect(no.s.joiners).toBeUndefined();
+    expect(no.chips).toEqual(['compartida.informe.con_otro', 'compartida.informe.se_despide']);
   });
 
   it('si no llegan a salir, vuelven con sus raciones', () => {

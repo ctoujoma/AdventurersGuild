@@ -1226,6 +1226,9 @@ export const EXP_HOME_MORALE = 6;
 export const EXP_STEP = 2;
 /** De los sucesos, la parte que son decisiones (de vuelta, la mitad). */
 export const EXP_CHOICES = 0.25;
+/** Cuántos se les pueden unir por el camino, y cuánto baja la suerte de cruzarse con otro por cada uno que ya va. */
+export const EXP_UNIDOS = 2;
+export const EXP_OTRO_UNIDO = 0.35;
 /**
  * Las peleas van con el motor común (`core/combat.ts`): lo que pide la pelea en la escala de los
  * desafíos (la suma del grupo), por este ajuste (medido para que gane lo mismo que la tirada de

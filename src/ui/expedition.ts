@@ -6,7 +6,7 @@ import { DAY_SECONDS, DUSK, EXP_CAMP, EXP_HOURS, HP_LIGHT } from '../core/balanc
 import { hpOf } from '../core/health';
 import { isBeta } from '../core/motor/beta';
 import { fightRoster } from '../core/chains';
-import { HEADING_FOES, HOUR, distAt, expWeather, gameTime } from '../core/expedition';
+import { HEADING_FOES, HOUR, distAt, expWeather, gameTime, unidos } from '../core/expedition';
 import type { BossFight, Expedition, GameState, Heading, Hero } from '../core/model';
 import type { MarchNow } from '../world/visor/marcha';
 import { stripFoes } from '../world/tripStrip';
@@ -87,10 +87,10 @@ export const parteDeHora = (s: GameState, e: Expedition): number => {
 
 /** Lo que pinta el visor ahora. */
 export function marchNow(s: GameState, e: Expedition): MarchNow {
-  // El que se ha unido por el camino (`e.guest`) anda con ellos, al final de la fila.
+  // Los que se han unido por el camino andan con ellos, al final de la fila.
   const heroes = [
     ...e.heroIds.map((id) => s.heroes.find((h) => h.id === id)).filter((h) => !!h),
-    ...(e.guest ? [e.guest] : []),
+    ...unidos(e),
   ];
   const crew = fightRoster(heroes);
   for (const c of crew) {
