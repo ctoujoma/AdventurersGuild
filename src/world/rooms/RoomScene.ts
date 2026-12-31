@@ -98,7 +98,7 @@ import {
   type Round,
 } from './salas/kit';
 import { FLIGHT_Z, flightArt, goesRight } from './stairs';
-import { dress } from './salas/tintes';
+import { dress, tintOf } from './salas/tintes';
 import {
   Crowd,
   DRINK_TIME,
@@ -4556,7 +4556,9 @@ export class RoomScene {
     );
     this.plane(
       g,
-      memo(`techo:${theme}:${r.w}:${seed}`, () => ceilingTex(theme, r.w, seed)),
+      memo(`techo:${theme}:${r.w}:${seed}:${(o.room && tintOf(o.room)) ?? ''}`, () =>
+        ceilingTex(theme, r.w, seed, o.room),
+      ),
       [at(x0, yt, D), at(x1, yt, D), at(x1, yt, 0), at(x0, yt, 0)],
       flat,
     );

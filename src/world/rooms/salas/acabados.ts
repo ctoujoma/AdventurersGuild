@@ -300,7 +300,7 @@ export function tintRail(b: PixelBuffer, [d, m, l]: Ramp, y: number) {
  * La tela de la pared de una sala (si la lleva): la suya o la de su tema de color. La cámara del
  * tesoro solo la lleva pintada.
  */
-function wallCloth(room: Room): [string, string, string] | undefined {
+export function wallCloth(room: Room): [string, string, string] | undefined {
   const house = CLOTH[room.type];
   const t = tintOf(room);
   if (!t || (!house && room.type !== 'tesoro')) return house;
@@ -559,6 +559,8 @@ function frame(b: PixelBuffer, w: number, h: number, dark: string, light: string
 
 /** Alto del arrimadero de paneles del salón (niveles 3 a 5). */
 export const SALON_DADO = 28;
+/** Si la sala lleva ese arrimadero (los temas pintan ahí su friso). */
+export const conDado = (room: Room) => room.type === 'salon' && room.level >= 3;
 
 /** El color de la casa del salón (el de sus manteles y su alfombra), si no lo han pintado. */
 const SALON_HOUSE: TintId = 'vino';
@@ -631,7 +633,7 @@ export function salonFinish(b: PixelBuffer, room: Room, wain: number, seed: stri
  */
 const TOP = { stencil: 4, cornice: 3, band: 6, bandH: 11, gold: 2 } as const;
 /** De píxeles del fondo a los de las paredes de los lados (que van a la escala del mundo). */
-const side = (v: number) => Math.round(v / BACK);
+export const side = (v: number) => Math.round(v / BACK);
 
 /**
  * Lo mismo en las paredes de los lados del salón: una sola pared de arriba abajo, con la viga,

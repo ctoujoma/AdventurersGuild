@@ -5,11 +5,22 @@ import { ROOMS } from '../data/rooms';
 import { FREE } from '../data/unlocks';
 import { roomMax } from './balance';
 import { endDay, newGame, reduce } from './game';
-import { checkGoals, goalProgress, hasUnlock, unlockSource } from './goals';
+import {
+  checkGoals,
+  goalProgress,
+  guardaGanadas,
+  hasUnlock,
+  tintsToShow,
+  unlockProgress,
+  unlockSource,
+} from './goals';
+import { bump, checkFeats, statValue } from './feats';
+import { setBeta } from './motor/beta';
+import { TINT_IDS } from '../data/custom';
 import type { GameState } from './model';
 import { RANKS } from './balance';
 import { Rng } from './rng';
-import { tx } from '../textos';
+import { tx, type Txt } from '../textos';
 
 const cumplir = (s: GameState, id: string) => {
   const g = s.goals!.active.find((a) => a.id === id)!;
@@ -232,6 +243,109 @@ describe('cosas que se ven', () => {
     s.beer = 5;
     checkGoals(s, new Rng(1), []);
     expect(hasUnlock(s, 'roof:pizarra')).toBe(true);
+  });
+
+  it('lo ganado antes de que tuviera premio también se tiene', () => {
+    // Una hazaña ya cobrada a la que luego se le añadió una pieza…
+    const s = { ...newGame('viejo'), unlocks: [], feats: { sinbajas: 2 } };
+    expect(hasUnlock(s, 'tint:nieve')).toBe(true);
+    expect(hasUnlock({ ...s, feats: { sinbajas: 1 } }, 'tint:nieve')).toBe(false);
+    // …y una sala mejorada sin que saliera su objetivo.
+    const up = structuredClone(s);
+    const bed = up.building.rooms.find((r) => r.type === 'dormitorio')!;
+    bed.level = 1;
+    expect(hasUnlock(up, 'tint:mar')).toBe(false);
+    bed.level = 2;
+    expect(hasUnlock(up, 'tint:mar')).toBe(true);
+    // …que al amanecer se apuntan, y así no se pierden.
+    const news: { t: Txt }[] = [];
+    guardaGanadas(up, news);
+    expect(up.unlocks).toEqual(expect.arrayContaining(['tint:nieve', 'tint:mar']));
+    expect(news).toHaveLength(1);
+    bed.level = 1;
+    expect(hasUnlock(up, 'tint:mar')).toBe(true);
+    guardaGanadas(up, news);
+    expect(news).toHaveLength(1);
+  });
+
+  it('el rango que ya se pisó da su color aunque la fama haya bajado', () => {
+    const s = { ...structuredClone(newGame('bajon')), rep: 10 };
+    expect(hasUnlock({ ...s, rankSeen: 1 }, 'tint:ceniza')).toBe(false);
+    expect(hasUnlock({ ...s, rankSeen: 2 }, 'tint:ceniza')).toBe(true);
+  });
+
+  it('lo hecho con amigos antes de contarlo sube el contador, y nunca lo baja', () => {
+    const a = reduce(structuredClone(newGame('antes')), {
+      type: 'amistad',
+      llegan: 0,
+      consta: { visitas: 1, recibidas: 4, regalos: 2 },
+    });
+    expect(a.stats).toMatchObject({ visitas: 1, recibidas: 4, regalos: 2 });
+    // Llega una más, ya apuntada en el libro: se cuenta una vez.
+    const b = reduce(a, { type: 'amistad', llegan: 1, consta: { recibidas: 5 } });
+    expect(b.stats!.recibidas).toBe(5);
+    // En otro móvil el libro empieza vacío: sigue sumando.
+    const c = reduce(b, { type: 'amistad', llegan: 1, consta: { recibidas: 1 } });
+    expect(c.stats!.recibidas).toBe(6);
+    expect(reduce(c, { type: 'amistad', llegan: 0, consta: { visitas: 0 } })).toBe(c);
+  });
+
+  it('dice qué falta para un color y cuánto lleváis', () => {
+    const s = structuredClone(newGame('progreso'));
+    for (let i = 0; i < 9; i++) bump(s, 'healed');
+    expect(unlockProgress(s, 'tint:rosa')).toMatchObject({ v: 9, n: 25 });
+    expect(unlockProgress(s, 'tint:rosa')!.text).toContain('25');
+    expect(unlockProgress(s, 'tint:mitril')).toMatchObject({ v: s.rep, n: 1650 });
+    expect(unlockProgress(s, 'tint:vino')).toBeNull();
+    s.rep = 99999;
+    expect(unlockProgress(s, 'tint:marfil')).toMatchObject({ v: 3800, n: 3800 });
+  });
+
+  it('los colores: primero los que se tienen, y sin Beta no salen los que piden Beta', () => {
+    const s = structuredClone(newGame('colores'));
+    s.unlocks = ['tint:nieve'];
+    const online = ['cielo', 'fiesta', 'blason', 'dragon'];
+    const sin = tintsToShow(s);
+    expect(sin.slice(0, 4)).toEqual(['vino', 'bosque', 'lino', 'nieve']);
+    for (const id of online) expect(sin).not.toContain(id);
+    expect(sin).toContain('noche');
+    // Ganado con Beta, se queda aunque se apague.
+    expect(tintsToShow({ ...s, unlocks: ['tint:cielo'] })).toContain('cielo');
+    setBeta(true);
+    try {
+      expect(tintsToShow(s)).toHaveLength(TINT_IDS.length);
+    } finally {
+      setBeta(false);
+    }
+  });
+
+  it('llegar lejos por un rumbo da su color, y cuenta el récord de antes', () => {
+    const s = structuredClone(newGame('lejos'));
+    s.expBest = { bosque: 19.6, sierra: 19.4 };
+    expect(unlockProgress(s, 'tint:hielo')).toMatchObject({ v: 19, n: 20 });
+    checkFeats(s, new Rng(1), []);
+    // Lo mismo que dice el informe, que redondea.
+    expect(hasUnlock(s, 'tint:primavera')).toBe(true);
+    expect(hasUnlock(s, 'tint:hielo')).toBe(false);
+  });
+
+  it('las hazañas con amigos y de revanchas dan su color, solo con Beta', () => {
+    const s = structuredClone(newGame('amigos'));
+    for (let i = 0; i < 10; i++) bump(s, 'recibidas');
+    for (const boss of ['bestia', 'sierpe', 'dragona', 'reina', 'golem'])
+      s.trophies.push({ jefe: { boss, vez: 1 } } as never);
+    expect(statValue(s, 'revanchas')).toBe(5);
+    checkFeats(s, new Rng(1), []);
+    expect(hasUnlock(s, 'tint:fiesta')).toBe(false);
+    setBeta(true);
+    try {
+      checkFeats(s, new Rng(1), []);
+    } finally {
+      setBeta(false);
+    }
+    expect(hasUnlock(s, 'tint:fiesta')).toBe(true);
+    expect(hasUnlock(s, 'tint:dragon')).toBe(true);
+    expect(hasUnlock(s, 'tint:cielo')).toBe(false);
   });
 
   it('cada pieza que no es de serie sale de algún sitio', () => {

@@ -12,6 +12,7 @@ import { ruinThings } from './ruina';
 import { PITCH, ROOM_H, SLAB } from './layout';
 import { BACK, scaleAt } from './view3d';
 import { ART } from './salas';
+import { visteLuces } from './salas/temas';
 import { bedsOf } from './salas/camas';
 import { cotsOf } from './salas/enfermeria';
 import { cloth } from './salas/tintes';
@@ -159,7 +160,10 @@ export function beds(room: Room, w: number): Bed[] {
 }
 
 /** Muebles de una sala de ancho `w` (interior). */
-export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing[] {
+export const furnish = (room: Room, w: number, look: SalonLook = NO_LOOK): Thing[] =>
+  visteLuces(amuebla(room, w, look), room);
+
+function amuebla(room: Room, w: number, look: SalonLook): Thing[] {
   const t: Thing[] = [];
   const add = (img: PixelBuffer, x: number, z: number, y = 0, light?: Glow) =>
     t.push({ img, x, z, y, light });

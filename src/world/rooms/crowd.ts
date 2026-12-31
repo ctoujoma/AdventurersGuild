@@ -631,7 +631,7 @@ export const F = (() => {
   return out;
 })();
 const FRAMES = Object.values(SIZES).reduce((a, n) => a + n, 0);
-/** Qué manta de incorporado es el fotograma `up` (de `F.up` o de `F.upT`): 0 a 12. */
+/** Qué manta de incorporado es el fotograma `up` (de `F.up` o, detrás, de `F.upT`). */
 const upSlot = (up: number) => (up - F.up < 6 ? up - F.up : 6 + up - F.upT);
 /**
  * El atlas va en `ROWS` filas (se dibuja en una tira y se pliega, ver `fold`): su ancho no puede

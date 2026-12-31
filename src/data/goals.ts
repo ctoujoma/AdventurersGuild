@@ -437,12 +437,29 @@ export const GOALS: readonly GoalDef[] = [
     reward: { gold: 300, item: 4 },
   },
   {
+    // (El id es de cuando se llamaba así: es el rango de Platino.)
     id: 'leyenda',
     after: 'oro-rango',
     text: 'objetivos.objetivos.leyenda.texto',
     have: 'rep',
     n: RANKS[4]!.at,
     reward: { gold: 600, item: 4 },
+  },
+  {
+    id: 'mitril',
+    after: 'leyenda',
+    text: 'objetivos.objetivos.mitril.texto',
+    have: 'rep',
+    n: RANKS[5]!.at,
+    reward: { gold: 900, item: 4, unlock: 'tint:mitril' },
+  },
+  {
+    id: 'rango-leyenda',
+    after: 'mitril',
+    text: 'objetivos.objetivos.rango-leyenda.texto',
+    have: 'rep',
+    n: RANKS[6]!.at,
+    reward: { gold: 1500, item: 4, unlock: 'tint:marfil' },
   },
 ];
 

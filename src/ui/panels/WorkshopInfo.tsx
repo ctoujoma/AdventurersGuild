@@ -47,11 +47,12 @@ import { SLOTS, SLOT_NAMES, slotOf, type Slot } from '../../core/gear';
 import { MatCost } from '../mats';
 import { ItemGrid } from '../ItemGrid';
 import { RECIPES } from '../../data/recipes';
-import { GARMENTS, TINTS, TINT_IDS, type Dress, type GarmentId } from '../../data/custom';
+import { GARMENTS, TINTS, type Dress, type GarmentId } from '../../data/custom';
 import { TRADES, type Trade } from '../../data/workers';
-import { hasUnlock, unlockSource } from '../../core/goals';
+import { hasUnlock, tintsToShow, unlockSource } from '../../core/goals';
 import { listNames } from '../../core/text';
 import { apagado, Why } from '../Why';
+import { muestra } from '../muestra';
 import { Icon } from '../icons';
 import { Portrait } from '../Portrait';
 import type { TabItem } from '../Tabs';
@@ -681,8 +682,7 @@ function DressPicker({
                 class={`tav-swatch room-swatch house ${to.dye ? '' : 'on'}`}
                 onClick={() => setTo({ ...to, dye: undefined })}
               />
-              {TINT_IDS.map((id) => {
-                const [, d, m, l] = TINTS[id].ramp;
+              {tintsToShow(game).map((id) => {
                 const off = !hasUnlock(game, `tint:${id}`);
                 const label = off
                   ? t('paneles.workshopinfo.se_gana_con', {
@@ -699,13 +699,15 @@ function DressPicker({
                     aria-label={label}
                     title={label}
                     class={`tav-swatch room-swatch ${to.dye === id ? 'on' : ''} ${off ? 'locked' : ''}`}
-                    style={{ background: `linear-gradient(${l} 0 30%, ${m} 30% 70%, ${d} 70%)` }}
+                    style={{ background: muestra(id) }}
                     onClick={() => {
                       if (off) return setLocked(`${label}.`);
                       setLocked(null);
                       setTo({ ...to, dye: id });
                     }}
-                  />
+                  >
+                    {off && <Icon name="candado" size={10} />}
+                  </button>
                 );
               })}
             </div>
