@@ -705,48 +705,40 @@ const ESPECTROS: readonly PielEspectro[] = [
   },
 ];
 
-const E_W = 80;
+const E_W = 86;
 const E_H = 48;
-const E_X = 34;
+const E_X = 40;
 
-/** Las garras: colgando, alzadas para herir y lanzadas al frente (`h`, la luz; `m`, medio; `s`, sombra). */
+/**
+ * Las garras: tres garfios que salen de un nudo de bruma, sin palma ni pulgar (usuario: «que sea más
+ * garra que mano»). De cada uno, hacia dónde sale (radianes; 0, adelante; más, hacia abajo) y su
+ * largo; `curva`, lo que se engancha en total. El del medio, el más largo.
+ */
 const GARRAS = {
-  cuelga: [
-    '..mhhm......',
-    '.mhhhhhm....',
-    '.shhhhhhhm..',
-    '..shmshmshm.',
-    '..mh.mh..mh.',
-    '.mh..h...mh.',
-    '.h..mh...h..',
-    '.h..h...mh..',
-    '.s..s...s...',
-  ],
-  alza: [
-    '...h....h...',
-    '..mh...mh...',
-    '..h...mh..h.',
-    '.mh...h..mh.',
-    '.hm..mh..h..',
-    '.hhm.hh.mh..',
-    's.hhmhhmhh..',
-    'mm.shhhhhh..',
-    '.hhhhhhhm...',
-    '..smhhhm....',
-    '....sm......',
-  ],
-  lanza: [
-    '.....mhhhhm..',
-    '...mhhm...hh.',
-    '.mhhm......s.',
-    'mhhhhhhhhhm..',
-    'shhhhm....hh.',
-    '.mhhhhhhm..s.',
-    '..shhm..hhm..',
-    '...hhm....h..',
-    '....hhm...s..',
-    '.....s.......',
-  ],
+  cuelga: {
+    curva: 1.5,
+    garfios: [
+      [-0.55, 11],
+      [0.15, 13],
+      [0.95, 9],
+    ],
+  },
+  alza: {
+    curva: 1.6,
+    garfios: [
+      [-1.5, 12],
+      [-0.75, 14],
+      [0.1, 10],
+    ],
+  },
+  lanza: {
+    curva: 1.3,
+    garfios: [
+      [-0.75, 12],
+      [0.05, 15],
+      [0.85, 11],
+    ],
+  },
 } as const;
 
 interface PoseEspectro {
@@ -785,35 +777,52 @@ function espectro(c: PielEspectro, p: PoseEspectro): PixelBuffer {
   const hombroY = Math.round(cima + 11 * k);
   /** Una garra suelta: sin brazo, con un jirón de bruma donde iría la muñeca. */
   const garra = (m: Pt, lejos: boolean) => {
-    const dib = GARRAS[p.gesto ?? 'cuelga'];
-    const x = Math.round(eje(hombroY) + m[0]);
-    const y = Math.round(hombroY + m[1]);
-    // La bruma, de la muñeca hacia atrás, cada vez más rala.
-    const alza = (p.gesto ?? 'cuelga') === 'alza';
-    for (let i = 0; i < 7; i++) {
+    const { curva, garfios } = GARRAS[p.gesto ?? 'cuelga'];
+    const alza = p.gesto === 'alza';
+    const x = Math.round(eje(hombroY) + m[0]) + (alza ? 5 : 1);
+    // (La de detrás, unos píxeles más abajo; caída, ya está en el suelo.)
+    const y = Math.round(hombroY + m[1]) + (alza ? 10 : 2) + (lejos && k > 0.9 ? 4 : 0);
+    // La bruma, del nudo hacia atrás, cada vez más rala.
+    for (let i = 1; i < 8; i++) {
       const [qx, qy] = alza
-        ? [x + 4 - i * 0.5 + Math.sin(p.t + i) * 0.7, y + 11 + i]
-        : [x + 1 - i, y + (p.gesto === 'lanza' ? 4 : 0) - i * 0.3 + Math.sin(p.t + i * 0.8)];
-      const g = i < 3 ? 1 : 0;
+        ? [x - i * 0.4 + Math.sin(p.t + i) * 0.7, y + i]
+        : [x - i, y - i * 0.3 + Math.sin(p.t + i * 0.8)];
+      const g = i < 4 ? 1 : 0;
       for (let j = -g; j <= g; j++) {
         const [X, Y] = [Math.round(qx + (alza ? j : 0)), Math.round(qy + (alza ? 0 : j))];
-        if (i > 1 && (X + Y) % 2) continue;
+        if (i > 2 && (X + Y) % 2) continue;
         b.set(X, Y, c.tela[Math.max(2, (lejos ? 4 : 5) - (i >> 1))]!);
       }
     }
-    pieza(b, (q) =>
-      plantilla(
-        q,
-        dib,
-        lejos
-          ? { h: c.hueso[1]!, m: c.hueso[0]!, s: c.tela[2]! }
-          : { h: c.hueso[2]!, m: c.hueso[1]!, s: c.hueso[0]! },
-        x,
-        y,
-      ),
+    const tam = lejos ? 0.8 : 1;
+    const col = lejos
+      ? [c.hueso[0]!, c.hueso[0]!, c.hueso[1]!]
+      : [c.hueso[0]!, c.hueso[1]!, c.hueso[2]!];
+    garfios.forEach(([sale, l]) =>
+      pieza(b, (q) => {
+        const n = Math.round(l * tam * 2);
+        let [gx, gy, ang] = [x + 0.5, y + 0.5, sale as number];
+        for (let i = 0; i < n; i++) {
+          const u = i / (n - 1);
+          // Grueso en la raíz y en punta al final.
+          const tono = col[u < 0.18 ? 0 : u < 0.45 ? 1 : 2]!;
+          q.set(Math.floor(gx), Math.floor(gy), tono);
+          if (u < (lejos ? 0.25 : 0.6)) {
+            // El lomo, por fuera de la curva, más oscuro que el filo.
+            q.set(
+              Math.floor(gx - Math.sin(ang)),
+              Math.floor(gy + Math.cos(ang)),
+              col[u < 0.3 ? 0 : 1]!,
+            );
+          }
+          gx += Math.cos(ang) * 0.5;
+          gy += Math.sin(ang) * 0.5;
+          ang += (curva / n) * (0.4 + 1.2 * u);
+        }
+      }),
     );
   };
-  garra(p.otra ?? [14, -2], true);
+  garra(p.otra ?? [16, -2], true);
   // La túnica, por filas: estrecha en los hombros, ancha en las caderas y en jirones abajo.
   pieza(
     b,
@@ -941,9 +950,8 @@ export const espectroArt = porColor(ESPECTROS.length, (k) => {
       t: 1,
       dx: -4,
       echa: -2,
-      mano: [-15, 0],
+      mano: [-20, 5],
       otra: [11, -7],
-      gesto: 'alza',
       ojo: 0.4,
       grita: true,
     }),
@@ -951,9 +959,8 @@ export const espectroArt = porColor(ESPECTROS.length, (k) => {
       t: 2,
       dx: -5,
       echa: -3,
-      mano: [-16, 3],
+      mano: [-21, 8],
       otra: [13, -4],
-      gesto: 'alza',
       ojo: 0.4,
       alto: 0.94,
     }),
@@ -972,17 +979,17 @@ export const espectroArt = porColor(ESPECTROS.length, (k) => {
           t,
           dy: Math.round(1 + s),
           mano: [9, 10 - Math.round(Math.sin(t + 1) * 1.4)],
-          otra: [14 + Math.round(s * 0.6), -2 + Math.round(Math.cos(t) * 1.4)],
+          otra: [16 + Math.round(s * 0.6), -2 + Math.round(Math.cos(t) * 1.4)],
         });
       }),
       windup: [
-        e({ t: 0.5, dx: -1, dy: 1, echa: 0, mano: [-15, 2], otra: [12, -5], gesto: 'alza' }),
+        e({ t: 0.5, dx: -1, dy: 1, echa: 0, mano: [-19, 2], otra: [12, -5], gesto: 'alza' }),
         e({
           t: 1.2,
           dx: -3,
           dy: 3,
           echa: -2,
-          mano: [-18, -6],
+          mano: [-21, -6],
           otra: [11, -9],
           gesto: 'alza',
           grita: true,
@@ -992,7 +999,7 @@ export const espectroArt = porColor(ESPECTROS.length, (k) => {
           dx: -3,
           dy: 3,
           echa: -2,
-          mano: [-19, -8],
+          mano: [-22, -8],
           otra: [11, -11],
           gesto: 'alza',
           grita: true,
@@ -1038,9 +1045,8 @@ export const espectroArt = porColor(ESPECTROS.length, (k) => {
           t: 1,
           dx: -4,
           echa: -2,
-          mano: [-15, 0],
+          mano: [-20, 5],
           otra: [11, -7],
-          gesto: 'alza',
           ojo: 0.4,
           grita: true,
         }),
@@ -1049,9 +1055,8 @@ export const espectroArt = porColor(ESPECTROS.length, (k) => {
           dx: -5,
           dy: 1,
           echa: -3,
-          mano: [-14, 3],
+          mano: [-19, 8],
           otra: [12, -5],
-          gesto: 'alza',
           ojo: 0.4,
           grita: true,
         }),
