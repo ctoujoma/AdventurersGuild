@@ -5,13 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
 import { PixelBuffer } from '../src/art/pixel';
 import type { FoeArt, FoeSeq } from '../src/art/foes';
-import {
-  avispaArt,
-  espectroArt,
-  murcielagoArt,
-  orcoTrasgoArt,
-  orcoTrolArt,
-} from '../src/art/bichos';
+import { avispaArt, espectroArt, murcielagoArt } from '../src/art/bichos';
 import { aranaArt, expFoeArt, trolArt } from '../src/art/expFoes';
 import { fightSprites, FEET_Y } from '../src/art/heroes/hero';
 import { banditLook } from '../src/world/battle';
@@ -34,10 +28,6 @@ function tira(n: string, a: FoeArt) {
 }
 const tres = { murcielago: murcielagoArt, avispa: avispaArt, espectro: espectroArt };
 for (const [n, f] of Object.entries(tres)) for (let k = 0; k < 3; k++) tira(`${n}-${k}`, f(k));
-for (let k = 0; k < 2; k++) {
-  tira(`orcoA-${k}`, orcoTrolArt(k));
-  tira(`orcoB-${k}`, orcoTrasgoArt(k));
-}
 tira('rata', expFoeArt('ruinas', 2).art);
 tira('arana', aranaArt());
 tira('ahogado', expFoeArt('marismas', 1).art);
@@ -58,8 +48,6 @@ const CASOS: [string, MarchNow['terrain'], FoeArt[]][] = [
   ['murcielago', 'ruina', [murcielagoArt(), murcielagoArt(1)]],
   ['avispa', 'bosque', [avispaArt(), avispaArt(1)]],
   ['espectro', 'pantano', [espectroArt()]],
-  ['orcoA', 'monte', [orcoTrolArt(), orcoTrolArt(1)]],
-  ['orcoB', 'monte', [orcoTrasgoArt(), orcoTrasgoArt(1)]],
 ];
 const e = encuadre(200, 88, 0.4, 0.6, 0.86);
 for (const [n, terrain, foes] of CASOS)

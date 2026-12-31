@@ -4,13 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
 import { PixelBuffer } from '../src/art/pixel';
 import type { FoeArt } from '../src/art/foes';
-import {
-  avispaArt,
-  espectroArt,
-  murcielagoArt,
-  orcoTrasgoArt,
-  orcoTrolArt,
-} from '../src/art/bichos';
+import { avispaArt, espectroArt, murcielagoArt } from '../src/art/bichos';
 import { aranaArt, expFoeArt } from '../src/art/expFoes';
 import { encuadre } from '../src/world/visor/encuadre';
 import { Visor } from '../src/world/visor/escena';
@@ -27,8 +21,6 @@ const CASOS: [string, MarchNow['terrain'], () => FoeArt[]][] = [
   ['murcielago', 'ruina', () => [murcielagoArt(), murcielagoArt(1), expFoeArt('ruinas', 2).art]],
   ['avispa', 'bosque', () => [avispaArt(), avispaArt(1), aranaArt()]],
   ['espectro', 'pantano', () => [espectroArt(), expFoeArt('marismas', 1).art]],
-  ['orco_trol', 'monte', () => [orcoTrolArt(), orcoTrolArt(1), expFoeArt('sierra', 1).art]],
-  ['orco_trasgo', 'monte', () => [orcoTrasgoArt(), orcoTrasgoArt(1), expFoeArt('sierra', 1).art]],
 ];
 const e = encuadre(240, 96, 0.4, 0.6, 0.86);
 for (const [n, terrain, foes] of CASOS) {

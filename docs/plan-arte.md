@@ -47,8 +47,7 @@ npm run build`.
 
 ## En curso
 
-- **Enemigos por código** (rama `claude/enemigos-bichos`): murciélago, avispa, espectro y orco (dos
-  opciones), en `src/art/bichos.ts`. Dibujados y con su página de decisiones; falta la respuesta del
+- **Enemigos por código** (rama `claude/enemigos-bichos`): murciélago, avispa y espectro, en `src/art/bichos.ts`. Dibujados y con su página de decisiones; falta la respuesta del
   usuario. Luego los conecta el agente de combate. Detalle: [`enemigos.md`](enemigos.md).
 
 - [x] **El Roble, la sala del árbol** (con Beta; encargo en [`encargos/arte-roble.md`](encargos/arte-roble.md),

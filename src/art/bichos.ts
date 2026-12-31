@@ -1,7 +1,6 @@
 /**
  * Enemigos dibujados por código, sin hoja (a prueba, a la espera del visto bueno del usuario): el
- * murciélago gigante, la avispa gigante, el espectro y dos orcos (el trol calcado en pequeño y el
- * trasgo de la sierra crecido). El mismo contrato que los calcados (`aranaArt`, `limoArt`):
+ * murciélago gigante, la avispa gigante y el espectro. El mismo contrato que los calcados (`aranaArt`, `limoArt`):
  * `FoeArt` con `seq` de quieto, carga, golpe, herido y caída, mirando a la derecha y con los pies
  * (o el suelo, los que vuelan) en la última fila.
  *
@@ -11,9 +10,8 @@
  * Los que vuelan llevan la altura en el dibujo (aire por debajo): la sombra que pinta el visor en
  * el suelo queda ya separada de ellos, y al morir caen hasta la última fila.
  */
-import { expFoeArt, trolArt } from './expFoes';
 import type { FoeArt, FoePose, FoeSeq } from './foes';
-import { PixelBuffer, alpha, bayer, toHex } from './pixel';
+import { PixelBuffer, bayer } from './pixel';
 
 type Pt = readonly [number, number];
 type Rampa = readonly string[];
@@ -954,131 +952,3 @@ export const espectroArt = porColor(ESPECTROS.length, (k) => {
     { foot: E_X, chest: 22, span: 24, vuela: 7 },
   );
 });
-
-// ---------- Los orcos (de un calco) ----------
-
-/** El mismo enemigo con todos sus dibujos cambiados por `f`. */
-function conDibujos(a: FoeArt, f: (b: PixelBuffer) => PixelBuffer): Pick<FoeArt, 'poses' | 'seq'> {
-  const hecho = new Map<PixelBuffer, PixelBuffer>();
-  const g = (b: PixelBuffer) => {
-    let r = hecho.get(b);
-    if (!r) hecho.set(b, (r = f(b)));
-    return r;
-  };
-  return {
-    poses: Object.fromEntries(
-      Object.entries(a.poses).map(([p, b]) => [p, g(b)]),
-    ) as FoeArt['poses'],
-    seq: Object.fromEntries(
-      Object.entries(a.seq ?? {}).map(([p, l]) => [p, l!.map(g)]),
-    ) as FoeArt['seq'],
-  };
-}
-
-const canales = (c: number): [number, number, number] => [c & 255, (c >> 8) & 255, (c >> 16) & 255];
-
-/**
- * El dibujo a otro tamaño (`kx`, `ky`) sin destrozarlo: cada píxel nuevo promedia la zona que
- * cubre (como `encoge.py`), vuelve al color más parecido de los que había y se rehace el contorno.
- * `cambia`: el color que le toca al final. `guarda`: el color que no puede perderse (el ojo).
- */
-function aTamano(
-  b: PixelBuffer,
-  kx: number,
-  ky: number,
-  cambia: (hex: string) => string,
-  guarda?: (hex: string) => boolean,
-): PixelBuffer {
-  const w = Math.round(b.w * kx);
-  const h = Math.round(b.h * ky);
-  const o = new PixelBuffer(w, h);
-  const pal = [...new Set(b.data)].filter((c) => alpha(c));
-  const ojo = guarda ? pal.filter((c) => guarda(toHex(c))) : [];
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      // Desde abajo, para que los pies queden en la última fila.
-      const [x0, x1] = [x / kx, (x + 1) / kx];
-      const [y0, y1] = [b.h - (h - y) / ky, b.h - (h - 1 - y) / ky];
-      const s = [0, 0, 0];
-      let a = 0;
-      for (let j = Math.floor(y0); j < Math.ceil(y1); j++)
-        for (let i = Math.floor(x0); i < Math.ceil(x1); i++) {
-          const m =
-            (Math.min(i + 1, x1) - Math.max(i, x0)) * (Math.min(j + 1, y1) - Math.max(j, y0));
-          const c = b.get(i, j);
-          if (m <= 0 || !alpha(c)) continue;
-          a += m;
-          canales(c).forEach((v, n) => (s[n] = s[n]! + v * m));
-        }
-      const area = (x1 - x0) * (y1 - y0);
-      if (a < area * 0.5) continue;
-      let mejor = pal[0]!;
-      let d = Infinity;
-      for (const c of pal) {
-        const e = canales(c).reduce((t, v, n) => t + (v - s[n]! / a) ** 2, 0);
-        if (e < d) [d, mejor] = [e, c];
-      }
-      o.set(x, y, cambia(toHex(mejor)));
-    }
-  // El contorno, de un píxel y casi negro (al promediar se pierde).
-  const borde: [number, number][] = [];
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      if (!alpha(o.get(x, y))) continue;
-      const lados = [o.get(x - 1, y), o.get(x + 1, y), o.get(x, y - 1), o.get(x, y + 1)];
-      const vacios = lados.filter((c) => !alpha(c)).length;
-      if (vacios && vacios < 3) borde.push([x, y]);
-    }
-  for (const [x, y] of borde) o.set(x, y, BORDE);
-  // El ojo, al final y en su sitio, para que no parpadee de un fotograma a otro.
-  for (let y = 0; y < b.h; y++)
-    for (let x = 0; x < b.w; x++) {
-      const c = b.get(x, y);
-      if (ojo.includes(c))
-        o.set(Math.floor((x + 0.5) * kx), h - 1 - Math.floor((b.h - 1 - y + 0.5) * ky), c);
-    }
-  return o;
-}
-
-/** De verde a la piel del orco, según lo claro que sea; lo demás (cuero, madera, dientes), igual. */
-function pielOrco(piel: Rampa): (h: string) => string {
-  return (h) => {
-    const v = parseInt(h.slice(1), 16);
-    const [r, g, b] = [v >> 16, (v >> 8) & 255, v & 255];
-    if (!(g > r + 6 && g >= b)) return h;
-    const l = (r * 0.3 + g * 0.59 + b * 0.11) / 165;
-    return piel[Math.max(0, Math.min(piel.length - 1, Math.round(l * (piel.length - 1))))]!;
-  };
-}
-
-/** La piel de los orcos: verde oliva apagado, y gris de la sierra. */
-const PIEL_OLIVA: Rampa = ['#10140e', '#262c1a', '#414827', '#5f6833', '#828a46', '#a8ac66'];
-const PIEL_GRIS: Rampa = ['#101218', '#232a30', '#3a464a', '#56666a', '#78898a', '#a2b0aa'];
-
-const esOjo = (h: string) => h === '#f0d040' || h === '#fee761';
-
-function orcoDe(a: FoeArt, kx: number, ky: number, piel: Rampa): FoeArt {
-  const tinta = pielOrco(piel);
-  return {
-    kind: 'trasgo',
-    what: 'orco',
-    ...conDibujos(a, (b) => aTamano(b, kx, ky, tinta, esOjo)),
-    foot: Math.round(a.foot * kx),
-    chest: 15,
-    span: Math.round(a.span * kx),
-    big: false,
-  };
-}
-
-/** Opción A: el trol calcado, a tres cuartos (algo más alto que un héroe). `piel`: gris u oliva. */
-export const orcoTrolArt = porColor(2, (k) =>
-  orcoDe(trolArt(), 0.76, 0.76, k ? PIEL_OLIVA : PIEL_GRIS),
-);
-
-/** Opción B: el trasgo de la sierra, más alto y más ancho. `piel`: oliva o gris. */
-export const orcoTrasgoArt = porColor(2, (k) =>
-  orcoDe(expFoeArt('sierra', 1).art, 1.34, 1.24, k ? PIEL_GRIS : PIEL_OLIVA),
-);
-
-/** El orco (la opción recomendada mientras el usuario no elija). */
-export const orcoArt = orcoTrolArt;

@@ -4,13 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
 import { PixelBuffer } from '../src/art/pixel';
 import type { FoeSeq } from '../src/art/foes';
-import {
-  avispaArt,
-  espectroArt,
-  murcielagoArt,
-  orcoTrasgoArt,
-  orcoTrolArt,
-} from '../src/art/bichos';
+import { avispaArt, espectroArt, murcielagoArt } from '../src/art/bichos';
 
 const [dir = '.'] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
@@ -19,10 +13,8 @@ for (const [n, hace] of Object.entries({
   murcielago: murcielagoArt,
   avispa: avispaArt,
   espectro: espectroArt,
-  orco_trol: orcoTrolArt,
-  orco_trasgo: orcoTrasgoArt,
 }))
-  for (const k of n.startsWith('orco') ? [0, 1] : [0, 1, 2]) {
+  for (const k of [0, 1, 2]) {
     const a = hace(k);
     const { w, h } = a.poses.idle;
     const filas = ORDEN.map((s) => a.seq![s]!);
