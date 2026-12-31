@@ -5,7 +5,7 @@
  * que no había (la culebra de agua, el lobo enorme, el ahogado con algas, el gólem con runas) se
  * hacen aquí. El orden de cada rumbo es el de `expediciones.enemigos.<rumbo>` en los textos.
  */
-import { avispaArt, murcielagoArt } from './bichos';
+import { avispaArt, espectroArt, murcielagoArt } from './bichos';
 import type { Heading } from '../core/model';
 import { guardianOf, type MinionKind } from '../data/rivales';
 import { GUARDIAN_VUELTA_CRECE } from '../core/balance';
@@ -353,6 +353,11 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     () => ({ art: giganteArt(), count: 1 }),
     () => volador(avispaArt),
     () => volador(murcielagoArt),
+    () => ({
+      art: espectroArt(),
+      count: 1,
+      looks: [espectroArt(0), espectroArt(1), espectroArt(2)],
+    }),
   ],
   marismas: [
     () => ({
@@ -420,6 +425,11 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     () => ({ art: trolArt(), count: 1 }),
     () => volador(avispaArt),
     () => volador(murcielagoArt),
+    () => ({
+      art: espectroArt(),
+      count: 1,
+      looks: [espectroArt(0), espectroArt(1), espectroArt(2)],
+    }),
   ],
   ruinas: [
     () => ({
@@ -477,6 +487,11 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       count: 1,
     }),
     () => volador(murcielagoArt),
+    () => ({
+      art: espectroArt(),
+      count: 1,
+      looks: [espectroArt(0), espectroArt(1), espectroArt(2)],
+    }),
   ],
 };
 

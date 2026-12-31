@@ -76,8 +76,7 @@ export const BICHOS: Readonly<Record<BichoId, Bicho>> = {
   contrabandistas: bicho('bandido', 'bestia', 'contrabandistas', 2, 3),
   esqueletos: bicho('muerto', 'ahogado', 'esqueletos', 2, 3),
   ahogados: bicho('muerto', 'ahogado', 'ahogado_suelto', 2, 3),
-  // Sin dibujo todavía: con el de los esqueletos.
-  espectro: bicho('muerto', 'ahogado', 'esqueletos', 2, 3),
+  espectro: bicho('muerto', 'ahogado', 'espectro', 1),
 };
 
 /**

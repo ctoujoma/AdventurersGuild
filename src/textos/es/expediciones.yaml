@@ -148,6 +148,7 @@ enemigos:
     - "un gigante de las nieves"
     - "un enjambre de avispas gigantes"
     - "unos murciélagos enormes"
+    - "un espectro"
   marismas:
     - "sanguijuelas enormes"
     - "un ahogado"
@@ -157,12 +158,14 @@ enemigos:
     - "un trol del pantano"
     - "un enjambre de avispas gigantes"
     - "unos murciélagos enormes"
+    - "un espectro"
   ruinas:
     - "unos esqueletos"
     - "unos saqueadores"
     - "ratas del tamaño de perros"
     - "un gólem de piedra"
     - "unos murciélagos enormes"
+    - "un espectro"
 
 # El guardián de cada rumbo (raro y lejos), en un hueco como los enemigos.
 guardianes:

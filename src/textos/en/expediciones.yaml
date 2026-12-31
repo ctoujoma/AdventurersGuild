@@ -134,6 +134,7 @@ enemigos:
     - "a snow giant"
     - "a swarm of giant wasps"
     - "some huge bats"
+    - "a wraith"
   marismas:
     - "giant leeches"
     - "a drowned one"
@@ -143,12 +144,14 @@ enemigos:
     - "a swamp troll"
     - "a swarm of giant wasps"
     - "some huge bats"
+    - "a wraith"
   ruinas:
     - "some skeletons"
     - "some looters"
     - "rats the size of dogs"
     - "a stone golem"
     - "some huge bats"
+    - "a wraith"
 guardianes:
   bosque: "Old Tusk"
   bosque_2: "the Old Boar"

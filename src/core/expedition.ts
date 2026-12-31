@@ -171,9 +171,19 @@ export const HEADING_MATS: Record<Heading, readonly Material[]> = {
 /** Qué familia de enemigos dibujar para cada uno de `expediciones.enemigos.<rumbo>`. */
 export const HEADING_FOES: Partial<Record<Heading, readonly FoeKind[]>> = {
   bosque: ['bestia', 'bestia', 'bestia', 'bestia', 'grande', 'alimana', 'alimana'],
-  sierra: ['bestia', 'trasgo', 'bestia', 'grande', 'alimana', 'alimana'],
-  marismas: ['alimana', 'muerto', 'bandido', 'alimana', 'muerto', 'grande', 'alimana', 'alimana'],
-  ruinas: ['muerto', 'bandido', 'alimana', 'grande', 'alimana'],
+  sierra: ['bestia', 'trasgo', 'bestia', 'grande', 'alimana', 'alimana', 'muerto'],
+  marismas: [
+    'alimana',
+    'muerto',
+    'bandido',
+    'alimana',
+    'muerto',
+    'grande',
+    'alimana',
+    'alimana',
+    'muerto',
+  ],
+  ruinas: ['muerto', 'bandido', 'alimana', 'grande', 'alimana', 'muerto'],
 };
 
 /** El tiempo que puede hacer en cada rumbo y lo probable que es cada día (si no, claro). */
@@ -817,9 +827,9 @@ function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEv
  */
 export const EXP_FOE_COUNT: Record<Heading, readonly number[]> = {
   bosque: [3, 1, 1, 1, 1, 3, 3],
-  sierra: [3, 3, 1, 1, 3, 3],
-  marismas: [3, 1, 3, 1, 1, 1, 3, 3],
-  ruinas: [3, 3, 3, 1, 3],
+  sierra: [3, 3, 1, 1, 3, 3, 1],
+  marismas: [3, 1, 3, 1, 1, 1, 3, 3, 1],
+  ruinas: [3, 3, 3, 1, 3, 1],
 };
 /** El nombre del guardián en ese puesto (0, 1 o 2). */
 export const guardName = (e: Expedition, n = 0): Txt =>

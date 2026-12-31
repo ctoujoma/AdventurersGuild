@@ -228,6 +228,8 @@ export const FOES = {
   // el aguijón (envenena) a los más débiles.
   murcielagos: def('alimana', [MORDISCO], { vida: 0.97, golpe: 0.97, prefer: 'azar' }),
   avispas: def('alimana', [AGUIJON], { vida: 1, golpe: 1, prefer: 'debil' }),
+  // El espectro (usuario, 31 de diciembre): uno solo; su lamento quita poco a todos y los deja flojos.
+  espectro: def('muerto', [LAMENTO], { vida: 1, golpe: 1, prefer: 'azar' }),
   golem: def('gigante', [PISOTON, { id: 'barrera', name: 'piel_piedra' }], {
     vida: 0.88,
     golpe: 0.88,
@@ -327,6 +329,7 @@ const TIPO_FOE: Readonly<Partial<Record<FoeId, TipoArma>>> = {
   reina: 'magica',
   reina_juncal: 'magica',
   esqueletos: 'magica',
+  espectro: 'magica',
   esbirro_esqueleto: 'magica',
   archivero: 'magica',
   lobo_acechador: 'ligera',

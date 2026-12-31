@@ -54,6 +54,7 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'jabali', foe: 'gigante', minion: 'trasgo', big: true },
     { engine: 'sierpe', foe: 'avispas' },
     { engine: 'bestia', foe: 'murcielagos', oscuro: true, cueva: true },
+    { engine: 'ahogado', foe: 'espectro' },
   ],
   marismas: [
     { engine: 'sierpe', foe: 'sanguijuelas', emboscada: 5 },
@@ -66,6 +67,7 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'jabali', foe: 'trol_pantano', minion: 'trasgo', big: true },
     { engine: 'sierpe', foe: 'avispas' },
     { engine: 'bestia', foe: 'murcielagos', oscuro: true, cueva: true },
+    { engine: 'ahogado', foe: 'espectro' },
   ],
   ruinas: [
     { engine: 'ahogado', foe: 'esqueletos', emboscada: 5 },
@@ -73,6 +75,7 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'bestia', foe: 'ratas' },
     { engine: 'jabali', foe: 'golem', minion: 'esqueleto', big: true },
     { engine: 'bestia', foe: 'murcielagos', oscuro: true },
+    { engine: 'ahogado', foe: 'espectro' },
   ],
 };
 
