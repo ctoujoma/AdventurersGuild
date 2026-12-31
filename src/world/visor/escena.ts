@@ -13,7 +13,7 @@ import { buildCapas, type Capa } from './capas';
 import { biomaDe, type Bioma } from './bioma';
 import { drawGruta, grutaLuz } from './gruta';
 import { drawCenizaAire, drawLugarFondo, drawVado } from './lugares';
-import { Nubes, drawMoon, drawStars, drawSun, skyBuffer } from './cielo';
+import { Nubes, cubierto, drawMoon, drawStars, drawSun, skyBuffer } from './cielo';
 import type { Encuadre } from './encuadre';
 import { drawCamp, fireLight } from './fuego';
 import { Gente } from './gente';
@@ -165,8 +165,11 @@ export class Visor {
       : (tormenta ?? climaOf(f.weather ?? m.weather ?? 'claro', hour, m.wild, m.day ?? 1, m.seed));
     if (!antes && espectral(m, f)) {
       clima.cloud = Math.max(clima.cloud, 0.95);
-      clima.sombra = Math.max(clima.sombra ?? 0, 0.25);
+      clima.sombra = Math.max(clima.sombra ?? 0, 0.65);
     }
+    // Con lluvia o tormenta, los nubarrones también quitan algo de luz (así lucen más los efectos).
+    if (clima.rain > 0.2 || (clima.storm ?? 0) > 0.2)
+      clima.sombra = Math.max(clima.sombra ?? 0, 0.3 * cubierto(clima));
     // Los pinares quemados (pelea de jefe, con Beta): el aire, de ceniza.
     if (m.lugar === 'quemado') clima.ash = Math.max(clima.ash ?? 0, 0.75);
     const l = luzAt(hour, clima);
