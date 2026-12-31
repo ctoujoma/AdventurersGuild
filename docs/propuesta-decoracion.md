@@ -20,8 +20,8 @@ prueba en https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT.
 
 - **Se decora sala a sala:** el botón «Decorar» va en Personalizar de cada sala y dentro solo se toca esa. Nada de un modo
   general como Obras: en el móvil abruma. Fachada y jardín, propuesto: igual, cada uno con su botón (sin decidir desde dónde).
-- **Paredes de los lados:** también se cuelga en ellas, con su inclinación. Tienen casi siempre puerta (o ventana): queda
-  sitio encima y a los lados. De frente se ven estrechas; «Izquierda / De frente / Derecha» mueve el ojo y las abre.
+- **Paredes de los lados:** también se cuelga en ellas, con su inclinación. Con puerta queda sitio encima; con ventana
+  no cabe ninguno de los objetos de ahora (pasa en un lado de ocho salas): harían falta piezas estrechas. De frente se ven estrechas; «Izquierda / De frente / Derecha» mueve el ojo y las abre.
 - **Catálogo, propuesto: los dos.** Uno común para cualquier sala y, aparte, «De esta sala»: lo que ya trae, que se mueve, se
   guarda y se vuelve a sacar, sin salir de ella. Lo que la gente usa (camas, hogares, mesas de trabajo, máquinas) no se mueve.
 - **Quitar, a la vista:** al tocar un objeto sale «Quitar» pegado a él.
