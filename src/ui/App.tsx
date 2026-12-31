@@ -556,6 +556,7 @@ export function App() {
     setFichaVisita('');
     scene.current?.setTime(clockRef.current / DAY_SECONDS);
     scene.current?.home();
+    if (v && visitas.ida(v.amigo.id)) dispatch({ type: 'amistad', van: 1 });
     const h = gameRef.current.heroes.find((x) => x.id === id);
     if (!v || !h || !visitas.anima()) return;
     dispatch({ type: 'visitaVuelve', hero: id });
@@ -591,6 +592,7 @@ export function App() {
       scene.current?.focus('palomar:nidos');
       setCarga({ que: r.k === 'ronda' ? 'barril' : 'paquete' });
     };
+    visitas.onVienen = (llegan) => dispatch({ type: 'amistad', llegan, consta: visitas.consta() });
     visitas.onLlega = (x) => {
       audio.play('open', 0.5);
       setMiraVisita(idVisita(x));
@@ -637,6 +639,10 @@ export function App() {
       ]),
   });
   const conTablon = online && nivelPalomar(game) > 1;
+  // Lo hecho con amigos antes de que lo contara la partida.
+  useEffect(() => {
+    if (conPartida) dispatch({ type: 'amistad', consta: visitas.consta() });
+  }, [conPartida]);
   useGaceta();
   /** Hay gaceta sin leer (la tiene Carbón, en la posta). */
   const gaceta = conTablon && !!customOf(game).raven && porLeer();

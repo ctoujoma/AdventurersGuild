@@ -312,6 +312,30 @@ describe('las visitas, en el juego', () => {
     expect(datos.get('jarro:visitas')).toContain('"cobrada":true');
   });
 
+  it('dice lo que consta de antes, avisa de las que vienen y cuenta una ida al día por amigo', async () => {
+    const { visitas, llega } = await carga();
+    const vienen = vi.fn();
+    visitas.onVienen = vienen;
+    expect(visitas.consta()).toEqual({ visitas: 0, recibidas: 0, regalos: 0 });
+    const gracias = (t: number) => de({ k: 'gracias', que: 'ronda' }, t) as Suceso;
+    llega({
+      k: 'visitas',
+      hay: [vino(1), propina(2), vino(3), gracias(4), gracias(5)],
+      dentro: [],
+    });
+    llega({ k: 'visitas', hay: [vino(3)], dentro: [] });
+    expect(vienen.mock.calls).toEqual([[2]]);
+    expect(visitas.ida(LEO)).toBe(true);
+    expect(visitas.ida(LEO)).toBe(false);
+    expect(visitas.ida('otro')).toBe(true);
+    expect(visitas.consta()).toEqual({ visitas: 2, recibidas: 2, regalos: 2 });
+    // Al volver a abrir el juego, igual.
+    vi.resetModules();
+    const otra = (await carga()).visitas;
+    expect(otra.ida(LEO)).toBe(false);
+    expect(otra.consta()).toEqual({ visitas: 2, recibidas: 2, regalos: 2 });
+  });
+
   it('avisa del que entra, una vez', async () => {
     const { visitas, llega } = await carga();
     const oye = vi.fn();
