@@ -6,6 +6,8 @@
  * que deja ver al grupo en la escena; en el móvil, una hoja abajo que deja ver algo de la escena.
  */
 import type { HeroLook, HeroMarks } from '../art/heroes/look';
+import { ganaA, ventaja } from '../core/armas';
+import { tipoDe } from '../data/enemigos';
 import { XP, XP_PER_LEVEL } from '../core/balance';
 import type { FightEvent, FightUnit } from '../core/fight';
 import type { BossFight, Gana, GameState, Hero, Report } from '../core/model';
@@ -45,6 +47,8 @@ export interface ResultData {
   /** El botín (null: esta pelea no da botín propio, como las de expedición). */
   loot: { text: string; k: Tone }[] | null;
   lesson?: string;
+  /** Al perder contra un jefe con más de la mitad de las armas en contra: cuáles le van mejor. */
+  armas?: string;
   /** Los rasgos ganados en ella (Beta). */
   gana: Nuevo[];
 }
@@ -223,8 +227,24 @@ export function resultOf(x: Input): ResultData {
     rows,
     loot,
     lesson: line,
+    armas: x.won ? undefined : armasMal(f, x.foe),
     gana: ganados(game, f, report),
   };
+}
+
+/** El aviso de las armas, si más de la mitad del grupo las llevaba en contra ante un jefe. */
+function armasMal(f: BossFight, enemigo: string): string | undefined {
+  const units = f.sim?.setup.units ?? [];
+  const tipo = f.foe ? undefined : tipoDe(units.find((u) => u.side === 'e')?.foe);
+  const van = units.filter((u) => u.side === 'h');
+  const mal = van.filter((u) => ventaja(u.tipo, tipo) < 1).length;
+  if (!tipo || mal * 2 <= van.length) return undefined;
+  return t('paneles.resultado.armas_en_contra', {
+    n: mal,
+    total: van.length,
+    enemigo,
+    tipo: ganaA(tipo),
+  });
 }
 
 interface Props {
@@ -356,6 +376,14 @@ export function FightResult({ data: d, onAgain, onClose, onGesta }: Props) {
             ))}
           </tbody>
         </table>
+        {d.armas && (
+          <p class="fres-armas">
+            <span class="arma-va is-no" aria-hidden="true">
+              ▼
+            </span>
+            <span>{d.armas}</span>
+          </p>
+        )}
         {(d.loot || d.lesson) && (
           <>
             {d.loot && <h3 class="fres-sec">{t('paneles.resultado.botin')}</h3>}

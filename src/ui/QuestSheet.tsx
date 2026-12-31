@@ -9,8 +9,10 @@ import { guaridas, jefeMsg } from '../core/guaridas';
 import { placeName } from '../data/places';
 import { isBeta } from '../core/motor/beta';
 import { conocido } from '../core/bestiary';
-import { CaraRival, Emblema, RetratoJefe } from './Guarida';
-import { rivalMsg } from '../core/grandes';
+import { CaraEnemigo, CaraRival, Emblema, RetratoJefe, TipoEnemigo } from './Guarida';
+import { rivalKey, rivalMsg } from '../core/grandes';
+import { armaContra, tipoEnemigo } from '../core/contraQuien';
+import { bichoOf } from '../core/journey';
 import { RejectAsk } from './RejectAsk';
 import { PERKS, partyClasses, tripDays } from '../core/classes';
 import { RISK_LABELS, skill } from '../core/party';
@@ -30,7 +32,7 @@ import { PorTandas } from './PorTandas';
 import { listNames } from './text';
 import { memberOf } from './view';
 import { dawnIn, span } from './when';
-import { t, tx } from '../textos';
+import { msg, t, tx } from '../textos';
 import { SheetGrip } from './SheetGrip';
 import { SheetBar } from './SheetBar';
 import { guardNote, HeroPick, pickRank } from './HeroPick';
@@ -91,6 +93,8 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
   // Con jefe (y Beta), el encargo se decide solo en su pelea: una barra, y no las pruebas.
   const jefe = bossOf(q);
   const jefeSolo = isBeta() && !!jefe;
+  // Contra quién se pelea seguro, y el arma de cada uno (de un jefe, solo si ya os habéis enfrentado).
+  const tipo = jefe && !conocido(game, rivalKey(q, jefe)) ? undefined : tipoEnemigo(q);
   const barras = !jefeSolo
     ? est.rows.map((r) => ({ id: r.skill, nombre: skillName(r.skill), ...r }))
     : [
@@ -197,6 +201,7 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
               <span>
                 <b>{tx(jefeMsg(cueva, 'nombre'))}</b>
                 <span class="row-sub">{placeName(cueva.lugar)}</span>
+                {tipo && <TipoEnemigo tipo={tipo} />}
               </span>
             </div>
           )}
@@ -218,6 +223,7 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
                     ? t('paneles.questsheet.jefe_aqui')
                     : t('paneles.questsheet.jefe_al_final')}
                 </span>
+                {jefe && tipo && <TipoEnemigo tipo={tipo} />}
               </span>
             </div>
           )}
@@ -227,6 +233,20 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
               <span>
                 <b>{t('expediciones.pelea.nombre', { enemigos: rivalMsg(q, jefe) })}</b>
                 <span class="row-sub">{t('paneles.questsheet.grande_solo_oro')}</span>
+                {tipo && <TipoEnemigo tipo={tipo} />}
+              </span>
+            </div>
+          )}
+          {!jefe && tipo && (
+            <div class="qs-jefe">
+              <CaraEnemigo q={q} />
+              <span>
+                <b>
+                  {t('expediciones.pelea.nombre', {
+                    enemigos: msg(`viaje.enemigos.${bichoOf(q)}`),
+                  })}
+                </b>
+                <TipoEnemigo tipo={tipo} />
               </span>
             </div>
           )}
@@ -414,6 +434,7 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
                     <span key={x}>{x}</span>
                   ))}
                   said={skills.join(', ')}
+                  arma={armaContra(h, tipo)}
                 />
               );
             }}

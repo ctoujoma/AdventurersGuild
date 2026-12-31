@@ -19341,3 +19341,44 @@ body:has(.tut-focus) > .confirm-backdrop {
   min-height: 44px;
   margin-top: 8px;
 }
+
+/* Contra quién se pelea en la hoja de un encargo, y quién lleva buen arma para eso. */
+.tipo-enemigo {
+  margin-top: 4px;
+}
+.tipo-enemigo > span {
+  display: inline-block;
+  margin-right: 12px;
+}
+.tipo-enemigo .tipo-ic {
+  vertical-align: -2px;
+}
+.arma-va {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  font: 700 13px/1 var(--pixel);
+  color: var(--white);
+  background: var(--leaf);
+  border: 2px solid var(--ink);
+}
+.arma-va.is-no {
+  background: var(--red);
+}
+.con-marca > .arma-va {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  z-index: 3;
+}
+.fres-armas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 4px;
+  padding: 12px;
+  background: var(--fondo-oscuro);
+  box-shadow: inset 0 0 0 2px var(--steel);
+}
