@@ -8,6 +8,7 @@ seccion:
   marismas: "Expediciones: las marismas"
   ruinas: "Expediciones: las ruinas"
   bandas: "Bandas que asaltan la taberna"
+guardianes: "Sus guardianes"
 desconocido: "???"
 vencido: "{n, plural, one {Vencido una vez} other {Vencido # veces}} · la primera, el día {dia}"
 veces: "×{n}"

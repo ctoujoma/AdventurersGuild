@@ -85,6 +85,17 @@ taberna), que también sale con lluvia, nieve y tormenta. Lo que dijo el usuario
 - Capturas: `tools/bichos-hoja.ts` (todos los fotogramas), `tools/bichos-visor.ts` (pelea de día y de
   noche) y `tools/bichos-pagina.ts` (los datos de la página).
 
+### Qué falta (31 de diciembre)
+
+- **Guardianes:** todos los rumbos tienen tres, pero no igual de variados. El bosque es el más flojo: dos
+  jabalíes y el lobo enorme crecido. En la sierra y las ruinas, uno de los tres es el mismo gigante crecido.
+- **Corrientes:** las ruinas tienen 6 (la mitad, repetidos de otros rumbos); bosque y sierra, 7; marismas, 9.
+- **Encargos cuyo texto no casa con quien sale:** «una bruja del pantano» y «un brujo de feria» (salen
+  saqueadores), «un antiguo guardián» (esqueletos). Las arañas y los limos solo salen en encargos.
+- **Ideas propuestas, a la espera de que el usuario elija** (una cada vez: primero la pose quieta y, aprobada, las
+  animaciones): el Astado (guardián del bosque), la Campana Rota (guardián de las ruinas), la bruja del pantano
+  (marismas y encargos) y el mímico (ruinas y encargos).
+
 ## Calco (`calco3.py`)
 
 - **`k`:** cuántos píxeles de la referencia caben en un píxel del juego. Se elige por el tamaño final;
