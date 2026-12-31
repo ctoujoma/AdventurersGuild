@@ -46,6 +46,12 @@ hazanas:
   juntos:
     nombre: "Bajo dos escudos"
     texto: "Vuelve de {n, plural, one {una expedición} other {# expediciones}} con un amigo"
+  bosque:
+    nombre: "Donde acaba el bosque"
+    texto: "Llega a {n} días de lejanía por el bosque"
+  sierra:
+    nombre: "El techo de la sierra"
+    texto: "Llega a {n} días de lejanía por la sierra"
   expediciones:
     nombre: "Más allá del mapa"
     texto: "Vuelve de {n, plural, one {una expedición} other {# expediciones}}"

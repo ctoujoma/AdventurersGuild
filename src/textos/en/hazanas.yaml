@@ -44,6 +44,12 @@ hazanas:
   juntos:
     nombre: "Under two banners"
     texto: "Return from {n, plural, one {one expedition} other {# expeditions}} with a friend"
+  bosque:
+    nombre: "Where the forest ends"
+    texto: "Reach {n} days out through the forest"
+  sierra:
+    nombre: "The roof of the mountains"
+    texto: "Reach {n} days out through the mountains"
   expediciones:
     nombre: "Beyond the map"
     texto: "Return from {n, plural, one {one expedition} other {# expeditions}}"

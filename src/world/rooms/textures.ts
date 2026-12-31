@@ -53,6 +53,9 @@ import {
   tintRail,
   wallCloth,
   wallFinish,
+  SALON_DADO,
+  conDado,
+  side,
   salonFinish,
   salonFloor,
   salonSideFinish,
@@ -179,7 +182,7 @@ export function backWall(
   if (tema)
     visteObra(b, tema, {
       desde: 4,
-      hasta: bh - wain - 3,
+      hasta: conDado(room) ? bh - SALON_DADO : bh - wain - 3,
       tela: fine && !master && deTela(room, theme) ? wallCloth(obra) : undefined,
       roca: (theme === 'cueva' || theme === 'piedra') && !master,
     });
@@ -426,7 +429,7 @@ export function sideTex(
   if (tema && room)
     visteObra(b, tema, {
       desde: 4,
-      hasta: h - 20,
+      hasta: h - (conDado(room) ? side(SALON_DADO) : 20),
       tela: !masterwork(room) && deTela(room, theme) ? wallCloth(obraDe(room)) : undefined,
       roca: (theme === 'cueva' || theme === 'piedra') && !masterwork(room),
     });

@@ -3,7 +3,9 @@
  * techo), con un dibujo suyo y la luz de las lámparas. No se rehace la pared: se dibuja la del nivel
  * de la sala, sin color, y se le cambian los tonos, así que cada nivel conserva lo suyo.
  *
- * Todo en tonos vecinos y con dibujos apagados (usuario, 30 dic: hay colores que sobrecargan).
+ * Todo en tonos vecinos y con dibujos apagados (usuario, 30 dic: hay colores que sobrecargan). Y con
+ * armazón: una pared clara lleva vigas, zócalo, suelo y techo oscuros y un ribete, como la de la casa;
+ * toda clara, la sala se ve lavada y los muebles, pegados encima (usuario, 31 dic).
  */
 import { P, type Ramp } from '../../../art/palette';
 import { alpha, toHex, type PixelBuffer } from '../../../art/pixel';
@@ -20,6 +22,9 @@ interface Tema {
   suelo: Ramp;
   techo: Ramp;
   luz: RGB;
+  /** El friso de abajo (sin él, como la pared) y la línea que lo remata, también bajo la viga. */
+  zocalo?: Ramp;
+  ribete?: string;
   /** Lo que se dibuja en un punto de la pared (nada: se queda como está); `y`, desde arriba. */
   dibujo(x: number, y: number): string | undefined;
   /** Lo mismo en el techo. */
@@ -68,6 +73,11 @@ const nube = (x: number, y: number) => {
     : undefined;
 };
 
+/** Trama de 4 × 4 que se deshace: llena con `falta` ≥ `alto`, vacía con 0 o menos. */
+const TRAMA = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const tramado = (x: number, y: number, falta: number, alto: number) =>
+  falta / alto > (TRAMA[(y % 4) * 4 + (x % 4)]! + 0.5) / 16;
+
 /** Una ristra de banderines de colores apagados, que cuelga en ondas. */
 const ristra = (x: number, y: number) => {
   const cae = Math.round(Math.sin(((x % 60) / 60) * Math.PI) * 4) + 6;
@@ -103,48 +113,55 @@ const TEMAS: Record<ThemeId, Tema> = {
       return borde ? P.bark : v === 0 && Math.abs(u) < 1 ? P.rust : undefined;
     },
   },
-  // Planchas remachadas, con una junta que brilla.
+  // Planchas de acero remachadas entre vigas casi negras, con un hilo de luz.
   mitril: {
-    pared: [P.navy, P.slate, P.steel, P.steel, P.fog],
-    madera: [P.navy, P.slate, P.steel, P.fog, P.mist],
-    suelo: [P.black, P.navy, P.slate, P.slate, P.steel],
-    techo: [P.black, P.navy, P.navy, P.slate, P.steel],
-    luz: [205, 235, 255],
+    pared: [P.black, P.navy, P.steel, P.steel, P.fog],
+    madera: [P.black, P.black, P.navy, P.slate, P.steel],
+    suelo: [P.black, P.black, P.navy, P.navy, P.slate],
+    techo: [P.black, P.black, P.navy, P.navy, P.slate],
+    zocalo: [P.black, P.navy, P.slate, P.slate, P.steel],
+    ribete: P.sky,
+    luz: [165, 190, 200],
     dibujo: (x, y) => {
       const [u, v] = [(x + (Math.floor(y / 14) % 2) * 11) % 22, y % 14];
       if (u === 0 || v === 0) return P.slate;
-      if (u === 1 || v === 1) return P.fog;
+      if (v === 1) return P.fog;
       return (u === 3 || u === 20) && (v === 3 || v === 12) ? P.mist : undefined;
     },
   },
-  // Marfil y madera clara, con una flor pequeña: el único que tira a rico, y sin brillar.
+  // Papel de marfil con una flor pequeña, entre nogal oscuro con filo de oro.
   marfil: {
-    pared: [P.fog, P.mist, P.sand, P.sand, P.white],
-    madera: [P.skinS, P.skin, P.sand, P.white, P.white],
-    suelo: [P.skinS, P.skin, P.sand, P.sand, P.white],
-    techo: [P.skinS, P.skin, P.sand, P.sand, P.white],
-    luz: [178, 170, 152],
+    pared: [P.clay, P.skinS, P.sand, P.sand, P.sand],
+    madera: [P.black, P.ebony, P.plum, P.bark, P.rust],
+    suelo: [P.ebony, P.plum, P.bark, P.rust, P.oak],
+    techo: [P.black, P.ebony, P.plum, P.bark, P.rust],
+    zocalo: [P.ebony, P.plum, P.bark, P.rust, P.oak],
+    ribete: P.gold,
+    luz: [150, 132, 104],
     dibujo: flor,
   },
-  // Cielo abierto con nubes, y la madera encalada.
+  // Cielo de tarde, más claro hacia abajo, con nubes, entre vigas azul hondo.
   cielo: {
-    pared: [P.steel, P.fog, P.mist, P.mist, P.white],
-    madera: [P.slate, P.steel, P.fog, P.mist, P.white],
-    suelo: [P.slate, P.steel, P.steel, P.fog, P.mist],
-    techo: [P.steel, P.fog, P.fog, P.mist, P.mist],
-    luz: [165, 170, 182],
-    dibujo: nube,
-    arriba: nube,
+    pared: [P.navy, P.slate, P.fog, P.fog, P.mist],
+    madera: [P.black, P.navy, P.navy, P.ocean, P.steel],
+    suelo: [P.black, P.navy, P.slate, P.slate, P.steel],
+    techo: [P.black, P.navy, P.navy, P.ocean, P.ocean],
+    zocalo: [P.black, P.navy, P.ocean, P.ocean, P.steel],
+    ribete: P.mist,
+    luz: [118, 142, 185],
+    dibujo: (x, y) => nube(x, y) ?? (tramado(x, y, 26 - y, 14) ? P.steel : P.fog),
   },
-  // Carpa a rayas anchas de lona, con su ristra de banderines.
+  // Carpa a rayas anchas de lona, con su ristra de banderines y el friso granate.
   fiesta: {
-    pared: [P.skinS, P.skin, P.sand, P.sand, P.white],
-    madera: [P.plum, P.rust, P.oak, P.clay, P.tan],
-    suelo: [P.plum, P.bark, P.rust, P.rust, P.oak],
-    techo: [P.skinS, P.skin, P.sand, P.sand, P.white],
-    luz: [195, 172, 142],
-    dibujo: (x, y) => ristra(x, y) ?? (x % 24 < 12 ? P.skin : undefined),
-    arriba: (x) => (x % 24 < 12 ? P.coral : undefined),
+    pared: [P.rust, P.clay, P.tan, P.tan, P.skin],
+    madera: [P.black, P.ebony, P.plum, P.bark, P.rust],
+    suelo: [P.ebony, P.plum, P.bark, P.bark, P.rust],
+    techo: [P.black, P.ebony, P.plum, P.bark, P.rust],
+    zocalo: [P.ebony, P.plum, P.wine, P.wine, P.brick],
+    ribete: P.gold,
+    luz: [165, 140, 110],
+    dibujo: (x, y) => ristra(x, y) ?? (x % 24 < 12 ? P.skinS : undefined),
+    arriba: (x) => (x % 24 < 12 ? P.wine : undefined),
   },
   // Sala de armas: azul noche con escudos partidos de los dos gremios.
   blason: {
@@ -196,6 +213,9 @@ interface Obra {
   tela?: readonly string[];
   /** Todo es roca, aunque sea parda. */
   roca?: boolean;
+  /** El friso, de `hasta` para abajo. */
+  zocalo?: Ramp;
+  ribete?: string;
 }
 
 /**
@@ -204,7 +224,7 @@ interface Obra {
  */
 function viste(
   b: PixelBuffer,
-  { resto, madera, dibujo, desde = 0, hasta = b.h, tela, roca }: Obra,
+  { resto, madera, dibujo, desde = 0, hasta = b.h, tela, roca, zocalo, ribete }: Obra,
 ) {
   const cuantos = new Map<number, number>();
   for (let y = desde; y < hasta; y++)
@@ -213,9 +233,10 @@ function viste(
       if (alpha(v)) cuantos.set(v, (cuantos.get(v) ?? 0) + 1);
     }
   const deTela = new Set(tela);
-  // Si casi todo son tablas, las tablas son la pared.
+  // Si casi todo son tablas (sin contar sus juntas negras), las tablas son la pared.
   const [lena, todo] = [...cuantos].reduce(
-    ([p, q], [v, n]) => [p + (MADERA.has(toHex(v)) ? n : 0), q + n],
+    ([p, q], [v, n]) =>
+      toHex(v) === P.black ? [p, q] : [p + (MADERA.has(toHex(v)) ? n : 0), q + n],
     [0, 0],
   );
   const tablas = lena > todo * 0.8;
@@ -232,17 +253,23 @@ function viste(
   };
   const medio = parte(0.5);
   const paso = Math.max(0.05, Math.min(0.16, (parte(0.9) - parte(0.1)) / 2));
-  const cambia = new Map<number, { a: string; liso: boolean }>();
+  const cambia = new Map<number, { a: string; liso: boolean; k: number }>();
   const tono = (v: number) => {
     const h = toHex(v);
-    if (deTela.has(h)) return { a: resto[2]!, liso: true };
+    if (deTela.has(h)) return { a: resto[2]!, liso: true, k: 2 };
     const l = claro(h);
     const leno = esLeno(h);
     const n = Math.floor(leno ? ((l - 0.12) / 0.3) * 5 : 2.4 + (l - medio) / paso);
-    // Un tono raro (las motas y desconchones) no llega al más oscuro: parecería suciedad.
+    // Un tono raro (las motas y desconchones) se queda en el de la pared: parecería suciedad.
     const raro = !leno && l > 0.12 && (cuantos.get(v) ?? 0) < total * 0.05;
-    const k = raro ? Math.max(1, n) : n;
-    return { a: (leno ? madera : resto)[Math.max(0, Math.min(4, k))]!, liso: !leno && k >= 2 };
+    const k = raro ? Math.max(2, n) : n;
+    const t = Math.max(0, Math.min(4, k));
+    return { a: (leno ? madera : resto)[t]!, liso: !leno && k >= 2, k: t };
+  };
+  const de = (v: number) => {
+    let c = cambia.get(v);
+    if (!c) cambia.set(v, (c = tono(v)));
+    return c;
   };
   // Una mota parda suelta en el yeso no es madera: se queda en el tono de la pared.
   const antes = b.data.slice();
@@ -256,16 +283,28 @@ function viste(
   };
   const mota = (x: number, y: number) =>
     leno(x, y) && +leno(x - 1, y) + +leno(x + 1, y) + +leno(x, y - 1) + +leno(x, y + 1) < 2;
-  const suelta = { a: resto[2]!, liso: true };
+  // Ni un punto oscuro sin nadie al lado (rejillas y tramados): sobre un tono liso, ensucia.
+  const oscuro = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= b.w || y >= b.h) return false;
+    const v = antes[y * b.w + x]!;
+    return !!alpha(v) && (leno(x, y) || de(v).k < 2);
+  };
+  const solo = (x: number, y: number) =>
+    oscuro(x, y) &&
+    !oscuro(x - 1, y) &&
+    !oscuro(x + 1, y) &&
+    !oscuro(x, y - 1) &&
+    !oscuro(x, y + 1);
+  const suelta = { a: resto[2]!, liso: true, k: 2 };
   for (let y = 0; y < b.h; y++)
     for (let x = 0; x < b.w; x++) {
       const v = b.get(x, y);
       if (!alpha(v)) continue;
-      let c = mota(x, y) ? suelta : cambia.get(v);
-      if (!c) cambia.set(v, (c = tono(v)));
+      const c = mota(x, y) || solo(x, y) ? suelta : de(v);
       const d = c.liso && y >= desde && y < hasta ? dibujo?.(x, y - desde) : undefined;
-      b.set(x, y, d ?? c.a);
+      b.set(x, y, d ?? (y >= hasta ? (zocalo?.[c.k] ?? c.a) : c.a));
     }
+  if (ribete) for (const y of [desde, hasta + 1]) for (let x = 0; x < b.w; x++) b.set(x, y, ribete);
 }
 
 /** La pared del fondo o la de un lado, con su dibujo entre `desde` y `hasta`. */
@@ -273,7 +312,15 @@ export const visteObra = (
   b: PixelBuffer,
   t: Tema,
   o: { desde: number; hasta: number; tela?: readonly string[]; roca?: boolean },
-) => viste(b, { ...o, resto: t.pared, madera: t.madera, dibujo: (x, y) => t.dibujo(x, y) });
+) =>
+  viste(b, {
+    ...o,
+    resto: t.pared,
+    madera: t.madera,
+    zocalo: t.zocalo,
+    ribete: t.ribete,
+    dibujo: (x, y) => t.dibujo(x, y),
+  });
 export const visteSuelo = (b: PixelBuffer, t: Tema) =>
   viste(b, { resto: t.suelo, madera: t.suelo, roca: true });
 export function visteTecho(b: PixelBuffer, t: Tema) {

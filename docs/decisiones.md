@@ -788,7 +788,7 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   sala y debajo sale qué hay que hacer y cuánto se lleva (`unlockProgress`).
 - **Colores que no se parezcan — Hecho (30 dic):** crepúsculo era casi igual que morado (al final, fuera). En
   las salas manda el segundo tono (la pared) y ninguno lo repite (`tintes.test.ts`).
-- **Colores nuevos, repasados (30 dic) — Pendiente de aprobar:** el usuario pidió que no repitan los de antes, que algunos
+- **Colores nuevos, repasados (30 dic) — Lista y requisitos, aprobados con sus cambios (31 dic):** el usuario pidió que no repitan los de antes, que algunos
   pinten más que la pared y que los requisitos tiren también de lo que se hace con amigos. Quedan 19: los siete de
   siempre, cinco nuevos y siete **temas**, que pintan además madera, suelo, techo y luz (`salas/temas.ts`). Fuera cacao
   (era ocre), brasa (lino), crepúsculo (oro) y veneno (verde de neón sobre negro). Requisitos:
@@ -796,17 +796,23 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   | Color | Se gana con |
   | --- | --- |
   | Vino, bosque, lino | De serie |
-  | Mar, primavera | Dormitorio a 2; taller del pintor a 2 |
-  | Ocre, oro | 1500 y 10 000 monedas con encargos |
-  | Morado, rosa, nieve, hielo | 25 encargos; 15 curados; 20 días sin bajas; 5 expediciones |
+  | Mar | Dormitorio a 2 |
+  | Ocre, oro | 1500 y 20 000 monedas con encargos |
+  | Morado, rosa, nieve | 25 encargos; 25 curados; 20 días sin bajas |
+  | Primavera, hielo | 20 días de lejanía por el bosque; por la sierra (récord del gremio; no las de varios) |
   | Ceniza | Rango de Plata |
-  | Tema Noche | 5 grandes encargos |
-  | Tema Dragón | 3 jefes que han vuelto más fuertes (Beta) |
+  | Tema Noche | 10 grandes encargos |
+  | Tema Dragón | 5 jefes que han vuelto más fuertes (Beta) |
   | Tema Mitril, tema Marfil | Rango de Mitril; rango de Leyenda |
-  | Tema Cielo | 5 visitas a tabernas de amigos (Beta) |
-  | Tema Fiesta | 5 visitas de amigos a la propia (Beta) |
-  | Tema Blasón | 3 expediciones con un amigo (Beta) |
+  | Tema Cielo | 10 visitas a tabernas de amigos (Beta) |
+  | Tema Fiesta | 10 visitas de amigos a la propia (Beta) |
+  | Tema Blasón | 5 expediciones con un amigo (Beta) |
 
+- **Temas aparte de los colores — Aprobado (31 dic):** «me gusta mucho la idea». Las cifras de la tabla son las suyas.
+- **Los temas claros, con contraste — Pendiente de aprobar (31 dic):** mitril, marfil, cielo y fiesta dejaban la sala
+  lavada y los muebles despegados. Ahora la pared baja un punto y va entre vigas, suelo y techo oscuros, con un friso y
+  un ribete propios (`zocalo` y `ribete` en `salas/temas.ts`): acero y azul, marfil y nogal con oro, cielo y azul
+  hondo, lona y granate con oro.
 - **Lo ya hecho cuenta — Hecho (30 dic):** al amanecer se apuntan las piezas ya ganadas (`guardaGanadas`); el rango
   que se pisó vale aunque baje la fama; y las visitas recibidas y los regalos de antes salen del libro de visitas del
   navegador (`consta`). Las idas cuentan una al día por amigo, como las que hacen ellos. Lo que no dejó rastro: las idas

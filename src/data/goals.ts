@@ -84,7 +84,7 @@ const ROOM_GOALS: [RoomType, number, Reward][] = [
   ['forja', 2, { gold: 60, unlock: 'roof:cobre' }],
   ['sastreria', 2, { gold: 80 }],
   ['alquimia', 2, { gold: 80 }],
-  ['pintor', 2, { gold: 60, unlock: 'tint:primavera' }],
+  ['pintor', 2, { gold: 60 }],
   ['mapas', 2, { gold: 50, rep: 2 }],
   ['armeria', 2, { gold: 50, item: 2 }],
 ];
