@@ -109,6 +109,8 @@ sueltos:
   trasgo_cuchillero: "Knifer"
   murcielago_acechador: "Stalker"
   avispa_acechadora: "Stalker"
+  espectro: "Wraith"
+  espectro_violeta: "Violet wraith"
   degollador: "Cutthroat"
 
 movimientos:

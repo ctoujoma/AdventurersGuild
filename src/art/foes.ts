@@ -85,6 +85,8 @@ export interface FoeArt {
    * pinta aparte en la mano (`HAND`), como en la pelea.
    */
   hand?: { weapon: WeaponId };
+  /** Pega de lejos con un rayo violeta (el del conjuro) desde lo alto de su dibujo. */
+  rayo?: true;
   /**
    * Echa aliento (los dragones, `art/aliento.ts`): de qué, y dónde tiene la boca (en el dibujo,
    * mirando a la derecha) en cada fotograma de `seq.strike`.

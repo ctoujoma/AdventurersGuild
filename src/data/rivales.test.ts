@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { packUnits } from '../core/combat';
 import { BOSSES } from './bosses';
+import { lineasEnemigos } from '../core/filas';
 import {
   enCueva,
   vienenAt,
@@ -71,6 +72,13 @@ describe('esbirros de cada jefe', () => {
     const lobos = expRival('bosque', 0);
     expect([1, 3, 6, 9].map((d) => vienenAt(lobos, 3, d, acechanAt(lobos, d)))).toEqual([
       3, 3, 3, 4,
+    ]);
+    // El espectro, solo; desde 6 días, con el violeta detrás.
+    const esp = expRival('ruinas', 5);
+    expect([1, 3, 6, 9].map((d) => vienenAt(esp, 1, d, acechanAt(esp, d)))).toEqual([1, 1, 2, 2]);
+    expect(lineasEnemigos([{ foe: 'espectro' }, { foe: esp.acecha, ranged: true }])).toEqual([
+      { row: 0, forward: true },
+      { row: 1, forward: false },
     ]);
     // Entrando mal en una cueva: murciélagos y, en el bosque y la sierra, lobos (los suyos).
     expect(enCueva('sierra').map((i) => expRival('sierra', i).foe)).toEqual([

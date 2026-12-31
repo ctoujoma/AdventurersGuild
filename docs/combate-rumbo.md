@@ -1123,7 +1123,7 @@ la tabla):
   sierra y marismas. Murciélagos: bosque y ruinas, solo al alba, al caer la tarde y de noche (`Rival.oscuro`), y en las cuevas
   de esos dos rumbos si la entrada sale mal. Medido (1.600 peleas por enemigo y rumbo): murciélagos 65 %, avispas 61 %; los demás,
   del 55 al 77.
-  **Espectro** (31 dic, usuario: vale; hecho en la rama): uno solo, mágico, con su lamento; en sierra, marismas y ruinas, y en
+  **Espectro** (31 dic, usuario: vale; hecho en la rama): uno solo, mágico, con su lamento (brujo), verdemar o gris al azar; desde 6 días, con el violeta (tirador) detrás; en sierra, marismas y ruinas, y en
   los encargos que hablan de fantasmas.
   **Acechadores que vuelan** (31 dic, usuario; hecho en la rama; vienen dos cerca, sin acechador, y tres, cuatro y cinco desde
   3, 6 y 9 días, `ENJAMBRE`): el murciélago rojizo y la avispa naranja, uno extra por

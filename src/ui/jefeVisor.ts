@@ -232,6 +232,8 @@ const SUELTOS = [
   'avispas',
   'murcielago_acechador',
   'avispa_acechadora',
+  'espectro',
+  'espectro_violeta',
   'lobo_acechador',
   'lobo_gris_acechador',
   'trasgo_cuchillero',

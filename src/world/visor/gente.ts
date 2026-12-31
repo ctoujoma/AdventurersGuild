@@ -1480,6 +1480,20 @@ export class Gente {
           seed: Math.round(act.a.at * 10),
         });
       }
+      // El espectro violeta pega de lejos: su rayo, de la zarpa al héroe al que da.
+      if (f.rayo && act && p >= 0.3) {
+        const to = act.a.blows[0]?.to ?? act.a.aim?.[0] ?? 0;
+        if (to < n)
+          this.fx.push({
+            k: 'rayo',
+            x0: x - dir * Math.round(f.span * 0.45),
+            y0: feet - f.chest,
+            x1: heroX(to) + dir * 2,
+            y1: e.feet - 14,
+            a: (p - 0.3) / 0.6,
+            seed: Math.round(act.a.at * 10),
+          });
+      }
       // El golpe de un grande (y el golpe fuerte de cualquiera): tiembla todo y levanta polvo.
       if (act && (f.big || act.a.kind === 'fuerte') && p > 0.32 && p < 0.7) {
         if (p < 0.42) this.shake = Math.floor(t * 40) % 2 ? 1 : -1;

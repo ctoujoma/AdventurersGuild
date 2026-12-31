@@ -18,7 +18,7 @@ export interface Rival {
   foe: FoeId;
   /** Los esbirros que trae (con la lejanía, ver `minionsAt`). */
   minion?: MinionKind;
-  /** Con Beta, el acechador que va con ellos (uno; dos, lejos: `acechanAt`). */
+  /** Con Beta, el acechador (o, con el espectro, el tirador) que va con ellos (uno; dos, lejos: `acechanAt`). */
   acecha?: FoeId;
   /** Si siempre trae estos (el Rey Ahogado, sus dos ahogados), lejos o no. */
   always?: number;
@@ -29,6 +29,8 @@ export interface Rival {
    * los que van en grupo; el visor dibuja tantos como unidades.
    */
   emboscada?: number;
+  /** Va solo hasta esta lejanía (días); desde ella, uno más: el de `acecha`. */
+  compaDesde?: number;
   /** Cuántos vienen crece con la lejanía (`ENJAMBRE`): los que vuelan. */
   enjambre?: true;
   /** Solo sale con poca luz (usuario): al alba, al caer la tarde, de noche o en una cueva. */
@@ -69,7 +71,7 @@ const FOES: Record<Heading, readonly Rival[]> = {
       oscuro: true,
       cueva: true,
     },
-    { engine: 'ahogado', foe: 'espectro' },
+    { engine: 'ahogado', foe: 'espectro', acecha: 'espectro_violeta', compaDesde: 6 },
   ],
   marismas: [
     { engine: 'sierpe', foe: 'sanguijuelas', emboscada: 5 },
@@ -89,7 +91,7 @@ const FOES: Record<Heading, readonly Rival[]> = {
       oscuro: true,
       cueva: true,
     },
-    { engine: 'ahogado', foe: 'espectro' },
+    { engine: 'ahogado', foe: 'espectro', acecha: 'espectro_violeta', compaDesde: 6 },
   ],
   ruinas: [
     { engine: 'ahogado', foe: 'esqueletos', emboscada: 5 },
@@ -103,7 +105,7 @@ const FOES: Record<Heading, readonly Rival[]> = {
       enjambre: true,
       oscuro: true,
     },
-    { engine: 'ahogado', foe: 'espectro' },
+    { engine: 'ahogado', foe: 'espectro', acecha: 'espectro_violeta', compaDesde: 6 },
   ],
 };
 
@@ -232,8 +234,12 @@ export function minionsAt(r: Rival, dist: number): number {
  * Cuántos acechadores van con ellos a esa lejanía: uno; dos, en las lejanas (desde donde los grandes
  * traen dos esbirros), y entonces son uno más, para que delante no quede solo uno.
  */
-export const acechanAt = (r: Rival, dist: number): number =>
-  !r.acecha || (r.enjambre && dist < ENJAMBRE[0]) ? 0 : dist >= MINIONS_FROM[1] ? 2 : 1;
+export function acechanAt(r: Rival, dist: number): number {
+  if (!r.acecha) return 0;
+  if (r.compaDesde) return dist >= r.compaDesde ? 1 : 0;
+  if (r.enjambre && dist < ENJAMBRE[0]) return 0;
+  return dist >= MINIONS_FROM[1] ? 2 : 1;
+}
 
 /**
  * Los que vuelan (usuario, 31 de diciembre): dos cerca (sin acechador) y uno más desde cada una de
@@ -242,8 +248,10 @@ export const acechanAt = (r: Rival, dist: number): number =>
 export const ENJAMBRE = [3, 6, 9] as const;
 
 /** Cuántos vienen a esa lejanía: `base`, los de siempre de su grupo. */
-export const vienenAt = (r: Rival, base: number, dist: number, acechan: number): number =>
-  r.enjambre ? 2 + ENJAMBRE.filter((d) => dist >= d).length : base + (acechan > 1 ? 1 : 0);
+export function vienenAt(r: Rival, base: number, dist: number, acechan: number): number {
+  if (r.enjambre) return 2 + ENJAMBRE.filter((d) => dist >= d).length;
+  return base + (acechan > (r.compaDesde ? 0 : 1) ? 1 : 0);
+}
 
 /** Todos los enemigos de las expediciones y los guardianes, con su rumbo y su puesto (herramientas). */
 export function allRivals(): { heading: Heading; i: number; guardian: boolean; rival: Rival }[] {

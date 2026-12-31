@@ -356,7 +356,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     () => ({
       art: espectroArt(),
       count: 1,
-      looks: [espectroArt(0), espectroArt(1), espectroArt(2)],
+      looks: [espectroArt(0), espectroArt(2)],
     }),
   ],
   marismas: [
@@ -428,7 +428,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     () => ({
       art: espectroArt(),
       count: 1,
-      looks: [espectroArt(0), espectroArt(1), espectroArt(2)],
+      looks: [espectroArt(0), espectroArt(2)],
     }),
   ],
   ruinas: [
@@ -490,7 +490,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     () => ({
       art: espectroArt(),
       count: 1,
-      looks: [espectroArt(0), espectroArt(1), espectroArt(2)],
+      looks: [espectroArt(0), espectroArt(2)],
     }),
   ],
 };

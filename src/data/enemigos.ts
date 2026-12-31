@@ -244,6 +244,8 @@ export const FOES = {
   // Los que vuelan, también (usuario, 31 de diciembre): el rojizo y la naranja.
   murcielago_acechador: def('alimana', [SALTO], { vida: 0.85, golpe: 1.35, acecha: true }),
   avispa_acechadora: def('alimana', [SALTO], { vida: 0.85, golpe: 1.35, acecha: true }),
+  // El espectro violeta (usuario, 31 de diciembre: otro tipo): tirador, con su rayo, desde detrás.
+  espectro_violeta: def('muerto', [{ id: 'conjuro' }], { vida: 0.5, golpe: 0.45, lejos: true }),
   // Los guardianes: los de su jefe, con una fase.
   viejo_colmillo: def('bestia', [ZARPAZO, DENTELLADA], {
     vida: 0.91,
@@ -333,6 +335,7 @@ const TIPO_FOE: Readonly<Partial<Record<FoeId, TipoArma>>> = {
   reina_juncal: 'magica',
   esqueletos: 'magica',
   espectro: 'magica',
+  espectro_violeta: 'magica',
   esbirro_esqueleto: 'magica',
   archivero: 'magica',
   lobo_acechador: 'ligera',

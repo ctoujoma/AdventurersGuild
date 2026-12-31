@@ -77,7 +77,7 @@ const BICHO_ART: Record<BichoId, (j: FoesOf, i: number) => FoeArt> = {
   contrabandistas: (j, i) => contrabandistaArt(new Rng(`capa-${j.seed}`).int(0, 3) + i),
   esqueletos: () => expFoeArt('ruinas', 0).art,
   ahogados: () => expFoeArt('marismas', 1).art,
-  espectro: (j, i) => espectroArt(new Rng(`espectro-${j.seed}-${i}`).int(0, 2)),
+  espectro: (j, i) => espectroArt(new Rng(`espectro-${j.seed}-${i}`).chance(0.5) ? 0 : 2),
 };
 
 /** Alto del visor, de la línea del viaje debajo y de todo. */

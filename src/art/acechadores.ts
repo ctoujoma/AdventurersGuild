@@ -6,7 +6,7 @@
 import type { FoeId } from '../data/enemigos';
 import { WEAPONS } from '../world/weapons';
 import { putRot } from '../world/visor/pintar';
-import { avispaArt, murcielagoArt } from './bichos';
+import { avispaArt, espectroArt, murcielagoArt } from './bichos';
 import { contrabandistaArt, expFoeArt } from './expFoes';
 import type { FoeArt } from './foes';
 import { PixelBuffer } from './pixel';
@@ -135,11 +135,13 @@ const HACER: Partial<Record<FoeId, () => FoeArt>> = {
   // Los que vuelan, ya dibujados en su color: el rojizo y la naranja (solo ellos los llevan).
   murcielago_acechador: () => murcielagoArt(2),
   avispa_acechadora: () => avispaArt(1),
+  // El espectro violeta no acecha: tira su rayo desde detrás.
+  espectro_violeta: () => ({ ...espectroArt(1), rayo: true }),
 };
 
 const hechos = new Map<string, FoeArt>();
 
-/** El dibujo de un acechador por su ficha (nada, si no lo es). */
+/** El dibujo de un acechador (o del espectro violeta) por su ficha (nada, si no lo es). */
 export function acechadorArt(foe: string | undefined): FoeArt | undefined {
   const hacer = foe ? HACER[foe as FoeId] : undefined;
   if (!foe || !hacer) return undefined;

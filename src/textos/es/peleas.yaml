@@ -109,6 +109,8 @@ sueltos:
   trasgo_cuchillero: "Cuchillero"
   murcielago_acechador: "Acechador"
   avispa_acechadora: "Acechadora"
+  espectro: "Espectro"
+  espectro_violeta: "Espectro violeta"
   degollador: "Degollador"
 
 # Los movimientos de los enemigos (T3.1, `core/movimientos.ts`): el nombre del icono de intención y
