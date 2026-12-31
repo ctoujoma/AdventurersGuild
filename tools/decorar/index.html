@@ -233,6 +233,35 @@
       #capa button.coge {
         cursor: grabbing;
       }
+      /* lo que se puede mover, marcado; y sus botones, al lado */
+      #capa button.pz {
+        outline: 1px dashed rgb(255 255 255/0.5);
+      }
+      #capa .ops {
+        position: absolute;
+        display: flex;
+        gap: 4px;
+        z-index: 2;
+        pointer-events: auto;
+      }
+      #capa .ops button {
+        position: static;
+        min-height: 40px;
+        padding: 3px 12px;
+        background: var(--pan);
+        border: 2px solid var(--gold);
+        cursor: pointer;
+        touch-action: manipulation;
+        white-space: nowrap;
+      }
+      #capa .ops button::after {
+        content: none;
+      }
+      #capa .ops .quita {
+        background: #a22633;
+        border-color: #f4ecdf;
+        font-weight: 700;
+      }
       #zoom {
         position: absolute;
         left: 12px;
@@ -246,6 +275,8 @@
         right: 12px;
       }
       .dentro #nivs,
+      .decora #todo,
+      #aqui:not(.decora) #mira,
       #aqui:not(.dentro) #todo {
         display: none;
       }
@@ -306,26 +337,43 @@
         color: #63c74d;
         font-weight: 700;
       }
-      .tabs {
-        display: flex;
-        gap: 6px;
-        padding: 0 14px 10px;
-        border-bottom: 2px solid var(--linea);
-      }
-      .tabs button {
-        flex: 1;
-        min-height: 42px;
-        background: none;
-        border: 2px solid var(--linea);
-        font:
-          13px/1 Silkscreen,
-          var(--pix);
-        text-transform: uppercase;
-      }
-      .tabs [aria-selected='true'] {
+      .entra {
+        margin: 0 14px 12px;
+        min-height: 50px;
         background: var(--gold);
         color: #181425;
-        border-color: #f77622;
+        border: 2px solid #f77622;
+        font:
+          700 19px/1.1 var(--pix),
+          monospace;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+      .tit .listo {
+        background: var(--gold);
+        color: #181425;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .tit .listo + h2,
+      .tit h2:has(+ .listo) {
+        text-align: left;
+        padding-left: 4px;
+      }
+      .fil {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        padding: 0 14px 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        border-bottom: 2px solid var(--linea);
+        flex: none;
+      }
+      .fil .b {
+        flex: none;
       }
       #cont {
         flex: 1;
@@ -461,6 +509,12 @@
       .o.on {
         border-color: var(--gold);
       }
+      .o.puesto {
+        background: #3a4466;
+      }
+      .o.fuera canvas {
+        opacity: 0.45;
+      }
       .o i {
         position: absolute;
         right: -5px;
@@ -550,6 +604,44 @@
           flex: 1 1 100%;
           order: 3;
         }
+        /* Decorando: la sala, grande, y los objetos en una tira. */
+        #app:has(.decora) {
+          grid-template-rows: 0 minmax(0, 1fr) auto;
+        }
+        #app:has(.decora) #top {
+          height: 0;
+          padding: 0;
+          border: 0;
+          overflow: hidden;
+          visibility: hidden;
+        }
+        #app:has(.decora) #pan {
+          height: 380px;
+          max-height: 48vh;
+        }
+        #app:has(.decora) .g4 {
+          display: flex;
+          overflow-x: auto;
+          padding: 7px 0 8px;
+          margin-right: -14px;
+        }
+        #app:has(.decora) .o {
+          flex: 0 0 78px;
+        }
+        #app:has(.decora) #menos,
+        #app:has(.decora) #mas {
+          display: none;
+        }
+        .fil {
+          flex-wrap: nowrap;
+        }
+        #mira {
+          flex: 1;
+        }
+        #mira .b {
+          flex: 1;
+          padding-inline: 2px;
+        }
         #pan {
           width: auto;
           height: 52vh;
@@ -591,6 +683,11 @@
           <button class="b" id="todo">Toda la taberna</button
           ><button class="b" id="menos" aria-label="Alejar">−</button
           ><button class="b" id="mas" aria-label="Acercar">+</button>
+          <div class="seg" id="mira" role="group" aria-label="Qué pared se mira">
+            <button class="b" data-mira="izq">Izquierda</button
+            ><button class="b" data-mira="frente">De frente</button
+            ><button class="b" data-mira="der">Derecha</button>
+          </div>
         </div>
       </main>
       <aside id="pan" aria-label="Sala"></aside>
@@ -622,12 +719,12 @@
           ['suave', 'Pared oscura'],
           ['telas', 'Solo telas'],
         ];
-        const SITIOS = [
-          ['pared', 'En la pared'],
-          ['techo', 'Del techo'],
-          ['fondo', 'Contra la pared'],
-          ['alfombra', 'Alfombras'],
-          ['delante', 'En el suelo, delante'],
+        const FILTROS = [
+          ['sala', 'De esta sala', []],
+          ['pared', 'Pared', ['pared']],
+          ['techo', 'Techo', ['techo']],
+          ['suelo', 'Suelo', ['fondo', 'delante']],
+          ['alfombra', 'Alfombras', ['alfombra']],
         ];
         const DE = {
           ocre: 'Gana 1500 monedas con encargos',
@@ -691,7 +788,7 @@
               n = s.juego,
               d = [];
             for (const i of items) {
-              const o = J.busca(s.id, n, i, d, sig);
+              const o = J.busca(s.id, n, { item: i }, [...J.suyos(s.id, n), ...d], sig);
               if (o) {
                 sig++;
                 d.push(o);
@@ -701,7 +798,7 @@
           }
           return salas;
         };
-        let e = { modo: 'suave', tab: 'color', votoC: {}, votoO: {}, baul: {}, salas: null };
+        let e = { modo: 'suave', filtro: 'pared', votoC: {}, votoO: {}, baul: {}, salas: null };
         const leer = () => {
           try {
             return JSON.parse(localStorage.getItem(CLAVE) || 'null');
@@ -717,15 +814,20 @@
         const vale = (g) => g && g.salas && SALAS.every((s) => g.salas[s.id]);
         // Lo guardado con un color que ya no está: la sala, de la casa.
         const limpia = (g) => {
-          for (const s of SALAS)
-            if (!COL.some((x) => x.id === g.salas[s.id].color)) g.salas[s.id].color = null;
+          for (const s of SALAS) {
+            const a = g.salas[s.id];
+            if (!COL.some((x) => x.id === a.color)) a.color = null;
+            a.d = a.d.filter((o) => objDe(o.item));
+          }
           return g;
         };
         let abierta = null,
           sel = null,
           colorVisto = null,
           objVisto = null,
-          z = 1;
+          z = 1,
+          decora = false,
+          mira = 'frente';
 
         // ---------- la escena ----------
         const vista = $('#vista'),
@@ -740,13 +842,28 @@
           new Uint32Array(im.data.buffer).set(b.data);
           g.putImageData(im, 0, 0);
         };
+        /** Lo que trae la sala a su nivel (`suyos`), como lo haya dejado quien la decora. */
+        const suyos = (id) => {
+          const s = e.salas[id];
+          s.p ||= {};
+          const de = J.suyos(id, s.n),
+            hay = s.p[s.n];
+          if (!hay || hay.length !== de.length || de.some((o, i) => hay[i].id !== o.id))
+            s.p[s.n] = de;
+          return s.p[s.n];
+        };
+        /** Todo lo que se mueve en una sala: lo suyo que no está guardado y lo que se le ha puesto. */
+        const lista = (id) => [...suyos(id).filter((o) => !o.fuera), ...e.salas[id].d];
         const pinta = (id) => {
           const s = e.salas[id],
             b = $(`#s-${id} b`),
             nuevo = s.n > salaDe(id).juego;
           b.textContent = s.n;
           b.className = nuevo ? 'n' : '';
-          lienzo($(`#s-${id} canvas`), J.pinta(id, s.n, s.color, e.modo, s.d, true));
+          lienzo(
+            $(`#s-${id} canvas`),
+            J.pinta(id, s.n, s.color, e.modo, lista(id), true, id === abierta ? mira : 'frente'),
+          );
         };
         const todas = () => SALAS.forEach((s) => pinta(s.id));
         function mide() {
@@ -801,6 +918,7 @@
           );
         function abre(id) {
           const antes = abierta;
+          if (decora) decorar(false);
           abierta = id;
           $('#aqui').classList.add('dentro');
           sel = null;
@@ -817,7 +935,47 @@
           z = nz;
           centra(id, igual);
         }
+        /** Entra a decorar la sala abierta (o vuelve a su ficha). */
+        function decorar(si) {
+          decora = si;
+          sel = null;
+          objVisto = null;
+          mira = 'frente';
+          $('#aqui').classList.toggle('decora', si);
+          mirando();
+          pinta(abierta);
+          panel();
+          const s = salaDe(abierta);
+          z = zSala(s);
+          // En un móvil, más cerca: la sala se arrastra de lado.
+          if (si && vista.clientWidth < 600)
+            z = Math.max(z, Math.min(z * 1.5, (vista.clientHeight - 120) / s.h));
+          centra(abierta);
+        }
+        const mirando = () =>
+          document
+            .querySelectorAll('#mira .b')
+            .forEach((b) => b.setAttribute('aria-pressed', b.dataset.mira === mira));
+        function mirar(m) {
+          mira = m;
+          mirando();
+          pinta(abierta);
+          capa();
+          encuadra();
+        }
+        /** Decorando, la pared que se mira, a la vista (si la sala no cabe entera). */
+        function encuadra() {
+          const s = salaDe(abierta),
+            x0 = mundo.offsetLeft + s.x * z - 12,
+            sobra = s.w * z + 24 - vista.clientWidth;
+          if (sobra > 0)
+            vista.scrollTo({
+              left: x0 + (mira === 'izq' ? 0 : mira === 'der' ? sobra : sobra / 2),
+            });
+          botones();
+        }
         function cierra() {
+          if (decora) decorar(false);
           const id = abierta;
           abierta = null;
           sel = null;
@@ -848,7 +1006,7 @@
         // ---------- los objetos, encima de la sala ----------
         function capa() {
           let c = $('#capa');
-          if (!abierta) {
+          if (!abierta || !decora) {
             c?.remove();
             return;
           }
@@ -859,62 +1017,104 @@
           }
           const s = salaDe(abierta);
           c.style.cssText = `left:${s.x * z}px;top:${s.y * z}px;width:${s.w * z}px;height:${s.h * z}px`;
-          const orden = [...e.salas[abierta].d].sort(
-            (a, b) => ORD[objDe(a.item).sitio] - ORD[objDe(b.item).sitio],
-          );
+          const orden = lista(abierta).sort((a, b) => ORD[sitio(a)] - ORD[sitio(b)]);
           const foco = document.activeElement?.dataset?.d;
-          c.innerHTML = orden
-            .map(
-              (o) =>
-                `<button data-d="${o.id}" class="${o.id === sel ? 'sel' : ''}" style="${donde(o)}" aria-label="${objDe(o.item).nombre}: arrastra, o muévelo con las flechas"></button>`,
-            )
-            .join('');
+          c.innerHTML =
+            orden
+              .filter(seVe)
+              .map(
+                (o) =>
+                  `<button data-d="${o.id}" class="pz ${o.id === sel ? 'sel' : ''}" style="${donde(o)}" aria-label="${nombre(o)}: arrastra, o muévelo con las flechas; Supr lo quita"></button>`,
+              )
+              .join('') + '<div class="ops"></div>';
+          botones();
           if (foco) $(`[data-d="${foco}"]`, c)?.focus({ preventScroll: true });
         }
+        /** Los botones de lo elegido, pegados a él y sin salirse de la vista. */
+        function botones() {
+          const c = $('#capa .ops'),
+            o = sel !== null && puesto(sel);
+          if (!c) return;
+          c.hidden = !o || !!coge || !seVe(o);
+          c.style.display = c.hidden ? 'none' : '';
+          if (c.hidden) return;
+          c.innerHTML = `${o.item && objDe(o.item).simetrico ? '' : '<button data-gira>Girar</button>'}<button class="quita" data-guarda>${o.item ? 'Quitar' : 'Guardar'}</button>`;
+          const s = salaDe(abierta),
+            q = J.caja(abierta, enSala().n, o, mira),
+            an = c.offsetWidth,
+            al = c.offsetHeight,
+            // Lo que se ve de la sala, en sus coordenadas.
+            x0 = vista.scrollLeft - mundo.offsetLeft - s.x * z,
+            y0 = vista.scrollTop - mundo.offsetTop - s.y * z,
+            x = q.x * z + (q.w * z - an) / 2,
+            arriba = q.y * z - al - 10,
+            y = arriba > y0 + 4 ? arriba : (q.y + q.h) * z + 10;
+          c.style.left = Math.max(x0 + 6, Math.min(x0 + vista.clientWidth - an - 6, x)) + 'px';
+          c.style.top = Math.min(y, y0 + vista.clientHeight - al - 58) + 'px';
+        }
         const ORD = { pared: 0, techo: 1, fondo: 2, alfombra: 3, delante: 4 };
+        /** Lo de la sala no tiene ficha: se sabe dónde va por su id y su altura. */
+        const sitio = (o) => (o.item ? objDe(o.item).sitio : o.id[0] === 't' ? 'pared' : 'fondo');
+        const nombre = (o) => (o.item ? objDe(o.item).nombre : 'De la sala');
         const donde = (o) => {
-          const r = J.caja(abierta, o);
+          const r = J.caja(abierta, enSala().n, o, mira);
           return `left:${r.x * z}px;top:${r.y * z}px;width:${r.w * z}px;height:${r.h * z}px`;
         };
+        /** Mirando de lado, la pared de enfrente no se ve. */
+        const seVe = (o) => !o.muro || mira === 'frente' || o.muro === mira;
         const enSala = () => e.salas[abierta],
-          puesto = (id) => enSala().d.find((o) => o.id === id);
-        const cabe = (o) => J.cabe(abierta, enSala().n, o, enSala().d);
+          puesto = (id) => lista(abierta).find((o) => String(o.id) === String(id));
+        const cabe = (o) => J.cabe(abierta, enSala().n, o, lista(abierta));
         let coge = null;
+        const deSala = (ev) => {
+          const r = $('#capa').getBoundingClientRect();
+          return [(ev.clientX - r.left) / z, (ev.clientY - r.top) / z];
+        };
         mundo.addEventListener('pointerdown', (ev) => {
-          const b = ev.target.closest('#capa button');
+          if (ev.target.closest('.ops')) {
+            ev.stopPropagation();
+            return;
+          }
+          const b = ev.target.closest('#capa .pz');
           if (!b) return;
           ev.preventDefault();
           ev.stopPropagation();
-          const o = puesto(+b.dataset.d);
+          const o = puesto(b.dataset.d);
           sel = o.id;
-          objVisto = o.item;
-          e.tab = 'obj';
+          objVisto = o.item ?? null;
           b.setPointerCapture(ev.pointerId);
-          b.classList.add('sel', 'coge');
           document
             .querySelectorAll('#capa .sel')
             .forEach((x) => x !== b && x.classList.remove('sel'));
+          b.classList.add('sel', 'coge');
+          const r = J.caja(abierta, enSala().n, o, mira),
+            [px, py] = deSala(ev);
           coge = {
             b,
             o,
-            de: { x: o.x, y: o.y },
+            de: { x: o.x, y: o.y, muro: o.muro },
+            // De dónde se ha cogido, respecto a su centro.
+            dx: r.x + r.w / 2 - px,
+            dy: r.y + r.h / 2 - py,
             px: ev.clientX,
             py: ev.clientY,
-            k: J.caja(abierta, o).k,
+            movido: false,
             ok: true,
           };
           b.focus({ preventScroll: true });
+          botones();
           panel();
         });
         mundo.addEventListener('pointermove', (ev) => {
           if (!coge) return;
-          const { b, o, de, k } = coge,
-            p = (n) => Math.round(n / 4) * 4;
-          const x = de.x + p((ev.clientX - coge.px) / z / k),
-            y = objDe(o.item).sitio === 'pared' ? de.y - p((ev.clientY - coge.py) / z / k) : 0;
-          if (x === o.x && y === o.y) return;
-          o.x = x;
-          o.y = y;
+          // Un toque no lo mueve.
+          if (!coge.movido && Math.hypot(ev.clientX - coge.px, ev.clientY - coge.py) < 5) return;
+          coge.movido = true;
+          const { b, o, dx, dy } = coge,
+            [px, py] = deSala(ev),
+            n = J.lleva(abierta, enSala().n, o, px + dx, py + dy, mira);
+          if (n.x === o.x && n.y === o.y && n.muro === o.muro) return;
+          Object.assign(o, n);
           coge.ok = cabe(o);
           b.classList.toggle('mal', !coge.ok);
           b.style.cssText = donde(o);
@@ -925,8 +1125,9 @@
           const { o, de, ok } = coge;
           coge = null;
           if (!ok) {
-            Object.assign(o, de);
-            avisa('Ahí no cabe: vuelve a su sitio.');
+            const q = J.cerca(abierta, enSala().n, o, lista(abierta));
+            Object.assign(o, q ?? de);
+            if (!q) avisa('Ahí no cabe: vuelve a su sitio.');
           }
           pinta(abierta);
           capa();
@@ -934,13 +1135,30 @@
         };
         mundo.addEventListener('pointerup', suelta);
         mundo.addEventListener('pointercancel', () => {
-          if (coge) coge.ok = false;
+          if (coge) {
+            Object.assign(coge.o, coge.de);
+            coge.ok = true;
+          }
           suelta();
         });
+        mundo.addEventListener('click', (ev) => {
+          const b = ev.target.closest('.ops button');
+          if (!b) return;
+          ev.stopPropagation();
+          if ('guarda' in b.dataset) guardaEn(sel);
+          else gira();
+        });
+        function gira() {
+          const o = puesto(sel);
+          o.flip = !o.flip;
+          pinta(abierta);
+          capa();
+          guarda();
+        }
         mundo.addEventListener('keydown', (ev) => {
           const id = ev.target.dataset?.d;
           if (!id) return;
-          const o = puesto(+id),
+          const o = puesto(id),
             d = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, 4], ArrowDown: [0, -4] }[
               ev.key
             ];
@@ -950,11 +1168,15 @@
           }
           if (!d) return;
           ev.preventDefault();
-          const n = { ...o, x: o.x + d[0], y: objDe(o.item).sitio === 'pared' ? o.y + d[1] : 0 };
+          const n = {
+            ...o,
+            x: o.x + (o.muro === 'der' ? -d[0] : d[0]),
+            y: sitio(o) === 'pared' ? o.y + d[1] : 0,
+          };
           if (cabe(n)) {
             Object.assign(o, n);
             sel = o.id;
-            objVisto = o.item;
+            objVisto = o.item ?? null;
             pinta(abierta);
             capa();
             guarda();
@@ -965,11 +1187,11 @@
           const s = enSala();
           objVisto = item;
           if (s.d.length >= tope()) {
-            avisa(`Aquí caben ${tope()} objetos. Guarda alguno antes.`);
+            avisa(`Aquí caben ${tope()} objetos. Quita alguno antes.`);
             panel();
             return;
           }
-          const o = J.busca(abierta, s.n, item, s.d, sig);
+          const o = J.busca(abierta, s.n, { item }, lista(abierta), sig, mira);
           if (!o) {
             sel = null;
             avisa(`${objDe(item).nombre}: no queda sitio en esta sala a este nivel.`);
@@ -980,23 +1202,61 @@
           sig++;
           s.d.push(o);
           sel = o.id;
+          if (!seVe(o) || (o.muro && mira === 'frente')) mirar(o.muro);
           if (e.baul[item]) e.baul[item]--;
           pinta(abierta);
           panel();
           capa();
           guarda();
         }
+        /** Quita algo de la sala: lo del catálogo va al baúl; lo de la sala, guardado en ella. */
         function guardaEn(id) {
           const s = enSala(),
             o = puesto(id);
-          s.d = s.d.filter((x) => x !== o);
-          e.baul[o.item] = (e.baul[o.item] || 0) + 1;
+          if (o.item) {
+            s.d = s.d.filter((x) => x !== o);
+            e.baul[o.item] = (e.baul[o.item] || 0) + 1;
+            avisa(`${nombre(o)}: al baúl. Lo puedes poner en cualquier sala.`);
+          } else {
+            o.fuera = true;
+            avisa('Guardado. Lo tienes en «De esta sala».');
+          }
           sel = null;
           pinta(abierta);
           panel();
           capa();
           guarda();
         }
+        /** Vuelve a sacar algo de la sala: a su sitio de siempre o, si está ocupado, a otro. */
+        function saca(id) {
+          const n = enSala().n,
+            o = suyos(abierta).find((x) => x.id === id);
+          objVisto = null;
+          if (o.fuera) {
+            const de = J.suyos(abierta, n).find((x) => x.id === id),
+              q = choca(de) ? J.busca(abierta, n, { suyo: id }, lista(abierta), id, mira) : de;
+            if (!q) {
+              avisa('No queda sitio: quita algo antes.');
+              return;
+            }
+            Object.assign(o, { muro: undefined, flip: false }, q, { fuera: false });
+          }
+          sel = id;
+          if (!seVe(o)) mirar(o.muro);
+          pinta(abierta);
+          panel();
+          capa();
+          guarda();
+        }
+        /** Si en su sitio de siempre hay ahora otra cosa encima. */
+        const choca = (de) => {
+          const r = J.caja(abierta, enSala().n, de, 'frente');
+          return lista(abierta).some((o) => {
+            if (o.muro || o.id === de.id || sitio(o) !== sitio(de)) return false;
+            const q = J.caja(abierta, enSala().n, o, 'frente');
+            return Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x) > 1;
+          });
+        };
         let reloj;
         const avisa = (t) => {
           $('#aviso').textContent = t;
@@ -1027,28 +1287,33 @@
  )}
  <button class="tex" data-todas>Ponerlo en todas las salas</button>`;
         }
+        const ficha = (x, k) =>
+          `<button class="o ${k === x.id ? 'on' : ''} ${e.votoO[x.id] === 'no' ? 'no' : ''}" data-o="${x.id}" aria-label="Poner ${x.nombre}" title="${x.nombre}. ${x.de}"><canvas></canvas>${marca(e.votoO[x.id])}${e.baul[x.id] ? `<b>×${e.baul[x.id]}</b>` : ''}</button>`;
         function objetos() {
           const a = enSala(),
-            o = sel && puesto(sel),
+            o = sel !== null && puesto(sel),
             k = o ? o.item : objVisto,
-            d = k && objDe(k);
+            d = k && objDe(k),
+            f = FILTROS.find((x) => x[0] === e.filtro) ?? FILTROS[1],
+            mios = suyos(abierta);
+          const rejilla =
+            f[0] === 'sala'
+              ? mios.length
+                ? `<div class="g4">${mios.map((x) => `<button class="o ${x.id === sel ? 'on' : ''} ${x.fuera ? 'fuera' : 'puesto'}" data-s="${x.id}" aria-label="${x.fuera ? 'Volver a poner' : 'Elegir'}"><canvas></canvas>${x.fuera ? '<b>Guardado</b>' : ''}</button>`).join('')}</div><p class="suave">Vienen con la sala: se mueven, se guardan y no salen de ella. Lo que la gente usa (camas, hogares, mesas de trabajo) no se mueve.</p>`
+                : '<p>Aquí todo lo que trae la sala se usa: no hay nada suelto que mover.</p>'
+              : `<div class="g4">${OBJ.filter((x) => f[2].includes(x.sitio))
+                  .map((x) => ficha(x, k))
+                  .join('')}</div>`;
           const det = d
-            ? `<div class="det" style="margin:0 0 16px"><h3>${d.nombre}</h3><p>${d.de}${o ? '. Arrástralo por la sala.' : '.'}</p>${o ? `<div class="fila">${d.simetrico ? '' : '<button class="b" data-gira>Girar</button>'}<button class="b" data-guarda>Guardar en el baúl</button></div>` : ''}${voto('O', k)}</div>`
-            : '<p style="margin-bottom:14px">Toca un objeto y se pone solo. Luego arrástralo por la sala.</p>';
-          return (
-            det +
-            SITIOS.map(
-              ([s, t]) =>
-                `<h4>${t}</h4><div class="g4">${OBJ.filter((x) => x.sitio === s)
-                  .map(
-                    (x) =>
-                      `<button class="o ${k === x.id ? 'on' : ''} ${e.votoO[x.id] === 'no' ? 'no' : ''}" data-o="${x.id}" aria-label="Poner ${x.nombre}" title="${x.nombre}. ${x.de}"><canvas></canvas>${marca(e.votoO[x.id])}${e.baul[x.id] ? `<b>×${e.baul[x.id]}</b>` : ''}</button>`,
-                  )
-                  .join('')}</div>`,
-            ).join('') +
-            `<p class="suave" style="margin-top:16px">Puestos: ${a.d.length} de ${tope()}. Un «×1» quiere decir que lo tienes en el baúl.</p>${a.d.length ? '<button class="tex" data-vacia>Guardar todo lo de esta sala</button>' : ''}`
-          );
+            ? `<div class="det"><h3>${d.nombre}</h3><p>${d.de}</p>${voto('O', k)}</div>`
+            : '';
+          const tocado = a.d.length || mios.some((x) => x.fuera || movido(x));
+          return `${rejilla}${det}<p class="suave" style="margin-top:12px">Puestos: ${a.d.length} de ${tope()}.</p>${tocado ? '<button class="tex" data-vacia>Dejar la sala como venía</button>' : ''}`;
         }
+        const movido = (x) => {
+          const de = J.suyos(abierta, enSala().n).find((y) => y.id === x.id);
+          return de.x !== x.x || de.y !== x.y || !!x.muro || !!x.flip;
+        };
         const bloque = (t, de, a, n, x = '') =>
           `<div class="${x}"><span>${t}</span><div class="seg" role="group" aria-label="Niveles: ${t.toLowerCase()}">${Array.from({ length: a - de + 1 }, (_, i) => `<button class="b ${x}" data-n="${de + i}" aria-label="Nivel ${de + i}" aria-pressed="${n === de + i}">${de + i}</button>`).join('')}</div></div>`;
         let pintado = '';
@@ -1056,8 +1321,10 @@
           if (!abierta) return;
           const s = salaDe(abierta),
             a = enSala(),
-            cl = abierta + e.tab,
+            cl = abierta + (decora ? e.filtro : ''),
             alto = pintado === cl ? $('#cont')?.scrollTop : 0;
+          const tira = pintado === cl ? $('.g4')?.scrollLeft : 0,
+            fil = decora ? $('.fil')?.scrollLeft : 0;
           pintado = cl;
           const act = document.activeElement,
             foco = pan.contains(act)
@@ -1066,29 +1333,38 @@
                   .map((x) => `[${x.name}="${x.value}"]`)
                   .join('')
               : '';
-          pan.innerHTML = `<div class="tit"><button class="b" data-va="-1" aria-label="Sala anterior">‹</button><h2>${s.nombre}</h2><button class="b" data-va="1" aria-label="Sala siguiente">›</button><button class="b" data-x aria-label="Cerrar">×</button></div>
+          pan.innerHTML = decora
+            ? `<div class="tit"><h2>Decorar · ${s.nombre}</h2><button class="b listo" data-listo>Listo</button></div>
+ <div class="fil" role="group" aria-label="Qué se pone">${FILTROS.map(([k, t]) => `<button class="b" data-f="${k}" aria-pressed="${e.filtro === k}">${t}</button>`).join('')}</div>
+ <div id="cont">${objetos()}</div>`
+            : `<div class="tit"><button class="b" data-va="-1" aria-label="Sala anterior">‹</button><h2>${s.nombre}</h2><button class="b" data-va="1" aria-label="Sala siguiente">›</button><button class="b" data-x aria-label="Cerrar">×</button></div>
  <div class="niv">${bloque('Ya en el juego', 1, s.juego, a.n)}${s.max > s.juego ? bloque('Nuevo', s.juego + 1, s.max, a.n, 'n') : '<p>No tiene<br>nivel nuevo</p>'}${s.camas[a.n - 1] ? `<p class="camas">${s.camas[a.n - 1]} camas</p>` : ''}</div>
- <div class="tabs" role="tablist"><button role="tab" data-tab="color" aria-selected="${e.tab === 'color'}">Colores</button><button role="tab" data-tab="obj" aria-selected="${e.tab === 'obj'}">Objetos</button></div>
- <div id="cont" role="tabpanel">${e.tab === 'color' ? colores() : objetos()}</div>`;
+ <button class="entra" data-entra>${J.icono('brocha', 22)} Decorar esta sala</button>
+ <div id="cont">${colores()}</div>`;
           pan.querySelectorAll('.o').forEach((b) => {
-            const im = J.dibujo(b.dataset.o),
+            const im = b.dataset.s
+                ? J.dibujoSuyo(abierta, a.n, b.dataset.s)
+                : J.dibujo(b.dataset.o),
               cv = $('canvas', b);
             lienzo(cv, im);
             const f = Math.min(2, 68 / im.w, 54 / im.h);
             cv.style.width = im.w * f + 'px';
           });
-          $('#cont').scrollTop = sel && e.tab === 'obj' && !alto ? 0 : alto || 0;
+          $('#cont').scrollTop = alto || 0;
+          if ($('.g4', pan)) $('.g4', pan).scrollLeft = tira || 0;
+          if ($('.fil', pan)) $('.fil', pan).scrollLeft = fil || 0;
           if (foco) $(foco, pan)?.focus({ preventScroll: true });
         }
         function nivel(n, id = abierta) {
           const a = e.salas[id];
           a.n = n;
           const quedan = [];
+          const de = suyos(id).filter((o) => !o.fuera);
           let fuera = 0;
           for (const o of a.d) {
-            if (J.cabe(id, n, o, quedan)) quedan.push(o);
+            if (J.cabe(id, n, o, [...de, ...quedan])) quedan.push(o);
             else {
-              const q = J.busca(id, n, o.item, quedan, o.id);
+              const q = J.busca(id, n, { item: o.item }, [...de, ...quedan], o.id);
               if (q) quedan.push({ ...q, flip: o.flip });
               else {
                 fuera++;
@@ -1097,7 +1373,6 @@
             }
           }
           a.d = quedan;
-          if (sel && !puesto(sel)) sel = null;
           if (fuera && abierta)
             avisa(
               fuera === 1
@@ -1122,8 +1397,19 @@
           if (d.n) {
             nivel(+d.n);
             pinta(abierta);
-          } else if (d.tab) e.tab = d.tab;
-          else if ('c' in d) {
+          } else if ('entra' in d) {
+            decorar(true);
+            return;
+          } else if ('listo' in d) {
+            decorar(false);
+            return;
+          } else if (d.f) {
+            e.filtro = d.f;
+            objVisto = null;
+          } else if (d.s) {
+            saca(d.s);
+            return;
+          } else if ('c' in d) {
             colorVisto = a.color = d.c || null;
             pinta(abierta);
           } else if ('todas' in d) {
@@ -1132,23 +1418,17 @@
             avisa(`Toda la taberna, de ${nom(colorVisto).toLowerCase()}.`);
           } else if (d.o) {
             pon(d.o);
-            $('#cont').scrollTop = 0;
-            return;
-          } else if ('gira' in d) {
-            const o = puesto(sel);
-            o.flip = !o.flip;
-            pinta(abierta);
-          } else if ('guarda' in d) {
-            guardaEn(sel);
             return;
           } else if ('vacia' in d) {
             a.d.forEach((o) => (e.baul[o.item] = (e.baul[o.item] || 0) + 1));
             a.d = [];
+            delete a.p[a.n];
             sel = null;
             pinta(abierta);
+            avisa('La sala, como venía. Lo que pusiste está en el baúl.');
           } else if (d.voto) {
             const t = d.voto === 'C' ? e.votoC : e.votoO,
-              k = d.voto === 'C' ? colorVisto : sel ? puesto(sel).item : objVisto;
+              k = d.voto === 'C' ? colorVisto : sel !== null ? puesto(sel).item : objVisto;
             t[k] === d.v ? delete t[k] : (t[k] = d.v);
           }
           panel();
@@ -1171,6 +1451,7 @@
           todas();
           guarda();
         });
+        $('#mira').onclick = (ev) => ev.target.dataset.mira && mirar(ev.target.dataset.mira);
         $('#todo').onclick = () => cierra();
         $('#mas').onclick = () => acerca(1);
         $('#menos').onclick = () => acerca(-1);
@@ -1250,14 +1531,16 @@
           if (!b) return;
           const id = b.id.slice(2);
           if (id !== abierta) abre(id);
-          else if (sel) {
+          else if (sel !== null) {
             sel = null;
             panel();
             capa();
           }
         });
         addEventListener('keydown', (ev) => {
-          if (ev.key === 'Escape' && abierta && !$('#dlg').open) cierra();
+          if (ev.key !== 'Escape' || !abierta || $('#dlg').open) return;
+          if (decora) decorar(false);
+          else cierra();
         });
 
         // ---------- arranque ----------
@@ -1291,8 +1574,10 @@
               an = innerWidth;
               z = zSala(salaDe(abierta));
             }
-            if (abierta) centra(abierta);
-            else {
+            if (abierta) {
+              centra(abierta);
+              if (decora) encuadra();
+            } else {
               z = zTodo();
               mide();
             }

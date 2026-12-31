@@ -16,7 +16,7 @@ import { ROOMS, type RoomType } from '../../src/data/rooms';
 import { Icon } from '../../src/ui/icons';
 import { lookOf } from '../../src/ui/view';
 import * as Prop from '../../src/world/props';
-import { furnish } from '../../src/world/rooms/furniture';
+import { beds, furnish } from '../../src/world/rooms/furniture';
 import {
   CELL_W,
   DEPTH,
@@ -24,12 +24,24 @@ import {
   ROOM_H,
   interior,
   roomsLayout,
+  sidesOf,
 } from '../../src/world/rooms/layout';
 import { NO_LOOK } from '../../src/world/rooms/salon';
 import { artMax } from '../../src/world/rooms/salas/index';
-import { cellsOf, takeWallCloths, type Thing } from '../../src/world/rooms/salas/kit';
+import {
+  BLIND,
+  SILL,
+  cellsOf,
+  takeWallCloths,
+  type Glow,
+  type Thing,
+} from '../../src/world/rooms/salas/kit';
 import { FLIGHT_Z, flightArt } from '../../src/world/rooms/stairs';
 import {
+  DOOR_H,
+  DOOR_U0,
+  DOOR_U1,
+  SIDE_WIN,
   backWall,
   ceilingTex,
   facade,
@@ -44,12 +56,22 @@ import { OBJETOS, dibujoDe, type Objeto, type ObjetoId } from './objetos';
 
 /** Dónde se nota el color: en toda la pared, en la pared con su tono oscuro o solo en las telas. */
 type Modo = 'pared' | 'suave' | 'telas';
-/** Un objeto puesto: `x` desde la izquierda de la sala y, en la pared, `y` desde el suelo. */
+/** Las paredes de los lados. */
+type Muro = 'izq' | 'der';
+/** Desde dónde se mira la sala: de frente o de lado, para ver bien una de las paredes de los lados. */
+type Mira = 'frente' | Muro;
+/**
+ * Un objeto puesto: `x` desde la izquierda de la sala y, en la pared, `y` desde el suelo. En una pared
+ * de los lados (`muro`), `x` va desde delante hacia el fondo. Lo que la sala trae de serie va igual,
+ * con `suyo` (su sitio en la lista de la sala a ese nivel) en vez de `item`.
+ */
 interface Puesto {
-  id: number;
-  item: ObjetoId;
+  id: number | string;
+  item?: ObjetoId;
+  suyo?: string;
   x: number;
   y: number;
+  muro?: Muro;
   flip?: boolean;
 }
 
@@ -80,7 +102,8 @@ for (const [f, tipos] of Object.entries(PLANTAS)) {
   });
   if (floor < 3) for (const at of [1, 3]) stairs.push({ at, floor });
 }
-const L = roomsLayout({ cols: 5, stairs, dug, rooms, yard: {} } as never);
+const CASA = { cols: 5, stairs, dug, rooms, yard: {} } as never;
+const L = roomsLayout(CASA);
 const F = facade(L);
 /** Lo que se ve del mundo: el edificio con un poco de cielo, de patio y de tierra. */
 const X0 = L.left - 90;
@@ -104,22 +127,85 @@ const LOOK = {
   },
 } as never;
 
+/** Lo que se mueve en una sala: su dibujo, dónde va, a qué profundidad y su luz. */
+interface Pieza {
+  img: PixelBuffer;
+  sitio: Objeto['sitio'];
+  z: number;
+  luz?: Glow;
+}
+type R = [x0: number, y0: number, x1: number, y1: number];
 interface Base {
   iw: number;
+  /** El ojo, de lado. */
+  ex: number;
   px: Uint32Array;
   /** De cada píxel que es suelo, su punto en la textura (para las alfombras). */
   suelo: Int32Array;
+  /** Y de cada uno que es pared de un lado, a qué profundidad y altura (desde el techo) cae. */
+  lados: { i: number; muro: Muro; z: number; y: number }[];
+  /** Lo fijo: lo que la gente usa. */
   cosas: Thing[];
+  /** Lo que la sala trae y se puede mover o guardar, con su sitio de siempre. */
+  suyos: Map<string, Pieza & { x: number; y: number }>;
   sala: Room;
 }
 const bases = new Map<string, Base>();
 const EY = 15;
 const sala = (tipo: string) => L.rooms.find((r) => r.room.id === tipo)!.room;
 const ancho = (r: Room) => r.w * CELL_W - PARTITION;
+/** De lado, el ojo se va al otro extremo: así esa pared se abre (como al mover la cámara en el juego). */
+const ojo = (iw: number, mira: Mira) =>
+  iw / 2 + (mira === 'frente' ? 0 : (mira === 'izq' ? 1 : -1) * Math.max(100, iw * 0.6));
 
-function base(tipo: string, nivel: number, tint: TintId | null, modo: Modo): Base {
+/** La puerta o la ventana de una pared de los lados. */
+function vano(room: Room, muro: Muro): { que: 'puerta' | 'ventana'; r: R } | null {
+  const lado = sidesOf(CASA, room)[muro === 'izq' ? 'left' : 'right'][0];
+  if (lado === 'sala' || lado === 'escalera')
+    return { que: 'puerta', r: [2 * DOOR_U0 - 3, 0, 2 * DOOR_U1 + 3, DOOR_H + 2] };
+  if (lado !== 'aire' || BLIND.has(room.type)) return null;
+  const alto = ROOM_H - SIDE_WIN.top;
+  return {
+    que: 'ventana',
+    r: [SIDE_WIN.u0 - 3, alto - SIDE_WIN.h - 5, SIDE_WIN.u1 + 3, alto + 3],
+  };
+}
+
+/**
+ * Lo que se queda quieto: las lámparas de la sala y lo que la gente usa (camas, hogares, mesas de
+ * trabajo, máquinas de entrenar, estantes del almacén…).
+ */
+function fijo(t: Thing, room: Room, iw: number): boolean {
+  const { w, h } = t.img;
+  if (t.hang || t.poi || t.act || t.box || t.y > 0 || w <= 2 || h < 5) return true;
+  if (beds(room, iw).some((c) => Math.abs(c.x - t.x) < 1 && c.z === t.z)) return true;
+  switch (room.type) {
+    case 'almacen':
+      return true;
+    case 'salon':
+      return w === 11 || w >= 24;
+    case 'recibidor':
+      return w === 11;
+    case 'armas':
+      return w >= 24 || w === 13;
+    case 'tiro':
+      return w >= 24 || w === 18;
+    case 'tesoro':
+      return w >= 30;
+    default:
+      return false;
+  }
+}
+
+function base(
+  tipo: string,
+  nivel: number,
+  tint: TintId | null,
+  modo: Modo,
+  mira: Mira = 'frente',
+): Base {
   if (nivel < (TINT_FROM[tipo as RoomType] ?? 9)) tint = null;
-  const clave = [tipo, nivel, tint, tint && modo].join();
+  const clave = [tipo, nivel, tint, tint && modo, mira].join();
   const ya = bases.get(clave);
   if (ya) return ya;
   if (bases.size > 160) bases.clear();
@@ -142,17 +228,34 @@ function base(tipo: string, nivel: number, tint: TintId | null, modo: Modo): Bas
       t.ramp = antes;
     }
   };
+  const suyos: Base['suyos'] = new Map();
   const wall = obra((r) => {
     const b = backWall(r, iw, ROOM_H, LOOK);
-    for (const c of takeWallCloths()) if (!c.board) b.blit(c.img, c.x, c.y);
+    takeWallCloths().forEach((c, k) => {
+      if (!c.board)
+        suyos.set(`t${k}`, {
+          img: c.img,
+          sitio: 'pared',
+          z: FONDO.pared,
+          x: (c.x + c.img.w / 2) / BACK,
+          y: ROOM_H - (c.y + c.img.h) / BACK,
+        });
+    });
     return b;
   });
-  const lado = obra((r) => sideTex(theme, ROOM_H, [], 's', [], 1, r));
+  const lado = (muro: Muro) => {
+    const v = vano(room, muro)?.que;
+    return obra((r) =>
+      sideTex(theme, ROOM_H, v === 'puerta' ? [0] : [], 's', [], 1, r, v === 'ventana' ? [0] : []),
+    );
+  };
+  const muros = { izq: lado('izq'), der: lado('der') };
   const fl = floorTex(room, theme, iw, 's');
   const techo = ceilingTex(theme, iw, 's', room);
   const px = new Uint32Array(iw * ROOM_H);
   const suelo = new Int32Array(iw * ROOM_H).fill(-1);
-  const ex = iw / 2;
+  const ex = ojo(iw, mira);
+  const lados: Base['lados'] = [];
   for (let sy = 0; sy < ROOM_H; sy++)
     for (let sx = 0; sx < iw; sx++) {
       const dx = sx + 0.5 - ex;
@@ -173,11 +276,28 @@ function base(tipo: string, nivel: number, tint: TintId | null, modo: Modo): Bas
         c = fl.get(Math.floor(X), v);
         suelo[i] = v * iw + Math.floor(X);
       } else if (k === kc) c = techo.get(Math.floor(X), Math.floor(Z / 2));
-      else c = lado.get(Math.floor(Z), Math.floor(Y));
+      else {
+        const muro = dx < 0 ? 'izq' : 'der';
+        const y = Math.floor(Y);
+        c = muros[muro].get(Math.floor(Z), y) || (y > ROOM_H - DOOR_H ? 0xff1a1220 : cielo(y));
+        lados.push({ i, muro, z: Z, y: Y });
+      }
       px[i] = c || 0xff000000;
     }
-  const cosas = furnish(room, iw, LOOK).sort((a, b) => b.z - a.z);
-  const out = { iw, px, suelo, cosas, sala: room };
+  const cosas: Thing[] = [];
+  furnish(room, iw, LOOK).forEach((t, k) => {
+    if (fijo(t, room, iw)) cosas.push(t);
+    else
+      suyos.set(`m${k}`, {
+        img: t.img,
+        sitio: t.z < 24 ? 'delante' : 'fondo',
+        z: t.z,
+        luz: t.light,
+        x: t.x,
+        y: 0,
+      });
+  });
+  const out = { iw, ex, px, suelo, lados, cosas, suyos, sala: room };
   bases.set(clave, out);
   return out;
 }
@@ -190,25 +310,92 @@ const FONDO: Record<Objeto['sitio'], number> = {
   alfombra: 24,
   delante: 9,
 };
-const sitio = (o: Puesto) => OBJETOS[o.item].sitio;
-const dib = (o: Puesto) => dibujoDe(o.item, o.flip);
+const girados = new Map<PixelBuffer, PixelBuffer>();
+const alReves = (b: PixelBuffer) => {
+  let f = girados.get(b);
+  if (!f) {
+    f = new PixelBuffer(b.w, b.h);
+    f.blit(b, 0, 0, true);
+    girados.set(b, f);
+  }
+  return f;
+};
+/** Lo que es un objeto puesto (del catálogo o de la sala); null si la sala ya no lo trae. */
+function pieza(B: Base, o: Puesto): Pieza | null {
+  if (o.item) {
+    const d = OBJETOS[o.item] as Objeto;
+    return { img: dibujoDe(o.item, o.flip), sitio: d.sitio, z: FONDO[d.sitio], luz: d.luz };
+  }
+  const p = B.suyos.get(o.suyo ?? '');
+  return p ? { ...p, img: o.flip ? alReves(p.img) : p.img } : null;
+}
+
+/** Hasta dónde llega un objeto en una pared de los lados: de delante a atrás y de alto. */
+const enMuro = (img: PixelBuffer, o: Puesto): R => [
+  o.x - img.w / BACK / 2,
+  o.y,
+  o.x + img.w / BACK / 2,
+  o.y + img.h / BACK,
+];
 
 /** Dónde se ve un objeto en su sala, en píxeles de la sala. */
-function caja(tipo: string, o: Puesto) {
-  const iw = ancho(sala(tipo));
-  const img = dib(o);
-  const s = sitio(o);
-  const k = scaleAt(FONDO[s]);
-  const cx = iw / 2 + (o.x - iw / 2) * k;
+function caja(tipo: string, nivel: number, o: Puesto, mira: Mira) {
+  const B = base(tipo, nivel, null, 'pared', mira);
+  const { iw, ex } = B;
+  const p = pieza(B, o);
+  if (!p) return null;
+  const { img, sitio: s } = p;
+  if (o.muro) {
+    const [z0, y0, z1, y1] = enMuro(img, o);
+    const px = o.muro === 'izq' ? 0 : iw;
+    const [a, b] = [scaleAt(z0), scaleAt(z1)];
+    const xs = [ex + (px - ex) * a, ex + (px - ex) * b];
+    const alto = (y: number, k: number) => EY + (ROOM_H - y - EY) * k;
+    const x = Math.min(...xs);
+    const y = Math.min(alto(y1, a), alto(y1, b));
+    return {
+      x,
+      y,
+      w: Math.max(3, Math.max(...xs) - x),
+      h: Math.max(alto(y0, a), alto(y0, b)) - y,
+    };
+  }
+  const k = scaleAt(p.z);
+  const cx = ex + (o.x - ex) * k;
   if (s === 'alfombra') {
     const y = (z: number) => EY + (ROOM_H - EY) * scaleAt(z);
-    const y0 = y(FONDO[s] + img.h);
-    const y1 = y(FONDO[s] - img.h);
-    return { x: cx - (img.w * k) / 2, y: y0, w: img.w * k, h: y1 - y0, k };
+    const y0 = y(p.z + img.h);
+    return { x: cx - (img.w * k) / 2, y: y0, w: img.w * k, h: y(p.z - img.h) - y0 };
   }
   const y =
     s === 'techo' ? Math.round(EY * (1 - k)) : Math.round(EY + (ROOM_H - o.y - EY) * k) - img.h;
-  return { x: Math.round(cx - img.w / 2), y, w: img.w, h: img.h, k };
+  return { x: Math.round(cx - img.w / 2), y, w: img.w, h: img.h };
+}
+
+/**
+ * El sitio que toca al llevar el centro de un objeto a un punto de la sala (en sus píxeles), a pasos de
+ * 4. Lo de pared pasa solo a las de los lados.
+ */
+function lleva(tipo: string, nivel: number, o: Puesto, sx: number, sy: number, mira: Mira) {
+  const B = base(tipo, nivel, null, 'pared', mira);
+  const { iw, ex } = B;
+  const p = pieza(B, o)!;
+  const paso = (n: number) => Math.round(n / 4) * 4;
+  const entre = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
+  const enX = (z: number) => ex + (sx - ex) / scaleAt(z);
+  if (p.sitio !== 'pared') return { x: paso(enX(p.z)), y: 0, muro: undefined };
+  const alto = (k: number, h: number) =>
+    2 * Math.round(entre(ROOM_H - (EY + (sy - EY) / k) - h / 2, 18, ROOM_H - 4 - h) / 2);
+  const xi = ex * (1 - BACK);
+  const xd = ex + (iw - ex) * BACK;
+  const muro: Muro | undefined = sx < xi ? 'izq' : sx > xd ? 'der' : undefined;
+  const h = p.img.h / BACK;
+  const w = p.img.w / BACK / 2;
+  if (!muro)
+    return { x: paso(entre(enX(p.z), w + 1, iw - w - 1)), y: alto(BACK, h), muro: undefined };
+  const k = Math.max(BACK, muro === 'izq' ? 1 - sx / ex : (sx - ex) / (iw - ex));
+  // De lado hay menos sitio: pasos de 1.
+  return { x: Math.round(entre(EYE / k - EYE, w + 1, DEPTH - w - 1)), y: alto(k, h), muro };
 }
 
 // Alguien en cada sala, para ver la medida de las cosas.
@@ -227,13 +414,19 @@ function pinta(
   modo: Modo,
   puestos: readonly Puesto[],
   conGente: boolean,
+  mira: Mira = 'frente',
 ) {
-  const { iw, px, suelo, cosas } = base(tipo, nivel, tint, modo);
+  const B = base(tipo, nivel, tint, modo, mira);
+  const { iw, ex, px, suelo, lados, cosas } = B;
   const out = new PixelBuffer(iw, ROOM_H);
   out.data.set(px);
-  for (const o of puestos)
-    if (sitio(o) === 'alfombra') {
-      const img = dib(o);
+  const hay = puestos.flatMap((o) => {
+    const p = pieza(B, o);
+    return p ? [{ o, p }] : [];
+  });
+  for (const { o, p } of hay) {
+    const { img } = p;
+    if (p.sitio === 'alfombra') {
       const v0 = DEPTH / 2 - 1 - FONDO.alfombra / 2 - Math.floor(img.h / 2);
       const x0 = Math.round(o.x - img.w / 2);
       for (let i = 0; i < suelo.length; i++) {
@@ -242,8 +435,17 @@ function pinta(
         const c = img.get((s % iw) - x0, Math.floor(s / iw) - v0);
         if (c >>> 24) out.data[i] = c;
       }
+    } else if (o.muro) {
+      // En una pared de los lados, con la inclinación de esa pared.
+      const [z0, , z1, y1] = enMuro(img, o);
+      for (const l of lados) {
+        if (l.muro !== o.muro) continue;
+        const u = l.muro === 'izq' ? l.z - z0 : z1 - l.z;
+        const c = img.get(Math.floor(u * BACK), Math.floor((l.y - (ROOM_H - y1)) * BACK));
+        if (c >>> 24) out.data[l.i] = c;
+      }
     }
-  const ex = iw / 2;
+  }
   const luces: { x: number; y: number; r: number; p: number; c: readonly number[] }[] = [];
   const pon = (t: Thing) => {
     const k = scaleAt(t.z);
@@ -256,20 +458,19 @@ function pinta(
     if (l) luces.push({ x: cx, y: y0 + t.img.h - l.dy, r: l.r, p: l.power, c: l.color });
   };
   const todo: Thing[] = [
-    ...puestos
-      .filter((o) => sitio(o) !== 'alfombra')
-      .map((o) => {
-        const s = sitio(o);
-        const luz = (OBJETOS[o.item] as Objeto).luz;
-        return {
-          img: dib(o),
-          x: o.x,
-          z: FONDO[s],
-          y: o.y,
-          hang: s === 'techo',
-          light: luz,
-        } as Thing;
-      }),
+    ...hay
+      .filter(({ o, p }) => p.sitio !== 'alfombra' && !o.muro)
+      .map(
+        ({ o, p }) =>
+          ({
+            img: p.img,
+            x: o.x,
+            z: p.z,
+            y: o.y,
+            hang: p.sitio === 'techo',
+            light: p.luz,
+          }) as Thing,
+      ),
     ...cosas,
   ];
   const g = gente[tipo]!;
@@ -304,10 +505,10 @@ function pinta(
 
 // ---------- Dónde cabe ----------
 
-type R = [x0: number, y0: number, x1: number, y1: number];
 const pisa = (a: R, b: R) =>
   Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) *
   Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+const tapa = (a: R, b: R) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
 
 /** Lo que ocupa en la sala: de lado y, contra la pared, también de alto (desde el suelo). */
 function hueco(img: PixelBuffer, x: number, y: number, z: number): R {
@@ -315,58 +516,107 @@ function hueco(img: PixelBuffer, x: number, y: number, z: number): R {
   const w = img.w / k / 2;
   return [x - w, y, x + w, y + img.h / k];
 }
+const area = (r: R) => (r[2] - r[0]) * (r[3] - r[1]);
 
 function cabe(tipo: string, nivel: number, o: Puesto, otros: readonly Puesto[]): boolean {
-  const { iw, cosas, sala: room } = base(tipo, nivel, null, 'pared');
-  const s = sitio(o);
-  const img = dib(o);
-  const a: R =
-    s === 'alfombra'
-      ? [o.x - img.w / 2, 0, o.x + img.w / 2, 1]
-      : hueco(img, o.x, s === 'pared' ? o.y : 0, FONDO[s]);
-  if (a[0] < 1 || a[2] > iw - 1) return false;
+  const B = base(tipo, nivel, null, 'pared');
+  const { iw, cosas, sala: room } = B;
+  const p = pieza(B, o);
+  if (!p) return false;
+  // Lo de la sala, en su sitio de siempre: vale (así viene).
+  const suyo = o.suyo && B.suyos.get(o.suyo);
+  if (suyo && !o.muro && suyo.x === o.x && suyo.y === o.y) return true;
+  const s = p.sitio;
+  const ocupa = (b: Puesto, q: Pieza): R =>
+    b.muro
+      ? enMuro(q.img, b)
+      : q.sitio === 'alfombra'
+        ? [b.x - q.img.w / 2, 0, b.x + q.img.w / 2, 1]
+        : hueco(q.img, b.x, q.sitio === 'pared' ? b.y : 0, q.z);
+  const a = ocupa(o, p);
+  if (a[0] < 1 || a[2] > (o.muro ? DEPTH : iw) - 1) return false;
+  const vidrios = cellsOf(room, iw).filter((c) => c.glass);
   for (const b of otros) {
-    if (b.id === o.id || sitio(b) !== s) continue;
-    const bi = dib(b);
-    const r: R =
-      s === 'alfombra'
-        ? [b.x - bi.w / 2, 0, b.x + bi.w / 2, 1]
-        : hueco(bi, b.x, s === 'pared' ? b.y : 0, FONDO[s]);
-    if (s === 'pared' ? pisa(a, r) > 0 : Math.min(a[2], r[2]) - Math.max(a[0], r[0]) > 1)
-      return false;
+    const q = b.id !== o.id && pieza(B, b);
+    if (!q) continue;
+    const r = ocupa(b, q);
+    if (q.sitio === s) {
+      if (s === 'pared' ? b.muro === o.muro && pisa(a, r) > 0 : tapa(a, r) > 1) return false;
+      // Un mueble alto y un cuadro: que no lo tape.
+    } else if (!b.muro && !o.muro) {
+      if (s === 'pared' && q.sitio === 'fondo' && pisa(a, r) > area(a) * 0.22) return false;
+      if (s === 'fondo' && q.sitio === 'pared' && pisa(a, r) > area(r) * 0.22) return false;
+    }
   }
   if (s === 'techo' || s === 'alfombra') return true;
-  const area = (a[2] - a[0]) * (a[3] - a[1]);
   if (s === 'pared') {
-    if (a[1] < 18 || a[3] > ROOM_H - 6) return false;
-    for (const c of cellsOf(room, iw))
-      if (c.glass && pisa(a, [c.win - 13, 42, c.win + 13, 76]) > 0) return false;
+    if (a[1] < 17 || a[3] > ROOM_H - 3) return false;
+    if (o.muro) {
+      const v = vano(room, o.muro);
+      return !v || pisa(a, v.r) === 0;
+    }
+    if (vidrios.some((c) => pisa(a, [c.win - 13, 42, c.win + 13, 76]) > 0)) return false;
     // Que no lo tape un mueble (un poco, vale).
     let tapado = 0;
     for (const t of cosas)
       if (!t.hang && t.z > 34 && t.img.w > 2) tapado += pisa(a, hueco(t.img, t.x, t.y, t.z));
-    return tapado < area * 0.22;
+    return tapado < area(a) * 0.22;
   }
+  // Bajo una ventana, solo lo bajo.
+  if (
+    s === 'fondo' &&
+    a[3] > SILL + 8 &&
+    vidrios.some((c) => tapa(a, [c.win - 11, 0, c.win + 11, 1]) > 0)
+  )
+    return false;
   for (const t of cosas) {
     if (t.hang || t.y > 14 || t.img.w <= 2 || t.img.h < 5) continue;
     if (s === 'fondo' ? t.z < 30 : t.z > 24) continue;
-    const r = hueco(t.img, t.x, t.y, t.z);
-    if (Math.min(a[2], r[2]) - Math.max(a[0], r[0]) > (a[2] - a[0]) * 0.15) return false;
+    if (tapa(a, hueco(t.img, t.x, t.y, t.z)) > (a[2] - a[0]) * 0.15) return false;
   }
   return true;
 }
 
-/** El primer sitio libre para un objeto, del centro hacia los lados (o null si no cabe). */
-function busca(tipo: string, nivel: number, item: ObjetoId, otros: readonly Puesto[], id = 0) {
-  const iw = ancho(sala(tipo));
-  const ys = OBJETOS[item].sitio === 'pared' ? [46, 42, 50, 38, 54, 34, 30, 58, 26, 22, 18] : [0];
-  for (const y of ys)
-    for (let d = 0; d < iw / 2; d += 4)
-      for (const x of d ? [iw / 2 - d, iw / 2 + d] : [iw / 2]) {
-        const o: Puesto = { id, item, x: Math.round(x), y };
-        if (cabe(tipo, nivel, o, otros)) return o;
-      }
+const ALTOS = [46, 42, 50, 38, 54, 34, 30, 58, 26, 22, 18];
+/** El primer sitio libre para un objeto (o null si no cabe); lo de pared, antes donde se mira. */
+function busca(
+  tipo: string,
+  nivel: number,
+  que: Pick<Puesto, 'item' | 'suyo'>,
+  otros: readonly Puesto[],
+  id: Puesto['id'] = 0,
+  mira: Mira = 'frente',
+): Puesto | null {
+  const B = base(tipo, nivel, null, 'pared');
+  const p = pieza(B, { id, ...que, x: 0, y: 0 });
+  if (!p) return null;
+  const pared = p.sitio === 'pared';
+  const paredes = pared ? ([undefined, 'izq', 'der'] as const) : [undefined];
+  const orden = [...paredes].sort((a, b) => +(b === mira) - +(a === mira));
+  for (const muro of orden) {
+    const fin = muro ? DEPTH : B.iw;
+    for (const y of pared ? ALTOS : [0])
+      for (let d = 0; d < fin / 2; d += muro ? 1 : 4)
+        for (const x of d ? [fin / 2 - d, fin / 2 + d] : [fin / 2]) {
+          const o: Puesto = { id, ...que, x: Math.round(x), y, ...(muro ? { muro } : {}) };
+          if (cabe(tipo, nivel, o, otros)) return o;
+        }
+  }
   return null;
+}
+
+/** El sitio bueno más cercano a uno donde no cabe (o null si no hay ninguno al lado). */
+function cerca(tipo: string, nivel: number, o: Puesto, otros: readonly Puesto[]): Puesto | null {
+  let mejor: Puesto | null = null;
+  let d = 25;
+  for (let dy = -16; dy <= 16; dy += 2)
+    for (let dx = -20; dx <= 20; dx += o.muro ? 1 : 4) {
+      const n = Math.hypot(dx, dy);
+      if (n >= d || (dy && !o.y)) continue;
+      const q = { ...o, x: o.x + dx, y: o.y + dy };
+      if (cabe(tipo, nivel, q, otros)) [mejor, d] = [q, n];
+    }
+  return mejor;
 }
 
 // ---------- El edificio ----------
@@ -444,6 +694,16 @@ function edificio(): PixelBuffer {
     simetrico: !!o.simetrico,
   })),
   dibujo: (id: ObjetoId) => dibujoDe(id),
+  /** Lo que una sala trae a ese nivel y se puede mover, cada cosa en su sitio. */
+  suyos: (tipo: string, nivel: number): Puesto[] =>
+    [...base(tipo, nivel, null, 'pared').suyos].map(([suyo, p]) => ({
+      id: suyo,
+      suyo,
+      x: p.x,
+      y: p.y,
+    })),
+  dibujoSuyo: (tipo: string, nivel: number, suyo: string) =>
+    base(tipo, nivel, null, 'pared').suyos.get(suyo)?.img,
   icono(name: 'brocha', size: number) {
     const p = (Icon({ name, size }) as unknown as { props: unknown }).props as {
       viewBox: string;
@@ -457,6 +717,8 @@ function edificio(): PixelBuffer {
   edificio,
   pinta,
   caja,
+  lleva,
   cabe,
   busca,
+  cerca,
 };

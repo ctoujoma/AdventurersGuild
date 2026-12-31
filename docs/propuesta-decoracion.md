@@ -16,6 +16,19 @@ prueba en https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT.
 - **Un catálogo, un baúl y un guardado** para todo, y lo antiguo se convierte solo: nadie pierde nada.
 - Primero se junta lo que ya hay; después se añade lo nuevo. Al revés, los objetos serían otro sistema más.
 
+**Cambios del usuario (31 dic), mandan sobre lo de abajo:**
+
+- **Se decora sala a sala:** el botón «Decorar» va en Personalizar de cada sala y dentro solo se toca esa. Nada de un modo
+  general como Obras: en el móvil abruma. Fachada y jardín, propuesto: igual, cada uno con su botón (sin decidir desde dónde).
+- **Paredes de los lados:** también se cuelga en ellas, con su inclinación. Tienen casi siempre puerta (o ventana): queda
+  sitio encima y a los lados. De frente se ven estrechas; «Izquierda / De frente / Derecha» mueve el ojo y las abre.
+- **Catálogo, propuesto: los dos.** Uno común para cualquier sala y, aparte, «De esta sala»: lo que ya trae, que se mueve, se
+  guarda y se vuelve a sacar, sin salir de ella. Lo que la gente usa (camas, hogares, mesas de trabajo, máquinas) no se mueve.
+- **Quitar, a la vista:** al tocar un objeto sale «Quitar» pegado a él.
+
+Todo eso ya se prueba en el prototipo. Lo suelto ya son piezas (`furnish`), así que moverlo es poco trabajo; lo que va pintado
+en la pared (estantes, hierbas, cornamentas) hay que separarlo del dibujo sala por sala (DE9).
+
 ## 2. Qué hay hoy
 
 | Qué | Dónde se toca | Cómo se consigue | Cómo se quita | En la partida |
@@ -108,8 +121,8 @@ su nivel (se marca cuáles están ya en el juego y cuáles son nuevos), sus colo
 - **El color sobrecarga cuando va en toda la pared** (dragón, brasa, oro y fiesta se comen la sala; noche la deja a
   oscuras). Se prueban tres maneras: toda la pared (lo de ahora), la pared con el tono oscuro del color, o solo telas.
 - **Las salas en su nivel nuevo ya van muy llenas**: los objetos lucen más en los niveles 2 y 3.
-- Los colores nuevos se repasaron el 30 dic: 5 colores y 7 temas (apartado 11 de [`decisiones.md`](decisiones.md)). Están
-  **sin confirmar** por el usuario; no abrir PR con ellos hasta que elija.
+- Los colores nuevos se repasaron el 30 dic: 5 colores y 7 temas (apartado 11 de [`decisiones.md`](decisiones.md)) y
+  ya están en el juego (PR 511).
 
 ### Cuánto sitio hay (medido el 30 de diciembre, con los muebles puestos)
 
@@ -222,10 +235,13 @@ objeto pegue con 20 salas (se comprueba en una lámina).
 | DE7 | ¿Qué va primero? | Juntar lo que ya hay (fase 1); luego, pared y techo. |
 | DE8 | ¿Los colores se ven también en las obras maestras que no llevaban telas? | Sí (ya está preparado para cocina, tesoro, armería y sastrería). |
 | DE9 | ¿Se puede quitar lo que ya cuelga pintado en la pared? | Sí, para dejar sitio; obliga a separarlo del dibujo, sala por sala. |
-| DE10 | ¿Un menú de decoración o por sala? | Un solo modo «Decorar» junto a Obras; dentro se toca la sala, la fachada o el jardín. |
+| DE10 | ¿Un menú de decoración o por sala? | **Decidido (31 dic): por sala**, con el botón en su Personalizar; sin modo general. |
 | DE11 | ¿Dónde va el jardín? | Entero en Decorar (cambia lo de Obras); en Obras, solo comprar el patio. |
 | DE12 | ¿Qué pasa con Gremio › Adornos? | Desaparece; el nombre, el escudo y los animales se quedan en el Gremio. |
 | DE13 | ¿Se juntan letrero y rótulo, macetas y jardineras? | Sí, y el nombre se ve siempre. |
 | DE14 | ¿Al quitar algo se pierde el oro? | No: va al baúl, también lo de la fachada y el salón. |
 | DE15 | ¿Cómo crece la fachada? | Más partes y color en la carpintería primero; luego, materiales. |
 | DE16 | ¿Jardín y cinco paredes, gratis como ahora? | Quien ya juega los conserva; en las nuevas partidas, se ganan poco a poco. |
+| DE17 | ¿Cada sala con sus objetos o catálogo común? | Los dos: común para todas y «De esta sala» con lo que ya trae. |
+| DE18 | ¿Se mueve lo que la sala trae? | Sí, lo suelto; lo que la gente usa, no. Lo pintado en la pared, después (DE9). |
+| DE19 | ¿Se cuelga en las paredes de los lados? | Sí (pedido del usuario), sin tapar puertas ni ventanas. |
