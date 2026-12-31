@@ -285,8 +285,9 @@ export function artesExp(game: GameState, f: BossFight): (u: Pick<Unit, 'kind' |
 export const guardianQuieto = (h: Heading, n: number): PixelBuffer =>
   foeFrame(expGuardianArt(h, n), 'idle', 0, 0);
 /** Y solo su cabeza, para los emblemas. */
-export function guardianCara(h: Heading, n: number): PixelBuffer {
-  const art = expGuardianArt(h, n);
+export const guardianCara = (h: Heading, n: number): PixelBuffer => caraDe(expGuardianArt(h, n));
+/** La cabeza de un enemigo, quieto. */
+export function caraDe(art: FoeArt): PixelBuffer {
   const img = foeFrame(art, 'idle', 0, 0);
   const r = recorteCara(img, art.big);
   if (!r) return img;

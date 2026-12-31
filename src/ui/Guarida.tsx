@@ -1,10 +1,16 @@
+import { useMemo } from 'preact/hooks';
 import type { GameState, Quest } from '../core/model';
 import { guardianDe } from '../data/rivales';
-import { guardianCara } from './jefeVisor';
+import { caraDe, guardianCara } from './jefeVisor';
 import { jefeMsg, visitable, type Guarida } from '../core/guaridas';
 import { bossCara } from '../art/bossCalco';
 import type { BossKind } from '../data/bosses';
+import { ganaA, type TipoArma } from '../core/armas';
+import { bichoOf, foeOf } from '../core/journey';
+import { PLACE_INFO } from '../data/places';
 import { t, tx } from '../textos';
+import { stripFoes } from '../world/tripStrip';
+import { TipoIcon, tipoNombre } from './armaVista';
 import { BufferImage } from './BufferImage';
 
 /**
@@ -52,6 +58,33 @@ export function CaraRival({ q, boss }: { q: Quest; boss: BossKind }) {
     </span>
   );
 }
+
+/** El enemigo de un encargo corriente, con el dibujo con el que sale en la pelea. */
+export function CaraEnemigo({ q }: { q: Quest }) {
+  const buf = useMemo(() => {
+    const bicho = bichoOf(q);
+    const terrain = PLACE_INFO[q.place]?.terrain;
+    return caraDe(stripFoes({ seed: q.id, foe: foeOf(q), bicho, cuantos: 1, terrain })[0]!);
+  }, [q.id]);
+  return (
+    <span class="emblema is-lista" aria-hidden="true">
+      <BufferImage buf={buf} scale={2} />
+    </span>
+  );
+}
+
+/** El tipo de un enemigo y qué armas le van mejor. */
+export const TipoEnemigo = ({ tipo }: { tipo: TipoArma }) => (
+  <span class="row-sub tipo-enemigo">
+    <span>
+      <TipoIcon tipo={tipo} size={14} /> {tipoNombre(tipo)}
+    </span>
+    <span>
+      <TipoIcon tipo={ganaA(tipo)} size={14} />{' '}
+      {t('paneles.questsheet.van_mejor', { tipo: ganaA(tipo) })}
+    </span>
+  </span>
+);
 
 export const guaridaNombre = (g: Guarida) =>
   t('paneles.map.guarida', { jefe: tx(jefeMsg(g, 'corto')) });

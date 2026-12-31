@@ -31,6 +31,7 @@ export function HeroPick({
   onToggle,
   line,
   said,
+  arma,
 }: {
   game: GameState;
   hero: Hero;
@@ -40,6 +41,8 @@ export function HeroPick({
   line?: ComponentChildren;
   /** Lo mismo, en palabras para el lector de pantalla. */
   said?: string;
+  /** Su arma contra el enemigo del encargo: 1 a favor, -1 en contra (0 o nada, sin marca). */
+  arma?: number;
 }) {
   const busy = h.status !== 'ok';
   const guard = !busy && !!h.guard;
@@ -62,6 +65,7 @@ export function HeroPick({
         mood ? t('paneles.questsheet.animo', { animo: mood > 0 ? 'si' : 'no', sexo: h.sex }) : '',
         state ?? said ?? '',
         sinArma(h) ? t('ficha.arma.aviso') : '',
+        !busy && arma ? t('paneles.questsheet.arma_va', { va: arma > 0 ? 'si' : 'no' }) : '',
         guard
           ? on
             ? t('paneles.questsheet.deja_la_guardia_para')
@@ -83,6 +87,9 @@ export function HeroPick({
           alive={false}
         />
         <SinArma hero={h} />
+        {!busy && !!arma && (
+          <span class={`arma-va ${arma > 0 ? '' : 'is-no'}`}>{arma > 0 ? '▲' : '▼'}</span>
+        )}
         <GestaEspera hero={h} />
       </span>
       <span class="pick-name" aria-hidden="true">

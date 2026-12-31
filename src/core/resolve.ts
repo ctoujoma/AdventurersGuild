@@ -108,7 +108,7 @@ import {
   poderPara,
 } from './poder';
 import type { ArbolState } from './arboles';
-import { ARMAS, armaDe, ventaja } from './armas';
+import { armaContra, armasRinden, tipoEnemigo } from './contraQuien';
 import { fuerzaRevancha, jefeFuerza, jefePara, nivelGrupo } from './combat';
 import { tipoDe } from '../data/enemigos';
 import type { BossKind } from '../data/bosses';
@@ -172,11 +172,15 @@ export function questEstimate(
   // Con Beta (T4.2), el desafío de Combate es la pelea: su probabilidad, con la ficha y el equipo
   // (`core/poder.ts`).
   if (engineNuevo() < 2 || !party.length) return { ...est, reveal };
+  // El arma de cada uno contra el enemigo del encargo: suma o resta a lo que puede el grupo.
+  const tipo = tipoEnemigo(q);
+  const suma = party.reduce((a, m) => a + armaContra(m, tipo), 0);
+  const poder = poderGrupo(party, fac, arbol) * armasRinden(suma, party.length);
   const boss = bossOf(q);
   if (boss) {
     // El jefe se decide solo en su pelea: su riesgo es el de esa pelea.
     const r = q.grande?.guardian
-      ? riesgoGuardian(poderGrupo(party, fac, arbol), q)
+      ? riesgoGuardian(poder, q)
       : riesgoJefe(
           boss,
           party.map((m) => contraJefe(m, boss, fac)),
@@ -187,7 +191,6 @@ export function questEstimate(
     );
     return { rows, total: r.p, level: nivelRiesgo(r.p, FACIL_JEFE), reveal, jefe: r.barra };
   }
-  const poder = poderGrupo(party, fac, arbol);
   const rows = est.rows.map((r) =>
     r.skill === 'Combate' ? { ...r, power: poder, p: fightChance(poder, r.diff) } : r,
   );
@@ -217,7 +220,7 @@ const contraJefe = (m: Member & { worn?: Gear }, boss: BossKind, fac?: Facilitie
   sano: poderFicha(m, { fac }, 1),
   lvl: m.lvl,
   vida: lifeOf(m),
-  arma: Math.sign(ventaja(ARMAS[armaDe(m, m.worn?.arma).arma].tipo, tipoDe(boss)) - 1),
+  arma: armaContra(m, tipoDe(boss)),
 });
 
 /** Con Beta, la probabilidad de ganar a un jefe de historia, con la fuerza que toca a su nivel. */
@@ -306,6 +309,8 @@ export function partyScorer(
   const adds = all.map((m) =>
     q.challenges.map((c, k) => (fight[k] ? poderFicha(m, { fac, arbol }) : skill(m, c.skill))),
   );
+  const tipo = tipoEnemigo(q);
+  const armas = all.map((m) => armaContra(m, tipo));
   // Lo de cada uno que cuenta para todo el grupo, en bits: gafe, Amparo y quien ve el giro.
   const GAFE = 1;
   const WARD = 2;
@@ -321,19 +326,23 @@ export function partyScorer(
   // Una fila de sumas por cada tamaño del grupo: quitar al último es volver a la fila de antes.
   const sums = new Float64Array((all.length + 1) * n);
   const has = new Uint8Array(all.length + 1);
+  const van = new Int8Array(all.length + 1);
   let size = 0;
   return {
     push(i) {
       const from = size * n;
       const mark = has[size]! | marks[i]!;
+      const suma = van[size]! + armas[i]!;
       has[++size] = mark;
+      van[size] = suma;
+      const rinde = armasRinden(suma, size);
       const jinx = (mark & (GAFE | WARD)) === GAFE ? JINX : 0;
       let total = 1;
       for (let k = 0; k < n; k++) {
         const power = sums[from + k]! + flat[i * n + k]!;
         sums[from + n + k] = power;
         const diff = k === 0 && mark & SEER ? diffs[k]! + TWIST_DIFF : diffs[k]!;
-        total *= fight[k] ? fightChance(power, diff) : passChance(power, diff, jinx);
+        total *= fight[k] ? fightChance(power * rinde, diff) : passChance(power, diff, jinx);
       }
       return total;
     },
