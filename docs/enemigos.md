@@ -69,8 +69,8 @@ Murciélago, avispa y espectro (tres colores cada uno). Orco no hay: el usuario 
   el agente de combate): una cada ~7 días de marcha, en los cuatro rumbos y de dos tipos: con tirada (si sale mal,
   murciélagos o, solo en bosque y sierra, lobos; en la sierra, los grises) y de combate y botín, con murciélagos.
 - **Avispa:** vale. Bosque, sierra y marismas.
-- **Espectro:** sierra, marismas y ruinas. Los brazos no le gustaron: ahora son garras sueltas (`GARRAS`), sin
-  aprobar aún.
+- **Espectro:** vale. Sierra, marismas y ruinas. Ni brazos ni manos: zarpas sueltas de tres garfios (`GARRAS`);
+  cuanto más realista la mano, menos le gustó.
 
 
 - Mismo contrato que los calcados. `bola` da volumen, `pieza` separa con contorno oscuro y cada pose
