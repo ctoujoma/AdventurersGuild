@@ -22,6 +22,7 @@ import {
 } from '../platform/visitas';
 import { t } from '../textos';
 import type { SceneModel } from '../world/scene';
+import { Bloque } from './Bloque';
 import { halosDe } from './halo';
 import { Icon } from './icons';
 import { Portrait } from './Portrait';
@@ -197,15 +198,17 @@ export function Envios({
   game,
   onAct,
   onAbre,
+  sinLibro,
 }: {
   game: GameState;
   onAct: (a: Action) => void;
   onAbre: (x: Paquete) => void;
+  /** El libro va en su ventana (PC). */
+  sinLibro?: boolean;
 }) {
   useVisitas();
   // Lo que había sin leer al abrir se queda a la vista en la cesta.
   const [nuevas] = useState(() => new Set(visitas.libro.filter((x) => !x.visto).map((x) => x.t)));
-  const [todo, setTodo] = useState(false);
   const { libro, porVer } = visitas;
   useEffect(() => {
     for (const x of libro) if (!x.visto) nuevas.add(x.t);
@@ -217,7 +220,6 @@ export function Envios({
   const cesta = agrupa(
     libro.filter((x) => !sinAbrir(x) && (!x.visto || nuevas.has(x.t) || espera(x))),
   );
-  const firmas = libro.filter((x) => x.k === 'firma');
   // Las que caben, de una en una (si no caben todas, las demás se quedan).
   let oro = 0;
   const caben = propinas.filter((x) => {
@@ -227,11 +229,10 @@ export function Envios({
   });
   return (
     <>
-      <section>
-        <h3>{t('visitas.envios.cesta')}</h3>
-        {regalos.map((x) => (
-          <Llegado key={`${x.id}${x.t}`} game={game} x={x} onAbre={onAbre} />
-        ))}
+      {regalos.map((x) => (
+        <Llegado key={`${x.id}${x.t}`} game={game} x={x} onAbre={onAbre} />
+      ))}
+      <Bloque icono="cofre" titulo={t('visitas.envios.cesta')}>
         {cesta.length ? (
           <ul class="envios">
             {cesta.map((g) => (
@@ -239,7 +240,7 @@ export function Envios({
             ))}
           </ul>
         ) : (
-          !regalos.length && <p>{t('visitas.envios.nada')}</p>
+          <small>{t('visitas.envios.nada')}</small>
         )}
         {propinas.length > 0 &&
           (caben.length ? (
@@ -258,32 +259,41 @@ export function Envios({
           ) : (
             <p class="palomar-aviso">{t('visitas.envios.no_cabe')}</p>
           ))}
-      </section>
-      <section>
-        <h3>{t('visitas.envios.libro')}</h3>
-        <p>
-          {firmas.length
-            ? t('visitas.envios.firmas', {
-                n: firmas.length,
-                amigos: new Set(firmas.map((x) => x.id)).size,
-              })
-            : t('visitas.envios.sin_firmas')}
-        </p>
-        {firmas.length > 0 && (
-          <ul class="envios">
-            {agrupa(firmas)
-              .slice(0, todo ? undefined : POCAS)
-              .map((g) => (
-                <Fila key={g.clave} g={g} solo="firma" />
-              ))}
-          </ul>
-        )}
-        {!todo && agrupa(firmas).length > POCAS && (
-          <button class="linklike" onClick={() => setTodo(true)}>
-            {t('visitas.envios.todo')}
-          </button>
-        )}
-      </section>
+      </Bloque>
+      {!sinLibro && <LibroVisitas />}
     </>
+  );
+}
+
+/** El libro de visitas: lo que han firmado en la taberna. */
+export function LibroVisitas() {
+  useVisitas();
+  const [todo, setTodo] = useState(false);
+  const firmas = visitas.libro.filter((x) => x.k === 'firma');
+  return (
+    <Bloque icono="libro" titulo={t('visitas.envios.libro')}>
+      <small>
+        {firmas.length
+          ? t('visitas.envios.firmas', {
+              n: firmas.length,
+              amigos: new Set(firmas.map((x) => x.id)).size,
+            })
+          : t('visitas.envios.sin_firmas')}
+      </small>
+      {firmas.length > 0 && (
+        <ul class="envios">
+          {agrupa(firmas)
+            .slice(0, todo ? undefined : POCAS)
+            .map((g) => (
+              <Fila key={g.clave} g={g} solo="firma" />
+            ))}
+        </ul>
+      )}
+      {!todo && agrupa(firmas).length > POCAS && (
+        <button class="linklike" onClick={() => setTodo(true)}>
+          {t('visitas.envios.todo')}
+        </button>
+      )}
+    </Bloque>
   );
 }

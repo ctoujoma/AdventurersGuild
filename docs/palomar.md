@@ -113,10 +113,32 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
 - **La hoja del amigo** (`ui/HojaAmigo.tsx`), en bloques, uno por cosa que se puede hacer: ver «Practicar contra su grupo»,
   abajo. Debajo, su MVP, su mejor sanador, tu MVP y sus cifras del mes. El MVP de un duelo es quien más vida ha quitado y
   curado de su grupo. Se apunta en cada duelo acabado, desde cualquier nivel; de los de antes solo hay ganados y perdidos.
+- **Todo en bloques** (30 de diciembre; usuario: «sigue estando todo muy apilado, puede ser agobiante para alguien
+  nuevo»). La regla de la hoja del amigo, en todas las pestañas (`ui/Bloque.tsx`):
+  - Un bloque por cosa, con su icono y su nombre; a la izquierda, lo suyo en una o dos líneas; a la derecha, su botón.
+  - En dorado, solo lo que toca ahora; lo que espera algo de uno, primero y con el filo dorado.
+  - Lo que se ajusta de vez en cuando o se lee una vez, plegado: cambiar el apodo o el código, qué se guarda de ti y, con
+    el grupo completo, la lista de héroes («Cambiar héroes»).
+  - En Noticias, lo que se comparte con los amigos va junto en «Qué ven de ti» (`ui/QueVen.tsx`); antes se pedía en dos
+    sitios. Mostrarse al mundo sigue en la Comarca.
+  - En Sala, cada pestaña es un botón entero que dice para qué sirve, también la Cesta.
 - **Los nombres** (28 de diciembre): dos palabras para todo. **Duelo en directo**, jugáis los dos; **Practicar**, juegas
   contra el juego (el muñeco de paja, con un grupo de muñecos con el arma de su clase, o el grupo de un amigo). Las plantas se llaman como sus pestañas (Amigos, Noticias,
-  Grupo y Cesta) y «echar los postigos» es «Desconectarme». En el código y en los apuntes de aquí siguen `nidos`,
+  Grupo y Cesta) y «echar los postigos» es «Desconectar». En el código y en los apuntes de aquí siguen `nidos`,
   `posta`, `mesa`, `envios` y `postigos`.
+
+**En PC, la torre en medio** (elegida por el usuario el 31 de diciembre entre tres; página «El Palomar en PC: propuestas»,
+privada: https://claude.ai/artifact/MhdNzWC8mmrH8Xg4UUeSbS). Solo con `useWide()` y la torre abierta; en ruinas, desconectada
+y en móvil o tableta sigue el panel de siempre, sin cambios.
+
+- **Sin panel ni pestañas:** cada planta lleva su cartel (`Carteles`, `ui/Ventanas.tsx`), que sigue a la cámara y no se sale de lo
+  que se ve. A los lados, ventanas flotantes con los mismos bloques: a la izquierda, lo que se mira; a la derecha, lo que se
+  hace (`EnVentanas`, `ui/PalomarPanel.tsx`). Lo que espera algo, en «Te esperan», solo si lo hay.
+- Con un amigo abierto, tocar otro nido de la torre cambia de amigo.
+- **Un bloque nuevo en la hoja del amigo** va en `QueHacer` (o en `LoSuyo`, si es algo suyo): sale en los dos sitios.
+- **La vista:** `focus('palomar:entera')` (`RoomScene.focusTorre`) encuadra todas las plantas entre las ventanas, con el píxel nítido;
+  si el tejado no cabe, se corta. Al cerrar se vuelve al zoom de antes. Las ventanas no cuentan como tapado (`ui/cover.ts`).
+- `Ventanas` y `Ventana` valen para otras salas.
 
 Lo que hay que saber para tocar la torre:
 
@@ -159,7 +181,11 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 - [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
 - [x] **Expedición con amigos**, hasta cuatro tabernas (abajo).
-- [ ] **Héroe prestado:** para un encargo; no puede morir.
+- [x] **La interfaz en PC**, más ancha y con más aire ([encargo](encargos/palomar-pc.md); abajo, «En PC»).
+- [ ] **Héroe prestado:** para un encargo; no puede morir. **En pausa** (usuario, 30 de diciembre: no es prioridad ahora).
+  Propuesto y sin contestar: que el dueño no lo pierda mientras tanto (sale de la copia de su grupo de duelo, que ya guarda
+  el puente); uno al día por amigo, dos niveles por encima del mejor de uno como mucho; al dueño, un aviso y una propina
+  que pone el juego, sin experiencia.
 - [x] **Caravanas** (mandarle materiales): dentro de los regalos.
 - [ ] **Asaltar su taberna:** hoy el motor solo da órdenes a quien defiende (F5 del combate).
 - [ ] **Duelo rápido con desconocidos:** cuando haya más gente.

@@ -18,7 +18,6 @@ falta:
   pobre: "Te faltan {n, plural, one {# moneda} other {# monedas}}."
 # Lo que se acepta para salir en la de los demás.
 tuyo:
-  titulo: "¿Y lo tuyo?"
   que: "Si quieres, tus amigos leerán lo más sonado de tu taberna: jefes, asaltos, rangos, piezas legendarias, expediciones, historias, duelos, copas y héroes caídos (solo su clase, nunca el nombre). Y podrás brindar por las suyas: los demás ven cuántos brindis lleva cada noticia; quién ha brindado, solo su dueño. Con eso te ven también en el tablón de amigos."
   si: "Contar lo mío"
   deja: "Dejar de contar lo mío"

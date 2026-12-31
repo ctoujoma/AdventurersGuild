@@ -11,6 +11,7 @@ import { leePelea, repasa, type Pelea } from '../duelo/pelea-guardada';
 import { amigos, type Amigo } from '../platform/amigos';
 import { practicas, type Recibida } from '../platform/practicas';
 import { list, t } from '../textos';
+import { Bloque } from './Bloque';
 import { Portrait } from './Portrait';
 import { cuandoFue } from './Visita';
 
@@ -87,8 +88,7 @@ export function Practicar({
   const pelea = useRepeticion(x);
   if (!puede && !x) return null;
   return (
-    <section class="palomar-bloque">
-      <h3>{t(puede ? 'palomar.practica.titulo' : 'palomar.practica.boton')}</h3>
+    <Bloque icono="diana" titulo={t(puede ? 'palomar.practica.titulo' : 'palomar.practica.boton')}>
       {x && (
         <div class="palomar-lado palomar-nov">
           <span class="palomar-que">
@@ -106,7 +106,7 @@ export function Practicar({
         </div>
       )}
       {puede && <SuGrupo amigo={a} onDuelo={onDuelo} />}
-    </section>
+    </Bloque>
   );
 }
 
