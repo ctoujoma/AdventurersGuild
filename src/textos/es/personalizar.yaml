@@ -37,6 +37,30 @@ tintes:
     nombre: "Ceniza"
   lino:
     nombre: "Lino"
+  rosa:
+    nombre: "Rosa"
+  hielo:
+    nombre: "Hielo"
+  oro:
+    nombre: "Oro"
+  nieve:
+    nombre: "Nieve"
+  primavera:
+    nombre: "Primavera"
+  noche:
+    nombre: "Noche"
+  dragon:
+    nombre: "Dragón"
+  mitril:
+    nombre: "Mitril"
+  marfil:
+    nombre: "Marfil"
+  cielo:
+    nombre: "Cielo"
+  fiesta:
+    nombre: "Fiesta"
+  blason:
+    nombre: "Blasón"
 escudo_simbolos:
   jarra: "Jarra partida"
   espada: "Espada"
@@ -154,3 +178,4 @@ premio:
   paredes: "paredes de {nombre}"
   rotulo: "rótulo {nombre}"
   tinte: "telas color {nombre}"
+  tema: "tema {nombre} para las salas"

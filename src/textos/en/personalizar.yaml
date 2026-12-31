@@ -35,6 +35,30 @@ tintes:
     nombre: "Ash"
   lino:
     nombre: "Linen"
+  rosa:
+    nombre: "Rose"
+  hielo:
+    nombre: "Ice"
+  oro:
+    nombre: "Gold"
+  nieve:
+    nombre: "Snow"
+  primavera:
+    nombre: "Spring"
+  noche:
+    nombre: "Night"
+  dragon:
+    nombre: "Dragon"
+  mitril:
+    nombre: "Mithril"
+  marfil:
+    nombre: "Ivory"
+  cielo:
+    nombre: "Sky"
+  fiesta:
+    nombre: "Festival"
+  blason:
+    nombre: "Heraldry"
 escudo_simbolos:
   jarra: "Broken jug"
   espada: "Sword"
@@ -152,3 +176,4 @@ premio:
   paredes: "{nombre, minus} walls"
   rotulo: "{nombre, minus} sign"
   tinte: "{nombre, minus} cloth"
+  tema: "{nombre, minus} room theme"

@@ -13,7 +13,18 @@ export interface FeatDef {
   stat: string;
   tiers: readonly number[];
   rewards: readonly Reward[];
+  /** Solo con Beta (lo que se cuenta no se puede hacer sin ella). */
+  beta?: true;
 }
+
+/** Las que hoy solo se pueden hacer con Beta. */
+const CON_BETA: ReadonlySet<string> = new Set([
+  'revanchas',
+  'visitas',
+  'recibidas',
+  'regalos',
+  'juntos',
+]);
 
 export const FEATS: readonly FeatDef[] = [
   {
@@ -79,13 +90,13 @@ export const FEATS: readonly FeatDef[] = [
     name: t('hazanas.hazanas.oro.nombre'),
     text: 'hazanas.hazanas.oro.texto',
     stat: 'goldEarned',
-    tiers: [500, 1500, 4000, 10000, 25000, 60000],
+    tiers: [500, 1500, 4000, 10000, 20000, 60000],
     rewards: [
       { rep: 3 },
       { gold: 100, unlock: 'tint:ocre' },
       { gold: 200, item: 2 },
       { gold: 400, item: 3 },
-      { gold: 1000, item: 4 },
+      { gold: 1000, item: 4, unlock: 'tint:oro' },
       { gold: 2500, rep: 15, item: 4 },
     ],
   },
@@ -111,7 +122,7 @@ export const FEATS: readonly FeatDef[] = [
     tiers: [10, 20, 40, 60, 100],
     rewards: [
       { gold: 40, unlock: 'boxes' },
-      { gold: 100, rep: 5 },
+      { gold: 100, rep: 5, unlock: 'tint:nieve' },
       { item: 4 },
       { gold: 400, rep: 8 },
       { gold: 1000, item: 4 },
@@ -142,6 +153,61 @@ export const FEATS: readonly FeatDef[] = [
           { gold: 1800, rep: 15, item: 4 },
         ],
       ],
+      // Lo nuevo del combate y lo de jugar con amigos (30 de diciembre): dan colores que lo enseñan.
+      [
+        'grandes',
+        'grandes',
+        [1, 10, 20, 40],
+        [
+          { gold: 80 },
+          { gold: 250, unlock: 'tint:noche' },
+          { gold: 700, item: 4 },
+          { gold: 1500, rep: 12, item: 4 },
+        ],
+      ],
+      [
+        'revanchas',
+        'revanchas',
+        [1, 5, 7],
+        [{ gold: 200 }, { gold: 800, item: 4, unlock: 'tint:dragon' }, { gold: 1500, item: 4 }],
+      ],
+      [
+        'visitas',
+        'visitas',
+        [1, 10, 25],
+        [{ gold: 40 }, { unlock: 'tint:cielo' }, { gold: 900, item: 3 }],
+      ],
+      [
+        'recibidas',
+        'recibidas',
+        [1, 10, 25],
+        [{ gold: 40 }, { unlock: 'tint:fiesta' }, { gold: 900, item: 3 }],
+      ],
+      [
+        'regalos',
+        'regalos',
+        [1, 5, 20],
+        [{ gold: 40 }, { gold: 250, item: 2 }, { gold: 900, item: 3 }],
+      ],
+      [
+        'juntos',
+        'juntos',
+        [1, 5, 10],
+        [{ gold: 60 }, { unlock: 'tint:blason' }, { gold: 900, item: 4 }],
+      ],
+      // Hasta dónde llegan por un rumbo (días de lejanía; el récord del gremio, `expBest`).
+      [
+        'bosque',
+        'lejos:bosque',
+        [5, 10, 20],
+        [{ gold: 60 }, { gold: 200, item: 2 }, { gold: 900, item: 4, unlock: 'tint:primavera' }],
+      ],
+      [
+        'sierra',
+        'lejos:sierra',
+        [5, 10, 20],
+        [{ gold: 80 }, { gold: 250, item: 2 }, { gold: 1000, item: 4, unlock: 'tint:hielo' }],
+      ],
       [
         'expediciones',
         'expeditions',
@@ -168,8 +234,13 @@ export const FEATS: readonly FeatDef[] = [
       [
         'curados',
         'healed',
-        [3, 15, 50, 120],
-        [{ gold: 50 }, { gold: 150 }, { gold: 400, rep: 5 }, { gold: 900, item: 4 }],
+        [3, 25, 50, 120],
+        [
+          { gold: 50 },
+          { gold: 150, unlock: 'tint:rosa' },
+          { gold: 400, rep: 5 },
+          { gold: 900, item: 4 },
+        ],
       ],
       [
         'jarras',
@@ -191,5 +262,6 @@ export const FEATS: readonly FeatDef[] = [
     stat,
     tiers,
     rewards: rewards as readonly Reward[],
+    ...(CON_BETA.has(id) ? { beta: true } : {}),
   })),
 ];

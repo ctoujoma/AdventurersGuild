@@ -1188,6 +1188,13 @@ export interface Stats {
   tempered?: number;
   /** Encargos de peligro 3 cumplidos y jefes vencidos (en encargos y guardianes de expedición). */
   hardWins?: number;
+  /** Grandes encargos cumplidos (`core/grandes.ts`). */
+  grandes?: number;
+  /** Lo hecho con amigos: regalos mandados, visitas a su taberna y a la propia, y expediciones juntos. */
+  regalos?: number;
+  visitas?: number;
+  recibidas?: number;
+  juntos?: number;
   bosses?: number;
   byType: Partial<Record<QuestType, number>>;
 }

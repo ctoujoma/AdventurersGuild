@@ -124,9 +124,9 @@ import { abreRegalo, mandaRegalo } from './regalo';
 import type { Regalo } from '../../puente/visitas';
 import { daCopa, type Premio } from './temporada';
 import type { RoomType } from '../data/rooms';
-import { arrival, bump, checkFeats, emptyStats } from './feats';
+import { arrival, bump, checkFeats, consta, emptyStats, type Amistad } from './feats';
 import { beatenBy, defeated } from './bestiary';
-import { checkGoals, tickGoals } from './goals';
+import { checkGoals, guardaGanadas, tickGoals } from './goals';
 import { stepRumors, takeRumor } from './rumors';
 import {
   advanceTutorial,
@@ -348,6 +348,8 @@ export type Action =
   | { type: 'visitaVuelve'; hero: string }
   | { type: 'visitaDeja'; n: number }
   | { type: 'visitaRecoge'; n: number }
+  /** Han venido `llegan` amigos o se ha ido a ver a `van`, y lo que consta en el navegador de antes. */
+  | { type: 'amistad'; llegan?: number; van?: number; consta?: Amistad }
   | { type: 'visitaInvita' }
   /** Un regalo para un amigo que ya va de camino (`item`, la pieza), y abrir el que mandan. */
   | { type: 'regaloManda'; r: Regalo; item?: string }
@@ -811,6 +813,13 @@ function hero(s: GameState, rng: Rng, cls?: Hero['cls']): Hero {
 
 /** Si se puede quitar del tablón: las historias y los rescates, no (se perderían). */
 export const descartable = (q: Quest): boolean => !q.chain && !q.rescue;
+
+/** Suma uno a un contador, en una copia (lo que se cuenta de jugar con amigos). */
+const suma = (s: GameState, k: Parameters<typeof bump>[1]): GameState => {
+  const n = { ...s };
+  bump(n, k);
+  return n;
+};
 
 export function reduce(state: GameState, action: Action): GameState {
   const hecho = reduceAction(state, action);
@@ -1665,6 +1674,14 @@ function reduceAction(state: GameState, action: Action): GameState {
         : state;
     case 'visitaVuelve':
       return vuelveDeVisita(state, action.hero);
+    case 'amistad': {
+      const { llegan = 0, van = 0 } = action;
+      const s = llegan > 0 || van > 0 ? { ...state } : state;
+      if (llegan > 0) bump(s, 'recibidas', llegan);
+      if (van > 0) bump(s, 'visitas', van);
+      const stats = consta(s, action.consta ?? {});
+      return stats ? { ...s, stats } : s;
+    }
     case 'visitaDeja':
       return dejaPropina(state, action.n);
     case 'visitaRecoge':
@@ -1672,7 +1689,7 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'visitaInvita':
       return state.beer < 1 ? state : { ...state, beer: state.beer - 1 };
     case 'regaloManda':
-      return mandaRegalo(state, action.r, action.item);
+      return suma(mandaRegalo(state, action.r, action.item), 'regalos');
     case 'regaloAbre':
       return abreRegalo(state, action.r);
     case 'compartidaSale': {
@@ -1696,6 +1713,7 @@ function reduceAction(state: GameState, action: Action): GameState {
         action.type === 'compartidaSuelta'
           ? sueltan(s, action.id)
           : recogen(s, action.id, action.viaje, action.puesto, action.de, news, action.van);
+      if (action.type === 'compartidaRecoge') bump(s, 'juntos');
       alTajo(s, home, news);
       if (news.length) s.incidentNews = news.map((n) => ({ ...n, k: n.k ?? 'good' }));
       return s;
@@ -2703,6 +2721,7 @@ export function endDay(state: GameState, away = false): GameState {
   if (!s.over) {
     checkFeats(s, rng, events);
     checkGoals(s, rng, events);
+    guardaGanadas(s, events);
     // Los sucesos al azar esperan a que acabe el tutorial.
     if (!tutorialOn(s)) maybeEvent(s, rng);
   }
