@@ -380,7 +380,7 @@ gaceta:
     texto: "En «Lo que leen de ti» están tus noticias, con los brindis que llevan y de quién. Los demás solo ven el número."
   tuyo:
     titulo: "Tú decides si se cuenta"
-    texto: "Nadie lee nada de tu taberna hasta que tocas «Contar lo mío», en Noticias. Puedes dejarlo cuando quieras."
+    texto: "Nadie lee nada de tu taberna hasta que tocas «Contar», en Noticias. Puedes dejarlo cuando quieras."
 paloma:
   nombre: "Pinta tu paloma (Beta)"
   pinta:

@@ -12,7 +12,6 @@ falta:
   por: "Bring in Coal, the raven, for {coste} coins"
   pobre: "You're {n, plural, one {# coin} other {# coins}} short."
 tuyo:
-  titulo: "And your news?"
   que: "If you like, your friends will read the biggest news from your tavern: bosses, raids, ranks, legendary pieces, expeditions, stories, duels, cups and fallen heroes (only their class, never the name). You can toast theirs too: others see how many toasts each story has; only its owner sees who raised them. This also shows you on the friends' board."
   si: "Share my news"
   deja: "Stop sharing my news"

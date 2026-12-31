@@ -914,8 +914,7 @@
   font: var(--t-s) var(--body);
   color: var(--letra-suave);
 }
-.palomar small,
-.palomar-estado {
+.palomar small {
   color: var(--letra-suave);
 }
 .palomar section {
@@ -1051,26 +1050,20 @@
 .palomar-nidos button:hover span {
   text-decoration: underline;
 }
-.palomar-fila,
-.palomar-plantas li,
 .palomar-heroe li {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.palomar-fila > span,
 .palomar-plantas span,
 .palomar-heroe li > span:last-child {
   flex: 1;
   min-width: 0;
 }
-.palomar-fila .btn {
-  flex: none;
-}
 .palomar-plantas,
 .palomar-heroe {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1081,16 +1074,94 @@
 .palomar-heroe small {
   display: block;
 }
-.palomar-plantas .is-luego {
-  opacity: 0.55;
+/* (Cada una, un botón entero.) */
+.palomar-plantas button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 12px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
 }
-/* La hoja de un amigo (ui/HojaAmigo.tsx): un bloque por cosa; lo suyo, a la izquierda, y su botón, a la derecha
+.palomar-plantas button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.palomar-plantas button:not(:disabled):hover {
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.palomar-plantas button > :first-child {
+  flex: none;
+}
+.palomar-plantas i {
+  flex: none;
+  color: var(--gold);
+  font: 700 24px/1 var(--body);
+}
+/* Los bloques (ui/Bloque.tsx): uno por cosa, con su icono; lo suyo, a la izquierda, y su botón, a la derecha
    (todos en la misma columna). */
 .palomar .palomar-bloque {
   gap: 10px;
   padding: 12px;
   background: rgba(58, 68, 102, 0.32);
   box-shadow: 0 0 0 1px var(--filo);
+}
+.palomar-bloque.is-aviso {
+  background: rgba(255, 177, 61, 0.12);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.palomar-bloque > h3 {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.palomar-bloque > h3 > :first-child {
+  flex: none;
+}
+.palomar-bloque > h3 > span {
+  flex: 1;
+  min-width: 0;
+}
+.palomar-bloque > h3 > small .poder-tag {
+  margin-left: 8px;
+}
+/* (Cuatro por fila, también en el móvil.) */
+.palomar-bloque .duelo-opciones {
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+}
+.palomar-bloque .duelo-lema {
+  font-size: var(--t-s);
+}
+.palomar-bloque > small {
+  line-height: 1.35;
+}
+/* Lo que se ajusta de vez en cuando, o se lee una vez. */
+.palomar-mas {
+  margin-bottom: -8px;
+  border-top: 1px solid var(--filo);
+}
+.palomar-mas summary {
+  min-height: 40px;
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.palomar-mas > div {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding-bottom: 12px;
+}
+.palomar-mas .palomar-botones {
+  width: 100%;
+}
+.palomar-pideme {
+  display: grid;
+  gap: 8px;
 }
 .palomar-bloque hr {
   width: 100%;
@@ -1111,8 +1182,8 @@
 }
 .palomar-lado > .btn {
   flex: none;
-  width: 112px;
-  padding-inline: 4px;
+  min-width: 112px;
+  padding-inline: 8px;
 }
 /* (Del mismo ancho todos: al cambiar de regalo, nada se mueve.) */
 .palomar-regalo {
@@ -1163,10 +1234,6 @@
 }
 .palomar-quien .tablon-escudo {
   margin-left: auto;
-}
-.palomar-fila > span > b,
-.palomar-fila > span > small {
-  display: block;
 }
 /* Pintar la paloma: cómo queda, la zona y los colores. */
 .paloma-vista {
@@ -1273,13 +1340,6 @@
 .palomar-campo {
   display: grid;
   gap: 4px;
-}
-.palomar-caja {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  box-shadow: 0 0 0 1px var(--gold);
 }
 .palomar-pide {
   display: flex;
@@ -1398,15 +1458,6 @@
 .gaceta footer p {
   font-style: italic;
 }
-.palomar .gaceta-falta {
-  flex-direction: row;
-  gap: 14px;
-  align-items: center;
-}
-.gaceta-falta h3,
-.gaceta-falta p {
-  margin: 0 0 6px;
-}
 .gaceta-carbon {
   flex: none;
   padding: 8px;
@@ -1429,7 +1480,7 @@
 .gaceta-van > :first-child {
   flex: none;
 }
-.gaceta-mio ul {
+.gaceta-mio {
   display: grid;
   gap: 10px;
   margin: 0;
@@ -1922,4 +1973,161 @@
 .exp-option.is-mio {
   outline: 2px solid var(--gold);
   outline-offset: -2px;
+}
+/* En PC, ventanas flotantes a los lados y la torre en medio (ui/Ventanas.tsx). */
+.ventanas {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+/* (Sus botones quedarían detrás; con la rueda se acerca igual.) */
+.stage:has(> .ventanas) .stage-tools {
+  display: none;
+}
+.ventanas-lado {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(380px, 31%);
+}
+.ventanas-lado.is-der {
+  left: auto;
+  right: 16px;
+}
+.panel.ventana {
+  position: static;
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 0;
+  max-height: none;
+  transform: none;
+  pointer-events: auto;
+  border: 0;
+  box-shadow:
+    0 0 0 2px #0b0914,
+    0 0 0 3px rgb(254 174 52 / 0.55),
+    0 10px 30px #0008;
+  animation: ventana 0.16s ease-out;
+}
+[data-estilo='cristal'] .panel.ventana {
+  background: rgb(17 14 28 / 0.9);
+}
+@keyframes ventana {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.panel.ventana.is-abajo {
+  flex: none;
+  margin-top: auto;
+}
+.panel.ventana .panel-head {
+  flex: none;
+  margin: 0;
+  padding: 4px 6px 4px 16px;
+}
+.panel.ventana .panel-back {
+  margin-left: -8px;
+}
+.panel.ventana .panel-body {
+  padding: 16px;
+  scrollbar-width: thin;
+}
+.ventana .palomar {
+  gap: 16px;
+}
+.ventana .palomar-pie {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.palomar .palomar-mas .palomar-bloque,
+.ventana.is-sola .palomar > .palomar-bloque {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.palomar .palomar-mas .palomar-bloque {
+  width: 100%;
+}
+.palomar-mas .palomar-bloque > h3,
+.ventana.is-sola .palomar > .palomar-bloque > h3 > :not(small) {
+  display: none;
+}
+.ventana.is-sola .palomar > .palomar-bloque > h3 {
+  justify-content: flex-end;
+}
+.ventana.is-sola .palomar > .palomar-bloque > h3:not(:has(> small)) {
+  display: none;
+}
+.carteles {
+  visibility: hidden;
+}
+.carteles.is-puesto {
+  visibility: visible;
+}
+.carteles button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  font: 400 var(--t-s) / 1 var(--pixel);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #ead4aa;
+  pointer-events: auto;
+  cursor: pointer;
+  background: #3e2731;
+  border: 0;
+  box-shadow:
+    0 0 0 2px #181425,
+    0 0 0 4px #733e39,
+    0 5px 0 4px #0006;
+}
+.carteles button:hover {
+  color: #fff;
+  background: #733e39;
+}
+.carteles button.is-on {
+  color: #262b44;
+  background: var(--gold);
+}
+.carteles button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 5px;
+}
+/* (Las dos cadenas de las que cuelga.) */
+.carteles button::before,
+.carteles button::after {
+  position: absolute;
+  top: -14px;
+  width: 2px;
+  height: 10px;
+  content: '';
+  background: #8b9bb4;
+}
+.carteles button::before {
+  left: 16px;
+}
+.carteles button::after {
+  right: 16px;
+}
+.carteles b {
+  padding: 3px 5px;
+  font-weight: 400;
+  color: #fff;
+  background: #e43b44;
 }

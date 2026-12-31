@@ -12,6 +12,7 @@ import { copia } from '../duelo/Codigo';
 import { LARGO_APODO, amigos } from '../platform/amigos';
 import { t } from '../textos';
 import type { GameState } from '../core/model';
+import { Bloque, Plegado } from './Bloque';
 import { useAvisoJuntos, type Abre } from './Juntos';
 import { useAvisoPractica } from './Practicar';
 import { useAvisoPendiente } from './RetoPendiente';
@@ -57,7 +58,7 @@ export function PonApodo({ onHecho }: { onHecho?: () => void }) {
   const [x, setX] = useState(amigos.apodo);
   return (
     <form
-      class="palomar-caja"
+      class="palomar-bloque"
       onSubmit={(e) => {
         e.preventDefault();
         amigos.ponApodo(x);
@@ -95,12 +96,11 @@ export function PonApodo({ onHecho }: { onHecho?: () => void }) {
 export function Peticiones() {
   if (!amigos.apodo || !amigos.piden.length) return null;
   return (
-    <section>
-      <h3>{t('palomar.amistad.piden')}</h3>
+    <Bloque icono="pata" titulo={t('palomar.amistad.piden')} aviso>
       {amigos.lleno && <p>{t('duelo.amigos.llena', { max: MAX_AMIGOS })}</p>}
       {amigos.piden.map((q) => (
-        <div key={q.id} class="palomar-caja">
-          <b>{t('palomar.amistad.quiere', { quien: conCasa(q.nombre, q.casa) })}</b>
+        <div key={q.id} class="palomar-pideme">
+          <b>{conCasa(q.nombre, q.casa)}</b>
           <div class="palomar-botones">
             <button
               class="btn btn-wood"
@@ -120,7 +120,7 @@ export function Peticiones() {
           </div>
         </div>
       ))}
-    </section>
+    </Bloque>
   );
 }
 
@@ -136,8 +136,7 @@ export function PideAmistad() {
   // (Con cinco letras es el de una sala de duelo.)
   const deDuelo = !!leeCodigo(x);
   return (
-    <section>
-      <h3>{t('palomar.amistad.con_el_suyo')}</h3>
+    <Bloque icono="mano" titulo={t('palomar.amistad.con_el_suyo')}>
       {amigos.invita?.codigo && (
         <p class="palomar-aviso">
           {amigos.invita.nombre
@@ -187,7 +186,7 @@ export function PideAmistad() {
           })}
         </small>
       )}
-    </section>
+    </Bloque>
   );
 }
 
@@ -214,9 +213,8 @@ export function TuCodigo({ casa }: { casa: string }) {
     </button>
   );
   return (
-    <section>
-      <h3>{t('palomar.amistad.tuyo')}</h3>
-      <p>{t('palomar.amistad.tuyo_que', { quien: conCasa(apodo, casa) })}</p>
+    <Bloque icono="letter" titulo={t('palomar.amistad.tuyo')}>
+      <small>{t('palomar.amistad.tuyo_que', { quien: conCasa(apodo, casa) })}</small>
       {codigo ? (
         <output class="palomar-codigo" aria-label={[...codigo].join(' ')}>
           {escribeFijo(codigo)}
@@ -260,15 +258,17 @@ export function TuCodigo({ casa }: { casa: string }) {
           )}
         </div>
       )}
-      <div class="palomar-botones">
-        <button class="btn btn-wood" onClick={() => setEdita(true)}>
-          {t('palomar.amistad.cambia')}
-        </button>
-        {dudoso('otro', () => amigos.otroCodigo())}
-        {dudoso('borra', () => amigos.borraCodigo())}
-      </div>
-      {seguro && <small>{t(`palomar.amistad.${seguro}_que`)}</small>}
-    </section>
+      <Plegado titulo={t('palomar.amistad.ajusta')}>
+        <div class="palomar-botones">
+          <button class="btn btn-wood" onClick={() => setEdita(true)}>
+            {t('palomar.amistad.cambia')}
+          </button>
+          {dudoso('otro', () => amigos.otroCodigo())}
+          {dudoso('borra', () => amigos.borraCodigo())}
+        </div>
+        {seguro && <small>{t(`palomar.amistad.${seguro}_que`)}</small>}
+      </Plegado>
+    </Bloque>
   );
 }
 

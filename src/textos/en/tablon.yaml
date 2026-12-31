@@ -106,6 +106,17 @@ bots:
   ranas:
     nombre: "The Friends of the Frogs"
     historia: "They went into the marsh to hunt them and came out with the guild papers signed. Nobody knows who by."
+ven:
+  titulo: "What they see of you"
+  cifras: "Your figures this month"
+  cifras_si: "Your friends see them on the board, with your crest and rank."
+  cifras_no: "Your friends can't see them yet. They'd be on the board, with your crest and rank."
+  muestra: "Show"
+  noticias: "Your news"
+  noticias_si: "Your friends read it in their gazette, and you can toast theirs."
+  noticias_no: "The biggest news from your tavern, in your friends' gazette. They'll also see you on the board, and you'll be able to toast theirs."
+  cuenta: "Share"
+  deja: "Stop"
 privado:
   resumen: "What is kept about you"
   no_te_ven: "Your friends can't see how you're doing yet."
@@ -113,6 +124,7 @@ privado:
   sal: "Let my friends see me"
   borra: "Delete my data"
   seguro: "Are you sure?"
+  borra_seguro: "Delete your data? Tap again"
   borrado: "Deleted. The board won't send anything else."
 nombre: "The {como} {que}{hay, select, si { {lugar}} other {}}"
 piezas_que:

@@ -50,6 +50,7 @@ export function EligeEquipo({
   real,
   onCambia,
   quieto,
+  enBloque,
 }: {
   /** Los elegidos, con la ficha calculada. */
   heroes: readonly Elegido[];
@@ -58,10 +59,13 @@ export function EligeEquipo({
   onCambia: (h: Elegido[]) => void;
   /** Ya ha dicho que está listo: no se toca. */
   quieto: boolean;
+  /** En un bloque de El Palomar, con su título: con el equipo lleno, los demás héroes se abren aparte. */
+  enBloque?: boolean;
 }) {
   const lleno = heroes.length >= POR_BANDO;
   /** El que se mira (igualados, de entrada el primero: hay que elegirle cosas). */
   const [mira, setMira] = useState<string | null>(null);
+  const [cambia, setCambia] = useState(false);
   const clave = (h: Elegido) => h.quien?.id ?? h.cls;
   const visto = heroes.findIndex((h) => clave(h) === mira);
   const i = visto < 0 && !real && !quieto && heroes.length ? 0 : visto;
@@ -122,13 +126,11 @@ export function EligeEquipo({
   const suyo = h && suyos.find((x) => x.id === h.quien?.id);
   return (
     <section class="duelo-elige" aria-label={t('duelo.sala.tu_equipo')}>
-      <h2>
-        {t('duelo.sala.tu_equipo')}{' '}
-        <small>{t('duelo.sala.cuantos', { n: heroes.length, max: POR_BANDO })}</small>
-        {real && heroes.length > 0 && (
-          <EtiquetaPoder n={poderEquipo(heroes)} cuantos={heroes.length} />
-        )}
-      </h2>
+      {!enBloque && (
+        <h2>
+          {t('duelo.sala.tu_equipo')} <CuantoEquipo heroes={heroes} real={real} />
+        </h2>
+      )}
       <ul class="duelo-puestos">
         {Array.from({ length: POR_BANDO }, (_, k) => {
           const x = heroes[k];
@@ -196,7 +198,13 @@ export function EligeEquipo({
       ) : (
         heroes.length > 0 && <p class="duelo-pista">{t('duelo.sala.toca')}</p>
       )}
+      {enBloque && (lleno || cambia) && (
+        <button class="btn btn-wood" aria-expanded={cambia} onClick={() => setCambia(!cambia)}>
+          {t(cambia ? 'duelo.sala.hecho' : 'duelo.sala.cambia')}
+        </button>
+      )}
       {!quieto &&
+        (!enBloque || !lleno || cambia) &&
         (suyos.length > 0 ? (
           <>
             <h3>
@@ -220,6 +228,18 @@ export function EligeEquipo({
           dePrueba
         ))}
     </section>
+  );
+}
+
+/** Cuántos van y, con todo, el Poder que suman. */
+export function CuantoEquipo({ heroes, real }: { heroes: readonly Elegido[]; real: boolean }) {
+  return (
+    <>
+      <small>{t('duelo.sala.cuantos', { n: heroes.length, max: POR_BANDO })}</small>
+      {real && heroes.length > 0 && (
+        <EtiquetaPoder n={poderEquipo(heroes)} cuantos={heroes.length} />
+      )}
+    </>
   );
 }
 

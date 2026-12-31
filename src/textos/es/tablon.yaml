@@ -112,6 +112,18 @@ bots:
   ranas:
     nombre: "Los Amigos de las Ranas"
     historia: "Entraron en el pantano a cazarlas y salieron con los papeles del gremio firmados. Nadie sabe por quién."
+# Qué comparte con sus amigos (ui/QueVen.tsx). Los botones, de una palabra: lo que cuentan va a su izquierda.
+ven:
+  titulo: "Qué ven de ti"
+  cifras: "Tus cifras del mes"
+  cifras_si: "Tus amigos las ven en el tablón, con tu escudo y tu rango."
+  cifras_no: "Tus amigos aún no las ven. Saldrían en el tablón, con tu escudo y tu rango."
+  muestra: "Mostrar"
+  noticias: "Tus noticias"
+  noticias_si: "Tus amigos las leen en su gaceta, y puedes brindar por las suyas."
+  noticias_no: "Lo más sonado de tu taberna, en la gaceta de tus amigos. Con eso te ven también en el tablón, y podrás brindar por lo suyo."
+  cuenta: "Contar"
+  deja: "Dejarlo"
 privado:
   # Plegado, una vez que ya se muestra.
   resumen: "Qué se guarda de ti"
@@ -120,6 +132,8 @@ privado:
   sal: "Que me vean mis amigos"
   borra: "Borrar mis datos"
   seguro: "¿Seguro?"
+  # En «Qué ven de ti».
+  borra_seguro: "¿Borrar tus datos? Toca otra vez"
   borrado: "Borrado. El tablón ya no manda nada más."
 # Los nombres por piezas: «El Jarro Errante de la Colina». Las listas, igual de largas en todos los idiomas
 # (el puente guarda la posición) y solo se añade al final. En español, «como» no cambia con el género.

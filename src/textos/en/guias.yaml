@@ -296,7 +296,7 @@ palomar:
     texto: "A lit nest means your friend is playing. Tap it to challenge them to a duel."
   gaceta:
     titulo: "The gazette"
-    texto: "With the first upgrade, a raven brings news of your friends: bosses, raids, promotions… Tap “Cheers!” to toast one. Nothing is told about you until you tap “Share my news”."
+    texto: "With the first upgrade, a raven brings news of your friends: bosses, raids, promotions… Tap “Cheers!” to toast one. Nothing is told about you until you tap “Share”."
   visita:
     titulo: "Visit your friends"
     texto: "Tap a friend's nest and choose which hero goes. If your friend is away, you'll see their tavern as they left it. Yours waits meanwhile."

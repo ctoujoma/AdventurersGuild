@@ -15,6 +15,7 @@ import { visitas, type Paquete } from '../platform/visitas';
 import { t } from '../textos';
 import { memo } from '../world/rooms/memo';
 import { cosas } from '../world/rooms/palomar/aves';
+import { Bloque } from './Bloque';
 import { BufferImage } from './BufferImage';
 import { nombreDe } from './Envios';
 import { ItemImage, itemProps } from './ItemImage';
@@ -86,8 +87,7 @@ export function Regala({ game, amigo: a }: { game: GameState; amigo: Amigo }) {
       : t('visitas.regalo.sin_jarras', { hay: Math.floor(game.beer) });
   const why = amigos.conVisitas ? falta : t('visitas.hoja.sin_red');
   return (
-    <section class="palomar-bloque">
-      <h3>{t('visitas.regalo.titulo')}</h3>
+    <Bloque icono="cofre" titulo={t('visitas.regalo.titulo')}>
       {hoy ? (
         <small>{t('visitas.regalo.hoy')}</small>
       ) : (
@@ -146,7 +146,7 @@ export function Regala({ game, amigo: a }: { game: GameState; amigo: Amigo }) {
           </small>
         </>
       )}
-    </section>
+    </Bloque>
   );
 }
 
@@ -164,7 +164,7 @@ export function Llegado({
 }) {
   const veto = vetoRegalo(game, x.r);
   return (
-    <section class="palomar-bloque">
+    <section class="palomar-bloque is-aviso">
       <div class="palomar-lado">
         <Dibujo r={x.r} />
         <span class="palomar-que">

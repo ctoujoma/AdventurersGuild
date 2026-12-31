@@ -1,6 +1,6 @@
 /**
  * La gaceta, en la posta de El Palomar (encima del tablón): lo más sonado de cada amigo, un número al día.
- * La trae Carbón: sin él, se ofrece traerlo. Contar lo propio (y con ello brindar) se acepta aparte.
+ * La trae Carbón: sin él, se ofrece traerlo. Contar lo propio (y con ello brindar) se acepta en `ui/QueVen.tsx`.
  */
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio/audio';
@@ -22,14 +22,9 @@ import {
   type Linea,
   type Numero,
 } from '../platform/gaceta';
-import {
-  callaGaceta,
-  guardaPreferencias,
-  mandaTablon,
-  miraGaceta,
-  preferencias,
-} from '../platform/tablon';
+import { mandaTablon, miraGaceta, preferencias } from '../platform/tablon';
 import { currentLang, list, t } from '../textos';
+import { Bloque } from '../ui/Bloque';
 import { BufferImage } from '../ui/BufferImage';
 import { Icon, type IconName } from '../ui/icons';
 import { cuenta, porLoDe, seCuenta } from './noticias';
@@ -60,57 +55,36 @@ function Carbon() {
   return <BufferImage buf={buf} scale={3} class="gaceta-carbon" />;
 }
 
-export function Gaceta({
-  game,
-  onAct,
-  onCuenta,
-}: {
-  game: GameState;
-  onAct: (a: Action) => void;
-  /** Ha cambiado lo que se manda (el tablón lo enseña). */
-  onCuenta: () => void;
-}) {
+export function Gaceta({ game, onAct }: { game: GameState; onAct: (a: Action) => void }) {
   useGaceta();
-  const [mal, setMal] = useState(false);
   // Al abrir, los brindis al día (sin red, los últimos que se supieron).
   useEffect(() => {
     if (customOf(game).raven && amigos.lista.length)
       void miraGaceta(game).then(cuentaBrindis, () => {});
   }, []);
   const si = preferencias().cuenta;
-  const acepta = () => {
-    guardaPreferencias({ ...preferencias(), cuenta: true, sale: true });
-    onCuenta();
-    void mandaTablon(game, true);
-  };
-  const deja = () =>
-    callaGaceta().then(
-      () => setMal(false),
-      () => setMal(true),
-    );
 
   if (!customOf(game).raven) {
     const faltan = RAVEN_PRICE - game.gold;
     return (
-      <section class="gaceta-falta">
-        <Carbon />
-        <div>
-          <h3>{t('gaceta.titulo')}</h3>
-          <p>{t('gaceta.falta.que')}</p>
-          <button
-            class="btn btn-gold"
-            disabled={faltan > 0}
-            aria-label={t('gaceta.falta.por', { coste: RAVEN_PRICE })}
-            onClick={() => {
-              audio.play('coin');
-              onAct({ type: 'buyRaven' });
-            }}
-          >
-            {t('gaceta.falta.trae')} <Icon name="coin" size={12} /> {RAVEN_PRICE}
-          </button>
-          {faltan > 0 && <small>{t('gaceta.falta.pobre', { n: faltan })}</small>}
+      <Bloque icono="pergamino" titulo={t('gaceta.titulo')}>
+        <div class="palomar-lado">
+          <Carbon />
+          <small>{t('gaceta.falta.que')}</small>
         </div>
-      </section>
+        <button
+          class="btn btn-wood"
+          disabled={faltan > 0}
+          aria-label={t('gaceta.falta.por', { coste: RAVEN_PRICE })}
+          onClick={() => {
+            audio.play('coin');
+            onAct({ type: 'buyRaven' });
+          }}
+        >
+          {t('gaceta.falta.trae')} <Icon name="coin" size={12} /> {RAVEN_PRICE}
+        </button>
+        {faltan > 0 && <small>{t('gaceta.falta.pobre', { n: faltan })}</small>}
+      </Bloque>
     );
   }
   const hay = numeros();
@@ -119,35 +93,17 @@ export function Gaceta({
       {hay.length ? (
         <Pliego hay={hay} brindo={si} onBrinda={() => void mandaTablon(game, true)} />
       ) : (
-        <section class="gaceta-falta">
-          <Carbon />
-          <div>
-            <h3>{t('gaceta.titulo')}</h3>
-            <p>{t(amigos.lista.length ? 'gaceta.vacia' : 'gaceta.sin_amigos')}</p>
+        <Bloque icono="pergamino" titulo={t('gaceta.titulo')}>
+          <div class="palomar-lado">
+            <Carbon />
+            <small>{t(amigos.lista.length ? 'gaceta.vacia' : 'gaceta.sin_amigos')}</small>
           </div>
-        </section>
+        </Bloque>
       )}
-      {!si ? (
-        amigos.lista.length > 0 && (
-          <section class="palomar-aviso">
-            <h3>{t('gaceta.tuyo.titulo')}</h3>
-            <p>{t('gaceta.tuyo.que')}</p>
-            <button class="btn btn-gold" onClick={acepta}>
-              {t('gaceta.tuyo.si')}
-            </button>
-          </section>
-        )
-      ) : (
-        <section class="gaceta-mio">
-          <h3>{t('gaceta.tuyo.leen')}</h3>
+      {si && (
+        <Bloque icono="jarra" titulo={t('gaceta.tuyo.leen')}>
           <Mias game={game} />
-          <p>
-            <button class="linklike" onClick={() => void deja()}>
-              {t('gaceta.tuyo.deja')}
-            </button>
-            {mal && <span role="status"> {t('tablon.fallo')}</span>}
-          </p>
-        </section>
+        </Bloque>
       )}
     </>
   );
@@ -156,9 +112,9 @@ export function Gaceta({
 /** Lo tuyo, como lo leen tus amigos, con los brindis que lleva. */
 function Mias({ game }: { game: GameState }) {
   const mias = misNoticias(game).filter(seCuenta);
-  if (!mias.length) return <p>{t('gaceta.tuyo.nada')}</p>;
+  if (!mias.length) return <small>{t('gaceta.tuyo.nada')}</small>;
   return (
-    <ul>
+    <ul class="gaceta-mio">
       {mias.map((x) => {
         const van = brindanPor(x);
         return (

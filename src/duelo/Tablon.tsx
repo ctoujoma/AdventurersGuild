@@ -151,7 +151,23 @@ const dePuesto = (p: Puesto): Linea => {
   };
 };
 
-export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: string }) {
+/** El mes de la temporada y lo que queda: «Diciembre · queda 1 día». */
+export function mesTablon(): string {
+  const mes = mesDe(Date.now());
+  const dias = Math.floor((empieza(mes, 1) - Date.now()) / 86_400_000);
+  return `${nombreMes(mes)} · ${t('tablon.quedan', { dias })}`;
+}
+
+export function Tablon({
+  juego,
+  nombre,
+  onPref,
+}: {
+  juego: GameState | null;
+  nombre: string;
+  /** En su bloque de El Palomar, que ya pone el título y, aparte, lo que se comparte (`ui/QueVen.tsx`). */
+  onPref?: () => void;
+}) {
   useAmigos();
   const [pestana, setPestana] = useState<'amigos' | 'comarca'>('amigos');
   const [cual, setCual] = useState<Cual>('fama');
@@ -193,6 +209,7 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
     guardaPreferencias(p);
     setPref(p);
     setBorrado(null);
+    onPref?.();
   };
 
   /** La cifra que enseña la lista. */
@@ -275,10 +292,12 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
 
   return (
     <section class="tablon">
-      <p class="tablon-mes">
-        {t('tablon.temporada', { mes: nombreMes(mes) })}{' '}
-        <small>{t('tablon.quedan', { dias })}</small>
-      </p>
+      {!onPref && (
+        <p class="tablon-mes">
+          {t('tablon.temporada', { mes: nombreMes(mes) })}{' '}
+          <small>{t('tablon.quedan', { dias })}</small>
+        </p>
+      )}
       <div class="tablon-quienes" role="tablist">
         {(['amigos', 'comarca'] as const).map((p) => (
           <button key={p} role="tab" aria-selected={pestana === p} onClick={() => setPestana(p)}>
@@ -335,7 +354,7 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
           <Lista lineas={pasado.map(dePuesto)} />
         </>
       )}
-      {juego && (pref.sale || (pestana === 'amigos' && amigos.lista.length > 0)) && (
+      {!onPref && juego && (pref.sale || (pestana === 'amigos' && amigos.lista.length > 0)) && (
         <Privado
           sale={pref.sale}
           onSale={() => cambia({ sale: true })}
