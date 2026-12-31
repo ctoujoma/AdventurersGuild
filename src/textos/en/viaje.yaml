@@ -61,6 +61,7 @@ trabajo:
     - "They close ranks and advance."
 enemigos:
   lobos: "wolves"
+  lobo_grande: "a big wolf"
   jabali: "a wild boar"
   oso: "a bear"
   osos: "bears"

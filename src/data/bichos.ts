@@ -10,6 +10,7 @@ import type { FoeKind } from './journey';
 
 export type BichoId =
   | 'lobos'
+  | 'lobo_grande'
   | 'jabali'
   | 'oso'
   | 'osos'
@@ -52,6 +53,8 @@ const bicho = (
 
 export const BICHOS: Readonly<Record<BichoId, Bicho>> = {
   lobos: bicho('bestia', 'bestia', 'lobos', 2, 3),
+  // (Uno normal: el enorme se parece demasiado al jefe de Hondogrís.)
+  lobo_grande: bicho('bestia', 'bestia', 'lobos', 1),
   jabali: bicho('bestia', 'jabali', 'jabali_monte', 1),
   oso: bicho('bestia', 'bestia', 'oso', 1),
   // (Dos: con más, en el móvil se salen de la escena.)
@@ -87,7 +90,7 @@ export const AMENAZA_BICHO: Readonly<Record<QuestType, readonly (BichoId | null)
     'oso',
     'jabali',
     'lobos',
-    'lobo_enorme',
+    'lobo_grande',
     'trol',
     'oso_pardo',
     'huargos',

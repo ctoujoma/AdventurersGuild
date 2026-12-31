@@ -64,6 +64,7 @@ trabajo:
     - "Se cierran en formación y avanzan."
 enemigos:
   lobos: "lobos"
+  lobo_grande: "un lobo grande"
   jabali: "un jabalí"
   oso: "un oso"
   osos: "unos osos"

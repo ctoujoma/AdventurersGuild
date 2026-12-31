@@ -34,7 +34,7 @@ plantillas:
       - "a bad-tempered bear"
       - "a boar the size of a cart"
       - "a wolf pack"
-      - "a wolf the size of a colt"
+      - "a big wolf"
       - "a bridge troll"
       - "a brown bear with an arrow stuck in it"
       - "a pair of wargs"
@@ -124,7 +124,7 @@ plantillas:
     amenazas:
       - "some bored guards"
       - "some ancient traps"
-      - "some half-tamed wolves"
+      - "some confused wolves"
       - "a dwarven lock"
       - "a thief very jealous of his things"
       - "a family of bears"

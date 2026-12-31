@@ -1117,7 +1117,7 @@ la tabla):
   **Cada encargo, con el enemigo de su texto** (30 dic, usuario; hecho en la rama, sin PR): `src/data/bichos.ts` apunta el
   de cada amenaza, y `bichoOf` (`core/journey.ts`) lo da para la hoja, la pelea y la tira. Antes se buscaban palabras sueltas
   y uno de cada cuatro con pelea segura salía cambiado. Los orcos pasan a trasgos (usuario); grifo, perro y gato, a lobos y
-  ratas (textos por aprobar). Medido con las mismas 14.000 salidas (niveles 1–15): se gana el 95,7 % (antes 95,6) y, en las
+  ratas («un lobo grande», uno normal, y «unos lobos despistados»: nada de lobos gigantes en los textos, que hay un jefe así). Medido con las mismas 14.000 salidas (niveles 1–15): se gana el 95,7 % (antes 95,6) y, en las
   igualadas, el 69,1 (antes 67,7).
   **Murciélagos y avispas** (31 dic, usuario: valen; hecho en la rama): en los encargos y en las expediciones. Avispas: bosque,
   sierra y marismas. Murciélagos: bosque y ruinas, solo al alba, al caer la tarde y de noche (`Rival.oscuro`), y en las cuevas

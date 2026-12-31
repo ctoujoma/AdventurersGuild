@@ -40,7 +40,7 @@ plantillas:
       - "un oso con mal genio"
       - "un jabalí del tamaño de un carro"
       - "una manada de lobos"
-      - "un lobo del tamaño de un potro"
+      - "un lobo grande"
       - "un trol de puente"
       - "un oso pardo con una flecha clavada"
       - "una pareja de wargos"
@@ -130,7 +130,7 @@ plantillas:
     amenazas:
       - "unos guardias aburridos"
       - "unas trampas antiguas"
-      - "unos lobos medio amansados"
+      - "unos lobos despistados"
       - "un cerrojo enano"
       - "un ladrón muy celoso de lo suyo"
       - "una familia de osos"

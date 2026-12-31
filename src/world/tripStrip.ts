@@ -54,6 +54,7 @@ export type FoesOf = Pick<Journey, 'seed' | 'foe' | 'wet'> &
 /** El dibujo de cada enemigo de los encargos (`data/bichos.ts`), calcado, como en su expedición. */
 const BICHO_ART: Record<BichoId, (j: FoesOf, i: number) => FoeArt> = {
   lobos: () => expFoeArt('bosque', 0).art,
+  lobo_grande: () => expFoeArt('bosque', 0).art,
   jabali: () => expFoeArt('bosque', 1).art,
   oso: () => expFoeArt('bosque', 2).art,
   osos: () => expFoeArt('bosque', 2).art,
