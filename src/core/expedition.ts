@@ -90,7 +90,7 @@ import { heroUnit, setupCombat, type CombatSetup, type Order } from './combat';
 import { fightChance, pideUnits, poderFicha } from './poder';
 import { applyFight, deathOf, duelo, setLife } from './applyFight';
 import { descubreGafe } from './ficha';
-import { acechanAt, expFoes, expRival, guardianOf, minionsAt } from '../data/rivales';
+import { acechanAt, expCueva, expFoes, expRival, guardianOf, minionsAt } from '../data/rivales';
 import { fightRoster } from './chains';
 import { generateHero } from './generate';
 import { replayCombat } from './motor';
@@ -160,10 +160,10 @@ export const HEADING_MATS: Record<Heading, readonly Material[]> = {
 
 /** Qué familia de enemigos dibujar para cada uno de `expediciones.enemigos.<rumbo>`. */
 export const HEADING_FOES: Partial<Record<Heading, readonly FoeKind[]>> = {
-  bosque: ['bestia', 'bestia', 'bestia', 'bestia', 'grande'],
-  sierra: ['bestia', 'trasgo', 'bestia', 'grande'],
-  marismas: ['alimana', 'muerto', 'bandido', 'alimana', 'muerto', 'grande'],
-  ruinas: ['muerto', 'bandido', 'alimana', 'grande'],
+  bosque: ['bestia', 'bestia', 'bestia', 'bestia', 'grande', 'alimana', 'alimana'],
+  sierra: ['bestia', 'trasgo', 'bestia', 'grande', 'alimana'],
+  marismas: ['alimana', 'muerto', 'bandido', 'alimana', 'muerto', 'grande', 'alimana'],
+  ruinas: ['muerto', 'bandido', 'alimana', 'grande', 'alimana'],
 };
 
 /** El tiempo que puede hacer en cada rumbo y lo probable que es cada día (si no, claro). */
@@ -776,7 +776,9 @@ function find(e: Expedition, rng: Rng, dist: number, who: Hero): void {
 function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEvent[]): void {
   // Uno de los grandes del rumbo (puede haber varios: usuario, 29 de noviembre) o de los demás.
   const big = rng.chance(EXP_BIG_SHARE);
-  const foe = rng.pick(expFoes(e.heading, big));
+  // (Los murciélagos, solo a primera y a última hora de marcha: nunca a pleno sol.)
+  const hod = Math.floor(((e.from + e.hours * HOUR) % DAY_SECONDS) / HOUR);
+  const foe = rng.pick(expFoes(e.heading, big, hod > 1 && hod < EXP_CAMP - 2));
   // Un grande, a veces, se ve de lejos: se paran y esperan a que digas (B11).
   if (!e.turn && big && rng.chance(EXP_BOSS_SEEN)) {
     raise(s, e, 'jefe', news, undefined, foe);
@@ -801,10 +803,10 @@ function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEv
  * uno solo.
  */
 export const EXP_FOE_COUNT: Record<Heading, readonly number[]> = {
-  bosque: [3, 1, 1, 1, 1],
-  sierra: [3, 3, 1, 1],
-  marismas: [3, 1, 3, 1, 1, 1],
-  ruinas: [3, 3, 3, 1],
+  bosque: [3, 1, 1, 1, 1, 3, 3],
+  sierra: [3, 3, 1, 1, 3],
+  marismas: [3, 1, 3, 1, 1, 1, 3],
+  ruinas: [3, 3, 3, 1, 3],
 };
 /** El nombre del guardián en ese puesto (0, 1 o 2). */
 export const guardName = (e: Expedition, n = 0): Txt =>
@@ -1675,7 +1677,7 @@ function decide(
       }
       say('mal');
       // Pelean dentro de la cueva (la escena, en la gruta: T3.4).
-      pelean('cueva', 0, 1.1);
+      pelean('cueva', expCueva(e.heading), 1.1);
       return;
     }
     case 'cueva.cuidado':

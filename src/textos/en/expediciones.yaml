@@ -124,11 +124,14 @@ enemigos:
     - "a bear"
     - "a huge wolf"
     - "a troll"
+    - "a swarm of giant wasps"
+    - "some huge bats"
   sierra:
     - "a pack of grey wolves"
     - "a goblin raiding party"
     - "a brown bear"
     - "a snow giant"
+    - "a swarm of giant wasps"
   marismas:
     - "giant leeches"
     - "a drowned one"
@@ -136,11 +139,13 @@ enemigos:
     - "a water snake"
     - "a giant drowned man"
     - "a swamp troll"
+    - "a swarm of giant wasps"
   ruinas:
     - "some skeletons"
     - "some looters"
     - "rats the size of dogs"
     - "a stone golem"
+    - "some huge bats"
 guardianes:
   bosque: "Old Tusk"
   bosque_2: "the Old Boar"

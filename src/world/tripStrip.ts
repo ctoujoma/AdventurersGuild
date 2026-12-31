@@ -28,6 +28,7 @@ import {
   saqueadorArt,
   trolArt,
 } from '../art/expFoes';
+import { avispaArt, murcielagoArt } from '../art/bichos';
 import type { FoeArt } from '../art/foes';
 import { BICHOS, FAMILIA_BICHO, type BichoId } from '../data/bichos';
 import { P } from '../art/palette';
@@ -66,8 +67,8 @@ const BICHO_ART: Record<BichoId, (j: FoesOf, i: number) => FoeArt> = {
   // Cada una de uno de sus tres colores.
   aranas: (j, i) => aranaArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
   limos: (j, i) => limoArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
-  murcielagos: () => expFoeArt('ruinas', 2).art,
-  avispas: (j, i) => aranaArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
+  murcielagos: (j, i) => murcielagoArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
+  avispas: (j, i) => avispaArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
   trasgos: () => expFoeArt('sierra', 1).art,
   // Los bandidos, cada uno con su color.
   saqueadores: (j, i) => saqueadorArt(new Rng(`capa-${j.seed}`).int(0, 3) + i),

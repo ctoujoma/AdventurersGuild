@@ -1119,8 +1119,12 @@ la tabla):
   y uno de cada cuatro con pelea segura salía cambiado. Los orcos pasan a trasgos (usuario); grifo, perro y gato, a lobos y
   ratas (textos por aprobar). Medido con las mismas 14.000 salidas (niveles 1–15): se gana el 95,7 % (antes 95,6) y, en las
   igualadas, el 69,1 (antes 67,7).
-  **Falta:** el dibujo de murciélagos, avispas y espectro (sesión hija «Enemigos que faltan»; mientras, el de ratas, arañas y
-  esqueletos). Al llegar: `BICHO_ART` en `world/tripStrip.ts` y, si gustan, su ficha y su rumbo en las expediciones.
+  **Murciélagos y avispas** (31 dic, usuario: valen; hecho en la rama): en los encargos y en las expediciones. Avispas: bosque,
+  sierra y marismas. Murciélagos: bosque y ruinas, solo al alba, al caer la tarde y de noche (`Rival.oscuro`), y en las cuevas
+  de esos dos rumbos si la entrada sale mal. Medido (1.600 peleas por enemigo y rumbo): murciélagos 65 %, avispas 61 %; los demás,
+  del 55 al 77.
+  **Falta:** el espectro (retocado, espera el visto bueno; irá en sierra, marismas y ruinas; hoy, con el dibujo de los
+  esqueletos) y las cuevas (cuántas, si siempre hay pelea y en qué rumbos: preguntado en la página «Enemigos nuevos»).
 - **Asaltar nosotros** (usuario, 30 dic): bases de bandidos con sus salas y, después, tabernas de amigos; de paso, pulir el
   asalto de hoy. Es la F5 de `encargos/combate.md`. Lo lleva otra sesión, desde la propuesta.
 - **Maestrías de arma:** hechas (PR #440, en `main`). Efectos, ficha

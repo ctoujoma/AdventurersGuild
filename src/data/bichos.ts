@@ -66,9 +66,8 @@ export const BICHOS: Readonly<Record<BichoId, Bicho>> = {
   // Sin ficha propia (no salen en las expediciones): pelean como la culebra, como siempre.
   aranas: bicho('alimana', 'sierpe', 'culebra', 3),
   limos: bicho('alimana', 'sierpe', 'culebra', 3),
-  // Sin dibujo todavía: con el de las ratas y el de las arañas.
-  murcielagos: bicho('alimana', 'bestia', 'ratas', 3),
-  avispas: bicho('alimana', 'sierpe', 'culebra', 3),
+  murcielagos: bicho('alimana', 'bestia', 'murcielagos', 3),
+  avispas: bicho('alimana', 'sierpe', 'avispas', 3),
   trasgos: bicho('trasgo', 'bestia', 'trasgos', 2, 3),
   saqueadores: bicho('bandido', 'bestia', 'saqueadores', 2, 3),
   contrabandistas: bicho('bandido', 'bestia', 'contrabandistas', 2, 3),

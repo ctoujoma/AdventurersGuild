@@ -5,6 +5,7 @@
  * que no había (la culebra de agua, el lobo enorme, el ahogado con algas, el gólem con runas) se
  * hacen aquí. El orden de cada rumbo es el de `expediciones.enemigos.<rumbo>` en los textos.
  */
+import { avispaArt, murcielagoArt } from './bichos';
 import type { Heading } from '../core/model';
 import { guardianOf, type MinionKind } from '../data/rivales';
 import { GUARDIAN_VUELTA_CRECE } from '../core/balance';
@@ -291,6 +292,8 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     }),
     // El trol verde, otro grande del bosque (usuario, 29 de noviembre).
     () => ({ art: trolArt(), count: 1 }),
+    () => volador(avispaArt),
+    () => volador(murcielagoArt),
   ],
   sierra: [
     () => ({
@@ -348,6 +351,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       count: 1,
     }),
     () => ({ art: giganteArt(), count: 1 }),
+    () => volador(avispaArt),
   ],
   marismas: [
     () => ({
@@ -413,6 +417,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     () => ({ art: ahogadoGrandeArt(), count: 1 }),
     // El trol verde, otro grande de las marismas (usuario, 29 de noviembre).
     () => ({ art: trolArt(), count: 1 }),
+    () => volador(avispaArt),
   ],
   ruinas: [
     () => ({
@@ -469,8 +474,14 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       ),
       count: 1,
     }),
+    () => volador(murcielagoArt),
   ],
 };
+
+/** Los que vuelan (`art/bichos.ts`): tres, cada uno de un color. */
+function volador(art: (k?: number) => FoeArt): ExpFoe {
+  return { art: art(), count: 3, looks: [art(0), art(1), art(2)] };
+}
 
 const cache = new Map<string, ExpFoe>();
 

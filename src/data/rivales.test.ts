@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { packUnits } from '../core/combat';
 import { BOSSES } from './bosses';
-import { expFoes, expRival, guardianOf, guardiansOf, minionsAt } from './rivales';
+import { expCueva, expFoes, expRival, guardianOf, guardiansOf, minionsAt } from './rivales';
 
 describe('esbirros de cada jefe', () => {
   it('los guardianes y los grandes traen los suyos con la lejanía; los demás, ninguno', () => {
@@ -48,7 +48,11 @@ describe('esbirros de cada jefe', () => {
   it('puede haber varios grandes por rumbo: el trol, en el bosque y en las marismas', () => {
     expect(expFoes('bosque', true)).toEqual([3, 4]);
     expect(expFoes('marismas', true)).toEqual([4, 5]);
-    expect(expFoes('bosque', false)).toEqual([0, 1, 2]);
+    expect(expFoes('bosque', false)).toEqual([0, 1, 2, 5, 6]);
+    // Los murciélagos, nunca a pleno sol; en las cuevas, ellos (si los hay en ese rumbo).
+    expect(expFoes('bosque', false, true)).toEqual([0, 1, 2, 5]);
+    expect(expRival('ruinas', expCueva('ruinas')).foe).toBe('murcielagos');
+    expect(expCueva('sierra')).toBe(0);
     expect(expRival('bosque', 4).minion).toBe('trasgo');
   });
 

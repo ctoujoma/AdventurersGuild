@@ -29,6 +29,8 @@ export interface Rival {
    * los que van en grupo; el visor dibuja tantos como unidades.
    */
   emboscada?: number;
+  /** Solo sale con poca luz (usuario): al alba, al caer la tarde, de noche o en una cueva. */
+  oscuro?: true;
 }
 
 /** Los enemigos de cada rumbo, en el orden de `expediciones.enemigos.<rumbo>`. */
@@ -40,12 +42,15 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'bestia', foe: 'lobo_enorme', minion: 'lobo', big: true },
     // El trol verde (usuario, 29 de noviembre: otro grande del bosque), con trasgos.
     { engine: 'jabali', foe: 'trol', minion: 'trasgo', big: true },
+    { engine: 'sierpe', foe: 'avispas' },
+    { engine: 'bestia', foe: 'murcielagos', oscuro: true },
   ],
   sierra: [
     { engine: 'bestia', foe: 'lobos_grises', emboscada: 6, acecha: 'lobo_gris_acechador' },
     { engine: 'bestia', foe: 'trasgos', emboscada: 6, acecha: 'trasgo_cuchillero' },
     { engine: 'bestia', foe: 'oso_pardo' },
     { engine: 'jabali', foe: 'gigante', minion: 'trasgo', big: true },
+    { engine: 'sierpe', foe: 'avispas' },
   ],
   marismas: [
     { engine: 'sierpe', foe: 'sanguijuelas', emboscada: 5 },
@@ -56,12 +61,14 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'ahogado', foe: 'ahogado_gigante', minion: 'ahogado', big: true },
     // El trol verde, también en las marismas, con trasgos.
     { engine: 'jabali', foe: 'trol_pantano', minion: 'trasgo', big: true },
+    { engine: 'sierpe', foe: 'avispas' },
   ],
   ruinas: [
     { engine: 'ahogado', foe: 'esqueletos', emboscada: 5 },
     { engine: 'bestia', foe: 'saqueadores', emboscada: 5, acecha: 'degollador' },
     { engine: 'bestia', foe: 'ratas' },
     { engine: 'jabali', foe: 'golem', minion: 'esqueleto', big: true },
+    { engine: 'bestia', foe: 'murcielagos', oscuro: true },
   ],
 };
 
@@ -157,10 +164,17 @@ export function expRival(heading: Heading, foe: number, guardian: number | null 
   return FOES[heading][foe] ?? { engine: 'bestia', foe: 'lobos' };
 }
 
-/** Los enemigos de un rumbo (sus índices): los grandes (`big`) o los demás. */
-export function expFoes(heading: Heading, big: boolean): number[] {
-  return FOES[heading].flatMap((r, i) => (!!r.big === big ? [i] : []));
+/** Los enemigos de un rumbo (sus índices): los grandes (`big`) o los demás; `sol`, los de pleno día. */
+export function expFoes(heading: Heading, big: boolean, sol = false): number[] {
+  return FOES[heading].flatMap((r, i) => (!!r.big === big && !(sol && r.oscuro) ? [i] : []));
 }
+
+/** Los que salen dentro de una cueva: los de la oscuridad del rumbo o, si no hay, los primeros. */
+export const expCueva = (heading: Heading): number =>
+  Math.max(
+    0,
+    FOES[heading].findIndex((r) => r.oscuro),
+  );
 
 /** Desde qué lejanía (días) trae uno y dos esbirros (los que no los traen siempre). */
 export const MINIONS_FROM = [6, 9] as const;

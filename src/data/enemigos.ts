@@ -129,6 +129,7 @@ const PALO: MoveUse = { id: 'carga', name: 'palo' };
 const DENTELLADA: MoveUse = { id: 'carga', name: 'dentellada' };
 const ABRAZO: MoveUse = { id: 'agarre', name: 'abrazo' };
 const MORDISCO: MoveUse = { id: 'veneno', name: 'mordisco' };
+const AGUIJON: MoveUse = { id: 'veneno', name: 'aguijon' };
 const REGENERA: MoveUse = { id: 'cura', name: 'regenera' };
 const LEVANTA = (max: number): MoveUse => ({ id: 'invocar', name: 'levanta', max });
 const PISOTON: MoveUse = { id: 'pisoton' };
@@ -223,6 +224,10 @@ export const FOES = {
   esqueletos: def('muerto', [], { vida: 1.02, golpe: 1.02, fx: { bloqueo: 0.15 } }),
   saqueadores: def('gente', [], { vida: 0.96, golpe: 0.96, banda: ['maton', 'arquero', 'maton'] }),
   ratas: def('alimana', [MORDISCO], { vida: 0.97, golpe: 0.97, prefer: 'debil' }),
+  // Los que vuelan (usuario, 31 de diciembre): el murciélago muerde a quien pilla; la avispa clava
+  // el aguijón (envenena) a los más débiles.
+  murcielagos: def('alimana', [MORDISCO], { vida: 0.97, golpe: 0.97, prefer: 'azar' }),
+  avispas: def('alimana', [AGUIJON], { vida: 1, golpe: 1, prefer: 'debil' }),
   golem: def('gigante', [PISOTON, { id: 'barrera', name: 'piel_piedra' }], {
     vida: 0.88,
     golpe: 0.88,
