@@ -61,8 +61,15 @@ al último), `rampas` (`enemigo`, `ramp`) y `anims` (`enemigo`, `seq`: todas sus
 
 ## Por código (`src/art/bichos.ts`)
 
-Murciélago, avispa y espectro (tres colores cada uno). Orco no hay: el usuario prefiere usar los trasgos. **A la espera del visto bueno del usuario** (página
-«Enemigos nuevos: a decidir», https://claude.ai/artifact/JgummXX5NJaSes3Ego2tB5): aún no salen en ningún sitio.
+Murciélago, avispa y espectro (tres colores cada uno). Orco no hay: el usuario prefiere usar los trasgos. Página:
+«Enemigos nuevos: a decidir», https://claude.ai/artifact/JgummXX5NJaSes3Ego2tB5. Aún no salen en ningún sitio. Lo que dijo el usuario:
+
+- **Murciélago:** vale. Bosque y ruinas; solo de noche, al anochecer y al amanecer (nunca a pleno sol) o al entrar
+  en cuevas. Quiere más cuevas si hay pocas (las hay: una cada ~15 días de marcha); cuántas y cómo, preguntado.
+- **Avispa:** vale. Bosque, sierra y marismas.
+- **Espectro:** sierra, marismas y ruinas. Los brazos no le gustaron: ahora son garras sueltas (`GARRAS`), sin
+  aprobar aún.
+
 
 - Mismo contrato que los calcados. `bola` da volumen, `pieza` separa con contorno oscuro y cada pose
   es una llamada con sus ángulos y su sitio.

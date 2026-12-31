@@ -709,15 +709,57 @@ const E_W = 80;
 const E_H = 48;
 const E_X = 34;
 
+/** Las garras: colgando, alzadas para herir y lanzadas al frente (`h`, la luz; `m`, medio; `s`, sombra). */
+const GARRAS = {
+  cuelga: [
+    '..mhhm......',
+    '.mhhhhhm....',
+    '.shhhhhhhm..',
+    '..shmshmshm.',
+    '..mh.mh..mh.',
+    '.mh..h...mh.',
+    '.h..mh...h..',
+    '.h..h...mh..',
+    '.s..s...s...',
+  ],
+  alza: [
+    '...h....h...',
+    '..mh...mh...',
+    '..h...mh..h.',
+    '.mh...h..mh.',
+    '.hm..mh..h..',
+    '.hhm.hh.mh..',
+    's.hhmhhmhh..',
+    'mm.shhhhhh..',
+    '.hhhhhhhm...',
+    '..smhhhm....',
+    '....sm......',
+  ],
+  lanza: [
+    '.....mhhhhm..',
+    '...mhhm...hh.',
+    '.mhhm......s.',
+    'mhhhhhhhhhm..',
+    'shhhhm....hh.',
+    '.mhhhhhhm..s.',
+    '..shhm..hhm..',
+    '...hhm....h..',
+    '....hhm...s..',
+    '.....s.......',
+  ],
+} as const;
+
 interface PoseEspectro {
   t: number;
   dx?: number;
   dy?: number;
   /** Cuánto se echa adelante la capucha respecto al bajo. */
   echa?: number;
-  /** Las manos, desde el hombro: la de cerca y la de lejos. */
+  /** Las garras, sueltas en el aire, desde el hombro: la de cerca y la de lejos. */
   mano?: Pt;
   otra?: Pt;
+  /** Cómo tiene las garras. */
+  gesto?: keyof typeof GARRAS;
   /** El alto que le queda (1, de pie; al morir se desploma). */
   alto?: number;
   /** Los ojos: 1, encendidos; 0, apagados. */
@@ -741,45 +783,37 @@ function espectro(c: PielEspectro, p: PoseEspectro): PixelBuffer {
     return cx + echa * u * u + Math.sin(u * 3 + p.t) * (1 - Math.min(1, u)) * 1.6;
   };
   const hombroY = Math.round(cima + 11 * k);
-  const brazo = (m: Pt, lejos: boolean) => {
-    const x0 = eje(hombroY) + (lejos ? 4 : 1);
-    const y0 = hombroY + 1;
-    const [mx, my] = [x0 + m[0], y0 + m[1]];
-    const [px, py] = [mx - x0, my - y0];
-    const l = Math.max(1, Math.hypot(px, py));
-    const [nx, ny] = [-py / l, px / l];
-    pieza(b, (q) => {
-      // La manga, que se abre hacia la mano y cuelga.
-      q.poly(
-        [
-          [x0 - nx * 2, y0 - ny * 2 - 1],
-          [mx - nx * 2, my - ny * 2],
-          [mx - 1, my + 6],
-          [mezcla(x0, mx, 0.55), mezcla(y0, my, 0.55) + 5],
-          [x0 + nx * 2, y0 + ny * 2 + 2],
-        ],
-        (x, y) => tono(c.tela, (lejos ? 0.3 : 0.62) - (y - Math.min(y0, my)) * 0.04, x, y, 0.8),
-      );
-    });
-    // La mano, de hueso, con las garras.
-    const s = m[0] >= 0 ? 1 : -1;
-    pieza(b, (q) => {
-      const h = lejos ? c.hueso[1]! : c.hueso[2]!;
-      const g = lejos ? c.hueso[0]! : c.hueso[1]!;
-      const X = Math.round(mx);
-      const Y = Math.round(my);
-      q.rect(X, Y, 2, 3, g);
-      for (const [j, e] of [
-        [-1, 1],
-        [1, 2],
-        [3, 1],
-      ] as const) {
-        q.line(X + s, Y + j, X + s * (3 + e), Y + j, h);
-        q.set(X + s * (4 + e), Y + j + 1, h);
+  /** Una garra suelta: sin brazo, con un jirón de bruma donde iría la muñeca. */
+  const garra = (m: Pt, lejos: boolean) => {
+    const dib = GARRAS[p.gesto ?? 'cuelga'];
+    const x = Math.round(eje(hombroY) + m[0]);
+    const y = Math.round(hombroY + m[1]);
+    // La bruma, de la muñeca hacia atrás, cada vez más rala.
+    const alza = (p.gesto ?? 'cuelga') === 'alza';
+    for (let i = 0; i < 7; i++) {
+      const [qx, qy] = alza
+        ? [x + 4 - i * 0.5 + Math.sin(p.t + i) * 0.7, y + 11 + i]
+        : [x + 1 - i, y + (p.gesto === 'lanza' ? 4 : 0) - i * 0.3 + Math.sin(p.t + i * 0.8)];
+      const g = i < 3 ? 1 : 0;
+      for (let j = -g; j <= g; j++) {
+        const [X, Y] = [Math.round(qx + (alza ? j : 0)), Math.round(qy + (alza ? 0 : j))];
+        if (i > 1 && (X + Y) % 2) continue;
+        b.set(X, Y, c.tela[Math.max(2, (lejos ? 4 : 5) - (i >> 1))]!);
       }
-    });
+    }
+    pieza(b, (q) =>
+      plantilla(
+        q,
+        dib,
+        lejos
+          ? { h: c.hueso[1]!, m: c.hueso[0]!, s: c.tela[2]! }
+          : { h: c.hueso[2]!, m: c.hueso[1]!, s: c.hueso[0]! },
+        x,
+        y,
+      ),
+    );
   };
-  brazo(p.otra ?? [5, 6], true);
+  garra(p.otra ?? [14, -2], true);
   // La túnica, por filas: estrecha en los hombros, ancha en las caderas y en jirones abajo.
   pieza(
     b,
@@ -858,7 +892,6 @@ function espectro(c: PielEspectro, p: PoseEspectro): PixelBuffer {
       }
     }
   }
-  brazo(p.mano ?? [7, 9], false);
   if (p.zarpa !== undefined) {
     // Tres surcos curvos de luz delante de la mano.
     for (let j = 0; j < 3; j++)
@@ -866,7 +899,7 @@ function espectro(c: PielEspectro, p: PoseEspectro): PixelBuffer {
         const u = i / 59;
         if (u > p.zarpa * 1.6 || u < p.zarpa * 1.6 - 1.1) continue;
         const a = -1.2 + u * 2.2;
-        const r = 13 + j * 4;
+        const r = 17 + j * 4;
         const x = Math.round(cx + 6 + Math.cos(a) * r);
         const y = Math.round(cima + 17 + Math.sin(a) * r);
         const grueso = u > 0.25 && u < 0.75;
@@ -874,6 +907,7 @@ function espectro(c: PielEspectro, p: PoseEspectro): PixelBuffer {
         if (grueso) b.set(x - 1, y, halo);
       }
   }
+  garra(p.mano ?? [9, 10], false);
   return b;
 }
 
@@ -894,7 +928,8 @@ function seVa(img: PixelBuffer, n: number, motas: readonly string[]): PixelBuffe
 
 /**
  * El espectro (muerto que no descansa): una túnica vacía que flota y se deshace en bruma por
- * abajo, con media calavera y dos luces en la capucha. Ondea; alza las garras, se lanza y da un
+ * abajo, con media calavera y dos luces en la capucha. Las garras flotan sueltas, sin brazos
+ * (usuario: los brazos «se ven irreales»). Ondea; alza las garras, se lanza y da un
  * zarpazo de luz; herido, se dobla y se le apagan los ojos; al morir la túnica se desploma y se
  * deshace en motas. `tela`: verdemar, violeta o gris.
  */
@@ -902,29 +937,66 @@ export const espectroArt = porColor(ESPECTROS.length, (k) => {
   const c = ESPECTROS[k]!;
   const e = (p: PoseEspectro) => espectro(c, p);
   const cae = [
-    e({ t: 1, dx: -4, echa: -2, mano: [-8, -2], otra: [6, -7], ojo: 0.4, grita: true }),
-    e({ t: 2, dx: -5, echa: -3, mano: [-9, -4], otra: [6, -9], ojo: 0.4, grita: true, alto: 0.94 }),
-    e({ t: 3, dx: -5, dy: -2, echa: 0, mano: [7, 3], otra: [4, 4], ojo: 0, alto: 0.7 }),
-    e({ t: 4, dx: -4, dy: -3, echa: 2, mano: [8, 2], otra: [7, 1], ojo: 0, alto: 0.45 }),
+    e({
+      t: 1,
+      dx: -4,
+      echa: -2,
+      mano: [-15, 0],
+      otra: [11, -7],
+      gesto: 'alza',
+      ojo: 0.4,
+      grita: true,
+    }),
+    e({
+      t: 2,
+      dx: -5,
+      echa: -3,
+      mano: [-16, 3],
+      otra: [13, -4],
+      gesto: 'alza',
+      ojo: 0.4,
+      alto: 0.94,
+    }),
+    e({ t: 3, dx: -5, dy: -2, echa: 0, mano: [10, 5], otra: [-20, 6], ojo: 0, alto: 0.7 }),
+    e({ t: 4, dx: -4, dy: -3, echa: 2, mano: [13, 2], otra: [-23, 2], ojo: 0, alto: 0.45 }),
   ];
   return arte(
     'muerto',
     'espectro',
     {
+      // Las garras flotan cada una a su aire.
       idle: Array.from({ length: 10 }, (_, i) => {
         const t = (i / 10) * Math.PI * 2;
         const s = Math.sin(t);
         return e({
           t,
           dy: Math.round(1 + s),
-          mano: [7, 9 - Math.round(s)],
-          otra: [6, 6 + Math.round(Math.cos(t))],
+          mano: [9, 10 - Math.round(Math.sin(t + 1) * 1.4)],
+          otra: [14 + Math.round(s * 0.6), -2 + Math.round(Math.cos(t) * 1.4)],
         });
       }),
       windup: [
-        e({ t: 0.5, dx: -1, dy: 1, echa: 0, mano: [-7, 0], otra: [7, 0] }),
-        e({ t: 1.2, dx: -3, dy: 3, echa: -2, mano: [-10, -6], otra: [7, -8], grita: true }),
-        e({ t: 1.8, dx: -3, dy: 3, echa: -2, mano: [-10, -8], otra: [7, -9], grita: true }),
+        e({ t: 0.5, dx: -1, dy: 1, echa: 0, mano: [-15, 2], otra: [12, -5], gesto: 'alza' }),
+        e({
+          t: 1.2,
+          dx: -3,
+          dy: 3,
+          echa: -2,
+          mano: [-18, -6],
+          otra: [11, -9],
+          gesto: 'alza',
+          grita: true,
+        }),
+        e({
+          t: 1.8,
+          dx: -3,
+          dy: 3,
+          echa: -2,
+          mano: [-19, -8],
+          otra: [11, -11],
+          gesto: 'alza',
+          grita: true,
+        }),
       ],
       strike: [
         e({
@@ -932,19 +1004,58 @@ export const espectroArt = porColor(ESPECTROS.length, (k) => {
           dx: 5,
           dy: 1,
           echa: 6,
-          mano: [11, 0],
-          otra: [9, -4],
+          mano: [8, 1],
+          otra: [10, -10],
+          gesto: 'lanza',
           grita: true,
           zarpa: 0.45,
         }),
-        e({ t: 3, dx: 8, dy: 0, echa: 7, mano: [11, 5], otra: [7, 5], grita: true, zarpa: 0.75 }),
-        e({ t: 3.6, dx: 8, dy: 0, echa: 6, mano: [9, 9], otra: [6, 6], zarpa: 1.1 }),
-        e({ t: 4.4, dx: 4, dy: 1, echa: 4, mano: [8, 9], otra: [6, 6] }),
+        e({
+          t: 3,
+          dx: 8,
+          dy: 0,
+          echa: 7,
+          mano: [9, 6],
+          otra: [12, -5],
+          gesto: 'lanza',
+          grita: true,
+          zarpa: 0.75,
+        }),
+        e({
+          t: 3.6,
+          dx: 8,
+          dy: 0,
+          echa: 6,
+          mano: [9, 10],
+          otra: [13, -2],
+          gesto: 'lanza',
+          zarpa: 1.1,
+        }),
+        e({ t: 4.4, dx: 4, dy: 1, echa: 4, mano: [9, 11], otra: [14, -1] }),
       ],
       hurt: [
-        e({ t: 1, dx: -4, echa: -2, mano: [-8, -2], otra: [6, -7], ojo: 0.4, grita: true }),
-        e({ t: 2, dx: -5, dy: 1, echa: -3, mano: [-7, 1], otra: [7, -4], ojo: 0.4, grita: true }),
-        e({ t: 3, dx: -3, dy: 1, echa: 0, mano: [7, 5], otra: [5, 4], ojo: 0.4 }),
+        e({
+          t: 1,
+          dx: -4,
+          echa: -2,
+          mano: [-15, 0],
+          otra: [11, -7],
+          gesto: 'alza',
+          ojo: 0.4,
+          grita: true,
+        }),
+        e({
+          t: 2,
+          dx: -5,
+          dy: 1,
+          echa: -3,
+          mano: [-14, 3],
+          otra: [12, -5],
+          gesto: 'alza',
+          ojo: 0.4,
+          grita: true,
+        }),
+        e({ t: 3, dx: -3, dy: 1, echa: 0, mano: [9, 10], otra: [14, -3], ojo: 0.4 }),
         e({ t: 4, dx: -1, dy: 1 }),
       ],
       down: [...cae, ...seVa(cae[3]!, 4, [c.ojo[0], c.ojo[1], c.tela[6]!])],
