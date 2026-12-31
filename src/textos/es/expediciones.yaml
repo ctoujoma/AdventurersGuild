@@ -294,6 +294,19 @@ expeditionview:
 
 # El diario por días (ui/ExpDiary.tsx): la cabecera de cada día, las chapas de lo encontrado y lo
 # menor plegado.
+# Quien se une por el camino, al tocar su retrato (ui/UnidoCamino.tsx). {con}: los otros {n} que lo quieren.
+unido:
+  toca: "{nombre}, se unió por el camino. {mio, select, si {Lo quieres en tu gremio.} no {No lo quieres en tu gremio.} other {Tócalo si lo quieres en tu gremio.}}{n, plural, =0 {} one { Lo quiere {con}.} other { Lo quieren {con}.}}"
+  atributo:
+    F: "Fuerza"
+    D: "Destreza"
+    M: "Mente"
+  pide: "pide {n}"
+  al_volver: "Al volver decides si se queda en el gremio."
+  quieres: "{sexo, select, f {La} other {Lo}} quieres en tu gremio. {n, plural, =0 {Si alguien más se apunta, se sortea al volver.} one {{con} también: se sortea al volver.} other {{con} también: se sortea al volver.}} Toca otra vez para dejarlo."
+  no_quieres: "No {sexo, select, f {la} other {lo}} quieres en tu gremio. {n, plural, =0 {Si nadie se apunta, se despide.} one {Se apunta {con}.} other {Se apuntan {con}.}} Toca otra vez si cambias de idea."
+  sin_cama: "No te quedan camas: al volver tendría que esperar en la barra."
+  pista: "¿Quieres a {nombre} en tu gremio? Toca su retrato."
 diariodias:
   tiempo:
     claro: "Despejado"

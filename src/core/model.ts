@@ -510,6 +510,8 @@ export interface Expedition {
   mute?: boolean;
   /** Alguien que se les ha unido por el camino (al volver, pide entrar en el gremio). */
   guest?: Hero;
+  /** Los que se han unido después de ese (aparte: un juego de antes solo entiende `guest`). */
+  guests?: Hero[];
   /** Ya les salió el guardián (de partidas de antes: el 1.º; ahora, `guardians`). */
   guardian?: boolean;
   /** Y el segundo (de partidas de antes; ahora, `guardians`). */

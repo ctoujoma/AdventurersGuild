@@ -3,6 +3,8 @@ import { DAY_SECONDS, EXP_CAMP, MAX_CANDIDATES } from './balance';
 import {
   canExpedition,
   canKeepOn,
+  arrive,
+  conUnidos,
   distAt,
   dropBundle,
   expSlots,
@@ -27,7 +29,7 @@ import {
 } from './expedition';
 import { emptyStats } from './feats';
 import { endDay, newGame, reduce, tick } from './game';
-import type { BossFight, Expedition, GameState } from './model';
+import type { BossFight, Expedition, GameState, Hero } from './model';
 import { GEAR } from '../data/items';
 import { tx } from '../textos';
 import { marchNow, replayNow } from '../ui/expedition';
@@ -651,6 +653,40 @@ describe('expediciones: bloque 5 (rumbos, tiempo, pociones y la carta)', () => {
     const log = x?.log ?? s.reports.find((r) => r.exp)!.exp!.log;
     expect(log.some((l) => tx(l.t).startsWith('Acabada la pelea'))).toBe(true);
     expect(s.heroes.find((y) => y.id === h.id)!.hp!).toBeGreaterThan(0);
+  });
+
+  it('se puede unir otro (los dos vuelven), y con dos no sale ninguno más', () => {
+    const s0 = out('otro');
+    const h = (n: number) => ({ ...s0.heroes[1]!, id: `guest${n}`, name: `Nuevo ${n}` });
+    /** Cuántos viajeros se cruzan, en muchos viajes, con esos ya unidos. */
+    const viajeros = (xs: Hero[]) => {
+      let n = 0;
+      for (let i = 0; i < 150; i++) {
+        const s = structuredClone(s0);
+        const e = s.expeditions![0]!;
+        Object.assign(e, { seed: `cruce-${i}`, rations: 200 });
+        conUnidos(e, xs);
+        for (let k = 1; k <= 30 && s.expeditions?.length; k++) {
+          // (Sin peleas perdidas ni bajas: solo importa con quién se cruzan.)
+          for (const x of s.heroes) x.hp = 1;
+          stepExpeditions(s, e.from + k * HOUR);
+          if (e.pending?.kind === 'viajero') n++;
+          delete e.pending;
+          conUnidos(e, xs);
+        }
+      }
+      return n;
+    };
+    const [solo, uno, dos] = [viajeros([]), viajeros([h(1)]), viajeros([h(1), h(2)])];
+    expect(solo).toBeGreaterThan(uno);
+    expect(uno).toBeGreaterThan(0);
+    expect(dos).toBe(0);
+    // Al volver esperan los dos.
+    const e = s0.expeditions![0]!;
+    conUnidos(e, [h(1), h(2)]);
+    expect(marchNow(s0, e).crew.map((c) => c.id)).toEqual([...e.heroIds, 'guest1', 'guest2']);
+    arrive(s0, e, []);
+    expect(s0.joiners?.map((x) => x.id)).toEqual(['guest1', 'guest2']);
   });
 
   it('con un suceso esperando, en el visor están parados', () => {

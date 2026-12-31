@@ -59,6 +59,7 @@ async function dos() {
       fuera: () => c.di({ k: 'juntosFuera', ...en }),
       ya: () => c.di({ k: 'juntosYa', ...en }),
       vota: (voto: string) => c.di({ k: 'juntosVota', ...en, clave: 'puente-5', voto }),
+      quiere: (si: boolean) => c.di({ k: 'juntosQuiere', ...en, heroe: 'h7', si }),
       paso: (v: number, viaje: string, llego?: true, cierra: string[] = []) =>
         c.di({ k: 'juntosPaso', ...en, v, viaje, cierra, llego }),
     });
@@ -302,6 +303,34 @@ describe('expedición con amigos, en el puente', () => {
     expect(leo.va().votaciones[0]!.votos).toEqual(votos);
     await leo.paso(0, 'uno', undefined, ['puente-5']);
     expect(ana.va().votaciones).toEqual([]);
+  });
+
+  it('quién quiere a cada uno que se une: lo ven todos, se puede cambiar y en casa ya no', async () => {
+    const { ana, leo } = await va();
+    expect(ana.va().quieren).toBeUndefined();
+    await ana.quiere(true);
+    await leo.quiere(true);
+    await leo.quiere(false);
+    const quieren = { h7: { [ANA]: true, [LEO]: false } };
+    for (const c of [ana, leo]) expect(c.va().quieren).toEqual(quieren);
+    // El viaje sigue y no se pierde.
+    await leo.paso(0, 'uno');
+    expect(ana.va().quieren).toEqual(quieren);
+    await leo.paso(1, 'fin', true);
+    await leo.quiere(true);
+    expect(leo.va().quieren).toEqual(quieren);
+  });
+
+  it('quien se va a medio viaje sale del sorteo; quien ya ha recogido, no', async () => {
+    const uno = await va();
+    await uno.leo.quiere(true);
+    await uno.leo.fuera();
+    expect(uno.ana.va().quieren).toEqual({ h7: { [LEO]: false } });
+    const dos = await va();
+    await dos.leo.quiere(true);
+    await dos.leo.paso(0, 'fin', true);
+    await dos.leo.fuera();
+    expect(dos.ana.va().quieren).toEqual({ h7: { [LEO]: true } });
   });
 
   it('en casa el reloj se para; cada uno recoge lo suyo y con el último se borra', async () => {

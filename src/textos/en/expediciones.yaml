@@ -264,6 +264,19 @@ expeditionview:
   volver: "Call them home"
   seguir: "Keep exploring"
   retomar: "Turn around: resume the expedition"
+# Whoever joins on the road, when their portrait is tapped. {con}: the other {n} who want them.
+unido:
+  toca: "{nombre}, joined on the road. {mio, select, si {You want them in your guild.} no {You do not want them in your guild.} other {Tap if you want them in your guild.}}{n, plural, =0 {} one { {con} wants them.} other { {con} want them.}}"
+  atributo:
+    F: "Strength"
+    D: "Dexterity"
+    M: "Mind"
+  pide: "asks {n}"
+  al_volver: "When they are back you decide whether they stay in the guild."
+  quieres: "You want {sexo, select, f {her} other {him}} in your guild. {n, plural, =0 {If anyone else signs up, lots are drawn when they are back.} one {So does {con}: lots are drawn when they are back.} other {So do {con}: lots are drawn when they are back.}} Tap again to leave it."
+  no_quieres: "You do not want {sexo, select, f {her} other {him}} in your guild. {n, plural, =0 {If nobody signs up, it is goodbye.} one {{con} signs up.} other {{con} sign up.}} Tap again if you change your mind."
+  sin_cama: "You have no free beds: it would mean waiting at the bar once they are back."
+  pista: "Want {nombre} in your guild? Tap their portrait."
 diariodias:
   tiempo:
     claro: "Clear"

@@ -1229,6 +1229,9 @@ export const EXP_CHOICES = 0.25;
 /** El nido de murciélagos: el botín al ganar (la otra cueva da 2 sin pelear) y si hay algún objeto. */
 export const EXP_NIDO_LOOT = 3;
 export const EXP_NIDO_OBJETO = 0.4;
+/** Cuántos se les pueden unir por el camino, y cuánto baja la suerte de cruzarse con otro por cada uno que ya va. */
+export const EXP_UNIDOS = 2;
+export const EXP_OTRO_UNIDO = 0.35;
 /**
  * Las peleas van con el motor común (`core/combat.ts`): lo que pide la pelea en la escala de los
  * desafíos (la suma del grupo), por este ajuste (medido para que gane lo mismo que la tirada de

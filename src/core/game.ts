@@ -119,7 +119,7 @@ import {
   type Dress,
 } from '../data/custom';
 import { dejaPropina, recogePropina, vuelveDeVisita } from './visita';
-import { parten, recogen, sueltan, type Viaje } from './compartida';
+import { parten, recogen, sueltan, type SeVa, type Viaje } from './compartida';
 import { abreRegalo, mandaRegalo } from './regalo';
 import type { Regalo } from '../../puente/visitas';
 import { daCopa, type Premio } from './temporada';
@@ -362,7 +362,7 @@ export type Action =
   /** (`con`: los que van al final.) */
   | { type: 'compartidaVa'; id: string; con: string }
   | { type: 'compartidaSuelta'; id: string }
-  | { type: 'compartidaRecoge'; id: string; viaje: Viaje; puesto: number; de: number }
+  | { type: 'compartidaRecoge'; id: string; viaje: Viaje; puesto: number; de: number; van: SeVa[] }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
@@ -1712,7 +1712,7 @@ function reduceAction(state: GameState, action: Action): GameState {
       const home =
         action.type === 'compartidaSuelta'
           ? sueltan(s, action.id)
-          : recogen(s, action.id, action.viaje, action.puesto, action.de, news);
+          : recogen(s, action.id, action.viaje, action.puesto, action.de, news, action.van);
       if (action.type === 'compartidaRecoge') bump(s, 'juntos');
       alTajo(s, home, news);
       if (news.length) s.incidentNews = news.map((n) => ({ ...n, k: n.k ?? 'good' }));

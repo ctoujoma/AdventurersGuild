@@ -42,6 +42,7 @@ hoja:
   como_2: "With all of you in the game, a day of travel takes {min, plural, one {# minute} other {# minutes}}. If anyone is missing, a real day."
   como_3: "They may come back hurt, but nobody dies. Whatever they bring is split evenly."
   como_4: "Leftover food and potions go back to each of you according to what you brought."
+  como_5: "If someone joins you on the road, tap their portrait if you want them in your guild: when they are back, lots are drawn among those who do."
 # The table: everyone puts in their own and the rest see it straight away.
 mesa:
   van: "Who's going ({n} of {max})"
@@ -98,8 +99,14 @@ visor:
   espera: "{n, plural, =0 {It'll be decided in a moment.} one {If {con} doesn't answer for a while, it'll be done.} other {If {con} don't answer for a while, it'll be done.}}"
   si: "Agreed"
   "no": "Better not"
+# The report when they are back: who the newcomer leaves with. {n}: how many drew lots.
+informe:
+  te_toca: "{heroe}: you won the draw"
+  con_otro: "{heroe} leaves with {con}{n, plural, =0 {} one {} other { (drawn by lot)}}"
+  se_despide: "{heroe} says goodbye: nobody wanted {sexo, select, f {her} other {him}} in their guild"
 # The notices.
 aviso:
+  se_une: "{heroe} joins the expedition with {con}. Is there room in your guild?"
   invita_que: "{rumbo, select, bosque {To the forest.} sierra {To the mountains.} marismas {To the marshes.} other {To the ruins.}} Each of you chooses who to take and what to bring."
   listos: "You're all ready for the expedition with {con}: you can set off."
   solo_tu: "Only you're missing to set off on the expedition with {con}."

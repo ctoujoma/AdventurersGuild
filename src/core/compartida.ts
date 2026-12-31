@@ -16,10 +16,12 @@ import {
   callBack,
   canKeepOn,
   chooseOption,
+  conUnidos,
   drinkPotion,
   keepOn,
   optionIssue,
   stepExpeditions,
+  unidos,
 } from './expedition';
 import type { ArbolState } from './arboles';
 import { emptyStats } from './feats';
@@ -28,6 +30,7 @@ import { hpOf, setHp } from './health';
 import { botin } from './hilos';
 import type { Material, Mats } from './materials';
 import type {
+  ChipKind,
   Compartida,
   DawnEvent,
   Expedition,
@@ -41,7 +44,7 @@ import type {
 import type { ClassId } from './party';
 import { Rng } from './rng';
 import { EXP_EVENTS } from '../data/expEvents';
-import { msg } from '../textos';
+import { msg, type Txt } from '../textos';
 
 /** Los minutos de un día de viaje con todos jugando: los de la taberna a x1 (el puente lleva el suyo, `DIA_VIVO`). */
 export const DIA_MIN = Math.round(DAY_SECONDS / 60);
@@ -409,6 +412,35 @@ export const diaDe = (v: Viaje) => Math.floor(v.e.hours / EXP_HOURS) + 1;
 
 // ---------- El reparto ----------
 
+/** Quién quiere en su gremio a cada uno de los que se han unido (true), y quién no (false): por héroe y jugador. */
+export type Quieren = Readonly<Record<string, Readonly<Record<string, boolean>>>>;
+/** Con quién se va uno de los que se han unido. */
+export interface SeVa {
+  id: string;
+  /** El puesto de quien se lo queda (null: nadie lo quería). */
+  puesto: number | null;
+  /** Entre cuántos de los que lo querían se ha sorteado (0: no se apuntó nadie, y va entre los que no dijeron nada). */
+  entre: number;
+  /** Cómo se llama quien se lo queda. */
+  con?: string;
+}
+
+/**
+ * Con quién se van los que se han unido: se sortea entre quienes lo quieran. Si no se ha apuntado nadie, entre los
+ * que no han dicho nada; si nadie lo quiere, se despide. Sale lo mismo en los juegos de todos.
+ */
+export function sortea(v: Viaje, gente: readonly string[], quieren: Quieren = {}): SeVa[] {
+  return unidos(v.e).map((h, i) => {
+    const dicen = quieren[h.id] ?? {};
+    const puestos = gente.map((_, p) => p);
+    const si = puestos.filter((p) => dicen[gente[p]!] === true);
+    const van = si.length ? si : puestos.filter((p) => dicen[gente[p]!] === undefined);
+    // (El primero, con el sorteo de siempre: es el que hace un juego de antes.)
+    const rng = new Rng(`${v.e.seed}-invitado${i ? `-${h.id}` : ''}`);
+    return { id: h.id, puesto: van.length ? rng.pick(van) : null, entre: si.length };
+  });
+}
+
 const num = (x: unknown, max: number) => Math.min(max, Math.max(0, Math.floor(Number(x) || 0)));
 const reparte = (n: number, entre: number) => Math.ceil(n / entre);
 
@@ -508,6 +540,11 @@ export function recogen(
   puesto: number,
   de: number,
   news: DawnEvent[],
+  /** Con quién se van los que se han unido. */
+  van: readonly SeVa[] = sortea(
+    v,
+    Array.from({ length: de }, (_, i) => `${i}`),
+  ),
 ): string[] {
   const c = s.compartidas?.find((x) => x.id === id);
   if (!c) return [];
@@ -540,14 +577,32 @@ export function recogen(
       },
     };
   }
-  const { guest, gana: ganado = [], ...e } = v.e;
+  const { gana: ganado = [], ...e } = v.e;
   delete e.fall;
   const n = suyos.length || 1;
   const parte = n / Math.max(1, v.e.heroIds.length);
   const bag = mochila(v, puesto, de, [...new Set(suyos.map((h) => h.cls))]);
   // (Con un nombre suyo en esta partida.)
   for (const it of bag.items ?? []) it.id = `i${s.uid++}`;
-  const bienvenido = guest && new Rng(`${v.e.seed}-invitado`).int(0, de - 1) === puesto;
+  // Los que se unieron: los suyos, a su puerta; de los demás se le cuenta con quién se van.
+  const mas: { t: Txt; k: ChipKind }[] = [];
+  const suyo = (id: string) => van.find((x) => x.id === id);
+  const vienen = unidos(e).filter((h) => {
+    const x = suyo(h.id);
+    const p = { heroe: h.name, sexo: h.sex, con: x?.con ?? '?', n: x?.entre ?? 0 };
+    const mio = x?.puesto === puesto;
+    if (!mio)
+      mas.push({
+        t: msg(`compartida.informe.${x && x.puesto !== null ? 'con_otro' : 'se_despide'}`, p),
+        k: 'info',
+      });
+    else if (p.n > 1) mas.push({ t: msg('compartida.informe.te_toca', p), k: 'good' });
+    return mio;
+  });
+  conUnidos(
+    e,
+    vienen.map((h) => ({ ...h, id: `h${s.uid++}` })),
+  );
   return arrive(
     s,
     {
@@ -561,8 +616,8 @@ export function recogen(
         ganado.filter((g) => g.id.startsWith(marca)).map((g) => ({ ...g, id: aqui(g.id) })),
       ),
       log: e.log.map((l) => (l.hero ? { ...l, hero: aqui(l.hero) } : l)),
-      ...(bienvenido ? { guest: { ...guest, id: `h${s.uid++}` } } : {}),
     },
     news,
+    mas,
   );
 }

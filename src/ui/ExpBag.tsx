@@ -77,6 +77,11 @@ export function ExpBag({ report: r, onDone }: Props) {
     return out.sort((a, b) => a.g - b.g || a.n - b.n);
   }, [r.id]);
 
+  // En la de amigos, con quién se va quien se unió por el camino.
+  const conQuien = r.chips.filter(
+    (c) => typeof c.t !== 'string' && c.t.k.startsWith('compartida.informe.'),
+  );
+
   // Cuántas se han dado la vuelta ya.
   const [shown, setShown] = useState(0);
   useEffect(() => {
@@ -135,6 +140,11 @@ export function ExpBag({ report: r, onDone }: Props) {
           ) : (
             <p class="exp-bag-empty">{t('expediciones.mochila.vacia')}</p>
           )}
+          {conQuien.map((c, i) => (
+            <p key={i} class="exp-bag-quien">
+              {tx(c.t)}
+            </p>
+          ))}
           <button class="btn btn-wood exp-bag-go" onClick={shown < cards.length ? all : onDone}>
             {shown < cards.length
               ? t('expediciones.mochila.saltar')
