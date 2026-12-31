@@ -292,8 +292,8 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     }),
     // El trol verde, otro grande del bosque (usuario, 29 de noviembre).
     () => ({ art: trolArt(), count: 1 }),
-    () => volador(avispaArt),
-    () => volador(murcielagoArt),
+    () => volador(avispaArt(0)),
+    () => volador(murcielagoArt(0)),
   ],
   sierra: [
     () => ({
@@ -351,8 +351,8 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       count: 1,
     }),
     () => ({ art: giganteArt(), count: 1 }),
-    () => volador(avispaArt),
-    () => volador(murcielagoArt),
+    () => volador(avispaArt(0)),
+    () => volador(murcielagoArt(1)),
     () => ({
       art: espectroArt(),
       count: 1,
@@ -423,8 +423,8 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     () => ({ art: ahogadoGrandeArt(), count: 1 }),
     // El trol verde, otro grande de las marismas (usuario, 29 de noviembre).
     () => ({ art: trolArt(), count: 1 }),
-    () => volador(avispaArt),
-    () => volador(murcielagoArt),
+    () => volador(avispaArt(2)),
+    () => volador(murcielagoArt(0)),
     () => ({
       art: espectroArt(),
       count: 1,
@@ -486,7 +486,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       ),
       count: 1,
     }),
-    () => volador(murcielagoArt),
+    () => volador(murcielagoArt(0)),
     () => ({
       art: espectroArt(),
       count: 1,
@@ -495,9 +495,9 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
   ],
 };
 
-/** Los que vuelan (`art/bichos.ts`): tres, cada uno de un color. */
-function volador(art: (k?: number) => FoeArt): ExpFoe {
-  return { art: art(), count: 3, looks: [art(0), art(1), art(2)] };
+/** Los que vuelan (`art/bichos.ts`): tres, del color de su sitio (el tercero, el del acechador). */
+function volador(art: FoeArt): ExpFoe {
+  return { art, count: 3 };
 }
 
 const cache = new Map<string, ExpFoe>();

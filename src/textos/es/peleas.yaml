@@ -107,6 +107,8 @@ sueltos:
   lobo_acechador: "Acechador"
   lobo_gris_acechador: "Acechador"
   trasgo_cuchillero: "Cuchillero"
+  murcielago_acechador: "Acechador"
+  avispa_acechadora: "Acechadora"
   degollador: "Degollador"
 
 # Los movimientos de los enemigos (T3.1, `core/movimientos.ts`): el nombre del icono de intención y

@@ -107,6 +107,8 @@ sueltos:
   lobo_acechador: "Stalker"
   lobo_gris_acechador: "Stalker"
   trasgo_cuchillero: "Knifer"
+  murcielago_acechador: "Stalker"
+  avispa_acechadora: "Stalker"
   degollador: "Cutthroat"
 
 movimientos:

@@ -241,6 +241,9 @@ export const FOES = {
   lobo_gris_acechador: def('bestia', [SALTO], { vida: 0.85, golpe: 1.35, acecha: true }),
   trasgo_cuchillero: def('trasgo', [SALTO], { vida: 0.85, golpe: 1.4, acecha: true }),
   degollador: def('gente', [SALTO], { vida: 0.85, golpe: 1.4, acecha: true }),
+  // Los que vuelan, también (usuario, 31 de diciembre): el rojizo y la naranja.
+  murcielago_acechador: def('alimana', [SALTO], { vida: 0.85, golpe: 1.35, acecha: true }),
+  avispa_acechadora: def('alimana', [SALTO], { vida: 0.85, golpe: 1.35, acecha: true }),
   // Los guardianes: los de su jefe, con una fase.
   viejo_colmillo: def('bestia', [ZARPAZO, DENTELLADA], {
     vida: 0.91,

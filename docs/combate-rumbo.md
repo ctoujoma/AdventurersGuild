@@ -1125,6 +1125,10 @@ la tabla):
   del 55 al 77.
   **Espectro** (31 dic, usuario: vale; hecho en la rama): uno solo, mágico, con su lamento; en sierra, marismas y ruinas, y en
   los encargos que hablan de fantasmas.
+  **Acechadores que vuelan** (31 dic, usuario; hecho en la rama; vienen dos cerca, sin acechador, y tres, cuatro y cinco desde
+  3, 6 y 9 días, `ENJAMBRE`): el murciélago rojizo y la avispa naranja, uno extra por
+  grupo (dos, lejos) que salta a por los de atrás; los normales siguen, con su color por sitio (el ceniciento en la sierra,
+  la verdosa en las marismas).
   **Cuevas** (31 dic, usuario; hecho en la rama): una cada 7 días de marcha (antes, 13–15) en los cuatro rumbos, de dos tipos:
   la de siempre (con tirada; si sale mal, murciélagos o, en el bosque y la sierra, sus lobos) y la de los murciélagos
   (`nido`: pelea segura y mejor botín, `EXP_NIDO_LOOT`). Textos del `nido`, por aprobar.

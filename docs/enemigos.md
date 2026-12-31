@@ -62,7 +62,9 @@ al último), `rampas` (`enemigo`, `ramp`) y `anims` (`enemigo`, `seq`: todas sus
 ## Por código (`src/art/bichos.ts`)
 
 Murciélago, avispa y espectro (tres colores cada uno). Orco no hay: el usuario prefiere usar los trasgos. Página:
-«Enemigos nuevos: a decidir», https://claude.ai/artifact/JgummXX5NJaSes3Ego2tB5. Aún no salen en ningún sitio. Lo que dijo el usuario:
+«Enemigos nuevos: a decidir», https://claude.ai/artifact/JgummXX5NJaSes3Ego2tB5. Ya salen en los encargos y las expediciones. Colores: murciélago pardo (en la sierra,
+ceniciento), avispa amarilla (en las marismas, verdosa); el rojizo y la naranja son sus acechadores, uno por grupo
+(`art/acechadores.ts`). El espectro, de momento al azar. Lo que dijo el usuario:
 
 - **Murciélago:** vale. Bosque y ruinas; solo de noche, al anochecer y al amanecer (nunca a pleno sol) o al entrar
   en cuevas. Cuevas (las hace

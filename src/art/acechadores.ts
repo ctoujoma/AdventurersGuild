@@ -6,6 +6,7 @@
 import type { FoeId } from '../data/enemigos';
 import { WEAPONS } from '../world/weapons';
 import { putRot } from '../world/visor/pintar';
+import { avispaArt, murcielagoArt } from './bichos';
 import { contrabandistaArt, expFoeArt } from './expFoes';
 import type { FoeArt } from './foes';
 import { PixelBuffer } from './pixel';
@@ -131,6 +132,9 @@ const HACER: Partial<Record<FoeId, () => FoeArt>> = {
     ),
   degollador: () =>
     cada(contrabandistaArt(0), (b) => tinte(b, { hue: 275, sat: 0.35, luz: 0.8 }, verde)),
+  // Los que vuelan, ya dibujados en su color: el rojizo y la naranja (solo ellos los llevan).
+  murcielago_acechador: () => murcielagoArt(2),
+  avispa_acechadora: () => avispaArt(1),
 };
 
 const hechos = new Map<string, FoeArt>();

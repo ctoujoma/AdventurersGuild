@@ -49,7 +49,7 @@ import { t } from '../textos';
 
 /** Lo que hace falta del viaje para escoger los enemigos (también al repetir desde el informe). */
 export type FoesOf = Pick<Journey, 'seed' | 'foe' | 'wet'> &
-  Partial<Pick<Journey, 'bicho' | 'cuantos'>>;
+  Partial<Pick<Journey, 'bicho' | 'cuantos' | 'terrain'>>;
 
 /** El dibujo de cada enemigo de los encargos (`data/bichos.ts`), calcado, como en su expedición. */
 const BICHO_ART: Record<BichoId, (j: FoesOf, i: number) => FoeArt> = {
@@ -68,8 +68,9 @@ const BICHO_ART: Record<BichoId, (j: FoesOf, i: number) => FoeArt> = {
   // Cada una de uno de sus tres colores.
   aranas: (j, i) => aranaArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
   limos: (j, i) => limoArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
-  murcielagos: (j, i) => murcielagoArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
-  avispas: (j, i) => avispaArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
+  // Los que vuelan, por sitio, como en las expediciones (el tercer color es el del acechador).
+  murcielagos: (j) => murcielagoArt(j.terrain === 'monte' ? 1 : 0),
+  avispas: (j) => avispaArt(j.terrain === 'pantano' ? 2 : 0),
   trasgos: () => expFoeArt('sierra', 1).art,
   // Los bandidos, cada uno con su color.
   saqueadores: (j, i) => saqueadorArt(new Rng(`capa-${j.seed}`).int(0, 3) + i),

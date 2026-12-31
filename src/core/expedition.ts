@@ -100,6 +100,7 @@ import {
   expRival,
   guardianOf,
   minionsAt,
+  vienenAt,
 } from '../data/rivales';
 import { fightRoster } from './chains';
 import { generateHero } from './generate';
@@ -862,7 +863,7 @@ export function battleSetup(
   const acechan = !guardian && engineNuevo() >= 2 ? acechanAt(rival, dist) : 0;
   const count = guardian
     ? 1
-    : (many ?? EXP_FOE_COUNT[e.heading][foe] ?? 1) + (acechan > 1 && !many ? 1 : 0);
+    : (many ?? vienenAt(rival, EXP_FOE_COUNT[e.heading][foe] ?? 1, dist, acechan));
   const setup = setupCombat(
     `${e.seed}-pelea-${e.hours}-${foe}`,
     rival.engine,

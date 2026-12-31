@@ -29,6 +29,8 @@ export interface Rival {
    * los que van en grupo; el visor dibuja tantos como unidades.
    */
   emboscada?: number;
+  /** Cuántos vienen crece con la lejanía (`ENJAMBRE`): los que vuelan. */
+  enjambre?: true;
   /** Solo sale con poca luz (usuario): al alba, al caer la tarde, de noche o en una cueva. */
   oscuro?: true;
   /** Solo dentro de las cuevas de ese rumbo (`expCueva`). */
@@ -44,16 +46,29 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'bestia', foe: 'lobo_enorme', minion: 'lobo', big: true },
     // El trol verde (usuario, 29 de noviembre: otro grande del bosque), con trasgos.
     { engine: 'jabali', foe: 'trol', minion: 'trasgo', big: true },
-    { engine: 'sierpe', foe: 'avispas' },
-    { engine: 'bestia', foe: 'murcielagos', oscuro: true },
+    { engine: 'sierpe', foe: 'avispas', acecha: 'avispa_acechadora', enjambre: true },
+    {
+      engine: 'bestia',
+      foe: 'murcielagos',
+      acecha: 'murcielago_acechador',
+      enjambre: true,
+      oscuro: true,
+    },
   ],
   sierra: [
     { engine: 'bestia', foe: 'lobos_grises', emboscada: 6, acecha: 'lobo_gris_acechador' },
     { engine: 'bestia', foe: 'trasgos', emboscada: 6, acecha: 'trasgo_cuchillero' },
     { engine: 'bestia', foe: 'oso_pardo' },
     { engine: 'jabali', foe: 'gigante', minion: 'trasgo', big: true },
-    { engine: 'sierpe', foe: 'avispas' },
-    { engine: 'bestia', foe: 'murcielagos', oscuro: true, cueva: true },
+    { engine: 'sierpe', foe: 'avispas', acecha: 'avispa_acechadora', enjambre: true },
+    {
+      engine: 'bestia',
+      foe: 'murcielagos',
+      acecha: 'murcielago_acechador',
+      enjambre: true,
+      oscuro: true,
+      cueva: true,
+    },
     { engine: 'ahogado', foe: 'espectro' },
   ],
   marismas: [
@@ -65,8 +80,15 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'ahogado', foe: 'ahogado_gigante', minion: 'ahogado', big: true },
     // El trol verde, también en las marismas, con trasgos.
     { engine: 'jabali', foe: 'trol_pantano', minion: 'trasgo', big: true },
-    { engine: 'sierpe', foe: 'avispas' },
-    { engine: 'bestia', foe: 'murcielagos', oscuro: true, cueva: true },
+    { engine: 'sierpe', foe: 'avispas', acecha: 'avispa_acechadora', enjambre: true },
+    {
+      engine: 'bestia',
+      foe: 'murcielagos',
+      acecha: 'murcielago_acechador',
+      enjambre: true,
+      oscuro: true,
+      cueva: true,
+    },
     { engine: 'ahogado', foe: 'espectro' },
   ],
   ruinas: [
@@ -74,7 +96,13 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'bestia', foe: 'saqueadores', emboscada: 5, acecha: 'degollador' },
     { engine: 'bestia', foe: 'ratas' },
     { engine: 'jabali', foe: 'golem', minion: 'esqueleto', big: true },
-    { engine: 'bestia', foe: 'murcielagos', oscuro: true },
+    {
+      engine: 'bestia',
+      foe: 'murcielagos',
+      acecha: 'murcielago_acechador',
+      enjambre: true,
+      oscuro: true,
+    },
     { engine: 'ahogado', foe: 'espectro' },
   ],
 };
@@ -205,7 +233,17 @@ export function minionsAt(r: Rival, dist: number): number {
  * traen dos esbirros), y entonces son uno más, para que delante no quede solo uno.
  */
 export const acechanAt = (r: Rival, dist: number): number =>
-  !r.acecha ? 0 : dist >= MINIONS_FROM[1] ? 2 : 1;
+  !r.acecha || (r.enjambre && dist < ENJAMBRE[0]) ? 0 : dist >= MINIONS_FROM[1] ? 2 : 1;
+
+/**
+ * Los que vuelan (usuario, 31 de diciembre): dos cerca (sin acechador) y uno más desde cada una de
+ * estas lejanías (días): tres, cuatro y cinco.
+ */
+export const ENJAMBRE = [3, 6, 9] as const;
+
+/** Cuántos vienen a esa lejanía: `base`, los de siempre de su grupo. */
+export const vienenAt = (r: Rival, base: number, dist: number, acechan: number): number =>
+  r.enjambre ? 2 + ENJAMBRE.filter((d) => dist >= d).length : base + (acechan > 1 ? 1 : 0);
 
 /** Todos los enemigos de las expediciones y los guardianes, con su rumbo y su puesto (herramientas). */
 export function allRivals(): { heading: Heading; i: number; guardian: boolean; rival: Rival }[] {

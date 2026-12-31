@@ -3,6 +3,8 @@ import { packUnits } from '../core/combat';
 import { BOSSES } from './bosses';
 import {
   enCueva,
+  vienenAt,
+  acechanAt,
   expCueva,
   expFoes,
   expRival,
@@ -62,6 +64,14 @@ describe('esbirros de cada jefe', () => {
     expect(expRival('ruinas', expCueva('ruinas')).foe).toBe('murcielagos');
     expect(expRival('sierra', expCueva('sierra')).foe).toBe('murcielagos');
     expect(expFoes('sierra', false)).not.toContain(expCueva('sierra'));
+    // Los que vuelan, más cuanto más lejos; los demás, como siempre.
+    const bat = expRival('bosque', expCueva('bosque'));
+    expect([1, 3, 6, 9].map((d) => vienenAt(bat, 3, d, acechanAt(bat, d)))).toEqual([2, 3, 4, 5]);
+    expect([1, 3, 6, 9].map((d) => acechanAt(bat, d))).toEqual([0, 1, 1, 2]);
+    const lobos = expRival('bosque', 0);
+    expect([1, 3, 6, 9].map((d) => vienenAt(lobos, 3, d, acechanAt(lobos, d)))).toEqual([
+      3, 3, 3, 4,
+    ]);
     // Entrando mal en una cueva: murciélagos y, en el bosque y la sierra, lobos (los suyos).
     expect(enCueva('sierra').map((i) => expRival('sierra', i).foe)).toEqual([
       'murcielagos',

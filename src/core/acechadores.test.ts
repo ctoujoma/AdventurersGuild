@@ -1,4 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { acechadorArt } from '../art/acechadores';
+import { expFoeArt } from '../art/expFoes';
+import { foeDef } from '../data/enemigos';
+import { expRival } from '../data/rivales';
 import { ATAQUES } from './clases';
 import { Combat, heroUnit, packUnits, setupCombat, type CombatEvent, type Unit } from './combat';
 import { SALTO } from './filas';
@@ -56,6 +60,19 @@ describe('los acechadores', () => {
     expect(foes.map((f) => f.row)).toEqual([0, 0, 0, 1]);
     const solo = packUnits('bestia', 10, 1, 0, { foe: 'lobos', acecha: 'lobo_acechador' }, 1);
     expect(solo[0]!.foe).toBe('lobos');
+  });
+
+  it('los murciélagos y las avispas también llevan el suyo, de otro color', () => {
+    for (const [h, i] of [
+      ['bosque', 5],
+      ['bosque', 6],
+      ['sierra', 5],
+    ] as const) {
+      const r = expRival(h, i);
+      expect(foeDef(r.acecha)?.acecha).toBe(true);
+      expect(acechadorArt(r.acecha)).toBeDefined();
+      expect(acechadorArt(r.acecha)).not.toBe(expFoeArt(h, i).art);
+    }
   });
 
   it('avisa, salta sobre uno de la segunda línea y se queda pegando allí', () => {
