@@ -41,6 +41,7 @@ import { t } from '../textos';
 import type { Estancia } from '../world/rooms/palomar/estancias';
 import { nidoDe, nidoVacio } from '../world/rooms/palomar/nidos';
 import { CampoApodo, Peticiones, PideAmistad, PonApodo, TuCodigo } from './AmistadPalomar';
+import type { Enlace } from '../data/guides';
 import { Bloque, Plegado } from './Bloque';
 import { BufferImage } from './BufferImage';
 import { Envios, LibroVisitas } from './Envios';
@@ -104,8 +105,22 @@ export function PalomarPanel(props: Props) {
   useEffect(() => {
     ref.current?.closest('.panel-body')?.scrollTo(0, 0);
   }, [dentro && hoja, props.pestana]);
+  const guia: Enlace = amigo
+    ? 'visita'
+    : !abierto || dentro
+      ? 'torre'
+      : props.pestana === 'posta'
+        ? 'gaceta'
+        : 'nidos';
   if (wide && abierto)
-    return <EnVentanas {...props} amigo={amigo} que={anade ? 'anade' : pinta ? 'pinta' : ''} />;
+    return (
+      <EnVentanas
+        {...props}
+        guia={guia}
+        amigo={amigo}
+        que={anade ? 'anade' : pinta ? 'pinta' : ''}
+      />
+    );
   return (
     <Panel
       title={
@@ -113,15 +128,7 @@ export function PalomarPanel(props: Props) {
           ? amigo.nombre
           : t(anade ? 'palomar.amistad.anade' : pinta ? 'palomar.paloma.tuya' : 'palomar.nombre')
       }
-      guia={
-        amigo
-          ? 'visita'
-          : !abierto || dentro
-            ? 'torre'
-            : props.pestana === 'posta'
-              ? 'gaceta'
-              : 'nidos'
-      }
+      guia={guia}
       variant="cork"
       half
       {...(dentro ? { back: { label: t('palomar.nombre'), onBack: () => onHoja('') } } : {})}
@@ -347,8 +354,12 @@ function TablonFama({ game }: { game: GameState }) {
  * A la izquierda, lo que se mira; a la derecha, lo que se hace con ello. Los mismos bloques del panel.
  * Las pestañas son carteles colgados de cada planta (`Carteles`).
  */
-function EnVentanas(props: Props & { amigo: Amigo | undefined; que: '' | 'anade' | 'pinta' }) {
-  const { game, amigo, que, onHoja, onAct, onDuelo, onJuntos, onClose } = props;
+function EnVentanas(
+  props: Props & { guia: Enlace; amigo: Amigo | undefined; que: '' | 'anade' | 'pinta' },
+) {
+  const { game, amigo, que, onHoja, onAct, onDuelo, onJuntos } = props;
+  /** Lo que lleva la ventana de arriba a la derecha: la «×» y el «?» de la guía. */
+  const cierra = { onClose: props.onClose, guia: props.guia };
   usePracticas();
   useCompartidas(30_000);
   const { nivel, plantas, conEnvios, vista, avisa } = usePestanas(props);
@@ -375,7 +386,7 @@ function EnVentanas(props: Props & { amigo: Amigo | undefined; que: '' | 'anade'
       <Ventana
         key={amigo.id}
         title={t('palomar.ventana.con', { nombre: amigo.nombre })}
-        onClose={onClose}
+        {...cierra}
       >
         <QueHacer
           {...{ game, amigo, onDuelo, onJuntos }}
@@ -389,7 +400,7 @@ function EnVentanas(props: Props & { amigo: Amigo | undefined; que: '' | 'anade'
     izq = (
       <Ventana
         {...{ key: 'anade', title: t('palomar.amistad.anade'), back: vuelve }}
-        {...(codigo ? {} : { onClose })}
+        {...(codigo ? {} : cierra)}
       >
         {!codigo && <PonApodo />}
         <PideAmistad />
@@ -397,13 +408,13 @@ function EnVentanas(props: Props & { amigo: Amigo | undefined; que: '' | 'anade'
       </Ventana>
     );
     der = codigo && (
-      <Ventana key="codigo" title={t('palomar.ventana.codigo')} onClose={onClose} sola>
+      <Ventana key="codigo" title={t('palomar.ventana.codigo')} {...cierra} sola>
         <TuCodigo casa={customOf(game).name} />
       </Ventana>
     );
   } else if (que === 'pinta') {
     izq = (
-      <Ventana key="pinta" title={t('palomar.paloma.tuya')} back={vuelve} onClose={onClose}>
+      <Ventana key="pinta" title={t('palomar.paloma.tuya')} back={vuelve} {...cierra}>
         <PintaPaloma game={game} onAct={onAct} />
       </Ventana>
     );
@@ -414,7 +425,7 @@ function EnVentanas(props: Props & { amigo: Amigo | undefined; que: '' | 'anade'
       </Ventana>
     );
     der = (
-      <Ventana key="dentro" title={t('palomar.ventana.dentro')} onClose={onClose}>
+      <Ventana key="dentro" title={t('palomar.ventana.dentro')} {...cierra}>
         <QueHay {...props} />
         <Conexion game={game} onAct={onAct} />
       </Ventana>
@@ -429,7 +440,7 @@ function EnVentanas(props: Props & { amigo: Amigo | undefined; que: '' | 'anade'
     izq = (
       <Ventana
         {...{ key: 'nidos', title: t('palomar.nidos.titulo'), sola: true }}
-        {...(!espera && !paloma ? { onClose } : {})}
+        {...(!espera && !paloma ? cierra : {})}
       >
         <TusAmigos {...props} />
       </Ventana>
@@ -437,14 +448,14 @@ function EnVentanas(props: Props & { amigo: Amigo | undefined; que: '' | 'anade'
     der = (
       <>
         {espera && (
-          <Ventana key="espera" title={t('palomar.ventana.espera')} onClose={onClose}>
+          <Ventana key="espera" title={t('palomar.ventana.espera')} {...cierra}>
             <Esperan {...props} />
           </Ventana>
         )}
         {paloma && (
           <Ventana
             {...{ key: 'paloma', title: t('palomar.paloma.tuya'), sola: true }}
-            {...(!espera ? { onClose } : {})}
+            {...(!espera ? cierra : {})}
           >
             <MiPaloma game={game} onPinta={() => onHoja(PINTA)} />
           </Ventana>
@@ -466,7 +477,7 @@ function EnVentanas(props: Props & { amigo: Amigo | undefined; que: '' | 'anade'
       </Ventana>
     );
     der = (
-      <Ventana key="tablon" title={t('tablon.titulo')} onClose={onClose} sola>
+      <Ventana key="tablon" title={t('tablon.titulo')} {...cierra} sola>
         <TablonFama key={vez} game={game} />
       </Ventana>
     );
@@ -477,7 +488,7 @@ function EnVentanas(props: Props & { amigo: Amigo | undefined; que: '' | 'anade'
       </Ventana>
     );
     der = (
-      <Ventana key="grupo" title={t('palomar.mesa.grupo')} onClose={onClose} sola>
+      <Ventana key="grupo" title={t('palomar.mesa.grupo')} {...cierra} sola>
         <Grupo game={game} />
       </Ventana>
     );
@@ -488,7 +499,7 @@ function EnVentanas(props: Props & { amigo: Amigo | undefined; que: '' | 'anade'
       </Ventana>
     );
     der = (
-      <Ventana key="libro" title={t('visitas.envios.libro')} onClose={onClose} sola>
+      <Ventana key="libro" title={t('visitas.envios.libro')} {...cierra} sola>
         <LibroVisitas />
       </Ventana>
     );

@@ -6,6 +6,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { t } from '../textos';
+import type { Enlace } from '../data/guides';
+import { GuiaLink } from './GuiaLink';
 import { Icon } from './icons';
 import type { GameScene } from './SceneView';
 
@@ -33,6 +35,7 @@ export function Ventana({
   title,
   back,
   onClose,
+  guia,
   sola,
   abajo,
   children,
@@ -41,6 +44,8 @@ export function Ventana({
   back?: { label: string; onBack: () => void };
   /** La que lleva la «×»: cierra todas. */
   onClose?: () => void;
+  /** A qué punto de la guía lleva su «?». */
+  guia?: Enlace;
   /** Con un solo bloque: sin su marco ni su nombre, que ya los pone la ventana. */
   sola?: boolean;
   /** Pegada abajo. */
@@ -64,6 +69,7 @@ export function Ventana({
           </button>
         )}
         <h2>{title}</h2>
+        {guia && <GuiaLink a={guia} />}
         {onClose && (
           <button
             class="btn-icon"
