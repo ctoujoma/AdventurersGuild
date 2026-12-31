@@ -709,43 +709,82 @@ const E_W = 80;
 const E_H = 48;
 const E_X = 34;
 
-/** Las garras: colgando, alzadas para herir y lanzadas al frente (`h`, la luz; `m`, medio; `s`, sombra). */
+/**
+ * Las garras: colgando, alzadas para herir y lanzadas al frente (`h`, la luz; `m`, medio; `s`,
+ * sombra). Cada dedo, de su largo: el del medio, el que más (usuario).
+ */
 const GARRAS = {
   cuelga: [
-    '..mhhm......',
-    '.mhhhhhm....',
-    '.shhhhhhhm..',
-    '..shmshmshm.',
-    '..mh.mh..mh.',
-    '.mh..h...mh.',
-    '.h..mh...h..',
-    '.h..h...mh..',
-    '.s..s...s...',
+    '...mhhm.....',
+    '..mhhhhhm...',
+    '.mhhshhshhm.',
+    '.hs.mh.mh.hm',
+    'mh..mh.mh..h',
+    'h...hs.hs..s',
+    's...h..h....',
+    '....h..s....',
+    '....h.......',
+    '....s.......',
   ],
   alza: [
-    '...h....h...',
-    '..mh...mh...',
-    '..h...mh..h.',
-    '.mh...h..mh.',
-    '.hm..mh..h..',
-    '.hhm.hh.mh..',
-    's.hhmhhmhh..',
-    'mm.shhhhhh..',
-    '.hhhhhhhm...',
-    '..smhhhm....',
-    '....sm......',
+    '.....s......',
+    '.....h.s....',
+    '..s..h.h....',
+    '..h..h.h.s..',
+    '..hm.h.h.h..',
+    '...h.hsh.h..',
+    's..mhmhshm..',
+    'hm.shhhhhm..',
+    '.hm.mhhhs...',
+    '..hmhhhm....',
+    '...smhs.....',
+    '....ss......',
   ],
   lanza: [
-    '.....mhhhhm..',
-    '...mhhm...hh.',
-    '.mhhm......s.',
-    'mhhhhhhhhhm..',
-    'shhhhm....hh.',
-    '.mhhhhhhm..s.',
-    '..shhm..hhm..',
-    '...hhm....h..',
-    '....hhm...s..',
-    '.....s.......',
+    '...mhhhs.....',
+    '..mhs..shs...',
+    '.mhhmhhhm....',
+    '.hhhs...mhhhs',
+    'mhhhmhhhhs...',
+    'shhhs...shs..',
+    '.mhhmhhs.....',
+    '..hm..shs....',
+    '..mh.........',
+    '...hs........',
+  ],
+} as const;
+
+/** La de detrás, más pequeña (usuario). */
+const GARRAS_LEJOS = {
+  cuelga: [
+    '..mhhm..',
+    '.mhhhhm.',
+    '.hhhhhhm',
+    '.h.hm.hs',
+    '.h.h.h.s',
+    '.s.h.h..',
+    '...h.s..',
+    '...s....',
+  ],
+  alza: [
+    '....h...',
+    '..h.h...',
+    '..h.hh..',
+    '..h.h.h.',
+    'h.hmhmh.',
+    'hmhhhhh.',
+    '.mhhhhm.',
+    '..mhhm..',
+    '...sm...',
+  ],
+  lanza: [
+    '..mhhhs..',
+    '.mhm.....',
+    'mhhhhhhhs',
+    'hhhms....',
+    'mhhhhhs..',
+    '.mhhms...',
+    '..shs....',
   ],
 } as const;
 
@@ -785,14 +824,15 @@ function espectro(c: PielEspectro, p: PoseEspectro): PixelBuffer {
   const hombroY = Math.round(cima + 11 * k);
   /** Una garra suelta: sin brazo, con un jirón de bruma donde iría la muñeca. */
   const garra = (m: Pt, lejos: boolean) => {
-    const dib = GARRAS[p.gesto ?? 'cuelga'];
-    const x = Math.round(eje(hombroY) + m[0]);
-    const y = Math.round(hombroY + m[1]);
+    const dib = (lejos ? GARRAS_LEJOS : GARRAS)[p.gesto ?? 'cuelga'];
+    const x = Math.round(eje(hombroY) + m[0]) + (lejos ? 1 : 0);
+    // (La de detrás, unos píxeles más abajo; caída, ya está en el suelo.)
+    const y = Math.round(hombroY + m[1]) + (lejos && k > 0.9 ? 4 : 0);
     // La bruma, de la muñeca hacia atrás, cada vez más rala.
     const alza = (p.gesto ?? 'cuelga') === 'alza';
     for (let i = 0; i < 7; i++) {
       const [qx, qy] = alza
-        ? [x + 4 - i * 0.5 + Math.sin(p.t + i) * 0.7, y + 11 + i]
+        ? [x + (lejos ? 3 : 5) - i * 0.5 + Math.sin(p.t + i) * 0.7, y + dib.length + i]
         : [x + 1 - i, y + (p.gesto === 'lanza' ? 4 : 0) - i * 0.3 + Math.sin(p.t + i * 0.8)];
       const g = i < 3 ? 1 : 0;
       for (let j = -g; j <= g; j++) {

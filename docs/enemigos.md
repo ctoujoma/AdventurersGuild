@@ -65,7 +65,9 @@ Murciélago, avispa y espectro (tres colores cada uno). Orco no hay: el usuario 
 «Enemigos nuevos: a decidir», https://claude.ai/artifact/JgummXX5NJaSes3Ego2tB5. Aún no salen en ningún sitio. Lo que dijo el usuario:
 
 - **Murciélago:** vale. Bosque y ruinas; solo de noche, al anochecer y al amanecer (nunca a pleno sol) o al entrar
-  en cuevas. Quiere más cuevas si hay pocas (las hay: una cada ~15 días de marcha); cuántas y cómo, preguntado.
+  en cuevas. Cuevas (las hace
+  el agente de combate): una cada ~7 días de marcha, en los cuatro rumbos y de dos tipos: con tirada (si sale mal,
+  murciélagos o, solo en bosque y sierra, lobos; en la sierra, los grises) y de combate y botín, con murciélagos.
 - **Avispa:** vale. Bosque, sierra y marismas.
 - **Espectro:** sierra, marismas y ruinas. Los brazos no le gustaron: ahora son garras sueltas (`GARRAS`), sin
   aprobar aún.
