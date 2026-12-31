@@ -108,16 +108,18 @@ export function Unido({
         </>
       ) : (
         <>
-          {tag}
-          <Portrait
-            look={lookOf(h)}
-            marks={marksOf(h)}
-            frame={heroFrame(h)}
-            scale={1}
-            alive={false}
-          />
+          <span class="exp-cara">
+            <Portrait
+              look={lookOf(h)}
+              marks={marksOf(h)}
+              frame={heroFrame(h)}
+              scale={1}
+              alive={false}
+            />
+            {tag}
+            {marcas}
+          </span>
           <span class="pick-name">{nombre}</span>
-          {marcas}
         </>
       )}
       <LifeBar hero={h} />

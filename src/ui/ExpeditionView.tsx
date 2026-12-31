@@ -443,16 +443,18 @@ export function ExpeditionView({
               return (
                 <div key={h.id} class="exp-member-wrap">
                   <button class="exp-member" onClick={() => onHero(h.id)}>
-                    {dueno && <Marca {...dueno.jugador} />}
-                    <Portrait
-                      look={lookOf(h)}
-                      marks={marksOf(h)}
-                      frame={heroFrame(h)}
-                      scale={1}
-                      alive={false}
-                    />
+                    <span class="exp-cara">
+                      <Portrait
+                        look={lookOf(h)}
+                        marks={marksOf(h)}
+                        frame={heroFrame(h)}
+                        scale={1}
+                        alive={false}
+                      />
+                      {dueno && <Marca {...dueno.jugador} />}
+                    </span>
                     <span class="pick-name">{h.name.split(' ')[0]}</span>
-                    {dueno && <small class="juntos-de">{dueno.texto}</small>}
+                    {dueno && <span class="sr-only">{dueno.texto}</span>}
                     <LifeBar hero={h} />
                   </button>
                   {canDrink(game, h.id, e.id) && (

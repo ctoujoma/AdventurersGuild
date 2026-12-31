@@ -238,7 +238,7 @@ decidió el usuario:
     (`EXP_OTRO_UNIDO`). Antes, el segundo sustituía al primero sin decirlo. El primero va en `guest` y el otro en `guests`:
     así un juego de antes sigue entendiendo el viaje.
   - En el visor, **tocar su retrato** enseña cómo es, menos el rasgo oculto (`ui/UnidoCamino.tsx`). En la de amigos, además dice
-    si se le quiere en el gremio: marco dorado, y en gris si no. A su derecha, la marca de cada jugador que lo quiere: el color de su escudo y su inicial (dos letras, si coincide con la de otro). Es la misma que llevan los héroes de cada uno en la esquina. Si ya había contestado, el primer toque solo enseña la ficha.
+    si se le quiere en el gremio: marco dorado, y en gris si no. En su foto, la marca de cada jugador que lo quiere: el color de su escudo y su inicial (dos letras, si coincide con la de otro). Es la misma que llevan los héroes de cada uno, pisando la esquina de su foto. Si ya había contestado, el primer toque solo enseña la ficha.
   - Lo guarda el puente aparte de las votaciones (`quieren`), para que un juego de antes no lo cierre. En casa ya no cambia.
   - **Al volver se sortea entre los apuntados** (`sortea`, igual en todos los juegos). Sin apuntados, entre los que no han
     dicho nada; si nadie lo quiere, se despide. «La mochila» y el informe dicen con quién se va. Quien gana decide como

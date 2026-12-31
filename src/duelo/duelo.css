@@ -1961,52 +1961,44 @@
 .mesa-fuera {
   align-self: center;
 }
-.juntos-de {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 10px;
-  color: var(--text-soft);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* La marca de cada jugador: el color de su escudo y su inicial. En la esquina del retrato de los
-   suyos, y en columna junto al de quien se unió por el camino. */
+/* La marca de cada jugador: el color de su escudo y su inicial. */
 .marca {
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 2px;
   border: 1px solid;
   color: #fff;
   font: var(--t-s) / 1 var(--pixel);
   text-shadow: 0 1px 0 var(--ink);
   box-shadow: 0 0 0 1px var(--ink);
 }
-.exp-member {
+/* (Encima de la foto, pisándole la esquina.) */
+.exp-cara {
   position: relative;
+  display: grid;
 }
-.exp-member > .marca {
+.exp-cara > .marca {
   position: absolute;
-  z-index: 1;
-  top: 3px;
-  left: 3px;
+  top: -3px;
+  left: -7px;
 }
 .marcas {
   display: flex;
-  gap: 4px;
+  gap: 3px;
 }
-.exp-member > .marcas {
+.exp-cara > .marcas {
   position: absolute;
-  z-index: 1;
-  top: 22px;
-  right: 3px;
+  top: -3px;
+  right: -7px;
   flex-direction: column;
+  align-items: flex-end;
 }
 .exp-big-member > .marcas {
   justify-content: center;
-  min-height: 18px;
+  min-height: 16px;
 }
 /* Cómo es quien se unió por el camino. */
 .unido {

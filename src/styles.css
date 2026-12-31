@@ -11678,8 +11678,8 @@ div.item-count {
 }
 .exp-crew {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
   margin: 8px 0;
 }
 .exp-member {
@@ -12441,7 +12441,8 @@ div.item-count {
 .is-guest.is-no {
   outline: 1px solid var(--text-soft);
 }
-.is-guest.is-no > :not(.marcas) {
+.is-guest.is-no > :not(.marcas, .exp-cara),
+.is-guest.is-no > .exp-cara > :not(.marcas) {
   filter: grayscale(1);
   opacity: 0.55;
 }
@@ -12453,11 +12454,11 @@ div.item-count {
   line-height: 1.4;
   text-transform: uppercase;
 }
-.exp-member .exp-guest-tag {
+.exp-cara .exp-guest-tag {
   position: absolute;
-  z-index: 1;
-  top: 2px;
-  right: 2px;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
 }
 .exp-drink {
   font-size: var(--t-s);
