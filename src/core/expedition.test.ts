@@ -319,6 +319,31 @@ describe('expediciones: el mapa (parajes, fardos y récords)', () => {
     } else expect(s.expSites![0]!.done).toBeUndefined();
   });
 
+  it('en la cueva con murciélagos siempre hay pelea, dentro, y botín si ganan', () => {
+    setBeta(true);
+    let gana = 0;
+    for (let i = 0; i < 30 && !gana; i++) {
+      let s = out(`nido-${i}`);
+      s.expSites = [{ ...site, kind: 'nido' }];
+      s = play(s, 1);
+      const e = s.expeditions![0]!;
+      // (Sin otra pelea antes, por el camino.)
+      if (e.pending?.site !== 'p1' || e.log.some((l) => l.fight)) continue;
+      s = reduce(s, { type: 'expChoose', id: e.id, option: 'entrar' });
+      expect(s.expeditions![0]!.pending).toMatchObject({ kind: 'pelea', tras: 'nido', foe: 6 });
+      s = reduce(s, { type: 'expChoose', id: e.id, option: 'solos' });
+      const log = s.expeditions![0]?.log ?? [];
+      const f = log.find((l) => l.fight)?.fight;
+      if (f) expect(f.exp?.gruta).toBe(true);
+      if (f?.won) {
+        gana++;
+        expect(log.some((l) => tx(l.t).includes('Con la cueva en silencio'))).toBe(true);
+      }
+    }
+    setBeta(false);
+    expect(gana).toBe(1);
+  });
+
   it('si sale mal al entrar en la cueva, pelean dentro (la gruta, con Beta)', () => {
     let f: BossFight | undefined;
     for (let i = 0; i < 60 && !f; i++) {
@@ -326,7 +351,8 @@ describe('expediciones: el mapa (parajes, fardos y récords)', () => {
       s.expSites = [{ ...site }];
       s = play(s, 1);
       const e = s.expeditions![0]!;
-      if (e.pending?.site !== 'p1') continue;
+      // (Sin otra pelea antes, por el camino.)
+      if (e.pending?.site !== 'p1' || e.log.some((l) => l.fight)) continue;
       s = reduce(s, { type: 'expChoose', id: e.id, option: 'entrar' });
       f = s.expeditions![0]?.log.find((l) => l.fight)?.fight;
     }

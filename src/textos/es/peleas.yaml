@@ -102,9 +102,15 @@ sueltos:
   sanguijuelas: "Sanguijuela"
   esqueletos: "Esqueleto"
   ratas: "Rata"
+  murcielagos: "Murciélago"
+  avispas: "Avispa"
   lobo_acechador: "Acechador"
   lobo_gris_acechador: "Acechador"
   trasgo_cuchillero: "Cuchillero"
+  murcielago_acechador: "Acechador"
+  avispa_acechadora: "Acechadora"
+  espectro: "Espectro"
+  espectro_violeta: "Espectro violeta"
   degollador: "Degollador"
 
 # Los movimientos de los enemigos (T3.1, `core/movimientos.ts`): el nombre del icono de intención y
@@ -204,6 +210,7 @@ movimientos_propios:
   flecha: "Flecha"
   flecha_encendida: "Flecha encendida"
   mordisco: "Mordisco"
+  aguijon: "Aguijón"
   piel_piedra: "Piel de piedra"
   levanta: "Levanta a los suyos"
   palo: "Palazo"

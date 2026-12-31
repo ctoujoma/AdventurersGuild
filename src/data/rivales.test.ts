@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { packUnits } from '../core/combat';
 import { BOSSES } from './bosses';
-import { expFoes, expRival, guardianOf, guardiansOf, minionsAt } from './rivales';
+import { lineasEnemigos } from '../core/filas';
+import {
+  enCueva,
+  vienenAt,
+  acechanAt,
+  expCueva,
+  expFoes,
+  expRival,
+  guardianOf,
+  guardiansOf,
+  minionsAt,
+} from './rivales';
 
 describe('esbirros de cada jefe', () => {
   it('los guardianes y los grandes traen los suyos con la lejanía; los demás, ninguno', () => {
@@ -48,7 +59,33 @@ describe('esbirros de cada jefe', () => {
   it('puede haber varios grandes por rumbo: el trol, en el bosque y en las marismas', () => {
     expect(expFoes('bosque', true)).toEqual([3, 4]);
     expect(expFoes('marismas', true)).toEqual([4, 5]);
-    expect(expFoes('bosque', false)).toEqual([0, 1, 2]);
+    expect(expFoes('bosque', false)).toEqual([0, 1, 2, 5, 6]);
+    // Los murciélagos, nunca a pleno sol; en las cuevas, ellos (si los hay en ese rumbo).
+    expect(expFoes('bosque', false, true)).toEqual([0, 1, 2, 5]);
+    expect(expRival('ruinas', expCueva('ruinas')).foe).toBe('murcielagos');
+    expect(expRival('sierra', expCueva('sierra')).foe).toBe('murcielagos');
+    expect(expFoes('sierra', false)).not.toContain(expCueva('sierra'));
+    // Los que vuelan, más cuanto más lejos; los demás, como siempre.
+    const bat = expRival('bosque', expCueva('bosque'));
+    expect([1, 3, 6, 9].map((d) => vienenAt(bat, 3, d, acechanAt(bat, d)))).toEqual([2, 3, 4, 5]);
+    expect([1, 3, 6, 9].map((d) => acechanAt(bat, d))).toEqual([0, 1, 1, 2]);
+    const lobos = expRival('bosque', 0);
+    expect([1, 3, 6, 9].map((d) => vienenAt(lobos, 3, d, acechanAt(lobos, d)))).toEqual([
+      3, 3, 3, 4,
+    ]);
+    // El espectro, solo; desde 6 días, con el violeta detrás.
+    const esp = expRival('ruinas', 5);
+    expect([1, 3, 6, 9].map((d) => vienenAt(esp, 1, d, acechanAt(esp, d)))).toEqual([1, 1, 2, 2]);
+    expect(lineasEnemigos([{ foe: 'espectro' }, { foe: esp.acecha, ranged: true }])).toEqual([
+      { row: 0, forward: true },
+      { row: 1, forward: false },
+    ]);
+    // Entrando mal en una cueva: murciélagos y, en el bosque y la sierra, lobos (los suyos).
+    expect(enCueva('sierra').map((i) => expRival('sierra', i).foe)).toEqual([
+      'murcielagos',
+      'lobos_grises',
+    ]);
+    expect(enCueva('ruinas')).toHaveLength(1);
     expect(expRival('bosque', 4).minion).toBe('trasgo');
   });
 

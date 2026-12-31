@@ -602,6 +602,7 @@ export function sucesoFocus(
     case 'torre':
       return { x: ahead(c, 44), y: y - 36, big: true };
     case 'cueva':
+    case 'nido':
       return { x: ahead(c, 46), y: y - 24, big: true };
     case 'ruinas':
       return { x: ahead(c, 44), y: y - 24, big: true };
@@ -631,6 +632,7 @@ export function drawSucesoFondo(c: Ctx): void {
       plant(c, 'torre', 'cerca', ahead(c, 44), y, flip);
       break;
     case 'cueva':
+    case 'nido':
       plant(c, 'cueva', 'cerca', ahead(c, 46), y, flip);
       break;
     case 'ruinas':

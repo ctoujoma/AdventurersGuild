@@ -16,6 +16,7 @@ export type ExpEvent =
   | 'campamento'
   | 'oso'
   | 'cueva'
+  | 'nido'
   | 'torre'
   | 'ruinas'
   | 'guardian'
@@ -94,15 +95,24 @@ export const EXP_EVENTS: Record<ExpEvent, ExpEventDef> = {
       { id: 'retroceder', safe: true },
     ],
   },
+  // Las dos cuevas (usuario, 31 de diciembre), entre las dos una cada 7 días de marcha: esta, con
+  // tirada y pelea solo si sale mal…
   cueva: {
     site: true,
     from: 1,
-    weight: 2,
+    weight: 3,
     options: [
       { id: 'entrar', attr: 'F', hard: 1 },
       { id: 'cuidado', cls: 'explorador', attr: 'D', hard: -1 },
       { id: 'seguir', safe: true },
     ],
+  },
+  // … y esta, llena de murciélagos: pelea segura y mejor botín.
+  nido: {
+    site: true,
+    from: 1,
+    weight: 2,
+    options: [{ id: 'entrar' }, { id: 'seguir', safe: true }],
   },
   torre: {
     site: true,

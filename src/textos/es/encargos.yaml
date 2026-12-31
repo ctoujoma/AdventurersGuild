@@ -40,7 +40,7 @@ plantillas:
       - "un oso con mal genio"
       - "un jabalí del tamaño de un carro"
       - "una manada de lobos"
-      - "un grifo joven"
+      - "un lobo grande"
       - "un trol de puente"
       - "un oso pardo con una flecha clavada"
       - "una pareja de wargos"
@@ -72,7 +72,7 @@ plantillas:
       - "los hermanos Cardo"
       - "una banda de trasgos"
       - "unos desertores"
-      - "una partida de orcos"
+      - "una partida de trasgos"
       - "unos cobradores de peaje que nadie ha puesto"
       - "los de la Mano Negra"
   Explorar:
@@ -130,12 +130,12 @@ plantillas:
     amenazas:
       - "unos guardias aburridos"
       - "unas trampas antiguas"
-      - "un perro enorme"
+      - "unos lobos despistados"
       - "un cerrojo enano"
       - "un ladrón muy celoso de lo suyo"
       - "una familia de osos"
       - "unos contrabandistas"
-      - "un gato que no es solo un gato"
+      - "unas ratas del tamaño de un gato"
   Investigar:
     titulos:
       - "Lo que suena en {lugar}"

@@ -62,6 +62,7 @@ diario:
   guardian_bien: "{enemigos, mayus} falls! {heroe} lands the final blow.{m, plural, =0 {} one { {heridos} ends up hurt.} other { {heridos} end up hurt.}}"
   piel: "{heroe} takes the hide: 2 leather."
   tras_pelea: "After the fight, they find {que}."
+  nido_botin: "With the cave quiet, they gather what was at the back: {que}.{con_objeto, select, si { And {objeto}.} other {}}"
   guardian_botin: "In its lair they find {que}. And something else: {objeto}."
   sigue: "{n, plural, one {On second thought, onward} other {On second thought, they press on}}."
   retoma: "{n, plural, one {Wounds mended, back to the expedition} other {Wounds mended, they turn around and resume the expedition}}."
@@ -124,11 +125,16 @@ enemigos:
     - "a bear"
     - "a huge wolf"
     - "a troll"
+    - "a swarm of giant wasps"
+    - "some huge bats"
   sierra:
     - "a pack of grey wolves"
     - "a goblin raiding party"
     - "a brown bear"
     - "a snow giant"
+    - "a swarm of giant wasps"
+    - "some huge bats"
+    - "a wraith"
   marismas:
     - "giant leeches"
     - "a drowned one"
@@ -136,11 +142,16 @@ enemigos:
     - "a water snake"
     - "a giant drowned man"
     - "a swamp troll"
+    - "a swarm of giant wasps"
+    - "some huge bats"
+    - "a wraith"
   ruinas:
     - "some skeletons"
     - "some looters"
     - "rats the size of dogs"
     - "a stone golem"
+    - "some huge bats"
+    - "a wraith"
 guardianes:
   bosque: "Old Tusk"
   bosque_2: "the Old Boar"
@@ -388,6 +399,15 @@ sucesos:
     seguir:
       nombre: "Pass it by"
       bien: "They leave the cave behind; maybe another time."
+  nido:
+    titulo: "a cave full of bats"
+    texto: "The cave ceiling is moving. Something glints at the back, and nobody has come back for it."
+    entrar:
+      nombre: "Go in after them"
+      bien: "They go in with torches held high, and the ceiling comes down on them."
+    seguir:
+      nombre: "Pass it by"
+      bien: "They let the bats sleep; maybe another time."
   torre:
     titulo: "an abandoned watchtower"
     texto: "A half-ruined stone watchtower, its door barred."

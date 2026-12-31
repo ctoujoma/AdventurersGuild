@@ -349,6 +349,7 @@ export const MARKS: Record<string, Mark> = {
     pal: { o: P.oak, O: P.rust, k: P.bark, y: P.gold },
   },
   cueva: from_('cueva'),
+  nido: from_('cueva'),
   mina: from_('mina'),
   torre: from_('torre'),
   ruinas: from_('', 'ruina'),

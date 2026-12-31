@@ -5,6 +5,7 @@
  * que no había (la culebra de agua, el lobo enorme, el ahogado con algas, el gólem con runas) se
  * hacen aquí. El orden de cada rumbo es el de `expediciones.enemigos.<rumbo>` en los textos.
  */
+import { avispaArt, espectroArt, murcielagoArt } from './bichos';
 import type { Heading } from '../core/model';
 import { guardianOf, type MinionKind } from '../data/rivales';
 import { GUARDIAN_VUELTA_CRECE } from '../core/balance';
@@ -291,6 +292,8 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     }),
     // El trol verde, otro grande del bosque (usuario, 29 de noviembre).
     () => ({ art: trolArt(), count: 1 }),
+    () => volador(avispaArt(0)),
+    () => volador(murcielagoArt(0)),
   ],
   sierra: [
     () => ({
@@ -348,6 +351,13 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       count: 1,
     }),
     () => ({ art: giganteArt(), count: 1 }),
+    () => volador(avispaArt(0)),
+    () => volador(murcielagoArt(1)),
+    () => ({
+      art: espectroArt(),
+      count: 1,
+      looks: [espectroArt(0), espectroArt(2)],
+    }),
   ],
   marismas: [
     () => ({
@@ -413,6 +423,13 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     () => ({ art: ahogadoGrandeArt(), count: 1 }),
     // El trol verde, otro grande de las marismas (usuario, 29 de noviembre).
     () => ({ art: trolArt(), count: 1 }),
+    () => volador(avispaArt(2)),
+    () => volador(murcielagoArt(0)),
+    () => ({
+      art: espectroArt(),
+      count: 1,
+      looks: [espectroArt(0), espectroArt(2)],
+    }),
   ],
   ruinas: [
     () => ({
@@ -469,8 +486,19 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       ),
       count: 1,
     }),
+    () => volador(murcielagoArt(0)),
+    () => ({
+      art: espectroArt(),
+      count: 1,
+      looks: [espectroArt(0), espectroArt(2)],
+    }),
   ],
 };
+
+/** Los que vuelan (`art/bichos.ts`): tres, del color de su sitio (el tercero, el del acechador). */
+function volador(art: FoeArt): ExpFoe {
+  return { art, count: 3 };
+}
 
 const cache = new Map<string, ExpFoe>();
 

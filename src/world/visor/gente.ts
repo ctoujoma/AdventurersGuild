@@ -1480,6 +1480,20 @@ export class Gente {
           seed: Math.round(act.a.at * 10),
         });
       }
+      // El espectro violeta pega de lejos: su rayo, de la zarpa al héroe al que da.
+      if (f.rayo && act && p >= 0.3) {
+        const to = act.a.blows[0]?.to ?? act.a.aim?.[0] ?? 0;
+        if (to < n)
+          this.fx.push({
+            k: 'rayo',
+            x0: x - dir * Math.round(f.span * 0.45),
+            y0: feet - f.chest,
+            x1: heroX(to) + dir * 2,
+            y1: e.feet - 14,
+            a: (p - 0.3) / 0.6,
+            seed: Math.round(act.a.at * 10),
+          });
+      }
       // El golpe de un grande (y el golpe fuerte de cualquiera): tiembla todo y levanta polvo.
       if (act && (f.big || act.a.kind === 'fuerte') && p > 0.32 && p < 0.7) {
         if (p < 0.42) this.shake = Math.floor(t * 40) % 2 ? 1 : -1;
@@ -2119,10 +2133,11 @@ export class Gente {
  * carga, el golpe, el daño y la caída avanzan con `u` (0–1, lo que lleva de la pose).
  */
 export function foeFrame(f: FoeArt, pose: FoePose, u: number, t: number): PixelBuffer {
-  const k = pose === 'idle2' ? 'idle' : pose;
+  const anda = pose === 'walk1' || pose === 'walk2';
+  const k = pose === 'idle2' || (anda && f.vuela) ? 'idle' : pose;
   const s = k === 'walk1' || k === 'walk2' ? undefined : f.seq?.[k];
   if (!s?.length) return f.poses[pose];
-  if (k === 'idle') return s[((Math.floor(t * 5) % s.length) + s.length) % s.length]!;
+  if (k === 'idle') return s[((Math.floor(t * (f.vuela ?? 5)) % s.length) + s.length) % s.length]!;
   return s[Math.max(0, Math.min(s.length - 1, Math.floor(u * s.length)))]!;
 }
 

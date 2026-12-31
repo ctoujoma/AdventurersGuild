@@ -129,6 +129,7 @@ const PALO: MoveUse = { id: 'carga', name: 'palo' };
 const DENTELLADA: MoveUse = { id: 'carga', name: 'dentellada' };
 const ABRAZO: MoveUse = { id: 'agarre', name: 'abrazo' };
 const MORDISCO: MoveUse = { id: 'veneno', name: 'mordisco' };
+const AGUIJON: MoveUse = { id: 'veneno', name: 'aguijon' };
 const REGENERA: MoveUse = { id: 'cura', name: 'regenera' };
 const LEVANTA = (max: number): MoveUse => ({ id: 'invocar', name: 'levanta', max });
 const PISOTON: MoveUse = { id: 'pisoton' };
@@ -223,6 +224,12 @@ export const FOES = {
   esqueletos: def('muerto', [], { vida: 1.02, golpe: 1.02, fx: { bloqueo: 0.15 } }),
   saqueadores: def('gente', [], { vida: 0.96, golpe: 0.96, banda: ['maton', 'arquero', 'maton'] }),
   ratas: def('alimana', [MORDISCO], { vida: 0.97, golpe: 0.97, prefer: 'debil' }),
+  // Los que vuelan (usuario, 31 de diciembre): el murciélago muerde a quien pilla; la avispa clava
+  // el aguijón (envenena) a los más débiles.
+  murcielagos: def('alimana', [MORDISCO], { vida: 0.97, golpe: 0.97, prefer: 'azar' }),
+  avispas: def('alimana', [AGUIJON], { vida: 1, golpe: 1, prefer: 'debil' }),
+  // El espectro (usuario, 31 de diciembre): uno solo; su lamento quita poco a todos y los deja flojos.
+  espectro: def('muerto', [LAMENTO], { vida: 1.25, golpe: 1.2, prefer: 'azar' }),
   golem: def('gigante', [PISOTON, { id: 'barrera', name: 'piel_piedra' }], {
     vida: 0.88,
     golpe: 0.88,
@@ -234,6 +241,11 @@ export const FOES = {
   lobo_gris_acechador: def('bestia', [SALTO], { vida: 0.85, golpe: 1.35, acecha: true }),
   trasgo_cuchillero: def('trasgo', [SALTO], { vida: 0.85, golpe: 1.4, acecha: true }),
   degollador: def('gente', [SALTO], { vida: 0.85, golpe: 1.4, acecha: true }),
+  // Los que vuelan, también (usuario, 31 de diciembre): el rojizo y la naranja.
+  murcielago_acechador: def('alimana', [SALTO], { vida: 0.85, golpe: 1.35, acecha: true }),
+  avispa_acechadora: def('alimana', [SALTO], { vida: 0.85, golpe: 1.35, acecha: true }),
+  // El espectro violeta (usuario, 31 de diciembre: otro tipo): tirador, con su rayo, desde detrás.
+  espectro_violeta: def('muerto', [{ id: 'conjuro' }], { vida: 0.5, golpe: 0.45, lejos: true }),
   // Los guardianes: los de su jefe, con una fase.
   viejo_colmillo: def('bestia', [ZARPAZO, DENTELLADA], {
     vida: 0.91,
@@ -322,6 +334,8 @@ const TIPO_FOE: Readonly<Partial<Record<FoeId, TipoArma>>> = {
   reina: 'magica',
   reina_juncal: 'magica',
   esqueletos: 'magica',
+  espectro: 'magica',
+  espectro_violeta: 'magica',
   esbirro_esqueleto: 'magica',
   archivero: 'magica',
   lobo_acechador: 'ligera',

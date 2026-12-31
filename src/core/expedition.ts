@@ -19,6 +19,8 @@ import {
   EXP_FOG_AMBUSH,
   EXP_CAMP_RAID,
   EXP_CAMP_RAID_MULT,
+  EXP_NIDO_LOOT,
+  EXP_NIDO_OBJETO,
   EXP_NIGHT_LINE,
   EXP_POTION_AFTER,
   EXP_BOSS_SEEN,
@@ -92,7 +94,16 @@ import { heroUnit, setupCombat, type CombatSetup, type Order } from './combat';
 import { fightChance, pideUnits, poderFicha } from './poder';
 import { applyFight, deathOf, duelo, setLife } from './applyFight';
 import { descubreGafe } from './ficha';
-import { acechanAt, expFoes, expRival, guardianOf, minionsAt } from '../data/rivales';
+import {
+  acechanAt,
+  enCueva,
+  expCueva,
+  expFoes,
+  expRival,
+  guardianOf,
+  minionsAt,
+  vienenAt,
+} from '../data/rivales';
 import { fightRoster } from './chains';
 import { generateHero } from './generate';
 import { replayCombat } from './motor';
@@ -162,10 +173,20 @@ export const HEADING_MATS: Record<Heading, readonly Material[]> = {
 
 /** Qué familia de enemigos dibujar para cada uno de `expediciones.enemigos.<rumbo>`. */
 export const HEADING_FOES: Partial<Record<Heading, readonly FoeKind[]>> = {
-  bosque: ['bestia', 'bestia', 'bestia', 'bestia', 'grande'],
-  sierra: ['bestia', 'trasgo', 'bestia', 'grande'],
-  marismas: ['alimana', 'muerto', 'bandido', 'alimana', 'muerto', 'grande'],
-  ruinas: ['muerto', 'bandido', 'alimana', 'grande'],
+  bosque: ['bestia', 'bestia', 'bestia', 'bestia', 'grande', 'alimana', 'alimana'],
+  sierra: ['bestia', 'trasgo', 'bestia', 'grande', 'alimana', 'alimana', 'muerto'],
+  marismas: [
+    'alimana',
+    'muerto',
+    'bandido',
+    'alimana',
+    'muerto',
+    'grande',
+    'alimana',
+    'alimana',
+    'muerto',
+  ],
+  ruinas: ['muerto', 'bandido', 'alimana', 'grande', 'alimana', 'muerto'],
 };
 
 /** El tiempo que puede hacer en cada rumbo y lo probable que es cada día (si no, claro). */
@@ -787,11 +808,16 @@ function find(e: Expedition, rng: Rng, dist: number, who: Hero): void {
   );
 }
 
+/** Si la pelea que sale de ese suceso es dentro de una cueva. */
+const enGruta = (de: ExpChoice['tras']): boolean => de === 'cueva' || de === 'nido';
+
 /** Una pelea por el camino contra lo que salga en ese rumbo. */
 function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEvent[]): void {
   // Uno de los grandes del rumbo (puede haber varios: usuario, 29 de noviembre) o de los demás.
   const big = rng.chance(EXP_BIG_SHARE);
-  const foe = rng.pick(expFoes(e.heading, big));
+  // (Los murciélagos, solo a primera y a última hora de marcha: nunca a pleno sol.)
+  const hod = Math.floor(((e.from + e.hours * HOUR) % DAY_SECONDS) / HOUR);
+  const foe = rng.pick(expFoes(e.heading, big, hod > 1 && hod < EXP_CAMP - 2));
   // Un grande, a veces, se ve de lejos: se paran y esperan a que digas (B11).
   if (!e.turn && big && rng.chance(EXP_BOSS_SEEN)) {
     raise(s, e, 'jefe', news, undefined, foe);
@@ -816,10 +842,10 @@ function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEv
  * uno solo.
  */
 export const EXP_FOE_COUNT: Record<Heading, readonly number[]> = {
-  bosque: [3, 1, 1, 1, 1],
-  sierra: [3, 3, 1, 1],
-  marismas: [3, 1, 3, 1, 1, 1],
-  ruinas: [3, 3, 3, 1],
+  bosque: [3, 1, 1, 1, 1, 3, 3],
+  sierra: [3, 3, 1, 1, 3, 3, 1],
+  marismas: [3, 1, 3, 1, 1, 1, 3, 3, 1],
+  ruinas: [3, 3, 3, 1, 3, 1],
 };
 /** El nombre del guardián en ese puesto (0, 1 o 2). */
 export const guardName = (e: Expedition, n = 0): Txt =>
@@ -852,7 +878,7 @@ export function battleSetup(
   const acechan = !guardian && engineNuevo() >= 2 ? acechanAt(rival, dist) : 0;
   const count = guardian
     ? 1
-    : (many ?? EXP_FOE_COUNT[e.heading][foe] ?? 1) + (acechan > 1 && !many ? 1 : 0);
+    : (many ?? vienenAt(rival, EXP_FOE_COUNT[e.heading][foe] ?? 1, dist, acechan));
   const setup = setupCombat(
     `${e.seed}-pelea-${e.hours}-${foe}`,
     rival.engine,
@@ -1147,7 +1173,7 @@ export function pendingFight(s: GameState, id: string): BossFight | null {
   );
   return fightRecord(s, e, setup, dist, how.foe, {
     guardian: how.guardian,
-    gruta: e.pending?.tras === 'cueva',
+    gruta: enGruta(e.pending?.tras),
     orders: [],
     vuelta: how.vuelta,
   });
@@ -1572,6 +1598,13 @@ function decide(
     if (de === 'oso') {
       e.bag.mats.cuero = (e.bag.mats.cuero ?? 0) + 2;
       line(e, 'hallazgo', 'expediciones.diario.piel', { heroe: who.name });
+    } else if (de === 'nido') {
+      const item = dist >= 3 && rng.chance(EXP_NIDO_OBJETO) ? findItem(s, e, rng, dist) : null;
+      line(e, 'hallazgo', 'expediciones.diario.nido_botin', {
+        que: loot(e, rng, dist, EXP_NIDO_LOOT),
+        objeto: item ?? '',
+        con_objeto: !!item,
+      });
     } else if (de === 'cueva' || de === 'ruinas') {
       if (de === 'ruinas') e.bag.mats.cristal = (e.bag.mats.cristal ?? 0) + 2;
       line(e, 'hallazgo', 'expediciones.diario.tras_pelea', {
@@ -1595,7 +1628,7 @@ function decide(
         ...(de ? { tras: de } : {}),
         ...(sorpresa ? { sorpresa } : {}),
       };
-    else if (battle(s, e, rng, dist, contra, fuerza, false, de === 'cueva')) botinTras(de);
+    else if (battle(s, e, rng, dist, contra, fuerza, false, enGruta(de))) botinTras(de);
   };
   const key = `${k}.${o.id}`;
   switch (key) {
@@ -1689,9 +1722,13 @@ function decide(
       }
       say('mal');
       // Pelean dentro de la cueva (la escena, en la gruta: T3.4).
-      pelean('cueva', 0, 1.1);
+      pelean('cueva', rng.pick(enCueva(e.heading)), 1.1);
       return;
     }
+    case 'nido.entrar':
+      say('bien');
+      pelean('nido', expCueva(e.heading), 1.1, false);
+      return;
     case 'cueva.cuidado':
       return ok ? say('bien', { que: loot(e, rng, dist, 1.5) }) : say('mal');
     case 'torre.subir':
@@ -1728,7 +1765,7 @@ function decide(
     case 'pelea.solos': {
       const enemigos = msg(`expediciones.enemigos.${e.heading}.${foe}`);
       if (!tras) say('bien', { enemigos });
-      const won = battle(s, e, rng, dist, foe, how?.mult ?? 1, false, tras === 'cueva', {
+      const won = battle(s, e, rng, dist, foe, how?.mult ?? 1, false, enGruta(tras), {
         ...how,
         orders,
       });

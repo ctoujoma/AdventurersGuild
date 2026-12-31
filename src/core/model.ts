@@ -39,6 +39,7 @@ import type { Mats } from './materials';
 import type { Txt } from '../textos';
 import type { ExpEvent } from '../data/expEvents';
 import type { Terrain } from '../data/places';
+import type { BichoId } from '../data/bichos';
 import type { FoeKind } from '../data/journey';
 
 /**
@@ -425,7 +426,7 @@ export interface ExpChoice {
   /** El guardián que vuelve: qué vuelta es (1, 2…; más grande y con más esbirros). */
   vuelta?: number;
   /** La pelea que sale de lo que eligió el jugador en otro suceso: cuál (dice lo que ganan). */
-  tras?: 'campamento' | 'oso' | 'cueva' | 'ruinas';
+  tras?: 'campamento' | 'oso' | 'cueva' | 'nido' | 'ruinas';
   /** No se la esperaban (una tirada mala, lo que despierta en las ruinas): se juega al momento. */
   sorpresa?: boolean;
 }
@@ -684,6 +685,9 @@ export interface BossFight {
   quest?: {
     seed: string;
     foe: FoeKind;
+    /** Cuál y cuántos (los informes de antes de `data/bichos.ts` no los traen). */
+    bicho?: BichoId;
+    cuantos?: number;
     terrain: Terrain;
     wet?: boolean;
     /** El momento de la pelea (segundos de juego), para la luz. */

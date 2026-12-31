@@ -1108,8 +1108,34 @@ la tabla):
 - **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 sin nada). Pedido: poner ya los
   «Próximamente» que falten, para reservar el sitio.
 - **Pergaminos y habilidades secretas.**
-- **El arma de cada héroe al elegir encargo** (usuario, 24 dic: hoy no se tiene en cuenta), con el mensaje de Fausto y el
-  aviso en el tablón de que una historia acaba en jefe. Debatirlo antes de hacer nada.
+- **El arma al elegir encargo** (usuario, 24 dic). Contra jefes, hecho: cuenta en el riesgo y en el grupo sugerido (#427),
+  y el aviso de que la historia acaba en jefe, con su cara y el paso (#459). Falta, y debatirlo antes: que cuente en los
+  encargos normales con pelea, marcar en la hoja quién va a favor o en contra, y el mensaje de Fausto al perder.
+  Maqueta creada (30 dic), esperando respuestas: https://claude.ai/artifact/91xK9LcBPu7EF51Y7m5CtR. Medido (3.683
+  encargos simulados, niveles 3–15, mismos héroes cambiando solo el tipo de arma): en las peleas igualadas (promesa del 25
+  al 90 %) se gana el 85 % a favor, el 76 igual y el 60 en contra; en las fáciles, 99,9, 99,4 y 97,5.
+  **Cada encargo, con el enemigo de su texto** (30 dic, usuario; hecho en la rama, sin PR): `src/data/bichos.ts` apunta el
+  de cada amenaza, y `bichoOf` (`core/journey.ts`) lo da para la hoja, la pelea y la tira. Antes se buscaban palabras sueltas
+  y uno de cada cuatro con pelea segura salía cambiado. Los orcos pasan a trasgos (usuario); grifo, perro y gato, a lobos y
+  ratas («un lobo grande», uno normal, y «unos lobos despistados»: nada de lobos gigantes en los textos, que hay un jefe así). Medido con las mismas 14.000 salidas (niveles 1–15): se gana el 95,7 % (antes 95,6) y, en las
+  igualadas, el 69,1 (antes 67,7).
+  **Murciélagos y avispas** (31 dic, usuario: valen; hecho en la rama): en los encargos y en las expediciones. Avispas: bosque,
+  sierra y marismas. Murciélagos: bosque y ruinas, solo al alba, al caer la tarde y de noche (`Rival.oscuro`), y en las cuevas
+  de esos dos rumbos si la entrada sale mal. Medido (1.600 peleas por enemigo y rumbo): murciélagos 65 %, avispas 61 %; los demás,
+  del 55 al 77.
+  **Espectro** (31 dic, usuario: vale; hecho en la rama): uno solo, mágico, con su lamento (brujo), verdemar o gris al azar; desde 6 días, con el violeta (tirador) detrás; en sierra, marismas y ruinas, y en
+  los encargos que hablan de fantasmas.
+  Con los espectros el cielo se nubla poco a poco; el visor tiene ya un cielo cubierto (los nubarrones de la taberna), también
+  con lluvia, nieve y tormenta.
+  **Acechadores que vuelan** (31 dic, usuario; hecho en la rama; vienen dos cerca, sin acechador, y tres, cuatro y cinco desde
+  3, 6 y 9 días, `ENJAMBRE`): el murciélago rojizo y la avispa naranja, uno extra por
+  grupo (dos, lejos) que salta a por los de atrás; los normales siguen, con su color por sitio (el ceniciento en la sierra,
+  la verdosa en las marismas).
+  **Cuevas** (31 dic, usuario; hecho en la rama): una cada 7 días de marcha (antes, 13–15) en los cuatro rumbos, de dos tipos:
+  la de siempre (con tirada; si sale mal, murciélagos o, en el bosque y la sierra, sus lobos) y la de los murciélagos
+  (`nido`: pelea segura y mejor botín, `EXP_NIDO_LOOT`). Textos del `nido`, por aprobar.
+- **Asaltar nosotros** (usuario, 30 dic): bases de bandidos con sus salas y, después, tabernas de amigos; de paso, pulir el
+  asalto de hoy. Es la F5 de `encargos/combate.md`. Lo lleva otra sesión, desde la propuesta.
 - **Maestrías de arma:** hechas (PR #440, en `main`). Efectos, ficha
   y árbol, aprobados (usuario, 25 dic; https://claude.ai/artifact/NUgp8nmFKRHaxe17fx9a4n). **Decidido** (usuario, 25 dic; https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM y
   https://claude.ai/artifact/8a11Hrrkky9r2VsuWyfiNt): dos nodos por arma y rama. **Manejo**, al 8: +10 % de golpe

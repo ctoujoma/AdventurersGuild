@@ -6,7 +6,14 @@
  * fotograma y por orden de turno, para no dar un tirón.
  */
 import { bufferCanvas } from '../../art/canvas';
-import { bank, cumulus, paintCloud, PHASES, type SkyPhase } from '../../art/clouds';
+import {
+  bank,
+  cumulus,
+  paintCloud,
+  PHASES,
+  type CloudShape,
+  type SkyPhase,
+} from '../../art/clouds';
 import { PixelBuffer, rgba } from '../../art/pixel';
 import { Rng } from '../../core/rng';
 import { GROUND } from '../geometry';
@@ -90,7 +97,25 @@ export function deckAlpha(cloud: number, rank: number): number {
   return Math.ceil(a * 4) / 4;
 }
 
-/** Pinta una nube del manto con las cuatro luces. Sin la panza: el borde de abajo, ondulado. */
+/** Una nube del manto con la luz de `phase`, sin la panza: el borde de abajo, ondulado. */
+export function nubeManto(
+  shape: CloudShape,
+  phase: SkyPhase,
+  cut: number,
+  ph: number,
+  ramp = DECK_RAMP[phase === 'dawn' ? 'dusk' : phase],
+): PixelBuffer {
+  const b = paintCloud(shape, phase, ramp);
+  const { w, h } = shape;
+  for (let x = 0; x < w; x++) {
+    const y0 =
+      h - cut - 2 + Math.round(Math.sin(x / 7 + ph) * 1.5 + Math.sin(x / 3.1 + ph * 2) * 0.6);
+    for (let y = Math.max(0, y0); y < h; y++) b.data[y * w + x] = 0;
+  }
+  return b;
+}
+
+/** Pinta una nube del manto con las cuatro luces. */
 export function paintDeckCloud(c: DeckCloud): void {
   const rng = new Rng(c.seed);
   const shape = c.kind === 'bank' ? bank(c.seed, c.w, c.h) : cumulus(c.seed, c.w, c.h, c.tower);
@@ -102,13 +127,7 @@ export function paintDeckCloud(c: DeckCloud): void {
   for (const phase of PHASES) {
     if (phase === 'dawn') continue;
     const ramp = phase === 'day' && c.rank < 0.3 ? LIGHT_DAY : DECK_RAMP[phase];
-    const b = paintCloud(shape, phase, ramp);
-    for (let x = 0; x < c.w; x++) {
-      const y0 =
-        c.h - cut - 2 + Math.round(Math.sin(x / 7 + ph) * 1.5 + Math.sin(x / 3.1 + ph * 2) * 0.6);
-      for (let y = Math.max(0, y0); y < c.h; y++) b.data[y * c.w + x] = 0;
-    }
-    img[phase] = bufferCanvas(b);
+    img[phase] = bufferCanvas(nubeManto(shape, phase, cut, ph, ramp));
   }
   img.dawn = img.dusk;
   c.img = img;

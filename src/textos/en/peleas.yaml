@@ -102,9 +102,15 @@ sueltos:
   sanguijuelas: "Leech"
   esqueletos: "Skeleton"
   ratas: "Rat"
+  murcielagos: "Bat"
+  avispas: "Wasp"
   lobo_acechador: "Stalker"
   lobo_gris_acechador: "Stalker"
   trasgo_cuchillero: "Knifer"
+  murcielago_acechador: "Stalker"
+  avispa_acechadora: "Stalker"
+  espectro: "Wraith"
+  espectro_violeta: "Violet wraith"
   degollador: "Cutthroat"
 
 movimientos:
@@ -200,6 +206,7 @@ movimientos_propios:
   flecha: "Arrow"
   flecha_encendida: "Flaming arrow"
   mordisco: "Gnaw"
+  aguijon: "Sting"
   piel_piedra: "Stone skin"
   levanta: "Raises its own"
   palo: "Pole swing"

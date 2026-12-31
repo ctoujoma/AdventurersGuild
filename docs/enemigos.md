@@ -59,6 +59,32 @@ al último), `rampas` (`enemigo`, `ramp`) y `anims` (`enemigo`, `seq`: todas sus
 - **Colores de un mismo dibujo:** `calcoArt(..., { ramp })` cambiando solo una familia de color (la
   capa del contrabandista) y `ExpFoe.looks` para que cada uno del grupo lleve uno.
 
+## Por código (`src/art/bichos.ts`)
+
+Murciélago, avispa y espectro (tres colores cada uno). Orco no hay: el usuario prefiere usar los trasgos. Página:
+«Enemigos nuevos: a decidir», https://claude.ai/artifact/JgummXX5NJaSes3Ego2tB5. Ya salen en los encargos y las expediciones. Colores: murciélago pardo (en la sierra,
+ceniciento), avispa amarilla (en las marismas, verdosa); el rojizo y la naranja son sus acechadores, uno por grupo
+(`art/acechadores.ts`). El espectro, verdemar o gris al azar (brujo: su lamento); el violeta es otro tipo, tirador: desde 6 días va detrás del
+normal y pega con el rayo de los conjuros (`FoeArt.rayo`). Mientras pelean con un espectro el cielo se nubla poco a poco y luego
+escampa (`espectral`, `visor/escena.ts`), con el techo de nubarrones del visor (`Nubes.drawTecho`, `visor/cielo.ts`: los de la
+taberna), que también sale con lluvia, nieve y tormenta. Lo que dijo el usuario:
+
+- **Murciélago:** vale. Bosque y ruinas; solo de noche, al anochecer y al amanecer (nunca a pleno sol) o al entrar
+  en cuevas. Cuevas (las hace
+  el agente de combate): una cada ~7 días de marcha, en los cuatro rumbos y de dos tipos: con tirada (si sale mal,
+  murciélagos o, solo en bosque y sierra, lobos; en la sierra, los grises) y de combate y botín, con murciélagos.
+- **Avispa:** vale. Bosque, sierra y marismas.
+- **Espectro:** vale. Sierra, marismas y ruinas. Ni brazos ni manos: zarpas sueltas de tres garfios (`GARRAS`);
+  cuanto más realista la mano, menos le gustó.
+
+
+- Mismo contrato que los calcados. `bola` da volumen, `pieza` separa con contorno oscuro y cada pose
+  es una llamada con sus ángulos y su sitio.
+- **Los que vuelan** llevan la altura en el dibujo (aire por debajo): la sombra del visor ya queda
+  separada en el suelo. `FoeArt.vuela` dice a cuántos fps aletea, quieto y al andar (`foeFrame`).
+- Capturas: `tools/bichos-hoja.ts` (todos los fotogramas), `tools/bichos-visor.ts` (pelea de día y de
+  noche) y `tools/bichos-pagina.ts` (los datos de la página).
+
 ## Calco (`calco3.py`)
 
 - **`k`:** cuántos píxeles de la referencia caben en un píxel del juego. Se elige por el tamaño final;

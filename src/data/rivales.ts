@@ -18,7 +18,7 @@ export interface Rival {
   foe: FoeId;
   /** Los esbirros que trae (con la lejanía, ver `minionsAt`). */
   minion?: MinionKind;
-  /** Con Beta, el acechador que va con ellos (uno; dos, lejos: `acechanAt`). */
+  /** Con Beta, el acechador (o, con el espectro, el tirador) que va con ellos (uno; dos, lejos: `acechanAt`). */
   acecha?: FoeId;
   /** Si siempre trae estos (el Rey Ahogado, sus dos ahogados), lejos o no. */
   always?: number;
@@ -29,6 +29,14 @@ export interface Rival {
    * los que van en grupo; el visor dibuja tantos como unidades.
    */
   emboscada?: number;
+  /** Va solo hasta esta lejanía (días); desde ella, uno más: el de `acecha`. */
+  compaDesde?: number;
+  /** Cuántos vienen crece con la lejanía (`ENJAMBRE`): los que vuelan. */
+  enjambre?: true;
+  /** Solo sale con poca luz (usuario): al alba, al caer la tarde, de noche o en una cueva. */
+  oscuro?: true;
+  /** Solo dentro de las cuevas de ese rumbo (`expCueva`). */
+  cueva?: true;
 }
 
 /** Los enemigos de cada rumbo, en el orden de `expediciones.enemigos.<rumbo>`. */
@@ -40,12 +48,30 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'bestia', foe: 'lobo_enorme', minion: 'lobo', big: true },
     // El trol verde (usuario, 29 de noviembre: otro grande del bosque), con trasgos.
     { engine: 'jabali', foe: 'trol', minion: 'trasgo', big: true },
+    { engine: 'sierpe', foe: 'avispas', acecha: 'avispa_acechadora', enjambre: true },
+    {
+      engine: 'bestia',
+      foe: 'murcielagos',
+      acecha: 'murcielago_acechador',
+      enjambre: true,
+      oscuro: true,
+    },
   ],
   sierra: [
     { engine: 'bestia', foe: 'lobos_grises', emboscada: 6, acecha: 'lobo_gris_acechador' },
     { engine: 'bestia', foe: 'trasgos', emboscada: 6, acecha: 'trasgo_cuchillero' },
     { engine: 'bestia', foe: 'oso_pardo' },
     { engine: 'jabali', foe: 'gigante', minion: 'trasgo', big: true },
+    { engine: 'sierpe', foe: 'avispas', acecha: 'avispa_acechadora', enjambre: true },
+    {
+      engine: 'bestia',
+      foe: 'murcielagos',
+      acecha: 'murcielago_acechador',
+      enjambre: true,
+      oscuro: true,
+      cueva: true,
+    },
+    { engine: 'ahogado', foe: 'espectro', acecha: 'espectro_violeta', compaDesde: 6 },
   ],
   marismas: [
     { engine: 'sierpe', foe: 'sanguijuelas', emboscada: 5 },
@@ -56,12 +82,30 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'ahogado', foe: 'ahogado_gigante', minion: 'ahogado', big: true },
     // El trol verde, también en las marismas, con trasgos.
     { engine: 'jabali', foe: 'trol_pantano', minion: 'trasgo', big: true },
+    { engine: 'sierpe', foe: 'avispas', acecha: 'avispa_acechadora', enjambre: true },
+    {
+      engine: 'bestia',
+      foe: 'murcielagos',
+      acecha: 'murcielago_acechador',
+      enjambre: true,
+      oscuro: true,
+      cueva: true,
+    },
+    { engine: 'ahogado', foe: 'espectro', acecha: 'espectro_violeta', compaDesde: 6 },
   ],
   ruinas: [
     { engine: 'ahogado', foe: 'esqueletos', emboscada: 5 },
     { engine: 'bestia', foe: 'saqueadores', emboscada: 5, acecha: 'degollador' },
     { engine: 'bestia', foe: 'ratas' },
     { engine: 'jabali', foe: 'golem', minion: 'esqueleto', big: true },
+    {
+      engine: 'bestia',
+      foe: 'murcielagos',
+      acecha: 'murcielago_acechador',
+      enjambre: true,
+      oscuro: true,
+    },
+    { engine: 'ahogado', foe: 'espectro', acecha: 'espectro_violeta', compaDesde: 6 },
   ],
 };
 
@@ -157,10 +201,24 @@ export function expRival(heading: Heading, foe: number, guardian: number | null 
   return FOES[heading][foe] ?? { engine: 'bestia', foe: 'lobos' };
 }
 
-/** Los enemigos de un rumbo (sus índices): los grandes (`big`) o los demás. */
-export function expFoes(heading: Heading, big: boolean): number[] {
-  return FOES[heading].flatMap((r, i) => (!!r.big === big ? [i] : []));
+/** Los enemigos de un rumbo (sus índices): los grandes (`big`) o los demás; `sol`, los de pleno día. */
+export function expFoes(heading: Heading, big: boolean, sol = false): number[] {
+  return FOES[heading].flatMap((r, i) =>
+    !!r.big === big && !r.cueva && !(sol && r.oscuro) ? [i] : [],
+  );
 }
+
+/** Cuántos enemigos tiene un rumbo, contando los de sus cuevas (el bestiario). */
+export const cuantosExp = (heading: Heading): number => FOES[heading].length;
+
+/** Los murciélagos de las cuevas de un rumbo. */
+export const expCueva = (heading: Heading): number => FOES[heading].findIndex((r) => r.oscuro);
+
+/** Quién puede haber en una cueva en la que entran mal: murciélagos o, en el bosque y la sierra, lobos. */
+export const enCueva = (heading: Heading): number[] => [
+  expCueva(heading),
+  ...(heading === 'bosque' || heading === 'sierra' ? [0] : []),
+];
 
 /** Desde qué lejanía (días) trae uno y dos esbirros (los que no los traen siempre). */
 export const MINIONS_FROM = [6, 9] as const;
@@ -176,8 +234,24 @@ export function minionsAt(r: Rival, dist: number): number {
  * Cuántos acechadores van con ellos a esa lejanía: uno; dos, en las lejanas (desde donde los grandes
  * traen dos esbirros), y entonces son uno más, para que delante no quede solo uno.
  */
-export const acechanAt = (r: Rival, dist: number): number =>
-  !r.acecha ? 0 : dist >= MINIONS_FROM[1] ? 2 : 1;
+export function acechanAt(r: Rival, dist: number): number {
+  if (!r.acecha) return 0;
+  if (r.compaDesde) return dist >= r.compaDesde ? 1 : 0;
+  if (r.enjambre && dist < ENJAMBRE[0]) return 0;
+  return dist >= MINIONS_FROM[1] ? 2 : 1;
+}
+
+/**
+ * Los que vuelan (usuario, 31 de diciembre): dos cerca (sin acechador) y uno más desde cada una de
+ * estas lejanías (días): tres, cuatro y cinco.
+ */
+export const ENJAMBRE = [3, 6, 9] as const;
+
+/** Cuántos vienen a esa lejanía: `base`, los de siempre de su grupo. */
+export function vienenAt(r: Rival, base: number, dist: number, acechan: number): number {
+  if (r.enjambre) return 2 + ENJAMBRE.filter((d) => dist >= d).length;
+  return base + (acechan > (r.compaDesde ? 0 : 1) ? 1 : 0);
+}
 
 /** Todos los enemigos de las expediciones y los guardianes, con su rumbo y su puesto (herramientas). */
 export function allRivals(): { heading: Heading; i: number; guardian: boolean; rival: Rival }[] {

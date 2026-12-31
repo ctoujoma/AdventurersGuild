@@ -28,12 +28,13 @@ import {
   saqueadorArt,
   trolArt,
 } from '../art/expFoes';
-import { foeArt, type FoeArt, type FoeKind } from '../art/foes';
+import { avispaArt, espectroArt, murcielagoArt } from '../art/bichos';
+import type { FoeArt } from '../art/foes';
+import { BICHOS, FAMILIA_BICHO, type BichoId } from '../data/bichos';
 import { P } from '../art/palette';
 import {
   BOSS_T,
   LEGS,
-  foeCount,
   RESOLVE_T,
   type Journey,
   type JourneyEvent,
@@ -46,45 +47,38 @@ import { GAP } from './visor/gente';
 import type { MarchMode, MarchNow } from './visor/marcha';
 import { t } from '../textos';
 
-/**
- * Las familias de enemigos de los encargos que ya salen calcadas en la tira (con sus
- * animaciones), como en el visor: las bestias, como los lobos del bosque; los trasgos, como los
- * de la sierra; los muertos que no descansan, esqueletos de las ruinas o, con agua de por medio,
- * ahogados de las marismas (usuario, 29 de noviembre); los bandidos, contrabandistas con agua de
- * por medio y, si no, saqueadores.
- */
 /** Lo que hace falta del viaje para escoger los enemigos (también al repetir desde el informe). */
-export type FoesOf = Pick<Journey, 'seed' | 'foe' | 'wet'>;
+export type FoesOf = Pick<Journey, 'seed' | 'foe' | 'wet'> &
+  Partial<Pick<Journey, 'bicho' | 'cuantos' | 'terrain'>>;
 
-const STRIP_CALCO: Partial<Record<FoeKind, (j: FoesOf, i: number) => FoeArt>> = {
-  bestia: () => expFoeArt('bosque', 0).art,
-  trasgo: () => expFoeArt('sierra', 1).art,
-  muerto: (j) => (j.wet ? expFoeArt('marismas', 1).art : expFoeArt('ruinas', 0).art),
-  // Los bandidos, como los contrabandistas de las marismas (hasta que haya más hojas de bandidos).
-  // Contrabandistas si hay agua de por medio y, si no, saqueadores; cada uno con su color.
-  bandido: (j, i) =>
-    (j.wet ? contrabandistaArt : saqueadorArt)(new Rng(`capa-${j.seed}`).int(0, 3) + i),
-  // Las alimañas, cada una la suya, como antes (dos de cada cinco ratas, un tercio arañas y el
-  // resto limos), todas calcadas; la araña y el limo, de uno de sus tres colores.
-  alimana: (j, i) => {
-    const rng = new Rng(`alimana-${j.seed}-${i}`);
-    const roll = rng.next();
-    return roll < 0.4
-      ? expFoeArt('ruinas', 2).art
-      : roll < 0.75
-        ? aranaArt(rng.int(0, 2))
-        : limoArt(rng.int(0, 2));
-  },
+/** El dibujo de cada enemigo de los encargos (`data/bichos.ts`), calcado, como en su expedición. */
+const BICHO_ART: Record<BichoId, (j: FoesOf, i: number) => FoeArt> = {
+  lobos: () => expFoeArt('bosque', 0).art,
+  lobo_grande: () => expFoeArt('bosque', 0).art,
+  jabali: () => expFoeArt('bosque', 1).art,
+  oso: () => expFoeArt('bosque', 2).art,
+  osos: () => expFoeArt('bosque', 2).art,
+  oso_pardo: () => expFoeArt('sierra', 2).art,
+  lobo_enorme: () => expFoeArt('bosque', 3).art,
+  huargos: () => expFoeArt('sierra', 0).art,
+  trol: () => trolArt(),
+  culebra: () => expFoeArt('marismas', 3).art,
+  rata: () => expFoeArt('ruinas', 2).art,
+  ratas: () => expFoeArt('ruinas', 2).art,
+  // Cada una de uno de sus tres colores.
+  aranas: (j, i) => aranaArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
+  limos: (j, i) => limoArt(new Rng(`alimana-${j.seed}-${i}`).int(0, 2)),
+  // Los que vuelan, por sitio, como en las expediciones (el tercer color es el del acechador).
+  murcielagos: (j) => murcielagoArt(j.terrain === 'monte' ? 1 : 0),
+  avispas: (j) => avispaArt(j.terrain === 'pantano' ? 2 : 0),
+  trasgos: () => expFoeArt('sierra', 1).art,
+  // Los bandidos, cada uno con su color.
+  saqueadores: (j, i) => saqueadorArt(new Rng(`capa-${j.seed}`).int(0, 3) + i),
+  contrabandistas: (j, i) => contrabandistaArt(new Rng(`capa-${j.seed}`).int(0, 3) + i),
+  esqueletos: () => expFoeArt('ruinas', 0).art,
+  ahogados: () => expFoeArt('marismas', 1).art,
+  espectro: (j, i) => espectroArt(new Rng(`espectro-${j.seed}-${i}`).chance(0.5) ? 0 : 2),
 };
-
-/**
- * Las bestias enormes (usuario, 29 de noviembre): el trol de piedra es el gigante calcado de la
- * sierra; el trol verde, el suyo calcado.
- */
-function bigOf(j: FoesOf, i: number): FoeArt {
-  const old = foeArt('grande', `${j.seed}-${i}`);
-  return old.what === 'trol_piedra' ? expFoeArt('sierra', 3).art : trolArt();
-}
 
 /** Alto del visor, de la línea del viaje debajo y de todo. */
 export const VISOR_H = 88;
@@ -112,13 +106,13 @@ export function homeFrom(now: JourneyNow): { back: number; fast: boolean } {
   return { back: LEGS[3].from, fast: false };
 }
 
-/** Los enemigos de la pelea de un encargo (de dos a tres; uno, si es grande; tres alimañas). */
+/** Los enemigos de la pelea de un encargo. */
 export function stripFoes(j: FoesOf): FoeArt[] {
-  const n = foeCount(j);
-  const calco = STRIP_CALCO[j.foe];
-  return Array.from({ length: n }, (_, i) =>
-    calco ? calco(j, i) : j.foe === 'grande' ? bigOf(j, i) : foeArt(j.foe, `${j.seed}-${i}`),
-  );
+  // (Los informes viejos solo traen la familia.)
+  const f = FAMILIA_BICHO[j.foe];
+  const id = j.bicho ?? ((j.wet && f.agua) || f.seco)[0]!;
+  const n = j.cuantos ?? new Rng(`foes-${j.seed}`).int(...BICHOS[id].n);
+  return Array.from({ length: n }, (_, i) => BICHO_ART[id](j, i));
 }
 
 // ---------- Lo que pinta el visor ----------
