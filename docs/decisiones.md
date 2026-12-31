@@ -763,8 +763,9 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
 
 ## 11 · Decoración y obras maestras (26 de diciembre)
 
-- **Jardín (hecho):** todo en Obras › Jardín (piezas, suelo, borde y faroles). En Gremio › Adornos ›
-  Jardín queda un resumen y el botón que lleva allí; en Obras se dice que la fachada está en Adornos.
+- **Jardín — Sin aprobar (31 dic):** lo pasé todo a Obras por mi cuenta y el usuario no lo había dicho. Está en esta rama,
+  pero no va a `main`. Lo propuesto es que jardín y fachada vayan enteros a «Decorar» (DE11, por decidir).
+- **Colores y temas — A `main` aparte (31 dic):** en `claude/colores-y-temas`, sin nada más de esta rama.
 - **Niveles extra — En pausa (30 dic):** lo pidió el usuario: no se dibujan ni se activan más hasta avanzar con las otras
   partes (colores, «Decorar»…). El arte hecho se queda como está, sin poderse construir. Al retomarlo falta decidir
   precio, rango y efecto ([`salas/niveles-nuevos.md`](salas/niveles-nuevos.md)) y repasar lo que quede con la regla de
@@ -826,4 +827,4 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
 - **DE1–DE16 — Pendiente:** un solo modo «Decorar» (salas, fachada y jardín) que sustituye a Personalizar, a Gremio ›
   Adornos y al jardín de Obras, con el sistema antiguo convertido y borrado; objetos que se ponen y se mueven; y más
   fachada (pedido el 30 dic). Fases y preguntas, en
-  [`propuesta-decoracion.md`](propuesta-decoracion.md). Si se aprueba DE11, cambia lo del jardín de arriba.
+  [`propuesta-decoracion.md`](propuesta-decoracion.md).
