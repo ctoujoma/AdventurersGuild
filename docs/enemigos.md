@@ -92,15 +92,23 @@ taberna), que también sale con lluvia, nieve y tormenta. Lo que dijo el usuario
 - **Corrientes:** las ruinas tienen 6 (la mitad, repetidos de otros rumbos); bosque y sierra, 7; marismas, 9.
 - **Encargos cuyo texto no casa con quien sale:** «una bruja del pantano» y «un brujo de feria» (salen
   saqueadores), «un antiguo guardián» (esqueletos). Las arañas y los limos solo salen en encargos.
-- **Diez nuevos, dibujados y animados a prueba** (el usuario: «haz libremente todas tus propuestas y más»). El juego
-  aún no los usa: decide uno a uno en [«Diez enemigos por decidir»](https://claude.ai/artifact/SarBMMBjhG4iJMuGPuJnQi)
-  (colección `decisiones`, un documento por enemigo: `voto` y `nota`).
-  - **Guardianes** (`src/art/guardianesNuevos.ts`): el Astado (bosque), la Lechuza del Ventisquero (sierra), el Sapo
-    Abuelo (marismas) y la Campana Rota (ruinas).
-  - **Corrientes** (`src/art/bichosNuevos.ts`): bruja del pantano, mímico, fuego fatuo, seta brincadora, canto
-    rodante y armadura hueca, con dos o tres colores cada uno.
-  - Los pinceles comunes están en `src/art/pinceles.ts`. Hojas de fotogramas: `tools/nuevos-hoja.ts`; datos de la
-    página (tiras y peleas de día y de noche): `tools/nuevos-pagina.ts`.
+- **Treinta nuevos, dibujados y animados a prueba** (el usuario: «haz libremente todas tus propuestas y más», y luego
+  «¿puedes crear bastantes más?»). El juego aún no los usa: decide uno a uno en
+  [«Enemigos nuevos por decidir»](https://claude.ai/artifact/SarBMMBjhG4iJMuGPuJnQi) (colección `decisiones`, un
+  documento por enemigo: `voto` y `nota`).
+  - **Primera tanda, guardianes** (`src/art/guardianesNuevos.ts`): el Astado (bosque), la Lechuza del Ventisquero
+    (sierra), el Sapo Abuelo (marismas) y la Campana Rota (ruinas).
+  - **Primera tanda, corrientes** (`src/art/bichosNuevos.ts`): bruja del pantano, mímico, fuego fatuo, seta
+    brincadora, canto rodante y armadura hueca.
+  - **Segunda tanda** (`src/art/nuevos/`, uno por fichero; la cabecera dice rumbo, aviso y muerte). Guardianes: el
+    Tocón Rey (bosque), el Gusano de la Veta (sierra), el Barquero y el Cangrejo Naufragio (marismas) y la Gran
+    Lámpara (ruinas). Corrientes: espejo hambriento, kobold velero, cerrojo andante, babosa ácida, erizo zarza,
+    espantapájaros, tragahéroes, grimorio mordedor, gárgola de canalón, carnero peñasco, duende carámbano, títere sin
+    dueño, tótem parlanchín, pez farolero y urraca remedona. Todos los corrientes tienen dos o tres colores.
+  - **Tamaños:** los guardianes miden de 55 a 80 px; los corrientes, de 20 a 50. Si uno sale grande, se dibuja en un
+    `Encogido` (`src/art/pinceles.ts`): encoge las formas y deja el contorno en un píxel.
+  - Los pinceles comunes están en `src/art/pinceles.ts` y `src/art/nuevos/comun.ts`. Hojas de fotogramas:
+    `tools/nuevos-hoja.ts`; datos de la página (tiras y peleas de día y de noche): `tools/nuevos-pagina.ts`.
   - Al acabar de decidir: borrar los descartados, retocar los que lo pidan y dejar los buenos al agente de combate.
 
 ## Calco (`calco3.py`)

@@ -1,0 +1,53 @@
+/**
+ * Los enemigos nuevos de la segunda tanda (a prueba, a la espera de que el usuario elija; aún no los
+ * usa el juego): el dibujo de cada uno y cuántos colores tiene. Para las herramientas y las pruebas.
+ */
+import type { FoeArt } from '../foes';
+import { barqueroArt } from './barquero';
+import { babosaArt } from './babosa';
+import { carneroArt } from './carnero';
+import { espantapajarosArt } from './espantapajaros';
+import { gargolaArt } from './gargola';
+import { libroArt } from './libro';
+import { plantaArt } from './planta';
+import { carambanoArt } from './carambano';
+import { pescadorArt } from './pescador';
+import { titereArt } from './titere';
+import { totemArt } from './totem';
+import { urracaArt } from './urraca';
+import { cerrojoArt } from './cerrojo';
+import { erizoArt } from './erizo';
+import { espejoArt } from './espejo';
+import { koboldArt } from './kobold';
+import { cangrejoArt } from './cangrejo';
+import { gusanoArt } from './gusano';
+import { lamparaArt } from './lampara';
+import { toconArt } from './tocon';
+
+export type Nuevo = readonly [(k?: number) => FoeArt, number];
+
+export const GUARDIANES_2: Readonly<Record<string, Nuevo>> = {
+  tocon: [toconArt, 1],
+  gusano: [gusanoArt, 1],
+  barquero: [barqueroArt, 1],
+  cangrejo: [cangrejoArt, 1],
+  lampara: [lamparaArt, 1],
+};
+
+export const BICHOS_2: Readonly<Record<string, Nuevo>> = {
+  babosa: [babosaArt, 3],
+  cerrojo: [cerrojoArt, 2],
+  erizo: [erizoArt, 2],
+  espejo: [espejoArt, 2],
+  kobold: [koboldArt, 3],
+  carnero: [carneroArt, 2],
+  espantapajaros: [espantapajarosArt, 2],
+  gargola: [gargolaArt, 2],
+  libro: [libroArt, 3],
+  planta: [plantaArt, 2],
+  carambano: [carambanoArt, 2],
+  pescador: [pescadorArt, 2],
+  titere: [titereArt, 2],
+  totem: [totemArt, 2],
+  urraca: [urracaArt, 2],
+};

@@ -5,13 +5,14 @@ import { png } from './visor-png';
 import { PixelBuffer } from '../src/art/pixel';
 import type { FoeArt, FoeSeq } from '../src/art/foes';
 import { BICHOS_NUEVOS } from '../src/art/bichosNuevos';
+import { BICHOS_2, GUARDIANES_2 } from '../src/art/nuevos';
 import { GUARDIANES_NUEVOS } from '../src/art/guardianesNuevos';
 
 const [dir = '.', cuales, aumento = '2'] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
 const TODOS: [string, () => FoeArt][] = [
   ...Object.entries(GUARDIANES_NUEVOS),
-  ...Object.entries(BICHOS_NUEVOS).flatMap(([n, [f, k]]) =>
+  ...Object.entries({ ...BICHOS_NUEVOS, ...GUARDIANES_2, ...BICHOS_2 }).flatMap(([n, [f, k]]) =>
     Array.from({ length: k }, (_, i): [string, () => FoeArt] => [i ? n + i : n, () => f(i)]),
   ),
 ];

@@ -57,11 +57,103 @@ export function bola(
     }
 }
 
+/**
+ * Un lienzo encogido: se dibuja en sus medidas de siempre (`w`×`h`) y sale a escala `k` (0–1), con el
+ * suelo (la última fila) en su sitio. Encoge las formas, no los píxeles: los contornos siguen siendo
+ * de uno, porque se ponen después.
+ */
+export class Encogido extends PixelBuffer {
+  /** Mientras vale, las coordenadas ya son las del lienzo pequeño. */
+  private crudo = false;
+
+  constructor(
+    readonly w0: number,
+    readonly h0: number,
+    readonly k: number,
+  ) {
+    super(Math.ceil(w0 * k), Math.ceil(h0 * k));
+  }
+
+  /** Otro igual, vacío. */
+  hoja(): Encogido {
+    return new Encogido(this.w0, this.h0, this.k);
+  }
+
+  private px = (x: number) => x * this.k;
+  private py = (y: number) => (y - (this.h0 - 1)) * this.k + this.h - 1;
+  private pt = ([x, y]: Pt): Pt => [this.px(x), this.py(y)];
+  /** Una función de color, con las coordenadas de siempre. */
+  private de =
+    <T>(f: (x: number, y: number, d: number) => T) =>
+    (x: number, y: number, d: number) =>
+      f(x / this.k, (y - this.h + 1) / this.k + this.h0 - 1, d);
+
+  /** Hace algo ya a escala; `false` si ya lo estaba. */
+  a(pinta: (e: { pt: (p: Pt) => Pt; de: Encogido['de']; k: number }) => void): boolean {
+    if (this.crudo) return false;
+    this.crudo = true;
+    pinta({ pt: this.pt, de: this.de, k: this.k });
+    this.crudo = false;
+    return true;
+  }
+
+  override get(x: number, y: number): number {
+    if (this.crudo) return super.get(x, y);
+    return super.get(Math.floor(this.px(x | 0)), Math.floor(this.py(y | 0)));
+  }
+
+  override set(x: number, y: number, c: string | number): void {
+    if (this.crudo) return super.set(x, y, c);
+    super.set(Math.floor(this.px(x | 0)), Math.floor(this.py(y | 0)), c);
+  }
+
+  override rect(x: number, y: number, w: number, h: number, c: string | number): void {
+    if (this.crudo) return super.rect(x, y, w, h, c);
+    const n = (v: number) => (v ? Math.max(1, Math.round(v * this.k)) : 0);
+    super.rect(Math.floor(this.px(x | 0)), Math.floor(this.py(y | 0)), n(w), n(h), c);
+  }
+
+  override line(x0: number, y0: number, x1: number, y1: number, c: string | number): void {
+    const f = ([x, y]: Pt) => [Math.floor(x), Math.floor(y)] as const;
+    if (!this.a(({ pt }) => super.line(...f(pt([x0, y0])), ...f(pt([x1, y1])), c)))
+      super.line(x0, y0, x1, y1, c);
+  }
+
+  override ellipse(
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    c: string | number | ((x: number, y: number, t: number) => string | number),
+  ): void {
+    if (
+      !this.a(({ pt, de, k }) =>
+        super.ellipse(...pt([cx, cy]), rx * k, ry * k, typeof c === 'function' ? de(c) : c),
+      )
+    )
+      super.ellipse(cx, cy, rx, ry, c);
+  }
+
+  override poly(
+    pts: readonly (readonly [number, number])[],
+    c: string | number | ((x: number, y: number) => string | number),
+  ): void {
+    if (
+      !this.a(({ pt, de }) => {
+        const f = typeof c === 'function' ? de(c) : c;
+        super.poly(pts.map(pt), typeof f === 'function' ? (x, y) => f(x, y, 0) : f);
+      })
+    )
+      super.poly(pts, c);
+  }
+}
+
 /** Pinta una pieza encima de `b` con su contorno oscuro (el que separa unas piezas de otras). */
 export function pieza(b: PixelBuffer, pinta: (p: PixelBuffer) => void, borde = BORDE): void {
-  const p = new PixelBuffer(b.w, b.h);
+  const p = b instanceof Encogido ? b.hoja() : new PixelBuffer(b.w, b.h);
   pinta(p);
-  const o = p.outlined(() => borde);
+  // (La copia es un lienzo corriente: el contorno va ya en píxeles de verdad.)
+  const o = (p instanceof Encogido ? p.clone() : p).outlined(() => borde);
   b.blit(o.crop(1, 1, b.w, b.h), 0, 0);
 }
 
@@ -95,9 +187,18 @@ export function deshecho(img: PixelBuffer, u: number): PixelBuffer {
 export function arte(
   kind: FoeArt['kind'],
   what: string,
-  p: Pasos,
+  pasos: Pasos,
   o: { foot: number; chest: number; span: number; vuela?: number; big?: boolean },
 ): FoeArt {
+  // Lo encogido ya está pintado: desde aquí es un lienzo corriente.
+  const liso = (l: PixelBuffer[]) => l.map((b) => (b instanceof Encogido ? b.clone() : b));
+  const p: Pasos = {
+    idle: liso(pasos.idle),
+    windup: liso(pasos.windup),
+    strike: liso(pasos.strike),
+    hurt: liso(pasos.hurt),
+    down: liso(pasos.down),
+  };
   const q = p.idle;
   const de = (l: PixelBuffer[], u: number) => l[Math.floor((l.length - 1) * u)]!;
   const poses: Record<FoePose, PixelBuffer> = {
@@ -163,6 +264,22 @@ export function modela(
   r: Rampa,
   o: { luz?: number; tex?: (x: number, y: number) => number; trama?: number } = {},
 ): void {
+  if (
+    b instanceof Encogido &&
+    b.a(({ pt, de, k }) => {
+      const tex = o.tex && de(o.tex);
+      modela(
+        b,
+        bs.map((m) => {
+          const [x, y] = pt([m.x, m.y]);
+          return { ...m, x, y, rx: m.rx * k, ry: m.ry * k };
+        }),
+        r,
+        { ...o, tex: tex && ((x, y) => tex(x, y, 0)) },
+      );
+    })
+  )
+    return;
   const { w, h } = b;
   let z = new Float32Array(w * h);
   for (const m of bs) {
@@ -226,6 +343,11 @@ export function rama(
   r: Rampa,
   luz = 0,
 ): void {
+  if (
+    b instanceof Encogido &&
+    b.a(({ pt, k }) => rama(b, pts.map(pt), Math.max(1, g0 * k), Math.max(1, g1 * k), r, luz))
+  )
+    return;
   const total = pts.length - 1;
   for (let i = 0; i < total; i++) {
     const [a, z] = [pts[i]!, pts[i + 1]!];
@@ -252,6 +374,11 @@ export function llama(
   t: number,
   c: Rampa,
 ): void {
+  if (
+    b instanceof Encogido &&
+    b.a(({ pt, k }) => llama(b, ...pt([x, y]), Math.round(alto * k), t, c))
+  )
+    return;
   for (let j = 0; j < alto; j++) {
     const u = j / alto;
     const g = Math.max(0.5, (alto / 3.4) * Math.sin(Math.PI * Math.min(1, 0.32 + u * 0.68)));

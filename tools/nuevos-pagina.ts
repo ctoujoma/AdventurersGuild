@@ -1,12 +1,14 @@
 // Lo que enseña la página de decisiones de los enemigos nuevos: una tira de fotogramas por enemigo
 // y color, un héroe y algunos enemigos de ahora para comparar el tamaño (`datos.json`), y una pelea
 // de cada uno en el visor, de día y de noche, en tiras de 60 fotogramas (6 de ancho):
-// `node tools/textos/esbuild.mjs tools/nuevos-pagina.ts nuevosp <carpeta>`.
+// `node tools/textos/esbuild.mjs tools/nuevos-pagina.ts nuevosp <carpeta> [cuáles,…]`. Con `cuáles`
+// solo hace las peleas de esos; con `-`, solo las tiras y `datos.json`.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
-import { PixelBuffer } from '../src/art/pixel';
+import { alpha, PixelBuffer } from '../src/art/pixel';
 import type { FoeArt, FoeSeq } from '../src/art/foes';
 import { BICHOS_NUEVOS } from '../src/art/bichosNuevos';
+import { BICHOS_2, GUARDIANES_2 } from '../src/art/nuevos';
 import { GUARDIANES_NUEVOS } from '../src/art/guardianesNuevos';
 import { fightSprites, FEET_Y } from '../src/art/heroes/hero';
 import { banditLook } from '../src/world/battle';
@@ -14,10 +16,26 @@ import { encuadre } from '../src/world/visor/encuadre';
 import { Visor } from '../src/world/visor/escena';
 import type { MarchNow } from '../src/world/visor/marcha';
 
-const [dir = '.'] = process.argv.slice(2);
+const [dir = '.', cuales = ''] = process.argv.slice(2);
 mkdirSync(`${dir}/visor`, { recursive: true });
 const ORDEN: FoeSeq[] = ['idle', 'windup', 'strike', 'hurt', 'down'];
 const tiras: Record<string, unknown> = {};
+/** Lo que ocupan unos fotogramas: la esquina de arriba y la de abajo (sin incluir). */
+function caja(l: readonly PixelBuffer[]): [number, number, number, number] {
+  let [x0, y0, x1, y1] = [999, 999, 0, 0];
+  for (const b of l)
+    for (let y = 0; y < b.h; y++)
+      for (let x = 0; x < b.w; x++)
+        if (alpha(b.get(x, y)))
+          [x0, y0, x1, y1] = [
+            Math.min(x0, x),
+            Math.min(y0, y),
+            Math.max(x1, x + 1),
+            Math.max(y1, y + 1),
+          ];
+  return [x0, y0, x1, y1];
+}
+const alto = (b: PixelBuffer) => caja([b])[3] - caja([b])[1];
 function tira(n: string, a: FoeArt) {
   const { w, h } = a.poses.idle;
   const pasos = ORDEN.map((s) => a.seq?.[s] ?? [a.poses[s]]);
@@ -25,16 +43,25 @@ function tira(n: string, a: FoeArt) {
   const out = new PixelBuffer(w * todos.length, h);
   todos.forEach((b, i) => out.blit(b, i * w, h - b.h));
   writeFileSync(`${dir}/${n}.png`, png(out, 1, true));
-  tiras[n] = { w, h, foot: a.foot, fps: a.vuela ?? 5, n: pasos.map((p) => p.length) };
+  tiras[n] = {
+    w,
+    h,
+    foot: a.foot,
+    fps: a.vuela ?? 5,
+    n: pasos.map((p) => p.length),
+    caja: caja(pasos[0]!),
+    alto: alto(pasos[0]![0]!),
+  };
 }
 for (const [n, f] of Object.entries(GUARDIANES_NUEVOS)) tira(`${n}-0`, f());
-for (const [n, [f, k]] of Object.entries(BICHOS_NUEVOS))
+const OTROS = { ...BICHOS_NUEVOS, ...GUARDIANES_2, ...BICHOS_2 };
+for (const [n, [f, k]] of Object.entries(OTROS))
   for (let i = 0; i < k; i++) tira(`${n}-${i}`, f(i));
 const { look, marks } = banditLook('navajero', 3);
 const heroe = fightSprites(look, marks).ready;
 const pie = heroe.crop(0, 0, heroe.w, FEET_Y + 1);
 writeFileSync(`${dir}/heroe.png`, png(pie, 1, true));
-tiras.heroe = { w: pie.w, h: pie.h, foot: 9, fps: 1, n: [1] };
+tiras.heroe = { w: pie.w, h: pie.h, foot: 9, fps: 1, n: [1], caja: caja([pie]), alto: alto(pie) };
 
 const RUMBO: Record<string, MarchNow['terrain']> = {
   astado: 'bosque',
@@ -47,6 +74,26 @@ const RUMBO: Record<string, MarchNow['terrain']> = {
   seta: 'bosque',
   canto: 'monte',
   armadura: 'ruina',
+  tocon: 'bosque',
+  gusano: 'monte',
+  barquero: 'pantano',
+  cangrejo: 'pantano',
+  lampara: 'ruina',
+  espejo: 'ruina',
+  kobold: 'monte',
+  cerrojo: 'ruina',
+  babosa: 'pantano',
+  erizo: 'bosque',
+  espantapajaros: 'bosque',
+  planta: 'pantano',
+  libro: 'ruina',
+  gargola: 'ruina',
+  carnero: 'monte',
+  carambano: 'monte',
+  titere: 'ruina',
+  totem: 'bosque',
+  pescador: 'pantano',
+  urraca: 'bosque',
 };
 const crew: MarchNow['crew'] = [
   { id: 'a', name: 'V', seed: 'violante-7', cls: 'guerrero', sex: 'f', fate: 'ok' },
@@ -54,8 +101,9 @@ const crew: MarchNow['crew'] = [
 ];
 const e = encuadre(200, 96, 0.4, 0.6, 0.86);
 for (const [n, terrain] of Object.entries(RUMBO)) {
-  const b = BICHOS_NUEVOS[n];
-  const foes = b ? [b[0](0), b[0](1)] : [GUARDIANES_NUEVOS[n]!()];
+  if (cuales && !cuales.split(',').includes(n)) continue;
+  const b = OTROS[n];
+  const foes = !b ? [GUARDIANES_NUEVOS[n]!()] : b[1] > 1 ? [b[0](0), b[0](1)] : [b[0](0)];
   for (const hour of [12, 23]) {
     const v = new Visor(e);
     const m: MarchNow = {

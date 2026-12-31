@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BICHOS_NUEVOS } from './bichosNuevos';
 import { GUARDIANES_NUEVOS } from './guardianesNuevos';
+import { BICHOS_2, GUARDIANES_2 } from './nuevos';
 import { FOE_POSES, type FoeArt, type FoeSeq } from './foes';
 import { alpha, type PixelBuffer } from './pixel';
 
@@ -13,6 +14,14 @@ const TODOS: [string, (k?: number) => FoeArt, number, boolean][] = [
   ]),
   ...Object.entries(BICHOS_NUEVOS).map(
     ([n, [f, k]]): [string, (k?: number) => FoeArt, number, boolean] => [n, f, k, false],
+  ),
+  ...[GUARDIANES_2, BICHOS_2].flatMap((r) =>
+    Object.entries(r).map(([n, [f, k]]): [string, (k?: number) => FoeArt, number, boolean] => [
+      n,
+      f,
+      k,
+      r === GUARDIANES_2,
+    ]),
   ),
 ];
 const PASOS: FoeSeq[] = ['idle', 'windup', 'strike', 'hurt', 'down'];
