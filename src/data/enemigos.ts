@@ -229,7 +229,7 @@ export const FOES = {
   murcielagos: def('alimana', [MORDISCO], { vida: 0.97, golpe: 0.97, prefer: 'azar' }),
   avispas: def('alimana', [AGUIJON], { vida: 1, golpe: 1, prefer: 'debil' }),
   // El espectro (usuario, 31 de diciembre): uno solo; su lamento quita poco a todos y los deja flojos.
-  espectro: def('muerto', [LAMENTO], { vida: 1, golpe: 1, prefer: 'azar' }),
+  espectro: def('muerto', [LAMENTO], { vida: 1.25, golpe: 1.2, prefer: 'azar' }),
   golem: def('gigante', [PISOTON, { id: 'barrera', name: 'piel_piedra' }], {
     vida: 0.88,
     golpe: 0.88,
