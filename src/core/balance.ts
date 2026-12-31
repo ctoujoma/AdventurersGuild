@@ -1226,6 +1226,9 @@ export const EXP_HOME_MORALE = 6;
 export const EXP_STEP = 2;
 /** De los sucesos, la parte que son decisiones (de vuelta, la mitad). */
 export const EXP_CHOICES = 0.25;
+/** El nido de murciélagos: el botín al ganar (la otra cueva da 2 sin pelear) y si hay algún objeto. */
+export const EXP_NIDO_LOOT = 3;
+export const EXP_NIDO_OBJETO = 0.4;
 /**
  * Las peleas van con el motor común (`core/combat.ts`): lo que pide la pelea en la escala de los
  * desafíos (la suma del grupo), por este ajuste (medido para que gane lo mismo que la tirada de

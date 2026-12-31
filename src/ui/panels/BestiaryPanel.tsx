@@ -9,7 +9,7 @@ import type { GameState, Heading } from '../../core/model';
 import { Rng } from '../../core/rng';
 import { BOSSES, type BossKind } from '../../data/bosses';
 import { HISTORIAS } from '../../data/chains';
-import { expFoes, guardiansOf } from '../../data/rivales';
+import { cuantosExp, guardiansOf } from '../../data/rivales';
 import { placeMsg } from '../../data/places';
 import { isBeta } from '../../core/motor/beta';
 import { fotoBanda, sombraBanda } from '../../world/visor/fotoBanda';
@@ -64,16 +64,13 @@ function sections(): Section[] {
   });
   const rumbo = (h: Heading) => msg(`expediciones.rumbos.${h}.nombre`);
   const byHeading = HEADINGS.map((h): Section => {
-    const foes = Array.from(
-      { length: expFoes(h, false).length + expFoes(h, true).length },
-      (_, i): Entry => ({
-        key: `exp:${h}:${i}`,
-        name: msg(`expediciones.enemigos.${h}.${i}`),
-        hint: msg('bestiario.pista.exp', { rumbo: rumbo(h) }),
-        art: () => still(expFoeArt(h, i).art),
-        idle: () => breath(expFoeArt(h, i).art),
-      }),
-    );
+    const foes = Array.from({ length: cuantosExp(h) }, (_, i): Entry => ({
+      key: `exp:${h}:${i}`,
+      name: msg(`expediciones.enemigos.${h}.${i}`),
+      hint: msg('bestiario.pista.exp', { rumbo: rumbo(h) }),
+      art: () => still(expFoeArt(h, i).art),
+      idle: () => breath(expFoeArt(h, i).art),
+    }));
     // Sus tres guardianes, en el orden en que salen (la clave, por criatura).
     const guardians = guardiansOf(h).map((g, i): Entry => ({
       key: `guardian:${g.key}`,

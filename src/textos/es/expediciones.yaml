@@ -72,6 +72,7 @@ diario:
   guardian_bien: "¡{enemigos, mayus} cae! {heroe} le da el último golpe.{m, plural, =0 {} one { {heridos} acaba con heridas.} other { {heridos} acaban con heridas.}}"
   piel: "{heroe} aprovecha la piel: 2 de cuero."
   tras_pelea: "Después de la pelea, encuentran {que}."
+  nido_botin: "Con la cueva en silencio, recogen lo que había al fondo: {que}.{con_objeto, select, si { Y {objeto}.} other {}}"
   guardian_botin: "En su guarida encuentran {que}. Y algo más: {objeto}."
   sigue: "{n, plural, one {Se lo piensa mejor: sigue} other {Se lo piensan mejor: siguen}} adelante."
   retoma: "{n, plural, one {Con las heridas curadas, da media vuelta y retoma} other {Con las heridas curadas, dan media vuelta y retoman}} la expedición."
@@ -146,6 +147,7 @@ enemigos:
     - "un oso pardo"
     - "un gigante de las nieves"
     - "un enjambre de avispas gigantes"
+    - "unos murciélagos enormes"
   marismas:
     - "sanguijuelas enormes"
     - "un ahogado"
@@ -154,6 +156,7 @@ enemigos:
     - "un ahogado gigante"
     - "un trol del pantano"
     - "un enjambre de avispas gigantes"
+    - "unos murciélagos enormes"
   ruinas:
     - "unos esqueletos"
     - "unos saqueadores"
@@ -417,6 +420,15 @@ sucesos:
     seguir:
       nombre: "Seguir de largo"
       bien: "Dejan la cueva atrás; quizá otra vez."
+  nido:
+    titulo: "una cueva con murciélagos"
+    texto: "El techo de la cueva se mueve. Al fondo brilla algo, y nadie ha vuelto a por ello."
+    entrar:
+      nombre: "Entrar a por ellos"
+      bien: "Entran con las antorchas en alto y el techo se les viene encima."
+    seguir:
+      nombre: "Seguir de largo"
+      bien: "Dejan dormir a los murciélagos; quizá otra vez."
   torre:
     titulo: "una atalaya abandonada"
     texto: "Una atalaya de piedra, medio derruida, con la puerta atrancada."

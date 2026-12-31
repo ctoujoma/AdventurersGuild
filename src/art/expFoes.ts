@@ -352,6 +352,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     }),
     () => ({ art: giganteArt(), count: 1 }),
     () => volador(avispaArt),
+    () => volador(murcielagoArt),
   ],
   marismas: [
     () => ({
@@ -418,6 +419,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     // El trol verde, otro grande de las marismas (usuario, 29 de noviembre).
     () => ({ art: trolArt(), count: 1 }),
     () => volador(avispaArt),
+    () => volador(murcielagoArt),
   ],
   ruinas: [
     () => ({

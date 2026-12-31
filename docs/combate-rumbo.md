@@ -1124,7 +1124,10 @@ la tabla):
   de esos dos rumbos si la entrada sale mal. Medido (1.600 peleas por enemigo y rumbo): murciélagos 65 %, avispas 61 %; los demás,
   del 55 al 77.
   **Falta:** el espectro (retocado, espera el visto bueno; irá en sierra, marismas y ruinas; hoy, con el dibujo de los
-  esqueletos) y las cuevas (cuántas, si siempre hay pelea y en qué rumbos: preguntado en la página «Enemigos nuevos»).
+  esqueletos). Al llegar: `BICHO_ART`, su ficha (`data/enemigos.ts`) y sus rumbos (`data/rivales.ts`).
+  **Cuevas** (31 dic, usuario; hecho en la rama): una cada 7 días de marcha (antes, 13–15) en los cuatro rumbos, de dos tipos:
+  la de siempre (con tirada; si sale mal, murciélagos o, en el bosque y la sierra, sus lobos) y la de los murciélagos
+  (`nido`: pelea segura y mejor botín, `EXP_NIDO_LOOT`). Textos del `nido`, por aprobar.
 - **Asaltar nosotros** (usuario, 30 dic): bases de bandidos con sus salas y, después, tabernas de amigos; de paso, pulir el
   asalto de hoy. Es la F5 de `encargos/combate.md`. Lo lleva otra sesión, desde la propuesta.
 - **Maestrías de arma:** hechas (PR #440, en `main`). Efectos, ficha

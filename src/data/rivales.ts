@@ -31,6 +31,8 @@ export interface Rival {
   emboscada?: number;
   /** Solo sale con poca luz (usuario): al alba, al caer la tarde, de noche o en una cueva. */
   oscuro?: true;
+  /** Solo dentro de las cuevas de ese rumbo (`expCueva`). */
+  cueva?: true;
 }
 
 /** Los enemigos de cada rumbo, en el orden de `expediciones.enemigos.<rumbo>`. */
@@ -51,6 +53,7 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'bestia', foe: 'oso_pardo' },
     { engine: 'jabali', foe: 'gigante', minion: 'trasgo', big: true },
     { engine: 'sierpe', foe: 'avispas' },
+    { engine: 'bestia', foe: 'murcielagos', oscuro: true, cueva: true },
   ],
   marismas: [
     { engine: 'sierpe', foe: 'sanguijuelas', emboscada: 5 },
@@ -62,6 +65,7 @@ const FOES: Record<Heading, readonly Rival[]> = {
     // El trol verde, también en las marismas, con trasgos.
     { engine: 'jabali', foe: 'trol_pantano', minion: 'trasgo', big: true },
     { engine: 'sierpe', foe: 'avispas' },
+    { engine: 'bestia', foe: 'murcielagos', oscuro: true, cueva: true },
   ],
   ruinas: [
     { engine: 'ahogado', foe: 'esqueletos', emboscada: 5 },
@@ -166,15 +170,22 @@ export function expRival(heading: Heading, foe: number, guardian: number | null 
 
 /** Los enemigos de un rumbo (sus índices): los grandes (`big`) o los demás; `sol`, los de pleno día. */
 export function expFoes(heading: Heading, big: boolean, sol = false): number[] {
-  return FOES[heading].flatMap((r, i) => (!!r.big === big && !(sol && r.oscuro) ? [i] : []));
+  return FOES[heading].flatMap((r, i) =>
+    !!r.big === big && !r.cueva && !(sol && r.oscuro) ? [i] : [],
+  );
 }
 
-/** Los que salen dentro de una cueva: los de la oscuridad del rumbo o, si no hay, los primeros. */
-export const expCueva = (heading: Heading): number =>
-  Math.max(
-    0,
-    FOES[heading].findIndex((r) => r.oscuro),
-  );
+/** Cuántos enemigos tiene un rumbo, contando los de sus cuevas (el bestiario). */
+export const cuantosExp = (heading: Heading): number => FOES[heading].length;
+
+/** Los murciélagos de las cuevas de un rumbo. */
+export const expCueva = (heading: Heading): number => FOES[heading].findIndex((r) => r.oscuro);
+
+/** Quién puede haber en una cueva en la que entran mal: murciélagos o, en el bosque y la sierra, lobos. */
+export const enCueva = (heading: Heading): number[] => [
+  expCueva(heading),
+  ...(heading === 'bosque' || heading === 'sierra' ? [0] : []),
+];
 
 /** Desde qué lejanía (días) trae uno y dos esbirros (los que no los traen siempre). */
 export const MINIONS_FROM = [6, 9] as const;
