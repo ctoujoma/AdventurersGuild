@@ -28,6 +28,30 @@ hazanas:
   jefes:
     nombre: "Cazadores de leyendas"
     texto: "Vence a {n, plural, one {un jefe} other {# jefes}}"
+  grandes:
+    nombre: "Encargos de los grandes"
+    texto: "Cumple {n, plural, one {un gran encargo} other {# grandes encargos}}"
+  revanchas:
+    nombre: "Esta vez, en su casa"
+    texto: "Vence a {n, plural, one {un jefe que ha vuelto más fuerte} other {# jefes distintos que han vuelto más fuertes}}"
+  visitas:
+    nombre: "De taberna en taberna"
+    texto: "Visita {n, plural, one {una vez} other {# veces}} la taberna de un amigo"
+  recibidas:
+    nombre: "La puerta abierta"
+    texto: "Recibe {n, plural, one {una visita} other {# visitas}} de amigos en tu taberna"
+  regalos:
+    nombre: "Buenos vecinos"
+    texto: "Manda {n, plural, one {un regalo} other {# regalos}} a tus amigos"
+  juntos:
+    nombre: "Bajo dos escudos"
+    texto: "Vuelve de {n, plural, one {una expedición} other {# expediciones}} con un amigo"
+  bosque:
+    nombre: "Donde acaba el bosque"
+    texto: "Llega a {n} días de lejanía por el bosque"
+  sierra:
+    nombre: "El techo de la sierra"
+    texto: "Llega a {n} días de lejanía por la sierra"
   expediciones:
     nombre: "Más allá del mapa"
     texto: "Vuelve de {n, plural, one {una expedición} other {# expediciones}}"

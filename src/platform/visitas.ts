@@ -40,6 +40,8 @@ interface Guardado {
   fuera?: true;
   /** Cuándo mandó el último regalo a cada amigo (ms). */
   regalos?: Record<string, number>;
+  /** Y cuándo se contó la última visita a cada uno (ms). */
+  idas?: Record<string, number>;
 }
 /** A qué sala va; `n` cambia cada vez que se le manda, aunque sea la misma. */
 export interface Va {
@@ -126,6 +128,8 @@ export class Visitas {
   /** El que se está mandando. (El último sigue en `enviado`: la respuesta puede tardar más de la cuenta.) */
   mandando = false;
   private enviado: Envio | null = null;
+  /** Han llegado del puente estas visitas nuevas. */
+  onVienen: (n: number) => void = () => {};
   /** Alguien acaba de entrar en la tuya. */
   onLlega: (x: Dentro) => void = () => {};
   /** El que está en la tuya hace un gesto. */
@@ -260,9 +264,28 @@ export class Visitas {
       // (Lo que está sin recoger no se cae por el final.)
       const libro = todo.filter((x, i) => i < MAX_LIBRO || espera(x));
       if (!this.apunta({ libro })) return;
+      const vienen = nuevos.filter((x) => x.k === 'vino').length;
+      if (vienen) this.onVienen(vienen);
     }
     // Ya guardado aquí: el puente puede olvidarlo.
     amigos.visitas({ k: 'recogidas', t: Math.max(...hay.map((x) => x.t)) });
+  }
+
+  /**
+   * Lo que consta aquí de lo hecho con amigos, para las partidas de antes de contarlo: las visitas
+   * recibidas, los regalos (los que han dado las gracias, y al menos uno por amigo) y si se ha ido a
+   * alguna. Es lo menos que ha pasado: el libro no lo guarda todo.
+   */
+  consta(): { visitas: number; recibidas: number; regalos: number } {
+    const { libro, regalos = {}, moral, idas } = this.lee();
+    const gracias: Record<string, number> = {};
+    for (const x of libro) if (x.k === 'gracias') gracias[x.id] = (gracias[x.id] ?? 0) + 1;
+    const quienes = new Set([...Object.keys(regalos), ...Object.keys(gracias)]);
+    return {
+      visitas: Math.max(moral ? 1 : 0, Object.keys(idas ?? {}).length),
+      recibidas: libro.filter((x) => x.k === 'vino').length,
+      regalos: [...quienes].reduce((n, a) => n + Math.max(1, gracias[a] ?? 0), 0),
+    };
   }
 
   // ---------- Los regalos ----------
@@ -359,6 +382,12 @@ export class Visitas {
     return !!v?.firma && amigos.visitas({ k: 'firma', a: v.amigo.id, frase });
   }
 
+  /** Se ha ido a ver a un amigo: si cuenta (una al día por amigo, como las que hacen ellos). */
+  ida(a: string): boolean {
+    const { idas = {} } = this.lee();
+    if (Date.now() - (idas[a] ?? 0) < UNA_AL_DIA) return false;
+    return this.apunta({ idas: { ...idas, [a]: Date.now() } });
+  }
   /** El que vuelve lo hace animado, una vez al día. Dice si toca, y lo apunta. */
   anima(): boolean {
     const ahora = Date.now();
@@ -441,6 +470,7 @@ export class Visitas {
         ...(Number.isFinite(g?.moral) ? { moral: g!.moral } : {}),
         ...(g?.fuera ? { fuera: true } : {}),
         ...(g?.regalos && typeof g.regalos === 'object' ? { regalos: g.regalos } : {}),
+        ...(g?.idas && typeof g.idas === 'object' ? { idas: g.idas } : {}),
       };
     } catch {
       this.g = { libro: [] };

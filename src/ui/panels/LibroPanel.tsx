@@ -2,6 +2,7 @@ import { chainDef } from '../../core/chains';
 import { rewardText, statValue } from '../../core/feats';
 import { goalProgress } from '../../core/goals';
 import type { ActiveGoal, GameState } from '../../core/model';
+import { isBeta } from '../../core/motor/beta';
 import { FEATS } from '../../data/feats';
 import type { Records } from '../../platform/records';
 import { Icon } from '../icons';
@@ -112,7 +113,7 @@ export function LibroPanel({ game, records, onHistory }: Props) {
       <section>
         <h3 class="sec-title">{t('paneles.libro.hazanas')}</h3>
         <div class="rows">
-          {FEATS.map((f) => {
+          {FEATS.filter((f) => !f.beta || isBeta()).map((f) => {
             const got = game.feats?.[f.id] ?? 0;
             const v = statValue(game, f.stat);
             const next = f.tiers[got];

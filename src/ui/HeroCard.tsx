@@ -10,7 +10,7 @@ import { DRESS_GOLD, GUARD_BONUS, LEVEL_MAX, MASTER_LEVEL } from '../core/balanc
 import { VET_LEVEL, XP_PER_LEVEL } from '../core/balance';
 import { isVet } from '../core/beds';
 import { craftState, dressStatus, dressingOf, enTaller } from '../core/crafting';
-import { hasUnlock, unlockSource } from '../core/goals';
+import { hasUnlock, tintsToShow, unlockSource } from '../core/goals';
 import { PERKS } from '../core/classes';
 import { canHire, gearInStock, requestAmount } from '../core/game';
 import type { GameState, Hero, Item, ItemIcon } from '../core/model';
@@ -43,6 +43,7 @@ import { gearHintText, upgradesFor } from './gearHint';
 import { ItemImage, itemProps } from './ItemImage';
 import { help } from './HoldHelp';
 import { apagado, Why } from './Why';
+import { muestra } from './muestra';
 import { Icon } from './icons';
 import { taskLabel } from './crew';
 import type { Task } from './drop';
@@ -52,7 +53,7 @@ import { ItemGrid } from './ItemGrid';
 import { Portrait } from './Portrait';
 import { PotionIcon } from './PotionIcon';
 import { heroFrame, lookOf, marksOf, memberOf } from './view';
-import { GARMENTS, TINTS, TINT_IDS, type Dress, type GarmentId, type TintId } from '../data/custom';
+import { GARMENTS, TINTS, type Dress, type GarmentId, type TintId } from '../data/custom';
 import { SLOTS, SLOT_NAMES, slotOf, type Slot } from '../core/gear';
 import { numero, t, tx } from '../textos';
 import { timeLeft } from './tiempo';
@@ -164,12 +165,13 @@ function DressMenu({
   return (
     <div class="room-tint dress-menu">
       <span class="row-sub">{t('ficha.herocard.tinte_de_la_ropa')}</span>
-      <div class="tav-swatches" role="radiogroup" aria-label={t('ficha.herocard.tinte_de_la_ropa')}>
+      <div
+        class="tav-swatches tint-grid"
+        role="radiogroup"
+        aria-label={t('ficha.herocard.tinte_de_la_ropa')}
+      >
         {swatch(undefined, t('ficha.herocard.sin_tinte'))}
-        {TINT_IDS.map((id) => {
-          const [, d, m, l] = TINTS[id].ramp;
-          return swatch(id, TINTS[id].name, `linear-gradient(${l} 0 30%, ${m} 30% 70%, ${d} 70%)`);
-        })}
+        {tintsToShow(game).map((id) => swatch(id, TINTS[id].name, muestra(id)))}
       </div>
       {locked && <small class="lock-why">{locked}</small>}
       <span class="row-sub">{t('ficha.herocard.prenda')}</span>

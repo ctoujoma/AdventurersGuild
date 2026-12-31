@@ -2,7 +2,7 @@
  * Cosas que se ven y se ganan: piezas de la fachada y temas de color de las salas. Unas vienen de
  * serie; las demás las dan las hazañas y los objetivos (`unlock` en su premio). Solo se ven.
  */
-import type { RoofId, SignId, TintId, WallId } from './custom';
+import { isTheme, type RoofId, type SignId, type TintId, type WallId } from './custom';
 import { msg, tx, type Msg } from '../textos';
 
 export type UnlockId =
@@ -33,7 +33,7 @@ export function unlockMsg(id: UnlockId): Msg {
   if (kind === 'roof') return say('tejado', `personalizar.tejados.${k}`);
   if (kind === 'walls') return say('paredes', `personalizar.paredes.${k}`);
   if (kind === 'sign') return say('rotulo', `personalizar.rotulos.${k}`);
-  return say('tinte', `personalizar.tintes.${k}.nombre`);
+  return say(isTheme(k as TintId) ? 'tema' : 'tinte', `personalizar.tintes.${k}.nombre`);
 }
 
 /** Lo mismo, escrito. */

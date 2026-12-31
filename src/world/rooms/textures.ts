@@ -42,6 +42,7 @@ import {
   type RoomsLayout,
 } from './layout';
 import { ART } from './salas';
+import { obraDe, temaDe, visteObra, visteSuelo, visteTecho } from './salas/temas';
 import {
   PLASTER_FINE,
   WOOD_FINE,
@@ -50,7 +51,11 @@ import {
   bandRamp,
   tintBand,
   tintRail,
+  wallCloth,
   wallFinish,
+  SALON_DADO,
+  conDado,
+  side,
   salonFinish,
   salonFloor,
   salonSideFinish,
@@ -123,6 +128,10 @@ const CORE = 8;
 
 // ---------- Caras de una sala ----------
 
+/** Si la pared de una sala va entelada (ver `wallFinish`). */
+const deTela = (room: Room, theme: Theme) =>
+  room.level >= 3 && (theme === 'yeso' || theme === 'madera');
+
 /** Pared del fondo de una sala de `w`×`h` (interior), ya a la escala del fondo. */
 export function backWall(
   room: Room,
@@ -137,6 +146,9 @@ export function backWall(
   const bh = Math.round(h * BACK);
   const b = new PixelBuffer(bw, bh);
   const theme = themeOf(room.floor);
+  // Con un tema, la obra se pinta como la de la casa y luego se le cambian los tonos.
+  const tema = bare(room) || ruined(room) ? undefined : temaDe(room);
+  const obra = obraDe(room);
   const seed = `${room.id}-${room.type}`;
   const ruin = ruined(room);
   const wain = 14;
@@ -156,19 +168,26 @@ export function backWall(
   } else if (theme === 'piedra')
     stoneWall(b, 0, 0, bw, bh, seed, { ramp: CELLAR, bw: 12, bh: 7, moss: ruin ? 10 : 0 });
   else stoneWall(b, 0, 0, bw, bh, seed, { ramp: ROCK, bw: 14, bh: 8 });
-  if (fine) wallFinish(b, room, theme, wain, seed);
+  if (fine) wallFinish(b, obra, theme, wain, seed);
   // El salón cambia de pared en cada nivel (ver `salonFinish`).
-  if (room.type === 'salon' && !bare(room) && !ruin) salonFinish(b, room, wain, seed);
+  if (room.type === 'salon' && !bare(room) && !ruin) salonFinish(b, obra, wain, seed);
   // Vigas a la altura de cada planta en las salas de más de una (en el salón, solo un listón:
   // es una sala alta, no dos plantas).
   for (let j = 1; j < room.h; j++)
     beam(b, 0, Math.round((j * PITCH - SLAB) * BACK), bw, room.type === 'salon' ? 2 : 4, WOOD_DARK);
   beam(b, 0, 0, bw, 3, WOOD_DARK);
+  if (tema)
+    visteObra(b, tema, {
+      desde: 4,
+      hasta: conDado(room) ? bh - SALON_DADO : bh - wain - 3,
+      tela: fine && deTela(room, theme) ? wallCloth(obra) : undefined,
+      roca: theme === 'cueva' || theme === 'piedra',
+    });
   // Con tema de color, la cenefa pintada de su color bajo la viga de arriba (en el salón, encima
   // de lo suyo, más abajo: si no, la tapan las guirnaldas).
   // Con tema de color, lo pintado de su color (ver `tintBand`): en el salón, al final, encima de
   // lo suyo (si no, lo tapan sus cosas).
-  const paint = !bare(room) && !ruin ? bandRamp(room, theme, fine) : null;
+  const paint = !bare(room) && !ruin && !tema ? bandRamp(room, theme, fine) : null;
   const painted = () => {
     if (!paint) return;
     const step = Math.round(PITCH * BACK);
@@ -284,10 +303,11 @@ export function floorTex(
   else planksV(b, 0, 0, w, DEEP, seed, room && ruined(room) ? WOOD_DARK : WOOD, 8);
   if (room && ruined(room) && room.type !== 'torre') ruinFloor(b, seed);
   if (room && !bare(room) && !ruined(room)) {
+    const obra = obraDe(room);
     if (art)
       floorFinish(
         b,
-        room,
+        obra,
         room.type === 'cocina' || room.type === 'forja'
           ? 'barro'
           : theme === 'piedra'
@@ -297,6 +317,8 @@ export function floorTex(
               : 'tablas',
         seed,
       );
+    const tema = temaDe(room);
+    if (tema) visteSuelo(b, tema);
     const rug = (x: number, rw: number, ramp: [string, string, string]) => {
       b.rect(x, 6, rw, DEEP - 12, ramp[0]);
       b.rect(x + 2, 7, rw - 4, DEEP - 14, ramp[1]);
@@ -336,7 +358,7 @@ export function floorTex(
 }
 
 /** Techo (ancho × fondo, a media resolución): tablas oscuras con vigas, bóveda o roca. */
-export function ceilingTex(theme: Theme, w: number, seed: string): PixelBuffer {
+export function ceilingTex(theme: Theme, w: number, seed: string, room?: Room | null): PixelBuffer {
   const b = new PixelBuffer(w, DEEP);
   if (theme === 'madera' || theme === 'yeso') {
     planksV(b, 0, 0, w, DEEP, seed, WOOD_DARK, 6);
@@ -350,6 +372,8 @@ export function ceilingTex(theme: Theme, w: number, seed: string): PixelBuffer {
       bw: 12,
       bh: 6,
     });
+  const tema = room && !bare(room) && !ruined(room) ? temaDe(room) : undefined;
+  if (tema) visteTecho(b, tema);
   return b;
 }
 
@@ -388,11 +412,21 @@ export function sideTex(
   else if (theme === 'piedra') stoneWall(b, 0, 0, W, h, seed, { ramp: CELLAR, bw: 12, bh: 7 });
   else stoneWall(b, 0, 0, W, h, seed, { ramp: ROCK, bw: 14, bh: 8 });
   // Los acabados de la sala, como en su pared del fondo.
-  if (room && !bare(room) && !ruined(room) && ART[room.type]) sideFinish(b, room, theme, seed);
-  if (room?.type === 'salon' && !bare(room) && !ruined(room)) salonSideFinish(b, room, seed);
+  if (room && !bare(room) && !ruined(room) && ART[room.type])
+    sideFinish(b, obraDe(room), theme, seed);
+  if (room?.type === 'salon' && !bare(room) && !ruined(room))
+    salonSideFinish(b, obraDe(room), seed);
+  const tema = room && !bare(room) && !ruined(room) ? temaDe(room) : undefined;
+  if (tema && room)
+    visteObra(b, tema, {
+      desde: 4,
+      hasta: h - (conDado(room) ? side(SALON_DADO) : 20),
+      tela: deTela(room, theme) ? wallCloth(obraDe(room)) : undefined,
+      roca: theme === 'cueva' || theme === 'piedra',
+    });
   // Lo pintado del color de la sala, como en la del fondo (las puertas lo cortan).
   const paint =
-    room && !bare(room) && !ruined(room)
+    room && !bare(room) && !ruined(room) && !tema
       ? bandRamp(room, theme, !!ART[room.type] && room.level >= 2)
       : null;
   if (paint) {
