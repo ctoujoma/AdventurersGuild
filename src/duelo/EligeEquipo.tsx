@@ -79,6 +79,8 @@ export function EligeEquipo({
     (a, b) => (poder.get(b.id) ?? 0) - (poder.get(a.id) ?? 0),
   );
   const nombre = (x: Elegido) => x.quien?.name ?? CLASS_NAMES[x.cls].f;
+  /** Su clase, bajo el nombre (los de prueba ya se llaman como ella). */
+  const clase = (x: Elegido) => x.quien && CLASS_NAMES[x.cls][x.quien.sex];
   const quita = (k: number) => {
     audio.play('deselect');
     onCambia(heroes.filter((_, j) => j !== k));
@@ -91,6 +93,7 @@ export function EligeEquipo({
     suPoder?: number,
   ) => {
     const k = heroes.findIndex((x) => clave(x) === key);
+    const x = heroes[k] ?? nuevo();
     return (
       <li key={key}>
         <button
@@ -103,8 +106,9 @@ export function EligeEquipo({
             onCambia([...heroes, nuevo()]);
           }}
         >
-          <Portrait {...retrato(k >= 0 ? heroes[k]! : nuevo())} scale={1} alive={false} />
+          <Portrait {...retrato(x)} scale={1} alive={false} />
           <b>{nombre.split(' ')[0]}</b>
+          {clase(x) && <small>{clase(x)}</small>}
           {lvl !== undefined && (
             <span class="pick-lvl">{t('paneles.questsheet.nv', { nivel: lvl })}</span>
           )}
@@ -139,7 +143,9 @@ export function EligeEquipo({
               {x ? (
                 <button
                   aria-expanded={k === i}
-                  aria-label={t('duelo.sala.mira', { nombre: nombre(x) })}
+                  aria-label={t('duelo.sala.mira', {
+                    nombre: [nombre(x), clase(x)].filter(Boolean).join(', '),
+                  })}
                   onClick={() => {
                     audio.play('click', 0.5);
                     setMira(k === visto ? null : clave(x));
@@ -147,6 +153,7 @@ export function EligeEquipo({
                 >
                   <Portrait {...retrato(x)} scale={1} alive={false} />
                   <b>{nombre(x).split(' ')[0]}</b>
+                  {clase(x) && <small>{clase(x)}</small>}
                   <span class="duelo-iconos" aria-hidden="true">
                     {habilidades(x, real).map(({ icono, color }, n) => (
                       <PixIcon key={n} id={icono} color={color} />

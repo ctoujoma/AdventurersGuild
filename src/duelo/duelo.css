@@ -392,7 +392,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.duelo-puestos small,
 .duelo-opcion small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--t-s);
   line-height: 1.15;
   text-align: center;
