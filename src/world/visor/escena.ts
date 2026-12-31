@@ -165,8 +165,7 @@ export class Visor {
       : (tormenta ?? climaOf(f.weather ?? m.weather ?? 'claro', hour, m.wild, m.day ?? 1, m.seed));
     if (!antes && espectral(m, f)) {
       clima.cloud = Math.max(clima.cloud, 0.95);
-      clima.fog = Math.max(clima.fog, 0.25);
-      clima.sombra = Math.max(clima.sombra ?? 0, 0.4);
+      clima.sombra = Math.max(clima.sombra ?? 0, 0.25);
     }
     // Los pinares quemados (pelea de jefe, con Beta): el aire, de ceniza.
     if (m.lugar === 'quemado') clima.ash = Math.max(clima.ash ?? 0, 0.75);

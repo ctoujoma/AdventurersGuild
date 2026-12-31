@@ -13,10 +13,11 @@ import {
   type SkyPhase,
 } from '../../art/clouds';
 import { PixelBuffer, bayer, rgba } from '../../art/pixel';
+import { nubeManto } from '../rooms/manto';
 import { skyStripCnc } from '../rooms/paisaje';
 import type { Encuadre } from './encuadre';
-import { pack, type Luz, unpack } from './luz';
-import { clamp01, hash, lerp } from './tonos';
+import { pack, type Clima, type Luz, unpack } from './luz';
+import { clamp01, hash, lerp, smooth } from './tonos';
 
 const NIGHT_BANDS = ['#0d0b18', '#141226', '#181a30', '#1c2038', '#22283f', '#262e4a', '#2c3555'];
 const GREY_BANDS = ['#56607a', '#626c86', '#6e7892', '#7c869e', '#8a94aa', '#9aa4b8', '#aab2c4'];
@@ -241,11 +242,15 @@ const GREY_CLOUD: Record<SkyPhase, readonly string[]> = {
 };
 
 const paintCache = new Map<string, PixelBuffer>();
-function painted(c: Cloud, i: number, phase: SkyPhase, grey: boolean): PixelBuffer {
+/** `grey`: gris suelta; `manto`: del techo, como las del nublado de la taberna (`rooms/manto.ts`). */
+function painted(c: Cloud, i: number, phase: SkyPhase, grey: boolean | 'manto'): PixelBuffer {
   const k = `${i}:${c.shape.w}:${c.shape.h}:${phase}:${grey}`;
   let p = paintCache.get(k);
   if (!p) {
-    p = paintCloud(c.shape, phase, grey ? GREY_CLOUD[phase] : undefined);
+    p =
+      grey === 'manto'
+        ? nubeManto(c.shape, phase, 5 + (i % 2), i * 1.7)
+        : paintCloud(c.shape, phase, grey ? GREY_CLOUD[phase] : undefined);
     paintCache.set(k, p);
   }
   return p;
@@ -253,9 +258,16 @@ function painted(c: Cloud, i: number, phase: SkyPhase, grey: boolean): PixelBuff
 
 const blendCache = new Map<string, PixelBuffer>();
 /** La nube con la luz entre dos momentos (mezclada, no tramada). */
-function blended(c: Cloud, i: number, a: SkyPhase, b: SkyPhase, t: number, grey: boolean) {
+function blended(
+  c: Cloud,
+  i: number,
+  a: SkyPhase,
+  b: SkyPhase,
+  t: number,
+  grey: boolean | 'manto',
+) {
   if (t <= 0 || a === b) return painted(c, i, a, grey);
-  const k = `${i}:${c.shape.w}:${a}:${b}:${t}:${grey}`;
+  const k = `${i}:${c.shape.w}:${c.shape.h}:${a}:${b}:${t}:${grey}`;
   let out = blendCache.get(k);
   if (!out) {
     const pa = painted(c, i, a, grey);
@@ -271,8 +283,19 @@ function blended(c: Cloud, i: number, a: SkyPhase, b: SkyPhase, t: number, grey:
 
 const cirrusCache = new Map<string, PixelBuffer>();
 
+/** Una nube del techo: de qué lado entra (−1, por la izquierda) y cuándo (0, la primera). */
+interface Techo extends Cloud {
+  lado: number;
+  turno: number;
+}
+
+/** Cuánto se ha cerrado el cielo de nubes (0, nada; 1, del todo): lluvia, nieve, tormenta… */
+export const cubierto = (c: Clima): number => smooth(0.45, 0.93, c.cloud);
+
 export class Nubes {
   private list: Cloud[] = [];
+  /** El cielo cubierto (usuario, 31 de diciembre; los de la taberna): nubarrones que entran por los lados y lo tapan. */
+  private techo: Techo[] = [];
   /** Los cirros (velos altos): de momento, sin ellos (se leían como rayas). */
   cirrus = false;
   constructor(
@@ -302,6 +325,56 @@ export class Nubes {
       });
     }
     this.list.sort((a, b) => a.y - b.y);
+    // Tres filas a media vuelta una de otra, de abajo arriba (la de arriba, por delante).
+    const paso = 46;
+    const span = Math.ceil((e.w + 140) / paso) * paso;
+    for (const fila of [2, 1, 0])
+      for (let k = 0; k * paso < span; k++) {
+        const s = seed + fila * 41 + k * 7;
+        const w = Math.round(lerp(84, 112, hash(s)));
+        const h = Math.round(e.hor * lerp(0.36, 0.46, hash(s + 3)));
+        this.techo.push({
+          shape:
+            hash(s + 9) < 0.4
+              ? cumulus(`techo-${seed}-${fila}-${k}`, w, h, 0.5)
+              : bank(`techo-${seed}-${fila}-${k}`, w, h),
+          x: (k + (fila % 2) / 2) * paso + (hash(s + 5) - 0.5) * 14,
+          y: e.hor * (fila * 0.21 - 0.12) + (hash(s + 6) - 0.5) * 6,
+          speed: 1.6 - fila * 0.3,
+          need: 0,
+          par: 0.05 - fila * 0.01,
+          lado: hash(s + 8) < 0.5 ? -1 : 1,
+          turno: hash(s + 4) * 0.4 + fila * 0.05,
+        });
+      }
+  }
+
+  /** El techo de nubes, según lo cerrado que esté el cielo. */
+  private drawTecho(b: PixelBuffer, l: Luz, time: number, travel: number, wind: number): void {
+    const k = cubierto(l.clima);
+    if (k <= 0) return;
+    const e = this.e;
+    const span = Math.ceil((e.w + 140) / 46) * 46;
+    const oscura = Math.max(clamp01(l.clima.sombra ?? 0), clamp01(l.clima.storm ?? 0) * 0.8);
+    const negra = pack(l.clima.pavesas ? [44, 38, 38] : [30, 28, 44]);
+    const mez = Math.round(oscura * 6) / 9;
+    this.techo.forEach((c, i) => {
+      const u = smooth(c.turno, c.turno + 0.5, k);
+      if (u <= 0) return;
+      let x = (c.x - time * c.speed * wind - travel * c.par) % span;
+      if (x < 0) x += span;
+      x = Math.round(x - 120 + c.lado * (1 - u) * (e.w + 130));
+      const pa = blended(c, 100 + i, l.skyA, l.skyB, Math.round(l.skyT * 8) / 8, 'manto');
+      const y = Math.round(c.y);
+      for (let yy = Math.max(0, -y); yy < pa.h; yy++) {
+        const ty = y + yy;
+        if (ty >= b.h || ty > e.hor + 4) break;
+        for (let xx = Math.max(0, -x); xx < pa.w && x + xx < b.w; xx++) {
+          const col = pa.data[yy * pa.w + xx]!;
+          if (col >>> 24) b.data[ty * b.w + x + xx] = mez ? mixc(col, negra, mez) : col;
+        }
+      }
+    });
   }
 
   draw(b: PixelBuffer, l: Luz, time: number, travel: number, wind = 1): void {
@@ -322,7 +395,8 @@ export class Nubes {
       blitSky(b, c, ox, 2, e.hor);
     }
     // Con la oscuridad, las nubes también se ennegrecen.
-    const sombra = Math.round(clamp01(l.clima.sombra ?? 0) * 6) / 6;
+    const sombra =
+      Math.round(Math.max(clamp01(l.clima.sombra ?? 0), clamp01(l.clima.storm ?? 0) * 0.8) * 6) / 6;
     const negra = pack(l.clima.pavesas ? [44, 38, 38] : [30, 26, 42]);
     this.list.forEach((c, i) => {
       if (c.need > cover) return;
@@ -342,6 +416,7 @@ export class Nubes {
         }
       }
     });
+    this.drawTecho(b, l, time, travel, wind);
   }
 }
 

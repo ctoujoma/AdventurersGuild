@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildCapas, stripLen } from './capas';
 import { ESCRITORIO, MOVIL, encuadre } from './encuadre';
+import { cubierto } from './cielo';
 import { Visor } from './escena';
 import { fightSpan, foesOf } from './gente';
 import type { MarchNow } from './marcha';
@@ -61,6 +62,11 @@ describe('visor de las expediciones', () => {
     expect(uno).toEqual(cielo(sin.frame({ ...m, rival: { ...rival, idx: 0 } }, 0)));
     for (let t = 0.1; t < 8; t += 0.1) v.frame(m, t);
     expect(cielo(v.frame(m, 8))).not.toEqual(uno);
+  });
+
+  it('con lluvia los nubarrones tapan el cielo; despejado, no hay', () => {
+    expect(cubierto(new Visor(MOVIL).luz(base).clima)).toBe(0);
+    expect(cubierto(new Visor(MOVIL).luz({ ...base, weather: 'lluvia' }).clima)).toBe(1);
   });
 
   it('cada rumbo tiene su paisaje y su tiempo, sin huecos', () => {

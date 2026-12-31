@@ -1125,6 +1125,8 @@ la tabla):
   del 55 al 77.
   **Espectro** (31 dic, usuario: vale; hecho en la rama): uno solo, mágico, con su lamento (brujo), verdemar o gris al azar; desde 6 días, con el violeta (tirador) detrás; en sierra, marismas y ruinas, y en
   los encargos que hablan de fantasmas.
+  Con los espectros el cielo se nubla poco a poco; el visor tiene ya un cielo cubierto (los nubarrones de la taberna), también
+  con lluvia, nieve y tormenta.
   **Acechadores que vuelan** (31 dic, usuario; hecho en la rama; vienen dos cerca, sin acechador, y tres, cuatro y cinco desde
   3, 6 y 9 días, `ENJAMBRE`): el murciélago rojizo y la avispa naranja, uno extra por
   grupo (dos, lejos) que salta a por los de atrás; los normales siguen, con su color por sitio (el ceniciento en la sierra,
