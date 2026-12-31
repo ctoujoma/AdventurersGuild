@@ -5,6 +5,7 @@
  * suya se queda parada mientras (`App.tsx`).
  */
 import type { ComponentChildren } from 'preact';
+import { GuiaLink } from './GuiaLink';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { DEJA_DESDE, GESTOS, type GestoVisita } from '../../puente/visitas';
 import { audio } from '../audio/audio';
@@ -310,6 +311,7 @@ export function BarraVisita({ x }: { x: EnVisita }) {
           )}
         </small>
       </div>
+      <GuiaLink a="firma" />
       <button class="btn btn-wood" onClick={x.vuelve}>
         <Icon name="home" size={14} /> {t('visitas.barra.vuelve')}
       </button>

@@ -1,4 +1,5 @@
 import { FAMILY_HEX } from '../art/intenciones';
+import { VENTAJA_PCT } from '../core/armas';
 import { useRef, useState } from 'preact/hooks';
 import { GUIDES, type GuideCard, type GuideId } from '../data/guides';
 import { t } from '../textos';
@@ -7,6 +8,8 @@ import { Icon } from './icons';
 interface Props {
   onClose: () => void;
   guide: GuideId;
+  /** La tarjeta por la que se abre (la primera, si no). */
+  start?: string;
   /** La del combate acaba en «Entrenar» (`Entreno.tsx`). */
   onEntrena?: () => void;
 }
@@ -16,14 +19,20 @@ interface Props {
  * que late y una flecha sobre lo que hay que tocar, y el texto abajo. Se abre desde la guía del
  * gremio (`GuiaGremio.tsx`) o desde un aviso de novedades.
  */
-export function GuideCards({ guide, onClose, onEntrena }: Props) {
-  const [i, setI] = useState(0);
+export function GuideCards({ guide, start, onClose, onEntrena }: Props) {
   const cards: readonly GuideCard[] = GUIDES[guide];
+  const [i, setI] = useState(() =>
+    Math.max(
+      0,
+      cards.findIndex((x) => x.key === start),
+    ),
+  );
   const c = cards[i]!;
   const go = (n: number) => setI(Math.max(0, Math.min(cards.length - 1, n)));
   const entrena = guide === 'combate' ? onEntrena : undefined;
   const name = t(`guias.${guide}.nombre`);
-  const title = t(`guias.${guide}.${c.key}.titulo`);
+  const paso = `guias.${c.de ?? guide}.${c.key}`;
+  const title = t(`${paso}.titulo`);
   return (
     <div class="card-backdrop guide-backdrop" onClick={onClose}>
       <article
@@ -46,7 +55,7 @@ export function GuideCards({ guide, onClose, onEntrena }: Props) {
         <h4 class="guide-title">
           <small>{t('guias.ui.paso', { n: i + 1, de: cards.length })}</small> {title}
         </h4>
-        <p class="guide-text">{t(`guias.${guide}.${c.key}.texto`)}</p>
+        <p class="guide-text">{t(`${paso}.texto`, VENTAJA_PCT)}</p>
         <footer class="guide-foot">
           <button class="btn btn-wood" disabled={i === 0} onClick={() => go(i - 1)}>
             {t('guias.ui.antes')}

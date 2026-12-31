@@ -61,3 +61,6 @@ terminos:
   el_palomar:
     termino: "El Palomar"
     texto: "La torre de detrás de la taberna. Reparada, sirve para retar a tus amigos, leer sus noticias y visitar sus tabernas."
+  tipos_de_arma:
+    termino: "Tipos de arma"
+    texto: "Pesada gana a ligera, ligera a mágica y mágica a pesada. Con ventaja (▲) se pega un {favor} % más; en contra (▼), un {contra} % menos. En el bestiario se ve el tipo de cada enemigo."

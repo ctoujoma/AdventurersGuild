@@ -1,3 +1,4 @@
+import { createPortal } from 'preact/compat';
 import { goldCap } from '../core/vault';
 import { setBeta } from '../core/motor/beta';
 import { malArmados, sueltaEscudo } from '../core/equipar';
@@ -121,11 +122,12 @@ import { GuideCards } from './GuideCards';
 import { leccionesVistas, verLeccion } from './leyenda';
 import { LECCION_ENTRENO, peleaEntreno, tocaEntreno } from '../core/entreno';
 import { GuiaGremio } from './GuiaGremio';
+import { GuiaLink, guiaPunto } from './GuiaLink';
 import { cartaPorAbrir, encargoDeCarta, esRecordatorio, historiaDe } from '../core/cartas';
 import { faltaCronista, esDelCronista } from '../core/cronista';
 import { AVISO_ENTRENO, pendingNews, seenWith } from '../core/novedades';
 import { loadNewsSeenHere, saveNewsSeenHere } from '../platform/news';
-import type { GuideId } from '../data/guides';
+import { ENLACES, enlaceDeSala, type Enlace, type GuideId } from '../data/guides';
 import { Panel } from './Panel';
 import { HistoryButton, LibroPanel } from './panels/LibroPanel';
 import { MapPanel } from './panels/MapPanel';
@@ -315,6 +317,14 @@ const CARGA_MS = 11_000;
 const SUENA = { saluda: 'select', brinda: 'glint', rie: 'cheer' } as const;
 
 const NADIE: readonly string[] = [];
+/** El «?» de cada pestaña de Héroes. */
+const GUIA_HEROES: Record<HeroFilter, Enlace> = {
+  todos: 'moral',
+  candidatos: 'barra',
+  trabajadores: 'tareas',
+  equipo: 'equipo',
+};
+
 /** La partida de después, con el oro de hoy, lo de la temporada y lo sonado (la gaceta) apuntados. */
 const apunta = (antes: GameState, despues: GameState): GameState =>
   apuntaHechos(
@@ -509,6 +519,8 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** La guía del gremio (`ui/GuiaGremio.tsx`). */
   const [guiaOpen, setGuiaOpen] = useState(false);
+  /** La guía, abierta en un punto desde el «?» de una pantalla: encima de todo y sin cerrar nada. */
+  const [punto, setPunto] = useState<Enlace | null>(null);
   const guiaAtras = useRef<() => void>(() => {});
   const [, repinta] = useState(0);
   /** El Campo de pruebas (con Beta): su pantalla, abierta desde el menú principal o Ajustes. */
@@ -1651,10 +1663,13 @@ export function App() {
     !!bell ||
     settingsOpen ||
     guiaOpen ||
+    !!punto ||
     saveMenu ||
     !!reportId ||
     !!questId ||
     !!card ||
+    !!tripId ||
+    !!expId ||
     !!roble ||
     !!panel ||
     fuera ||
@@ -1727,9 +1742,9 @@ export function App() {
     const antes = mirando.current;
     // (Con algo encima del visor no se está mirando.)
     mirando.current =
-      e && !e.pending && !watching && !card && !settingsOpen && !guiaOpen ? e.id : null;
+      e && !e.pending && !watching && !card && !settingsOpen && !guiaOpen && !punto ? e.id : null;
     if (e?.pending?.kind === 'emboscada' && antes === e.id) juegaExp(game, e.id, true);
-  }, [game, expId, watching, card, settingsOpen, guiaOpen]);
+  }, [game, expId, watching, card, settingsOpen, guiaOpen, punto]);
   const closeWatch = () => {
     if (watching?.entreno) {
       verLeccion(LECCION_ENTRENO);
@@ -1748,7 +1763,8 @@ export function App() {
     setWatching(null);
   };
   const closeTop = () => {
-    if (watching) closeWatch();
+    if (punto) setPunto(null);
+    else if (watching) closeWatch();
     else if (bell) setBell(null);
     else if (guiaOpen) {
       guiaAtras.current();
@@ -1762,6 +1778,9 @@ export function App() {
     else if (roble?.vuelve) backFromRoble();
     else if (roble) closeRoble();
     else if (card) setCard(null);
+    // Las hojas del mapa, antes que el mapa.
+    else if (tripId) setTripId(null);
+    else if (expId) setExpId(null);
     else if (panel) openPanel(null);
     else if (hojaVisita) setHojaVisita(null);
     else if (fichaVisita) setFichaVisita('');
@@ -1775,6 +1794,25 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+  // Con la guía encima, Escape la cierra a ella: antes que lo de debajo, que también lo escucha.
+  useEffect(() => {
+    if (!punto) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setPunto(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [punto]);
+  // En el tutorial, sin «?»: Fausto ya lleva de la mano.
+  guiaPunto.abre = tutorialOn(game)
+    ? null
+    : (a) => {
+        audio.play('open');
+        setPunto(a);
+      };
+  guiaPunto.abierta = !!punto;
   useBackButton(overlayOpen, closeTop);
 
   // Música según lo que pasa: la pelea, un asalto anunciado, el visor de una expedición (de viaje,
@@ -2121,6 +2159,7 @@ export function App() {
     messengerOpen ||
     settingsOpen ||
     guiaOpen ||
+    !!punto ||
     saveMenu ||
     dueloOpen ||
     fuera ||
@@ -2454,6 +2493,7 @@ export function App() {
     !joiner &&
     !settingsOpen &&
     !guiaOpen &&
+    !punto &&
     !dueloOpen &&
     !fuera &&
     !saveMenu;
@@ -3132,6 +3172,7 @@ export function App() {
                 </b>
               </button>
             )}
+            {works.planning && <GuiaLink a="obras" />}
             {/* En obras manda la cinta (su X cierra): el martillo solo para entrar. */}
             {roomsLive && !works.planning && (
               <button
@@ -3233,6 +3274,7 @@ export function App() {
         {panel === 'tablon' && (
           <Panel
             title={t('pantallas.app.tablon_de_encargos')}
+            guia="tablon"
             onClose={() => openPanel(null)}
             variant="cork"
             luego
@@ -3252,7 +3294,11 @@ export function App() {
           </Panel>
         )}
         {panel === 'heroes' && (
-          <Panel title={t('pantallas.app.heroes_y_personal')} onClose={() => openPanel(null)}>
+          <Panel
+            title={t('pantallas.app.heroes_y_personal')}
+            guia={GUIA_HEROES[heroFilter]}
+            onClose={() => openPanel(null)}
+          >
             <HeroesPanel
               game={game}
               focus={crewFocus}
@@ -3346,6 +3392,14 @@ export function App() {
               ROOMS[works.view.building.rooms.find((r) => r.id === roomId)?.type ?? 'salon'].name
             }
             half
+            guia={
+              works.planning
+                ? 'obrasSala'
+                : enlaceDeSala(
+                    game.building.rooms.find((r) => r.id === roomId)?.type ?? 'salon',
+                    !!settings.beta,
+                  )
+            }
             onClose={() => openPanel(null)}
           >
             <RoomPanel
@@ -3391,6 +3445,7 @@ export function App() {
         )}
         {panel === 'gremio' && (
           <Panel
+            guia={gremioSalas ? 'casa' : 'objetivos'}
             title={gremioSalas ? t('pantallas.app.las_salas') : t('pantallas.app.el_gremio')}
             back={
               gremioSalas
@@ -3491,6 +3546,7 @@ export function App() {
         {panel === 'libro' && (
           <Panel
             title={t('pantallas.app.libro_de_hazanas')}
+            guia="objetivos"
             back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
             luego
@@ -3501,6 +3557,7 @@ export function App() {
         {panel === 'bestiario' && (
           <Panel
             title={t('bestiario.titulo')}
+            guia="tipos"
             back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
             luego
@@ -3531,6 +3588,7 @@ export function App() {
         {panel === 'fuera' && (
           <Panel
             title={t(mapWorld ? 'pantallas.app.mas_alla' : 'pantallas.app.la_comarca')}
+            guia="expediciones"
             full
             onClose={() => openPanel(null)}
           >
@@ -4423,6 +4481,18 @@ export function App() {
           }}
         />
       )}
+      {punto &&
+        createPortal(
+          <div class="guia-punto">
+            <GuideCards
+              key={punto}
+              guide={ENLACES[punto][0]}
+              start={ENLACES[punto][1]}
+              onClose={() => setPunto(null)}
+            />
+          </div>,
+          document.body,
+        )}
       {guiaOpen && (
         <GuiaGremio
           game={hasGame || screen === 'game' ? game : null}
