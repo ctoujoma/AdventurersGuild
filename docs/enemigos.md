@@ -92,9 +92,16 @@ taberna), que también sale con lluvia, nieve y tormenta. Lo que dijo el usuario
 - **Corrientes:** las ruinas tienen 6 (la mitad, repetidos de otros rumbos); bosque y sierra, 7; marismas, 9.
 - **Encargos cuyo texto no casa con quien sale:** «una bruja del pantano» y «un brujo de feria» (salen
   saqueadores), «un antiguo guardián» (esqueletos). Las arañas y los limos solo salen en encargos.
-- **Ideas propuestas, a la espera de que el usuario elija** (una cada vez: primero la pose quieta y, aprobada, las
-  animaciones): el Astado (guardián del bosque), la Campana Rota (guardián de las ruinas), la bruja del pantano
-  (marismas y encargos) y el mímico (ruinas y encargos).
+- **Diez nuevos, dibujados y animados a prueba** (el usuario: «haz libremente todas tus propuestas y más»). El juego
+  aún no los usa: decide uno a uno en [«Diez enemigos por decidir»](https://claude.ai/artifact/SarBMMBjhG4iJMuGPuJnQi)
+  (colección `decisiones`, un documento por enemigo: `voto` y `nota`).
+  - **Guardianes** (`src/art/guardianesNuevos.ts`): el Astado (bosque), la Lechuza del Ventisquero (sierra), el Sapo
+    Abuelo (marismas) y la Campana Rota (ruinas).
+  - **Corrientes** (`src/art/bichosNuevos.ts`): bruja del pantano, mímico, fuego fatuo, seta brincadora, canto
+    rodante y armadura hueca, con dos o tres colores cada uno.
+  - Los pinceles comunes están en `src/art/pinceles.ts`. Hojas de fotogramas: `tools/nuevos-hoja.ts`; datos de la
+    página (tiras y peleas de día y de noche): `tools/nuevos-pagina.ts`.
+  - Al acabar de decidir: borrar los descartados, retocar los que lo pidan y dejar los buenos al agente de combate.
 
 ## Calco (`calco3.py`)
 

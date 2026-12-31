@@ -10,125 +10,22 @@
  * Los que vuelan llevan la altura en el dibujo (aire por debajo): la sombra que pinta el visor en
  * el suelo queda ya separada de ellos, y al morir caen hasta la última fila.
  */
-import type { FoeArt, FoePose, FoeSeq } from './foes';
 import { PixelBuffer, bayer } from './pixel';
 
-type Pt = readonly [number, number];
-type Rampa = readonly string[];
-
-/** Los pasos de una acción, de la que salen `poses` y `seq`. */
-type Pasos = Record<FoeSeq, PixelBuffer[]>;
-
-const BORDE = '#0b0814';
-
-const mezcla = (a: number, b: number, u: number) => a + (b - a) * u;
-
-/** Azar fijo de 0 a 1. */
-function azar(n: number): number {
-  const v = Math.sin(n * 12.9898 + 4.1) * 43758.5453;
-  return v - Math.floor(v);
-}
-
-// ---------- Pinceles ----------
-
-/** El color de la rampa (de oscuro a claro) para una luz de 0 a 1, con un poco de trama. */
-function tono(r: Rampa, luz: number, x: number, y: number, trama = 0.5): string {
-  const v = luz * (r.length - 1) + (bayer(x, y) - 0.5) * trama;
-  return r[Math.max(0, Math.min(r.length - 1, Math.round(v)))]!;
-}
-
-/** Una bola (elipse girada `ang` radianes) con volumen: la luz, de arriba a la izquierda. */
-function bola(
-  b: PixelBuffer,
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  ang: number,
-  r: Rampa,
-  luz = 0,
-): void {
-  const m = Math.ceil(Math.max(rx, ry)) + 1;
-  const c = Math.cos(ang);
-  const s = Math.sin(ang);
-  for (let y = Math.floor(cy - m); y <= cy + m; y++)
-    for (let x = Math.floor(cx - m); x <= cx + m; x++) {
-      const dx = x + 0.5 - cx;
-      const dy = y + 0.5 - cy;
-      const u = (dx * c + dy * s) / rx;
-      const v = (-dx * s + dy * c) / ry;
-      const d = u * u + v * v;
-      if (d > 1) continue;
-      const nx = dx / m;
-      const ny = dy / m;
-      b.set(x, y, tono(r, 0.62 - 0.55 * ny - 0.22 * nx - 0.28 * d + luz, x, y));
-    }
-}
-
-/** Pinta una pieza encima de `b` con su contorno oscuro (el que separa unas piezas de otras). */
-function pieza(b: PixelBuffer, pinta: (p: PixelBuffer) => void, borde = BORDE): void {
-  const p = new PixelBuffer(b.w, b.h);
-  pinta(p);
-  const o = p.outlined(() => borde);
-  b.blit(o.crop(1, 1, b.w, b.h), 0, 0);
-}
-
-/** Una plantilla de letras con su paleta; `vuelta`: del revés (patas arriba). */
-function plantilla(
-  b: PixelBuffer,
-  filas: readonly string[],
-  pal: Readonly<Record<string, string>>,
-  x: number,
-  y: number,
-  vuelta = false,
-): void {
-  filas.forEach((f, j) => {
-    const yy = y + (vuelta ? filas.length - 1 - j : j);
-    for (let i = 0; i < f.length; i++) {
-      const c = pal[f[i]!];
-      if (c) b.set(x + i, yy, c);
-    }
-  });
-}
-
-/** Borra en tramado la parte `u` (0–1) de sus píxeles (como los calcados al deshacerse). */
-function deshecho(img: PixelBuffer, u: number): PixelBuffer {
-  const o = img.clone();
-  for (let y = 0; y < o.h; y++)
-    for (let x = 0; x < o.w; x++) if (bayer(x, y) < u) o.data[y * o.w + x] = 0;
-  return o;
-}
-
-/** El `FoeArt` a partir de los pasos: las poses sueltas salen de ellos. */
-function arte(
-  kind: FoeArt['kind'],
-  what: string,
-  p: Pasos,
-  o: { foot: number; chest: number; span: number; vuela?: number },
-): FoeArt {
-  const q = p.idle;
-  const de = (l: PixelBuffer[], u: number) => l[Math.floor((l.length - 1) * u)]!;
-  const poses: Record<FoePose, PixelBuffer> = {
-    idle: q[0]!,
-    idle2: de(q, 0.5),
-    walk1: de(q, 0.25),
-    walk2: de(q, 0.75),
-    windup: de(p.windup, 1),
-    strike: de(p.strike, 0.34),
-    hurt: p.hurt[0]!,
-    down: de(p.down, 1),
-  };
-  return { kind, what, poses, big: false, seq: p, ...o };
-}
-
-/** Uno de cada color, hecho la primera vez que se pide. */
-function porColor(n: number, hace: (k: number) => FoeArt): (k?: number) => FoeArt {
-  const hechos: (FoeArt | undefined)[] = [];
-  return (k = 0) => {
-    const i = ((Math.floor(k) % n) + n) % n;
-    return (hechos[i] ??= hace(i));
-  };
-}
+import {
+  BORDE,
+  arte,
+  azar,
+  bola,
+  deshecho,
+  mezcla,
+  pieza,
+  plantilla,
+  porColor,
+  tono,
+  type Pt,
+  type Rampa,
+} from './pinceles';
 
 // ---------- El murciélago ----------
 
