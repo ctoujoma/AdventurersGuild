@@ -97,6 +97,11 @@ export interface FoeArt {
   leap?: { cols: readonly string[] };
   /** Va siempre en llamas (la Dragona de Ceniza): solo adorno (`world/visor/vfx-fuego.ts`). */
   arde?: true;
+  /**
+   * Vuela o flota (`art/bichos.ts`): quieto y al andar aletea, a tantos fotogramas por segundo (los
+   * demás respiran a 5). La altura va en el dibujo (aire por debajo).
+   */
+  vuela?: number;
   /** El recorte de su retrato en la barra, si el automático no da con la cara (el muñeco, con su palo). */
   cara?: { x: number; y: number; w: number; h: number };
 }

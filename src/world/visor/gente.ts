@@ -2119,10 +2119,11 @@ export class Gente {
  * carga, el golpe, el daño y la caída avanzan con `u` (0–1, lo que lleva de la pose).
  */
 export function foeFrame(f: FoeArt, pose: FoePose, u: number, t: number): PixelBuffer {
-  const k = pose === 'idle2' ? 'idle' : pose;
+  const anda = pose === 'walk1' || pose === 'walk2';
+  const k = pose === 'idle2' || (anda && f.vuela) ? 'idle' : pose;
   const s = k === 'walk1' || k === 'walk2' ? undefined : f.seq?.[k];
   if (!s?.length) return f.poses[pose];
-  if (k === 'idle') return s[((Math.floor(t * 5) % s.length) + s.length) % s.length]!;
+  if (k === 'idle') return s[((Math.floor(t * (f.vuela ?? 5)) % s.length) + s.length) % s.length]!;
   return s[Math.max(0, Math.min(s.length - 1, Math.floor(u * s.length)))]!;
 }
 

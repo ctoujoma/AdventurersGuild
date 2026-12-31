@@ -59,6 +59,25 @@ al último), `rampas` (`enemigo`, `ramp`) y `anims` (`enemigo`, `seq`: todas sus
 - **Colores de un mismo dibujo:** `calcoArt(..., { ramp })` cambiando solo una familia de color (la
   capa del contrabandista) y `ExpFoe.looks` para que cada uno del grupo lleve uno.
 
+## Por código (`src/art/bichos.ts`)
+
+Murciélago, avispa y espectro (tres colores cada uno). Orco no hay: el usuario prefiere usar los trasgos. Página:
+«Enemigos nuevos: a decidir», https://claude.ai/artifact/JgummXX5NJaSes3Ego2tB5. Aún no salen en ningún sitio. Lo que dijo el usuario:
+
+- **Murciélago:** vale. Bosque y ruinas; solo de noche, al anochecer y al amanecer (nunca a pleno sol) o al entrar
+  en cuevas. Quiere más cuevas si hay pocas (las hay: una cada ~15 días de marcha); cuántas y cómo, preguntado.
+- **Avispa:** vale. Bosque, sierra y marismas.
+- **Espectro:** sierra, marismas y ruinas. Los brazos no le gustaron: ahora son garras sueltas (`GARRAS`), sin
+  aprobar aún.
+
+
+- Mismo contrato que los calcados. `bola` da volumen, `pieza` separa con contorno oscuro y cada pose
+  es una llamada con sus ángulos y su sitio.
+- **Los que vuelan** llevan la altura en el dibujo (aire por debajo): la sombra del visor ya queda
+  separada en el suelo. `FoeArt.vuela` dice a cuántos fps aletea, quieto y al andar (`foeFrame`).
+- Capturas: `tools/bichos-hoja.ts` (todos los fotogramas), `tools/bichos-visor.ts` (pelea de día y de
+  noche) y `tools/bichos-pagina.ts` (los datos de la página).
+
 ## Calco (`calco3.py`)
 
 - **`k`:** cuántos píxeles de la referencia caben en un píxel del juego. Se elige por el tamaño final;
