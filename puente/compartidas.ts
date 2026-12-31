@@ -39,6 +39,8 @@ export const libres = (gente: readonly Pick<Va, 'id' | 'n'>[], id: string): numb
 export const MAX_PARTE = 20_000;
 export const MAX_VIAJE = 80_000;
 const MAX_VOTACIONES = 4;
+/** De cuántos de los que se unen por el camino se guarda quién los quiere. */
+const MAX_UNIDOS = 12;
 
 export interface Votacion {
   clave: string;
@@ -84,8 +86,11 @@ export interface Vista {
   seg: number;
   vivo: boolean;
   votaciones: Votacion[];
+  /** Quién quiere en su gremio a los que se unen por el camino (por héroe y jugador). */
+  quieren?: Quieren;
 }
 
+type Quieren = Record<string, Record<string, boolean>>;
 type Parte = { n: number; parte: string; partida: string };
 export type ACompartidas =
   /** Abrir la mesa e invitar a unos amigos; quien invita puede cambiar a dónde. */
@@ -101,6 +106,8 @@ export type ACompartidas =
   /** Que salgan: cualquiera, si están todos listos; quien invitó, también sin esperar a los que falten. */
   | { k: 'juntosYa'; id: string; en: string }
   | { k: 'juntosVota'; id: string; en: string; clave: string; voto: string }
+  /** Uno que se ha unido por el camino: si lo quiere en su gremio o no. */
+  | { k: 'juntosQuiere'; id: string; en: string; heroe: string; si: boolean }
   /** El viaje puesto al día sobre el `v` que se tenía, y las votaciones que ya no hacen falta. */
   | {
       k: 'juntosPaso';
@@ -163,6 +170,7 @@ interface Guardada {
   llego?: true;
   reloj: { seg: number; t: number; vivo: boolean };
   votaciones: Votacion[];
+  quieren?: Quieren;
   /** Cuándo se invitó, y lo último que ha hecho un juego. */
   nace: number;
   t: number;
@@ -177,6 +185,7 @@ const DE_JUNTOS: readonly unknown[] = [
   'juntosFuera',
   'juntosYa',
   'juntosVota',
+  'juntosQuiere',
   'juntosPaso',
 ];
 export const deCompartida = (m: { k: string }): m is RecadoCompartida => m.k.startsWith('juntos');
@@ -315,6 +324,8 @@ export class Compartidas {
         await this.reparte(d, yo);
         return {};
       }
+      // (Si se va a medio viaje, ya no entra en el sorteo de nadie.)
+      if (!d.llego) for (const x of Object.values(d.quieren ?? {})) x[yo.de] = false;
       suyo.fuera = true;
       suyo.parte = '';
       if (d.gente.every((x) => x.fuera)) {
@@ -347,6 +358,12 @@ export class Compartidas {
         d.votaciones.push((x = { clave: m.clave, desde: this.seg(d), votos: {} }));
       }
       x.votos[yo.de] = m.voto;
+    } else if (m.k === 'juntosQuiere') {
+      // (Ya en casa no se cambia: el sorteo tiene que salir igual en todos los juegos.)
+      if (!d.va || d.llego || !clave(m.heroe) || typeof m.si !== 'boolean') return {};
+      const q = (d.quieren ??= {});
+      if (!Object.hasOwn(q, m.heroe) && Object.keys(q).length >= MAX_UNIDOS) return {};
+      q[m.heroe] = { ...q[m.heroe], [yo.de]: m.si };
     } else if (m.k === 'juntosPaso') {
       // Otro se ha adelantado (o no vale): aquí está el bueno.
       if (!d.va || m.v !== d.v || !cabe(m.viaje, MAX_VIAJE)) return { juntos: this.vista(d) };
@@ -442,6 +459,7 @@ export class Compartidas {
       seg: this.seg(d),
       vivo: d.reloj.vivo,
       votaciones: d.votaciones,
+      ...(d.quieren ? { quieren: d.quieren } : {}),
     };
   }
 

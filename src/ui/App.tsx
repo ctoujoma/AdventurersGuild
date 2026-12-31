@@ -3711,6 +3711,7 @@ export function App() {
               <VisorJuntos
                 key={juntosM.id}
                 m={juntosM}
+                game={game}
                 onHero={(id) => setCard(id)}
                 onClose={() => setJuntos(null)}
                 onWatch={(fight, casa) => {

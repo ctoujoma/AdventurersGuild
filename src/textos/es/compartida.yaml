@@ -47,6 +47,7 @@ hoja:
   como_2: "Si estáis todos en el juego, un día de viaje dura {min, plural, one {# minuto} other {# minutos}}. Si falta alguien, un día de verdad."
   como_3: "Pueden volver heridos, pero nadie muere. Lo que traigan se reparte a partes iguales."
   como_4: "Lo que sobre de comida y pociones vuelve a cada uno según lo que puso."
+  como_5: "Si alguien se os une por el camino, toca su retrato si lo quieres en tu gremio: al volver se sortea entre quienes lo quieran."
 # La mesa: cada uno pone lo suyo y lo ven los demás al momento.
 mesa:
   # {con}: quien invita.
@@ -108,8 +109,14 @@ visor:
   espera: "{n, plural, =0 {En un momento se decide.} one {Si {con} no contesta en un rato, se hace.} other {Si {con} no contestan en un rato, se hace.}}"
   si: "De acuerdo"
   "no": "Mejor no"
+# El informe al volver: con quién se va quien se unió por el camino. {n}: entre cuántos se ha sorteado.
+informe:
+  te_toca: "{heroe}: te ha tocado en el sorteo"
+  con_otro: "{heroe} se va con {con}{n, plural, =0 {} one {} other { (por sorteo)}}"
+  se_despide: "{heroe} se despide: nadie {sexo, select, f {la} other {lo}} quería en su gremio"
 # Los avisos.
 aviso:
+  se_une: "{heroe} se une a la expedición con {con}. ¿Le haces sitio en tu gremio?"
   invita_que: "{rumbo, select, bosque {Al bosque.} sierra {A la sierra.} marismas {A las marismas.} other {A las ruinas.}} Cada uno elige a quién lleva y qué pone."
   listos: "Estáis todos listos para la expedición con {con}: ya podéis salir."
   solo_tu: "Solo faltas tú para salir de expedición con {con}."

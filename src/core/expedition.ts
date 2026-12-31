@@ -34,6 +34,8 @@ import {
   EXP_RAIN_SLOW,
   EXP_SNOW_EAT,
   EXP_WEATHER_FROM,
+  EXP_OTRO_UNIDO,
+  EXP_UNIDOS,
   EXP_DOWN_DEATH,
   EXP_FALL_DEATH,
   deathOdds,
@@ -270,6 +272,19 @@ export function distAt(e: Expedition): number {
 /** Horas que les quedan para llegar a casa (de ida, contando con dar la vuelta ya). */
 export function hoursHome(e: Expedition): number {
   return Math.ceil((distAt(e) * EXP_HOURS) / 2);
+}
+
+/** Los que se les han unido por el camino, por orden. */
+export const unidos = (e: Expedition): Hero[] => [
+  ...(e.guest ? [e.guest] : []),
+  ...(e.guests ?? []),
+];
+/** Van esos (y ninguno más). */
+export function conUnidos(e: Expedition, [uno, ...mas]: Hero[]): void {
+  delete e.guest;
+  delete e.guests;
+  if (uno) e.guest = uno;
+  if (mas.length) e.guests = mas;
 }
 
 /** Los que siguen en pie (con algo de vida; a 0, en el suelo: les llevan los demás). */
@@ -682,18 +697,18 @@ function stepHour(s: GameState, e: Expedition, news: DawnEvent[]): void {
   }
   const roll = rng.next();
   const fightP = 0.22 + Math.min(0.15, 0.025 * dist) + (sky === 'niebla' ? EXP_FOG_AMBUSH : 0);
+  // Con alguien ya unido por el camino es más raro que salga otro; con el tope, ninguno.
+  const seUnen = unidos(e).length;
+  const peso = (k: ExpEvent) =>
+    EXP_EVENTS_DEF[k].weight * (k === 'viajero' ? EXP_OTRO_UNIDO ** seUnen : 1);
   const kinds = EXP_EVENT_LIST.filter((k) => {
     const d = EXP_EVENTS_DEF[k];
+    if (k === 'viajero' && seUnen >= EXP_UNIDOS) return false;
     return d.weight > 0 && dist >= d.from && (!d.headings || d.headings.includes(e.heading));
   });
   if (roll < fightP) fight(s, e, rng, dist, news);
   else if (roll < fightP + EXP_CHOICES * (e.turn ? 0.5 : 1) && kinds.length)
-    raise(
-      s,
-      e,
-      rng.weighted(kinds.map((k) => [k, EXP_EVENTS_DEF[k].weight] as [ExpEvent, number])),
-      news,
-    );
+    raise(s, e, rng.weighted(kinds.map((k) => [k, peso(k)] as [ExpEvent, number])), news);
   else if (roll < fightP + 0.55) find(e, rng, dist, who);
   else if (roll < fightP + 0.62) {
     const n = rng.int(1, Math.max(1, Math.ceil(up.length / 2)));
@@ -823,7 +838,7 @@ export function battleSetup(
   vuelta = 0,
 ): CombatSetup {
   const up = standing(e, s);
-  const party = [...up, ...(e.guest ? [e.guest] : [])];
+  const party = [...up, ...unidos(e)];
   const armed = equip(party, s.fac);
   const units = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol }));
   // Lo que pide la pelea, en la escala de los desafíos (suma del grupo); ver `EXP_FOE`.
@@ -943,14 +958,13 @@ function battle(
     line(e, 'cura', 'expediciones.diario.pocion_pelea', { heroe: h.name, sexo: h.sex }, h.id);
   }
   for (const h of up) warnHurt(e, h);
-  // El que se unió, si cae, se va.
-  if (e.guest && res.downed.includes(e.guest.id)) {
-    line(e, 'aviso', 'expediciones.diario.invitado_se_va', {
-      heroe: e.guest.name,
-      sexo: e.guest.sex,
-    });
-    delete e.guest;
-  }
+  // Quien se unió, si cae, se va.
+  for (const h of unidos(e).filter((x) => res.downed.includes(x.id)))
+    line(e, 'aviso', 'expediciones.diario.invitado_se_va', { heroe: h.name, sexo: h.sex });
+  conUnidos(
+    e,
+    unidos(e).filter((h) => !res.downed.includes(h.id)),
+  );
   const hero = downed[0] ?? rng.pick(up);
   const fell = downed.filter((h) => hpOf(h) <= 0);
   const grave = up.filter((h) => hpOf(h) > 0 && hpOf(h) < HP_GRAVE);
@@ -1054,7 +1068,7 @@ function fightRecord(
     boss: setup.boss,
     place: '',
     won: false,
-    heroes: fightRoster([...up, ...(e.guest ? [e.guest] : [])]),
+    heroes: fightRoster([...up, ...unidos(e)]),
     sim: { setup, orders: o.orders ?? [], ...(o.orders ? {} : { auto: true }) },
     foe: msg('expediciones.pelea.nombre', { enemigos }),
     where: msg('expediciones.pelea.donde', { rumbo: e.heading, dias: Math.floor(dist) }),
@@ -1633,9 +1647,9 @@ function decide(
       const g = generateHero(rng, `h${s.uid++}`, {
         rank: 1,
         tab: 1,
-        usedNames: s.heroes.map((h) => h.name),
+        usedNames: [...s.heroes, ...unidos(e)].map((h) => h.name),
       });
-      e.guest = g;
+      conUnidos(e, [...unidos(e), g]);
       return say('bien', { otro: g.name, otro_sexo: g.sex });
     }
     case 'campamento.registrar': {
@@ -1824,7 +1838,13 @@ function camp(s: GameState, e: Expedition, rng: Rng): void {
 // ---------- La llegada ----------
 
 /** Vuelven: lo de la mochila a casa, cada uno a su estado y el informe. Devuelve los que vuelven. */
-export function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[] {
+export function arrive(
+  s: GameState,
+  e: Expedition,
+  news: DawnEvent[],
+  /** Algo más que contar en el informe. */
+  mas: readonly { t: Txt; k: ChipKind }[] = [],
+): string[] {
   if (s.expeditions) s.expeditions = s.expeditions.filter((x) => x.id !== e.id);
   if (!e.llego) line(e, 'llegada', 'expediciones.diario.llegada');
   const rng = new Rng(`${e.seed}-casa`);
@@ -1885,11 +1905,12 @@ export function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[]
     s.inventory.push(it);
     chip('chip_objeto', { objeto: it.name }, 'good');
   }
-  // El que se les unió pide entrar: al volver, se le dice que sí, que espere o que se vaya.
-  if (e.guest) {
-    (s.joiners ??= []).push({ ...e.guest, status: 'ok' });
-    chip('chip_invitado', { heroe: e.guest.name }, 'info');
+  // Quien se les unió pide entrar: al volver, se le dice que sí, que espere o que se vaya.
+  for (const h of unidos(e)) {
+    (s.joiners ??= []).push({ ...h, status: 'ok' });
+    chip('chip_invitado', { heroe: h.name }, 'info');
   }
+  chips.push(...mas);
   if (e.potions) {
     s.potions = (s.potions ?? 0) + e.potions;
     chip('chip_pociones', { n: e.potions }, 'info');

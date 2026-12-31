@@ -182,9 +182,7 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 - [x] **Regalos:** una ronda, materiales o una pieza de equipo (abajo).
 - [x] **Expedición con amigos**, hasta cuatro tabernas (abajo).
 - [x] **La interfaz en PC**, más ancha y con más aire ([encargo](encargos/palomar-pc.md); abajo, «En PC»).
-- [ ] **Quién se queda al que se une por el camino** en la expedición con amigos (duda del usuario, 31 de diciembre). Hoy
-  se sortea entre las tabernas que van, sin preguntar ni decirlo (`recogen`, en `core/compartida.ts`). Propuesto y sin
-  contestar: se apunta quien lo quiera y se sortea entre ellos.
+- [x] **Quién se queda a quien se une por el camino** en la expedición con amigos: sorteo entre los que lo quieran (abajo).
 - [ ] **Héroe prestado:** para un encargo; no puede morir. **En pausa** (usuario, 30 de diciembre: no es prioridad ahora).
   Propuesto y sin contestar: que el dueño no lo pierda mientras tanto (sale de la copia de su grupo de duelo, que ya guarda
   el puente); uno al día por amigo, dos niveles por encima del mejor de uno como mucho; al dueño, un aviso y una propina
@@ -234,6 +232,18 @@ decidió el usuario:
     días salen los que estén listos, si entre ellos está quien invitó.
   - Quien invitó puede cambiar a dónde van, y entonces hay que volver a decir «Listo».
   - A quien no ha contestado y no es amigo suyo se le llama «alguien más»: su apodo no se dice hasta que conteste.
+- **Quien se une por el camino** (31 de diciembre; usuario: «sorteo entre apuntados», «si sale otro, menos chance, que se una
+  también», «una marquita de color con inicial»):
+  - Se pueden unir hasta dos (`EXP_UNIDOS`), también en las expediciones de siempre; con uno ya, cruzarse con otro es más raro
+    (`EXP_OTRO_UNIDO`). Antes, el segundo sustituía al primero sin decirlo. El primero va en `guest` y el otro en `guests`:
+    así un juego de antes sigue entendiendo el viaje.
+  - En el visor, **tocar su retrato** enseña cómo es, menos el rasgo oculto (`ui/UnidoCamino.tsx`). En la de amigos, además dice
+    si se le quiere en el gremio: marco dorado, y en gris si no. A su derecha, la marca de cada jugador que lo quiere: el color de su escudo y su inicial (dos letras, si coincide con la de otro). Es la misma que llevan los héroes de cada uno en la esquina. Si ya había contestado, el primer toque solo enseña la ficha.
+  - Lo guarda el puente aparte de las votaciones (`quieren`), para que un juego de antes no lo cierre. En casa ya no cambia.
+  - **Al volver se sortea entre los apuntados** (`sortea`, igual en todos los juegos). Sin apuntados, entre los que no han
+    dicho nada; si nadie lo quiere, se despide. «La mochila» y el informe dicen con quién se va. Quien gana decide como
+    siempre: contratarlo, a la barra o que se vaya.
+  - Si uno de los que van tiene el juego sin actualizar, el suyo hace el sorteo de antes (entre todos): puede no coincidir.
 - **Los avisos:** la invitación se queda encima de la taberna hasta que se diga algo, y vuelve a salir al abrir el juego.
   Lo demás (estáis todos, solo faltas tú, una pelea, algo que decidir) espera si se está en un combate, un duelo o de
   visita, y sale al acabar, de cada expedición solo lo último de cada cosa. Si tiene el viaje abierto, no se avisa: ya lo está viendo.
