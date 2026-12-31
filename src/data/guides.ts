@@ -6,6 +6,7 @@
  * Para una guía nueva: sus tarjetas en `GUIDES`, sus textos (con `nombre` y `lema`) y su sitio en
  * `GUIDE_GROUPS`; si es de algo que solo sale con Beta, también en `GUIDES_BETA`.
  */
+import type { RoomType } from './rooms';
 import marcos from '../assets/guia/marcos.json';
 import o1 from '../assets/guia/obras-1.jpg';
 import o2 from '../assets/guia/obras-2.jpg';
@@ -46,6 +47,8 @@ import ratas from '../assets/guia/nuevo-ratas.jpg';
 import rumor from '../assets/guia/nuevo-rumor.jpg';
 import moral from '../assets/guia/nuevo-moral.jpg';
 import objetivos from '../assets/guia/nuevo-objetivos.jpg';
+import armasTipos from '../assets/novedades/armas-tipos.jpg';
+import armasVa from '../assets/novedades/armas-va.jpg';
 import hilosTaller from '../assets/novedades/hilos-taller.jpg';
 import templadoMejorar from '../assets/novedades/templado-mejorar.jpg';
 import templadoSubir from '../assets/novedades/templado-subir.jpg';
@@ -81,6 +84,8 @@ export interface GuideCard {
   key: string;
   /** En vez de captura, la lista de los colores de las reacciones. */
   colores?: boolean;
+  /** La tarjeta es de otra guía: de ella salen sus textos. */
+  de?: string;
 }
 
 const BOXES = marcos as unknown as Record<string, [number, number, number, number]>;
@@ -92,6 +97,9 @@ const card = (img: string, shot: string, key: string): GuideCard => ({
 
 /** Una tarjeta sin marco (las imágenes de los avisos de novedades). */
 const foto = (img: string, key: string): GuideCard => ({ img, box: [0, 0, 0, 0], key });
+
+/** El triángulo de las armas: la misma tarjeta en las guías de combate, talleres y habilidades. */
+const tipos: GuideCard = { ...foto(armasTipos, 'tipos'), de: 'combate' };
 
 export const GUIDES = {
   primeros: [
@@ -144,6 +152,7 @@ export const GUIDES = {
   ],
   combate: [
     foto(combateBlanco, 'blanco'),
+    tipos,
     foto(escenaTocar, 'tocar'),
     foto(escenaParar, 'parar'),
     { ...foto('', 'colores'), colores: true },
@@ -153,6 +162,7 @@ export const GUIDES = {
     foto(bandasSalto, 'asaltos'),
   ],
   talleres: [
+    tipos,
     foto(hilosTaller, 'fabricar'),
     foto(templadoMejorar, 'mejorar'),
     foto(templadoSubir, 'subir'),
@@ -163,6 +173,8 @@ export const GUIDES = {
     foto(habilidadesLinea, 'linea'),
     foto(habilidadesRanura, 'ranura'),
     foto(habilidadesTelon, 'rama'),
+    foto(armasVa, 'arma'),
+    tipos,
     foto(roblePlantas, 'roble'),
     foto(robleCronista, 'cronista'),
     foto(robleInvestigar, 'investigar'),
@@ -189,3 +201,59 @@ export const GUIDE_GROUPS: readonly { key: string; guides: readonly GuideId[] }[
 ];
 /** Las de lo que solo está con Beta. */
 export const GUIDES_BETA: readonly GuideId[] = ['combate', 'talleres', 'habilidades', 'palomar'];
+
+/**
+ * A qué tarjeta lleva el «?» de cada pantalla (`ui/GuiaLink.tsx`): `[guía, tarjeta]`. Los de una guía
+ * de Beta solo salen con Beta.
+ */
+export const ENLACES = {
+  casa: ['primeros', 'casa'],
+  caja: ['primeros', 'caja'],
+  tablon: ['primeros', 'tablon'],
+  encargo: ['primeros', 'grupo'],
+  informes: ['primeros', 'informe'],
+  barra: ['primeros', 'barra'],
+  tareas: ['primeros', 'tareas'],
+  cena: ['primeros', 'cena'],
+  pago: ['primeros', 'pago'],
+  curar: ['diario', 'cama'],
+  equipo: ['diario', 'equipo'],
+  moral: ['diario', 'moral'],
+  objetivos: ['diario', 'objetivos'],
+  obras: ['obras', 'abrir'],
+  obrasSala: ['obras', 'sala'],
+  expediciones: ['expediciones', 'abrir'],
+  rumbo: ['expediciones', 'rumbo'],
+  visor: ['expediciones', 'visor'],
+  suceso: ['expediciones', 'suceso'],
+  combate: ['combate', 'blanco'],
+  tipos: ['combate', 'tipos'],
+  tacticas: ['combate', 'auto'],
+  fabricar: ['talleres', 'fabricar'],
+  ranuras: ['habilidades', 'ranura'],
+  ramas: ['habilidades', 'rama'],
+  roble: ['habilidades', 'roble'],
+  cronista: ['habilidades', 'cronista'],
+  investigar: ['habilidades', 'investigar'],
+  torre: ['palomar', 'torre'],
+  nidos: ['palomar', 'nidos'],
+  gaceta: ['palomar', 'gaceta'],
+  visita: ['palomar', 'visita'],
+  firma: ['palomar', 'firma'],
+} as const satisfies Record<string, readonly [GuideId, string]>;
+export type Enlace = keyof typeof ENLACES;
+
+/** El de la ficha de cada sala; las demás, el de la taberna. */
+const DE_SALA: Partial<Record<RoomType, Enlace>> = {
+  salon: 'caja',
+  tesoro: 'caja',
+  cocina: 'cena',
+  bodega: 'cena',
+  despensa: 'cena',
+  enfermeria: 'curar',
+  armeria: 'equipo',
+  servicio: 'tareas',
+  mapas: 'expediciones',
+};
+export const enlaceDeSala = (type: RoomType, beta: boolean): Enlace =>
+  beta && (type === 'forja' || type === 'sastreria') ? 'fabricar' : (DE_SALA[type] ?? 'casa');

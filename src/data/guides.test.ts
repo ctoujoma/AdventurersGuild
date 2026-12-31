@@ -6,7 +6,7 @@ import { setBeta } from '../core/motor/beta';
 import { AVISO_ENTRENO, avisosGuia } from '../core/novedades';
 import { TIPS } from '../ui/tips';
 import marcos from '../assets/guia/marcos.json';
-import { GUIDES, GUIDES_BETA, GUIDE_GROUPS, type GuideId } from './guides';
+import { ENLACES, GUIDES, GUIDES_BETA, GUIDE_GROUPS, type GuideCard, type GuideId } from './guides';
 import { NEWS_DECKS } from './novedades';
 
 type Textos = Record<string, Record<string, unknown>>;
@@ -29,8 +29,8 @@ describe('la guía del gremio', () => {
     for (const id of Object.keys(GUIDES) as GuideId[]) {
       expect(g[id]!.nombre, id).toBeTruthy();
       expect(g[id]!.lema, id).toBeTruthy();
-      for (const c of GUIDES[id]) {
-        expect(g[id]![c.key], `${id}.${c.key}`).toEqual({
+      for (const c of GUIDES[id] as readonly GuideCard[]) {
+        expect(g[c.de ?? id]![c.key], `${id}.${c.key}`).toEqual({
           titulo: expect.any(String),
           texto: expect.any(String),
         });
@@ -41,6 +41,14 @@ describe('la guía del gremio', () => {
     expect(Object.keys(titulos).sort()).toEqual(TIPS.map((x) => x.id).sort());
     setBeta(true);
     for (const id of avisosGuia(newGame('guia'))) expect(nov[id]!.nombre, id).toBeTruthy();
+  });
+
+  it('cada «?» lleva a una tarjeta que existe', () => {
+    for (const [a, [guia, tarjeta]] of Object.entries(ENLACES))
+      expect(
+        (GUIDES[guia] as readonly GuideCard[]).some((c) => c.key === tarjeta),
+        a,
+      ).toBe(true);
   });
 
   it('las capturas propias tienen su marco dentro de la imagen', () => {

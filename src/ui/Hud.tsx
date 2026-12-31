@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { GuiaLink } from './GuiaLink';
 import { audio } from '../audio/audio';
 import { DAYS, RANKS, gradoAt, gradoDe, gradoRango } from '../core/balance';
 import { tillReady } from '../core/collect';
@@ -298,7 +299,10 @@ export function Hud({
       </div>
       {pop === 'oro' && (
         <div class="hud-pop" role="dialog" aria-label={t('barra.hud.oro_titulo')}>
-          <h5>{t('barra.hud.oro_titulo')}</h5>
+          <h5>
+            {t('barra.hud.oro_titulo')}
+            <GuiaLink a="caja" />
+          </h5>
           <div class={`hud-res ${vaultFull(game) ? 'is-full' : ''}`}>
             <Icon name="coin" size={16} />
             <span>{t('barra.hud.oro_tesoro')}</span>
@@ -376,7 +380,10 @@ export function Hud({
       )}
       {pop === 'despensa' && (
         <div class="hud-pop" role="dialog" aria-label={t('barra.hud.despensa_titulo')}>
-          <h5>{t('barra.hud.despensa_titulo')}</h5>
+          <h5>
+            {t('barra.hud.despensa_titulo')}
+            <GuiaLink a="cena" />
+          </h5>
           <div class="hud-res">
             <Icon name="pan" size={16} />
             <span>{t('barra.hud.raciones')}</span>
@@ -430,7 +437,10 @@ export function Hud({
       )}
       {pop === 'semana' && (
         <div class="hud-pop hud-week" role="dialog" aria-label={t('barra.hud.semana_titulo')}>
-          <h5>{t('barra.hud.semana_titulo')}</h5>
+          <h5>
+            {t('barra.hud.semana_titulo')}
+            <GuiaLink a="pago" />
+          </h5>
           <div class="hud-days">
             {week.map((d) => (
               <div key={d.day} class={`hud-day-col ${d.day === game.day ? 'is-today' : ''}`}>

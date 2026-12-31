@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { GuiaLink } from './GuiaLink';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio/audio';
 import { EXP_HOURS } from '../core/balance';
@@ -315,6 +316,7 @@ export function ExpeditionView({
         aria-label={t('expediciones.expeditionview.titulo', { rumbo: e.heading })}
       >
         <SheetGrip onDown={onClose} />
+        <GuiaLink a={e.pending ? 'suceso' : 'visor'} class="herocard-x is-guia" />
         <button
           class="btn-icon herocard-x"
           aria-label={t('expediciones.expeditionview.cerrar')}

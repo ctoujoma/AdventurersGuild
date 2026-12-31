@@ -1,4 +1,6 @@
 import type { ComponentChildren } from 'preact';
+import type { Enlace } from '../data/guides';
+import { GuiaLink } from './GuiaLink';
 import { Icon } from './icons';
 import { t } from '../textos';
 
@@ -12,12 +14,15 @@ export function SheetBar({
   back,
   onClose,
   closeLabel,
+  guia,
 }: {
   /** El título; puede ser un botón (el nombre del héroe, que se cambia al tocarlo). */
   title: ComponentChildren;
   back?: { label: string; onBack: () => void };
   /** Sin ella, no hay X (una hoja que pide respuesta). */
   onClose?: () => void;
+  /** A qué punto de la guía lleva su «?». */
+  guia?: Enlace;
   closeLabel: string;
 }) {
   return (
@@ -33,6 +38,7 @@ export function SheetBar({
         </button>
       )}
       <h2>{title}</h2>
+      {guia && <GuiaLink a={guia} />}
       {onClose && (
         <button class="btn-icon" data-tut="cerrar" aria-label={closeLabel} onClick={onClose}>
           <Icon name="close" size={14} />

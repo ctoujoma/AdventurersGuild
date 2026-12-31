@@ -17,6 +17,7 @@
  * guarda la acción `heroKit`.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { GuiaLink } from './GuiaLink';
 import {
   ARBOLES,
   ELIGE_RAMA,
@@ -282,6 +283,7 @@ export function HeroHabilidades({
           {t('ficha.habilidades.ver_arbol')}
         </button>
       )}
+      <GuiaLink a={enArbol ? 'ramas' : 'ranuras'} class="hab-b-x" />
       <button
         type="button"
         class="hab-b-x"

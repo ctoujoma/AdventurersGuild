@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { GuiaLink } from './GuiaLink';
 import { hurtNote } from './hurtNote';
 import { audio } from '../audio/audio';
 import {
@@ -97,6 +98,7 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
         aria-label={t('expediciones.expeditionsheet.titulo')}
       >
         <SheetGrip onDown={onClose} />
+        <GuiaLink a="rumbo" class="herocard-x is-guia" />
         <button
           class="btn-icon herocard-x"
           aria-label={t('expediciones.expeditionsheet.cerrar')}
