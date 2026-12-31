@@ -12456,9 +12456,8 @@ div.item-count {
 }
 .exp-cara .exp-guest-tag {
   position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  top: -3px;
+  left: -7px;
 }
 .exp-drink {
   font-size: var(--t-s);

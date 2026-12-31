@@ -1992,9 +1992,16 @@
 .exp-cara > .marcas {
   position: absolute;
   top: -3px;
-  right: -7px;
+  left: calc(100% - 5px);
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
+}
+/* (Los cuatro: más bajas, para no pasar de la foto.) */
+.exp-cara > .marcas:has(> :nth-child(4)) {
+  gap: 0;
+}
+.exp-cara > .marcas:has(> :nth-child(4)) > .marca {
+  height: 14px;
 }
 .exp-big-member > .marcas {
   justify-content: center;
