@@ -135,7 +135,7 @@ function cabeza(s: Talla, gh: (x: number, y: number) => Pt, p: Pose, a: number):
     luz: 0.24,
   });
   // El ceño, los ojos y los colmillos.
-  s.trazo([gh(-1.6, -3.6), gh(3.6, -1.6), gh(8, -3)], [2, 2.4, 1.6], R(C.piel), {
+  s.trazo([gh(-1.6, -3.6), gh(3.6, -1.6), gh(8, -3)], [2, 2.4], R(C.piel), {
     luz: 0.2,
     sombra: 0.6,
   });
@@ -159,7 +159,7 @@ function cabeza(s: Talla, gh: (x: number, y: number) => Pt, p: Pose, a: number):
   } else
     for (const x of [0, 5])
       s.trazo([gh(x, 0), gh(x + 2.6, 0.5)], [1.2, 1.1], [oscuro], { sombra: 0 });
-  s.trazo([gh(1.4, 5), gh(4.4, 4.6), gh(7, 5)], [1.7, 1.9, 1.3], [oscuro], { sombra: 0 });
+  s.trazo([gh(1.4, 5), gh(4.4, 4.6), gh(7, 5)], [1.7, 1.9], [oscuro], { sombra: 0 });
   for (const x of [2.4, 5.8])
     s.trazo([gh(x, 5), gh(x + 0.1, 7.4)], [1.4, 0.7], ['#c8c0a0', '#ffffff'], {
       luz: 0.3,
@@ -279,7 +279,7 @@ function bicho(p: Pose): Talla {
     );
     s.punto(...g(x + 0.4, 7 - Math.abs(i - 2)), R(C.bronce)[3]!);
   }
-  s.trazo([g(-8.4, -3), g(0, -1.4), g(8, -3)], [3.4, 3.8, 3.4], R(C.bronce), { luz: 0.08 });
+  s.trazo([g(-8.4, -3), g(0, -1.4), g(8, -3)], [3.4, 3.8], R(C.bronce), { luz: 0.08 });
   s.masa([bulto(...g(1, -2), 2.9, 2.9)], R(C.sierpe), { luz: 0.16, sombra: 0.6 });
   s.masa([bulto(...g(0.4, -14.6), 9, 8), bulto(...g(0.6, -19), 9.6, 5)], R(C.bronce), {
     luz: -0.02,

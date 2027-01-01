@@ -136,7 +136,7 @@ function grillete(s: Talla, o: Pt, a: number, n: number, t: number): void {
       s.punto(x, y, C.hierro[0]);
     }
   }
-  s.trazo([q(0, -5.2), q(0.6, 0), q(0, 5.2)], [4.6, 5, 4.6], C.hierro, { luz: 0.02 });
+  s.trazo([q(0, -5.2), q(0.6, 0), q(0, 5.2)], [4.6, 5], C.hierro, { luz: 0.02 });
 }
 
 function bicho(p: Pose): Talla {
@@ -203,7 +203,7 @@ function bicho(p: Pose): Talla {
   brazo(hl, p.ml, -0.16, 0);
   pierna(-4, p.pc, 0.02);
   s.masa([bulto(...g(0, 0), 10.4, 8.4)], C.trapo, { luz: 0, une: junta(g(-3, 3), 8) });
-  s.trazo([g(-9, -6), g(0, -5), g(9.6, -6.6)], [3.4, 3.6, 3.4], ['#2c1810', '#5c3820', '#946438'], {
+  s.trazo([g(-9, -6), g(0, -5), g(9.6, -6.6)], [3.4, 3.6], ['#2c1810', '#5c3820', '#946438'], {
     luz: 0.06,
   });
   // El tronco y la melena del lomo.
@@ -296,7 +296,7 @@ function caida(u: number): PixelBuffer {
     },
   );
   const gz = girado(z, a);
-  s.trazo([gz(-4, -5), gz(-3.4, 0), gz(-4, 5)], [4.4, 4.6, 4.4], C.hierro, { luz: 0.04 });
+  s.trazo([gz(-4, -5), gz(-3.4, 0), gz(-4, 5)], [4.4, 4.6], C.hierro, { luz: 0.04 });
   zarpa(s, gz(3, 0), a, 6, 12, r, C.una, { luz: 0.12, gancho: 0.4 });
   return s.borra((_, yy) => yy >= suelo + 1).revela();
 }
