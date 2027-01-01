@@ -5,6 +5,7 @@
  * la última fila y `seq` de quieto, carga, golpe, herido y caída. Aún no los usa el juego.
  */
 import type { FoeArt } from './foes';
+import { masAstado, masCampana, masLechuza, masSapo } from './guardianesMas';
 import { PixelBuffer, bayer } from './pixel';
 import {
   arte,
@@ -91,7 +92,7 @@ const PUNTAS: readonly Pt[] = [
   [-16, -22],
 ];
 
-interface PoseAstado {
+export interface PoseAstado {
   t?: number;
   dx?: number;
   /** Cuánto baja el cuerpo (respira, se agazapa, cae). */
@@ -349,7 +350,7 @@ export const astadoArt = porColor(1, () => {
     }),
     a({ t: 5, dx: -2, baja: 21, cab: [8, 7], gira: 0.42, luces: 0, ojo: 0, tumbado: true }),
   ];
-  return arte(
+  const base = arte(
     'bestia',
     'astado',
     {
@@ -446,6 +447,7 @@ export const astadoArt = porColor(1, () => {
     },
     { foot: A.x, chest: 30, span: 58, big: true },
   );
+  return masAstado(base, astado);
 });
 
 // ---------- La Lechuza del Ventisquero (sierra) ----------
@@ -462,7 +464,7 @@ const L = {
   hielo: ['#3d7fb0', '#7cc4e6', '#c9f0fb', '#ffffff'],
 } as const;
 
-interface PoseLechuza {
+export interface PoseLechuza {
   t?: number;
   dx?: number;
   dy?: number;
@@ -749,7 +751,7 @@ export const lechuzaArt = porColor(1, () => {
     l({ t: 3.6, dx: 8, dy: 19, alto: 0.88, cae: -1.45, cab: [-6, 4], ojo: 0, plumas: 6 }),
     l({ t: 4.4, dx: 8, dy: 19, alto: 0.88, cae: -1.45, cab: [-6, 4], ojo: 0, plumas: 3 }),
   ];
-  return arte(
+  const base = arte(
     'bestia',
     'lechuza',
     {
@@ -785,6 +787,7 @@ export const lechuzaArt = porColor(1, () => {
     },
     { foot: L.x, chest: 28, span: 46, big: true },
   );
+  return masLechuza(base, lechuza);
 });
 
 // ---------- El Sapo Abuelo (marismas) ----------
@@ -802,7 +805,7 @@ const S = {
   lengua: ['#5a1626', '#97293e', '#cf4f5e', '#f08d8a'],
 } as const;
 
-interface PoseSapo {
+export interface PoseSapo {
   t?: number;
   dx?: number;
   /** El alto del cuerpo (1; menos, aplastado). */
@@ -1109,7 +1112,7 @@ function sapo(p: PoseSapo): PixelBuffer {
  */
 export const sapoArt = porColor(1, () => {
   const s = sapo;
-  return arte(
+  const base = arte(
     'alimana',
     'sapo',
     {
@@ -1151,6 +1154,7 @@ export const sapoArt = porColor(1, () => {
     },
     { foot: S.x, chest: 24, span: 60, big: true },
   );
+  return masSapo(base, sapo);
 });
 
 // ---------- La Campana Rota (ruinas) ----------
@@ -1181,7 +1185,7 @@ const grieta = (v: number) => {
   return mezcla(ZIGZAG[i]!, ZIGZAG[i + 1]!, u - i);
 };
 
-interface PoseCampana {
+export interface PoseCampana {
   t?: number;
   dx?: number;
   /** Cuánto sube sobre su altura de flotar. */
@@ -1398,7 +1402,7 @@ function campana(p: PoseCampana): PixelBuffer {
 export const campanaArt = porColor(1, () => {
   const c = campana;
   const rota = c({ t: 4, dx: -2, dy: -16, gira: 0, parte: 9, suelta: 1, ojo: 0, brilla: 0 });
-  return arte(
+  const base = arte(
     'grande',
     'campana',
     {
@@ -1440,6 +1444,7 @@ export const campanaArt = porColor(1, () => {
     },
     { foot: C.x, chest: 32, span: 52, big: true, vuela: 7 },
   );
+  return masCampana(base, campana);
 });
 
 /** Los guardianes nuevos, por su rumbo (para las herramientas). */

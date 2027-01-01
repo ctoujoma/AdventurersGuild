@@ -6,8 +6,11 @@
  * Las coordenadas de cada pose son las del calco (de arriba abajo, sin crecer); `p` las pasa al
  * lienzo, que es mayor que el calco para que quepan los efectos.
  */
-import { Cuadro, dentro, hasta, por } from './cuadros';
+import { dentro, hasta, por } from './cuadros';
 import {
+  bloque,
+  brotan,
+  cadena,
   chorro,
   circulo,
   ecos,
@@ -20,131 +23,16 @@ import {
   rafaga,
   rayas,
   salta,
+  sombra,
   tajo,
 } from './efectos';
 import { guardianHoja } from './expFoes';
-import type { Ataque, FoeArt, FoePose, FoeSeq } from './foes';
+import type { FoeArt } from './foes';
+import { Hoja } from './hoja';
 import { calavera } from './nuevos/partes';
-import { azar, tono, type Pt, type Rampa } from './pinceles';
+import { azar, type Pt, type Rampa } from './pinceles';
 import { alpha, bayer, PixelBuffer } from './pixel';
 import { Talla } from './talla';
-
-interface Toma {
-  /** Lo que se mueve el dibujo entero, en píxeles del lienzo. */
-  x?: number;
-  y?: number;
-  detras?: (b: PixelBuffer) => void;
-  delante?: (b: PixelBuffer) => void;
-  tinte?: (c: number) => number;
-}
-
-/** El taller de un guardián: sus fotogramas y un lienzo con sitio a los lados y por arriba. */
-class Hoja {
-  readonly art: FoeArt;
-  readonly k: number;
-  readonly W: number;
-  readonly H: number;
-  /** La última fila que pisan los pies. */
-  readonly suelo: number;
-  private readonly cuadros: readonly PixelBuffer[];
-
-  constructor(
-    key: string,
-    private readonly izq: number,
-    der: number,
-    private readonly arriba: number,
-  ) {
-    const h = guardianHoja(key);
-    this.art = h.art;
-    this.k = h.k;
-    this.cuadros = h.cuadros;
-    const { w, h: alto } = h.art.poses.idle;
-    this.W = w + izq + der;
-    this.H = alto + arriba;
-    this.suelo = this.H - 2;
-  }
-
-  /** El fotograma `i` de la hoja. */
-  c(i: number): Cuadro {
-    return new Cuadro(this.cuadros[i]!, this.k);
-  }
-
-  /** El fotograma `i` con solo los píxeles que diga `f` (en coordenadas del calco). */
-  filtra(i: number, f: (x: number, y: number, c: number) => boolean): Cuadro {
-    const o = this.cuadros[i]!.clone();
-    for (let y = 0; y < o.h; y++)
-      for (let x = 0; x < o.w; x++)
-        if (!f(x / this.k, y / this.k, o.get(x, y))) o.data[y * o.w + x] = 0;
-    return new Cuadro(o, this.k);
-  }
-
-  /** Solo lo que está pegado al punto (`x`, `y`) del fotograma `i`: un arma que ha salido volando. */
-  suelto(i: number, x: number, y: number): Cuadro {
-    const b = this.cuadros[i]!;
-    const o = new PixelBuffer(b.w, b.h);
-    const cola: [number, number][] = [[Math.round(x * this.k), Math.round(y * this.k)]];
-    while (cola.length) {
-      const [px, py] = cola.pop()!;
-      if (!b.inside(px, py) || !alpha(b.get(px, py)) || alpha(o.get(px, py))) continue;
-      o.data[py * b.w + px] = b.get(px, py);
-      for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) cola.push([px + k, py + j]);
-    }
-    return new Cuadro(o, this.k);
-  }
-
-  /** Pinta otro cuadro encima, movido en píxeles del lienzo. */
-  pon(b: PixelBuffer, q: Cuadro, x = 0, y = 0): void {
-    q.pinta(b, this.izq + x, this.arriba + y);
-  }
-
-  /** Un punto del calco, en el lienzo. */
-  p(x: number, y: number): Pt {
-    return [this.izq + x * this.k, this.arriba + y * this.k];
-  }
-
-  toma(q: Cuadro, o: Toma = {}): PixelBuffer {
-    const b = new PixelBuffer(this.W, this.H);
-    o.detras?.(b);
-    q.pinta(b, this.izq + (o.x ?? 0), this.arriba + (o.y ?? 0), o.tinte);
-    o.delante?.(b);
-    return b;
-  }
-
-  /** El guardián de siempre en el lienzo grande, con estos ataques de más. */
-  con(ataques: readonly Ataque[]): FoeArt {
-    const { art } = this;
-    const pon = (b: PixelBuffer) => {
-      const o = new PixelBuffer(this.W, this.H);
-      o.blit(b, this.izq, this.H - b.h);
-      return o;
-    };
-    return {
-      ...art,
-      poses: Object.fromEntries(Object.entries(art.poses).map(([n, b]) => [n, pon(b)])) as Record<
-        FoePose,
-        PixelBuffer
-      >,
-      seq: Object.fromEntries(
-        Object.entries(art.seq ?? {}).map(([n, l]) => [n, l!.map(pon)]),
-      ) as Partial<Record<FoeSeq, PixelBuffer[]>>,
-      foot: art.foot + this.izq,
-      ...(art.breath && {
-        breath: {
-          ...art.breath,
-          mouths: art.breath.mouths.map((m) => ({ x: m.x + this.izq, y: m.y + this.arriba })),
-        },
-      }),
-      ataques,
-    };
-  }
-}
-
-/** La sombra de quien salta: un óvalo en el suelo, más chico cuanto más alto. */
-const sombra = (b: PixelBuffer, x: number, suelo: number, rx: number) => {
-  for (let v = -1; v <= 1; v++)
-    for (let d = -Math.round(rx); d <= rx; d++)
-      if (Math.abs(d) < rx * (v ? 0.72 : 1) - (v < 0 ? 2 : 0)) b.set(x + d, suelo + v, '#2a2734');
-};
 
 const AULLIDO: Rampa = ['#4a5a94', '#7c8ec4', '#b4c4ea', '#f0f6ff'];
 const GARRA: Rampa = ['#5a6ca4', '#a4b4e0', '#f0f6ff', '#ffffff'];
@@ -152,7 +40,7 @@ const TIERRA: Rampa = ['#3c3430', '#6a5c50', '#9a8a76', '#c8baa2'];
 
 /** El Viejo Colmillo: aúlla, salta encima y da zarpazos. */
 function colmillo(): FoeArt {
-  const B = new Hoja('bosque', 16, 64, 50);
+  const B = new Hoja(guardianHoja('bosque'), 16, 64, 50);
   // Solo la cabeza y el cuello: las patas de delante, quietas.
   const cuello = por(
     hasta([33, 16], [44, 12]),
@@ -325,7 +213,7 @@ function pellas(b: PixelBuffer, o: Pt, suelo: number, u: number): void {
  */
 function jabali(key: 'jabali_ceniza' | 'bosque_2'): FoeArt {
   const arde = key === 'jabali_ceniza';
-  const B = new Hoja(key, 14, 54, 26);
+  const B = new Hoja(guardianHoja(key), 14, 54, 26);
   const suelta: Rampa = arde ? BRASA : BARRO;
   const nube: Rampa = arde ? CARBON : TIERRA;
   const pies: Pt = [40, 52];
@@ -453,7 +341,7 @@ const LLAMA: Rampa = ['#8a2410', '#dc5c1c', '#f8a838', '#fff0a8'];
  */
 function dragon(key: 'sierra' | 'ruinas'): FoeArt {
   const arde = key === 'ruinas';
-  const B = new Hoja(key, 26, 66, 30);
+  const B = new Hoja(guardianHoja(key), 26, 66, 30);
   const c: Rampa = arde ? LLAMA : HIELO;
   const pincho: Rampa = arde
     ? ['#2a1a1a', '#7a2410', '#dc5c1c', '#f8b848']
@@ -627,7 +515,7 @@ function agujas(b: PixelBuffer, o: Pt, u: number, largo: number, c: Rampa, n = 1
 
 /** La Corona Blanca: púas del suelo, la melena que dispara carámbanos y un zarpazo. */
 function corona(): FoeArt {
-  const B = new Hoja('corona_blanca', 10, 72, 24);
+  const B = new Hoja(guardianHoja('corona_blanca'), 10, 72, 24);
   const pies: Pt = [62, 55];
   const FRIO: Rampa = ['#1f4a78', '#3c8cc4', '#a8dcf4', '#ffffff'];
   const puas = (u: number, alza: number) => (b: PixelBuffer) => {
@@ -728,36 +616,10 @@ function corona(): FoeArt {
   ]);
 }
 
-/**
- * Un bloque arrancado del suelo: la cara de delante, las de los lados y el canto de arriba, cada una
- * con la luz de hacia dónde mira, y alguna grieta.
- */
-function bloque(b: PixelBuffer, o: Pt, r: number, a: number, c: Rampa): void {
-  const q = new PixelBuffer(b.w, b.h);
-  const esquina = (i: number, k: number, x: number, y: number): Pt => {
-    const g = a + ((i + (azar(i * 7 + 2) - 0.5) * 0.5) / 7) * Math.PI * 2;
-    const d = r * k * (0.86 + azar(i * 5 + 3) * 0.3);
-    return [o[0] + x + Math.cos(g) * d * 1.14, o[1] + y + Math.sin(g) * d * 0.9];
-  };
-  const fuera = Array.from({ length: 7 }, (_, i) => esquina(i, 1, 0, 0));
-  const cara = Array.from({ length: 7 }, (_, i) => esquina(i, 0.58, r * 0.12, r * 0.14));
-  fuera.forEach((p, i) => {
-    const j = (i + 1) % 7;
-    const m = [(p[0] + fuera[j]![0]) / 2 - o[0], (p[1] + fuera[j]![1]) / 2 - o[1]] as const;
-    const l = Math.hypot(m[0], m[1]) || 1;
-    const k = 0.5 + ((-m[0] * 0.5 - m[1] * 0.86) / l) * 0.46;
-    q.poly([p, fuera[j]!, cara[j]!, cara[i]!], (x, y) => tono(c, k, x, y, 0.16));
-  });
-  q.poly(cara, (x, y) => tono(c, 0.56 - ((y - o[1]) / r) * 0.16, x, y, 0.2));
-  q.line(cara[1]![0], cara[1]![1], o[0] + r * 0.1, o[1] + r * 0.2, c[0]!);
-  q.line(o[0] + r * 0.1, o[1] + r * 0.2, cara[4]![0], cara[4]![1], c[0]!);
-  b.blit(q.outlined(() => '#14121c').crop(1, 1, b.w, b.h), 0, 0);
-}
-
 /** El Gigante de las Nieves y el Viejo Gólem: pisotón, barrido a ras de suelo y un peñasco. */
 function gigante(key: 'guardian_nieves' | 'viejo_golem'): FoeArt {
   const nieve = key === 'guardian_nieves';
-  const B = new Hoja(key, 22, 94, 30);
+  const B = new Hoja(guardianHoja(key), 22, 94, 30);
   const c: Rampa = nieve ? HIELO : ['#4c443c', '#7c7264', '#aca08c', '#dcd2bc'];
   const roca: Rampa = nieve
     ? ['#3a6a9c', '#6ca4cc', '#a8d4ec', '#e8f8ff']
@@ -931,7 +793,7 @@ const CIENO: Rampa = ['#24401c', '#3f6e28', '#6ea83a', '#b4dc6a', '#eefcb8'];
 
 /** El Ahogado Colosal: una ola con el garrote, el garrote por los aires y un vómito de ciénaga. */
 function colosal(): FoeArt {
-  const B = new Hoja('ahogado_colosal', 4, 52, 22);
+  const B = new Hoja(guardianHoja('ahogado_colosal'), 4, 52, 22);
   const pies: Pt = [46, 62];
   const garrote = B.suelto(15, 62, 10);
   /** El garrote girando: su centro, en el lienzo, y la vuelta que lleva. */
@@ -1029,27 +891,9 @@ function colosal(): FoeArt {
   ]);
 }
 
-/** Una cadena de eslabones entre dos puntos, que cuelga `cae` píxeles en medio. */
-function cadena(b: PixelBuffer, a: Pt, z: Pt, cae: number, c: Rampa): void {
-  const l = Math.hypot(z[0] - a[0], z[1] - a[1]);
-  const n = Math.max(2, Math.round(l / 3));
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    const [x, y] = [
-      Math.round(a[0] + (z[0] - a[0]) * u),
-      Math.round(a[1] + (z[1] - a[1]) * u + Math.sin(Math.PI * u) * cae),
-    ];
-    if (i % 2) b.rect(x - 1, y, 3, 1, c[1]!);
-    else {
-      b.rect(x - 1, y - 1, 3, 3, c[0]!);
-      b.set(x, y, c[2]!);
-    }
-  }
-}
-
 /** El Rey Ahogado: lanza el ancla con su cadena, sube la marea y da molinetes. */
 function rey(): FoeArt {
-  const B = new Hoja('marismas_2', 8, 74, 24);
+  const B = new Hoja(guardianHoja('marismas_2'), 8, 74, 24);
   const HIERRO: Rampa = ['#14141e', '#4a5266', '#8c98ae', '#d8e0ec'];
   const pies: Pt = [52, 60];
   // El ancla, aparte del brazo (fotograma 11).
@@ -1185,50 +1029,12 @@ function rey(): FoeArt {
   ]);
 }
 
-/**
- * Lo que brota del suelo y se enrosca (raíces, costillas): cada una `[x, alto, hacia dónde]`; `u`,
- * cuánto ha salido. `pua`, de qué color son las espinas, si las lleva.
- */
-function brotan(
-  b: PixelBuffer,
-  l: readonly (readonly [number, number, number])[],
-  suelo: number,
-  u: number,
-  r: Rampa,
-  o: { g?: number; riza?: number; pua?: Rampa } = {},
-): void {
-  const { g = 4.6, riza = 2.9, pua } = o;
-  l.forEach(([x, alto, lado], i) => {
-    const q = Math.max(0, Math.min(1, u * 1.5 - i * (0.5 / l.length)));
-    if (q < 0.1) return;
-    const s = new Talla(b.w, b.h);
-    const n = Math.max(3, Math.round(16 * q));
-    const paso = (alto * 1.35) / 16;
-    const pts: Pt[] = [[x, suelo + 2]];
-    for (let j = 0; j < n; j++) {
-      const a = -Math.PI / 2 + lado * (j / 15) ** 1.7 * riza - lado * 0.12;
-      const p = pts[j]!;
-      pts.push([p[0] + Math.cos(a) * paso, p[1] + Math.sin(a) * paso]);
-    }
-    if (pua)
-      for (let j = 3; j < n - 1; j += 3) {
-        const [p, z] = [pts[j]!, pts[j + 1]!];
-        const k = (j % 2 ? 1 : -1) * (g * 0.5 + 3);
-        const d = Math.hypot(z[0] - p[0], z[1] - p[1]) || 1;
-        const [nx, ny] = [-(z[1] - p[1]) / d, (z[0] - p[0]) / d];
-        s.trazo([p, [p[0] + nx * k, p[1] + ny * k - 1]], [1.9, 0.6], pua, { luz: 0.1 });
-      }
-    s.trazo(pts, (v) => g * (1 - v * 0.78) + 0.7, r, { luz: i % 2 ? -0.08 : 0.04 });
-    b.blit(s.borra((_, y) => y > suelo + 1).revela(), 0, 0);
-  });
-}
-
 const VERDE: Rampa = ['#1a3c2c', '#2f6e44', '#5aa050', '#a8d872', '#f0ffc0'];
 const RAIZ: Rampa = ['#1e1210', '#3e251e', '#61392b', '#8a5a40', '#b4835c'];
 
 /** La Reina del Juncal: raíces del suelo, un enjambre y fuegos fatuos. */
 function juncal(): FoeArt {
-  const B = new Hoja('marismas', 4, 76, 18);
+  const B = new Hoja(guardianHoja('marismas'), 4, 76, 18);
   const pies: Pt = [52, 67];
   const brilla =
     (x: number, y: number, r: number, t = 0) =>
@@ -1339,7 +1145,7 @@ const MAGIA: Rampa = ['#5c1c66', '#a8349c', '#e070cc', '#f8b8ec', '#ffffff'];
 
 /** La Reina de la Cripta: una jaula de costillas, una calavera que muerde y una maldición. */
 function reina(): FoeArt {
-  const B = new Hoja('reina_cripta', 4, 72, 18);
+  const B = new Hoja(guardianHoja('reina_cripta'), 4, 72, 18);
   const pies: Pt = [46, 68];
   const brilla =
     (x: number, y: number, r: number, t = 0) =>

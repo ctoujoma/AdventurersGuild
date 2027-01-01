@@ -5,6 +5,7 @@
  */
 import { azar, mezcla, tono, type Pt, type Rampa } from './pinceles';
 import { PixelBuffer, bayer } from './pixel';
+import { Talla } from './talla';
 
 /** Un color de la lista según `v` (0, el primero; 1, el último). */
 const de = (c: Rampa, v: number) =>
@@ -414,4 +415,93 @@ export function rafaga(
     for (let j = 0; j < l; j += 0.8)
       b.set(o[0] + Math.cos(q) * (d - j), o[1] + Math.sin(q) * (d - j), col);
   }
+}
+
+/** La sombra de quien salta: un óvalo en el suelo, más chico cuanto más alto. */
+export const sombra = (b: PixelBuffer, x: number, suelo: number, rx: number) => {
+  for (let v = -1; v <= 1; v++)
+    for (let d = -Math.round(rx); d <= rx; d++)
+      if (Math.abs(d) < rx * (v ? 0.72 : 1) - (v < 0 ? 2 : 0)) b.set(x + d, suelo + v, '#2a2734');
+};
+
+/**
+ * Un bloque arrancado del suelo: la cara de delante, las de los lados y el canto de arriba, cada una
+ * con la luz de hacia dónde mira, y alguna grieta.
+ */
+export function bloque(b: PixelBuffer, o: Pt, r: number, a: number, c: Rampa): void {
+  const q = new PixelBuffer(b.w, b.h);
+  const esquina = (i: number, k: number, x: number, y: number): Pt => {
+    const g = a + ((i + (azar(i * 7 + 2) - 0.5) * 0.5) / 7) * Math.PI * 2;
+    const d = r * k * (0.86 + azar(i * 5 + 3) * 0.3);
+    return [o[0] + x + Math.cos(g) * d * 1.14, o[1] + y + Math.sin(g) * d * 0.9];
+  };
+  const fuera = Array.from({ length: 7 }, (_, i) => esquina(i, 1, 0, 0));
+  const cara = Array.from({ length: 7 }, (_, i) => esquina(i, 0.58, r * 0.12, r * 0.14));
+  fuera.forEach((p, i) => {
+    const j = (i + 1) % 7;
+    const m = [(p[0] + fuera[j]![0]) / 2 - o[0], (p[1] + fuera[j]![1]) / 2 - o[1]] as const;
+    const l = Math.hypot(m[0], m[1]) || 1;
+    const k = 0.5 + ((-m[0] * 0.5 - m[1] * 0.86) / l) * 0.46;
+    q.poly([p, fuera[j]!, cara[j]!, cara[i]!], (x, y) => tono(c, k, x, y, 0.16));
+  });
+  q.poly(cara, (x, y) => tono(c, 0.56 - ((y - o[1]) / r) * 0.16, x, y, 0.2));
+  q.line(cara[1]![0], cara[1]![1], o[0] + r * 0.1, o[1] + r * 0.2, c[0]!);
+  q.line(o[0] + r * 0.1, o[1] + r * 0.2, cara[4]![0], cara[4]![1], c[0]!);
+  b.blit(q.outlined(() => '#14121c').crop(1, 1, b.w, b.h), 0, 0);
+}
+
+/** Una cadena de eslabones entre dos puntos, que cuelga `cae` píxeles en medio. */
+export function cadena(b: PixelBuffer, a: Pt, z: Pt, cae: number, c: Rampa): void {
+  const l = Math.hypot(z[0] - a[0], z[1] - a[1]);
+  const n = Math.max(2, Math.round(l / 3));
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const [x, y] = [
+      Math.round(a[0] + (z[0] - a[0]) * u),
+      Math.round(a[1] + (z[1] - a[1]) * u + Math.sin(Math.PI * u) * cae),
+    ];
+    if (i % 2) b.rect(x - 1, y, 3, 1, c[1]!);
+    else {
+      b.rect(x - 1, y - 1, 3, 3, c[0]!);
+      b.set(x, y, c[2]!);
+    }
+  }
+}
+
+/**
+ * Lo que brota del suelo y se enrosca (raíces, costillas): cada una `[x, alto, hacia dónde]`; `u`,
+ * cuánto ha salido. `pua`, de qué color son las espinas, si las lleva.
+ */
+export function brotan(
+  b: PixelBuffer,
+  l: readonly (readonly [number, number, number])[],
+  suelo: number,
+  u: number,
+  r: Rampa,
+  o: { g?: number; riza?: number; pua?: Rampa; punta?: number; largo?: number } = {},
+): void {
+  const { g = 4.6, riza = 2.9, pua, punta = 0.78, largo = 3 } = o;
+  l.forEach(([x, alto, lado], i) => {
+    const q = Math.max(0, Math.min(1, u * 1.5 - i * (0.5 / l.length)));
+    if (q < 0.1) return;
+    const s = new Talla(b.w, b.h);
+    const n = Math.max(3, Math.round(16 * q));
+    const paso = (alto * 1.35) / 16;
+    const pts: Pt[] = [[x, suelo + 2]];
+    for (let j = 0; j < n; j++) {
+      const a = -Math.PI / 2 + lado * (j / 15) ** 1.7 * riza - lado * 0.12;
+      const p = pts[j]!;
+      pts.push([p[0] + Math.cos(a) * paso, p[1] + Math.sin(a) * paso]);
+    }
+    if (pua)
+      for (let j = 3; j < n - 1; j += 3) {
+        const [p, z] = [pts[j]!, pts[j + 1]!];
+        const k = (j % 2 ? 1 : -1) * (g * 0.5 + largo);
+        const d = Math.hypot(z[0] - p[0], z[1] - p[1]) || 1;
+        const [nx, ny] = [-(z[1] - p[1]) / d, (z[0] - p[0]) / d];
+        s.trazo([p, [p[0] + nx * k, p[1] + ny * k - 1]], [1.9, 0.6], pua, { luz: 0.1 });
+      }
+    s.trazo(pts, (v) => g * (1 - v * punta) + 0.7, r, { luz: i % 2 ? -0.08 : 0.04 });
+    b.blit(s.borra((_, y) => y > suelo + 1).revela(), 0, 0);
+  });
 }

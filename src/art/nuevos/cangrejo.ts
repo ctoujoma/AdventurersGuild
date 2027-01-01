@@ -3,6 +3,7 @@
  * hundida, con su mástil partido y todo. Abre la pinza grande como una puerta (el aviso) y la cierra
  * delante. Al morir se le doblan las patas y la barca se le vuelca encima.
  */
+import { masCangrejo } from '../guardianesMas';
 import { PixelBuffer } from '../pixel';
 import {
   arte,
@@ -312,7 +313,7 @@ export const cangrejoArt = porColor(1, () => {
     pinza: [22, -2, 0.16, 0.2],
     chica: [18, 0, 0.2, 0.1],
   };
-  return arte(
+  const base = arte(
     'alimana',
     'cangrejo',
     {
@@ -351,4 +352,5 @@ export const cangrejoArt = porColor(1, () => {
     },
     { foot: X0, chest: 26, span: 66, big: true },
   );
+  return masCangrejo(base, cangrejo);
 });

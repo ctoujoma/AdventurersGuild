@@ -3,6 +3,7 @@
  * cuajado de cristales y una boca redonda llena de dientes. Se yergue con los cristales encendidos
  * (el aviso) y se deja caer de boca. Al morir se desploma y los cristales se apagan.
  */
+import { masGusano } from '../guardianesMas';
 import { PixelBuffer } from '../pixel';
 import { arte, azar, bulto, mezcla, modela, pieza, porColor, tono, type Pt } from '../pinceles';
 import { PI, cristal, curva, facetas, vuelta } from './comun';
@@ -232,7 +233,7 @@ function gusano(p: Pose): PixelBuffer {
 export const gusanoArt = porColor(1, () => {
   const a = gusano;
   const caida: Pose = { m: [16, -62], z: [68, -16], mira: 0.5, boca: 0.5, brilla: 0 };
-  return arte(
+  const base = arte(
     'alimana',
     'gusano',
     {
@@ -274,4 +275,5 @@ export const gusanoArt = porColor(1, () => {
     },
     { foot: X0, chest: 34, span: 50, big: true },
   );
+  return masGusano(base, gusano);
 });
