@@ -46,6 +46,18 @@ import { ojoArt } from './ojosello';
 import { mandragoraArt } from './mandragora';
 import { escarabajoArt } from './escarabajo';
 import { ciempiesArt } from './ciempies';
+import { cocatrizArt } from './cocatriz';
+import { lagartoArt } from './lagarto';
+import { escorpionArt } from './escorpion';
+import { elementalArt } from './elemental';
+import { necrofagoArt } from './necrofago';
+import { alquimistaArt } from './alquimista';
+import { hadaArt } from './hada';
+import { topoArt } from './topo';
+import { medusaArt } from './medusa';
+import { quelpiArt } from './quelpi';
+import { arqueroArt } from './arquero';
+import { cultistaArt } from './cultista';
 
 export type Nuevo = readonly [(k?: number) => FoeArt, number];
 
@@ -103,6 +115,18 @@ export const BICHOS_3: Readonly<Record<string, Nuevo>> = {
   mandragora: [mandragoraArt, 2],
   escarabajo: [escarabajoArt, 3],
   ciempies: [ciempiesArt, 2],
+  cocatriz: [cocatrizArt, 2],
+  lagarto: [lagartoArt, 3],
+  escorpion: [escorpionArt, 3],
+  elemental: [elementalArt, 3],
+  necrofago: [necrofagoArt, 2],
+  alquimista: [alquimistaArt, 3],
+  hada: [hadaArt, 3],
+  topo: [topoArt, 2],
+  medusa: [medusaArt, 3],
+  quelpi: [quelpiArt, 2],
+  arquero: [arqueroArt, 3],
+  cultista: [cultistaArt, 3],
 };
 
 /** Todos, los de las dos tandas de esta carpeta. */

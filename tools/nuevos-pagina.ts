@@ -151,6 +151,18 @@ const RUMBO: Record<string, MarchNow['terrain']> = {
   polilla: 'bosque',
   kraken: 'pantano',
   ojo: 'ruina',
+  cocatriz: 'monte',
+  lagarto: 'pantano',
+  escorpion: 'ruina',
+  elemental: 'monte',
+  necrofago: 'pantano',
+  alquimista: 'ruina',
+  hada: 'bosque',
+  topo: 'monte',
+  medusa: 'pantano',
+  quelpi: 'pantano',
+  arquero: 'ruina',
+  cultista: 'ruina',
 };
 const crew: MarchNow['crew'] = [
   { id: 'a', name: 'V', seed: 'violante-7', cls: 'guerrero', sex: 'f', fate: 'ok' },
