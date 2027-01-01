@@ -7,9 +7,9 @@
  */
 import { avispaArt, espectroArt, murcielagoArt } from './bichos';
 import type { Heading } from '../core/model';
-import { guardianOf, type MinionKind } from '../data/rivales';
+import { guardianDe, guardianOf, type MinionKind } from '../data/rivales';
 import { GUARDIAN_VUELTA_CRECE } from '../core/balance';
-import { crecido } from './crecido';
+import { agranda, crecido } from './crecido';
 import { trim, upsideDown, type FoeArt, type FoePose, type FoeSeq } from './foes';
 import type { Aliento } from './aliento';
 import { BOCA, CALCOS } from './expCalcos';
@@ -87,6 +87,9 @@ function dissolve(img: PixelBuffer, u: number): PixelBuffer {
       if (BAYER[(y & 3) * 4 + (x & 3)]! < u * 16) out.data[y * img.w + x] = 0;
   return out;
 }
+
+/** Todos los fotogramas de cada dibujo calcado, también los que no usa ninguna pose. */
+const CUADROS = new WeakMap<FoeArt, readonly PixelBuffer[]>();
 
 /** Los caracteres de los colores de `ramp` en los calcos (`expCalcos.ts`). */
 const IDX = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -168,6 +171,7 @@ function calcoArt(
     }
   }
   if (o.downAlt) art.downAlt = o.downAlt.map((d) => d.map((i) => frames[i]!));
+  CUADROS.set(art, frames);
   // Sin muerte dibujada (el bosque): herido, se deshace en tramado en vez de quedar panza arriba.
   if (pose.down === undefined) {
     const h = poses.hurt;
@@ -1193,6 +1197,25 @@ export function expGuardianArt(heading: Heading, n = 0, vuelta = 0): FoeArt {
   if (!base) guardianBase.set(g.key, (base = (GUARDIAN_ART[g.key] ?? GUARDIAN_ART.bosque)!()));
   const k = (g.crece ?? 1) * (1 + GUARDIAN_VUELTA_CRECE * vuelta);
   return crecido(base, Math.round(k * 100) / 100);
+}
+
+/**
+ * Un guardián, por su clave, con todos los fotogramas de su hoja a su tamaño (`k`): de ahí salen
+ * sus ataques de más (`ataquesGuardianes.ts`).
+ */
+export function guardianHoja(key: string): {
+  art: FoeArt;
+  cuadros: readonly PixelBuffer[];
+  k: number;
+} {
+  const base = GUARDIAN_ART[key]!();
+  const k = guardianDe(key)?.rival.crece ?? 1;
+  const cuadros = CUADROS.get(base) ?? [];
+  return {
+    art: crecido(base, k),
+    cuadros: k === 1 ? cuadros : cuadros.map((b) => agranda(b, k)),
+    k,
+  };
 }
 
 /** El guardián de cada rumbo (su dibujo, en `art/bosses.ts`). */

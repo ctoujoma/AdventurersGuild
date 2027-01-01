@@ -320,7 +320,10 @@ export function haz(b: PixelBuffer, a: Pt, z: Pt, g: number, t: number, c: Rampa
       const u = dx * ux + dy * uy;
       if (u < 0 || u > l) continue;
       const v = Math.abs(-dx * uy + dy * ux);
-      const ancho = g * Math.min(1, 0.45 + u / 14) * (1 + 0.16 * Math.sin(u * 0.5 - t * 6));
+      // El borde tiembla; en los anchos, menos y sin compás.
+      const tiembla =
+        Math.min(0.16, 1.2 / g) * Math.sin(u * 0.5 - t * 6 + (g > 8 ? 2 * Math.sin(u * 0.19) : 0));
+      const ancho = g * Math.min(1, 0.45 + u / 14) * (1 + tiembla);
       if (v > ancho + 2) continue;
       if (v > ancho) {
         if (bayer(x, y) > 0.45) b.set(x, y, c[0]!);

@@ -9,11 +9,13 @@ import type { FoeArt, FoeSeq } from '../src/art/foes';
 import { BICHOS_NUEVOS } from '../src/art/bichosNuevos';
 import { TODOS_NUEVOS } from '../src/art/nuevos';
 import { GUARDIANES_NUEVOS } from '../src/art/guardianesNuevos';
+import { GUARDIANES_JUEGO } from '../src/art/ataquesGuardianes';
 
 const [dir = '.', cuales, aumento = '2'] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
 const TODOS: [string, () => FoeArt][] = [
   ...Object.entries(GUARDIANES_NUEVOS),
+  ...Object.entries(GUARDIANES_JUEGO),
   ...Object.entries({ ...BICHOS_NUEVOS, ...TODOS_NUEVOS }).flatMap(([n, [f, k]]) =>
     Array.from({ length: k }, (_, i): [string, () => FoeArt] => [i ? n + i : n, () => f(i)]),
   ),
@@ -37,7 +39,7 @@ for (const [n, hace] of TODOS) {
   const ms = Math.round(performance.now() - t0);
   const { w, h } = a.poses.idle;
   const filas: PixelBuffer[][] = [
-    ...ORDEN.map((s) => [...a.seq![s]!].slice(0, s === 'idle' ? 4 : 8)),
+    ...ORDEN.map((s) => [...(a.seq?.[s] ?? [a.poses[s]])].slice(0, s === 'idle' ? 4 : 8)),
     ...(a.ataques ?? []).map((q) => [...q.windup, ...q.strike]),
   ];
   const cortes = filas

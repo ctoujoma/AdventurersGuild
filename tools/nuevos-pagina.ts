@@ -10,6 +10,8 @@ import type { FoeArt, FoeSeq } from '../src/art/foes';
 import { BICHOS_NUEVOS } from '../src/art/bichosNuevos';
 import { TODOS_NUEVOS } from '../src/art/nuevos';
 import { GUARDIANES_NUEVOS } from '../src/art/guardianesNuevos';
+import { GUARDIANES_JUEGO } from '../src/art/ataquesGuardianes';
+import { alientoMotas } from '../src/art/aliento';
 import { fightSprites, FEET_Y } from '../src/art/heroes/hero';
 import { banditLook } from '../src/world/battle';
 import { encuadre } from '../src/world/visor/encuadre';
@@ -60,6 +62,32 @@ function tira(n: string, a: FoeArt) {
   };
 }
 for (const [n, f] of Object.entries(GUARDIANES_NUEVOS)) tira(`${n}-0`, f());
+/** El aliento de los dragones del juego lo echa el visor: aquí, en su golpe de ahora. */
+function conAliento(a: FoeArt): FoeArt {
+  if (!a.breath) return a;
+  const l = a.seq?.strike ?? [a.poses.strike];
+  const { kind, mouths } = a.breath;
+  const strike = Array.from({ length: 7 }, (_, i) => {
+    const k = Math.min(l.length - 1, i ? 1 : 0);
+    const b = l[k]!.clone();
+    const { x, y } = mouths[k] ?? mouths[0]!;
+    for (const q of alientoMotas({
+      kind,
+      x,
+      y,
+      tx: x + 62,
+      ty: b.h - 6,
+      floor: b.h - 2,
+      a: 0.12 + i * 0.12,
+      seed: 3,
+      n: 150,
+    }))
+      b.set(q.x, q.y, q.c);
+    return b;
+  });
+  return { ...a, seq: { ...a.seq, strike } };
+}
+for (const [n, f] of Object.entries(GUARDIANES_JUEGO)) tira(`${n}-0`, conAliento(f()));
 const OTROS = { ...BICHOS_NUEVOS, ...TODOS_NUEVOS };
 for (const [n, [f, k]] of Object.entries(OTROS))
   for (let i = 0; i < k; i++) tira(`${n}-${i}`, f(i));
