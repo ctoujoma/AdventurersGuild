@@ -21,7 +21,13 @@ import { HAND, type FightPose } from '../art/heroes/hero';
 import { isBeta } from '../core/motor/beta';
 
 /** Agarre en el icono (16 × 16), giro que lo pone derecho (grados) y tamaño. */
-const AGARRE: Readonly<Record<ArmaReal, { x: number; y: number; giro: number; k: number }>> = {
+export interface Agarre {
+  x: number;
+  y: number;
+  giro: number;
+  k: number;
+}
+export const AGARRE: Readonly<Record<ArmaReal, Agarre>> = {
   espada: { x: 3.5, y: 11.5, giro: -45, k: 0.9 },
   punal: { x: 4, y: 11, giro: -45, k: 0.65 },
   hacha: { x: 4, y: 11, giro: -45, k: 0.9 },
@@ -62,7 +68,8 @@ function doble(s: PixelBuffer): PixelBuffer {
 const grandes = new Map<string, PixelBuffer>();
 /** Los girados, por arma y ángulo: el agarre queda en el centro. */
 const girados = new Map<string, PixelBuffer>();
-const R = 22;
+/** Medio lado de los girados (px). */
+export const R = 22;
 
 /** Cada píxel se mira en nueve puntos. */
 const TERCIOS = [-1 / 3, 0, 1 / 3];
@@ -76,14 +83,14 @@ function elige(cs: readonly number[]): number {
   return (claros[0] ?? orden[0]!)[0];
 }
 
-function girado(key: string, icono: () => PixelBuffer, arma: ArmaReal, deg: number): PixelBuffer {
+/** Un icono girado por su agarre, que queda en el centro (también, los del banco de muestras). */
+export function girado(key: string, icono: () => PixelBuffer, m: Agarre, deg: number): PixelBuffer {
   const g = Math.round(deg / 5) * 5;
   const k = `${key}:${g}`;
   const hit = girados.get(k);
   if (hit) return hit;
   let big = grandes.get(key);
   if (!big) grandes.set(key, (big = doble(doble(doble(icono())))));
-  const m = AGARRE[arma];
   const a = ((g + m.giro) * Math.PI) / 180;
   const cos = Math.cos(a) / m.k;
   const sin = Math.sin(a) / m.k;
@@ -166,7 +173,7 @@ function pegaArco(
   const key = leyenda ?? `${hilo}:${r}`;
   const icono = () =>
     arcoSinCuerda(leyenda ? idText(deLeyenda(leyenda).name) : hilo, leyenda ? 4 : r);
-  putRot(b, girado(key, icono, 'arco', deg), x, y, R, R, 0, left, map);
+  putRot(b, girado(key, icono, AGARRE.arco, deg), x, y, R, R, 0, left, map);
   const { k } = AGARRE.arco;
   const a = (deg * Math.PI) / 180;
   /** Un punto a `f` px por delante del agarre y `u` por encima. */
@@ -219,8 +226,13 @@ export function pegaMano(
     const arma = leyenda ? LEYENDAS[leyenda].arma : HILOS[hilo!].arma;
     const r = h.rareza ?? 0;
     const img = leyenda
-      ? girado(leyenda, () => itemIcon('espada', 4, 0, idText(deLeyenda(leyenda).name)), arma, deg)
-      : girado(`${hilo}:${r}`, () => itemIcon(hilo!, r), arma, deg);
+      ? girado(
+          leyenda,
+          () => itemIcon('espada', 4, 0, idText(deLeyenda(leyenda).name)),
+          AGARRE[arma],
+          deg,
+        )
+      : girado(`${hilo}:${r}`, () => itemIcon(hilo!, r), AGARRE[arma], deg);
     putRot(b, img, x, y, R, R, 0, left, map);
     return;
   }

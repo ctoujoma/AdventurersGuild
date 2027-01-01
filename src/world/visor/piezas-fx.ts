@@ -15,6 +15,9 @@ export const TONOS = {
   verde: ['#ffffff', '#e8ffc0', '#a8ec5a', '#4fb844', '#22683a'],
   amarillo: ['#ffffff', '#fff8c8', '#fee761', '#f0a830', '#96601c'],
   morado: ['#ffffff', '#f4dcff', '#d08cf0', '#9b4fc8', '#4e2468'],
+  // Sin firma (lo negro no se para): el acero de quien lo aguanta y la sombra (banco de muestras).
+  plomo: ['#ffffff', '#e2e8f4', '#9fabc4', '#5a6688', '#262c44'],
+  sombra: ['#e8dcff', '#8a74b8', '#4c3a78', '#2a1e48', '#150f28'],
 } as const;
 
 export type FxEspecial = {

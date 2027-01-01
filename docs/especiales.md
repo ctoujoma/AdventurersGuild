@@ -7,6 +7,9 @@ El usuario (24 dic): habrá más habilidades pronto, no se tira nada que se pued
 - **Las piezas van sueltas.** Lo que pueda servir a otra habilidad va a `src/world/visor/piezas-fx.ts`, no dentro del
   especial. Toman el color de la firma, así que la misma pieza vale para cualquier color.
 
+Para las 60 habilidades propuestas ([`propuesta-habilidades.md`](propuesta-habilidades.md)) los gestos ya están en
+`src/world/visor/banco/`, con más utilidades sueltas en `comun.ts` y `cosas.ts` (lobo, halcón, barril, telón, cadena…).
+
 ## Piezas (`piezas-fx.ts`)
 
 | Pieza | Qué es | La usa |

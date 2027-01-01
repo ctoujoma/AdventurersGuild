@@ -800,3 +800,10 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
   navegador (`consta`). Las idas cuentan una al día por amigo, como las que hacen ellos. Lo que no dejó rastro: las idas
   de antes (consta una, como mucho), las expediciones con amigos y los grandes encargos.
 - **Dónde va el color — Sin decidir:** toda la pared (como hoy), pared oscura o solo telas. Los temas no dependen de esto.
+
+## 12 · Más habilidades y más equipo (1 de enero)
+
+- **Árboles — Pendiente:** 60 habilidades, una rama nueva por clase, mecánicas y trucos de los enemigos. Página «Árboles y
+  habilidades» (https://claude.ai/artifact/ViEBvTnuGmnGE9RQ93HHnP); detalle en [`propuesta-habilidades.md`](propuesta-habilidades.md).
+- **Equipo — Pendiente:** 4 armas, 14 modelos, 8 piezas, 6 ventajas, 17 legendarias y conjuntos. Página «Equipo nuevo»
+  (https://claude.ai/artifact/VseMxEwKLVAE1YNuUsJUaW); detalle en [`propuesta-equipo.md`](propuesta-equipo.md).

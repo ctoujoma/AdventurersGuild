@@ -86,14 +86,14 @@ function fit(b: PixelBuffer, size: number): PixelBuffer {
   return o;
 }
 
-/** Las filas y la paleta de un icono genérico en un nivel (con sus adornos). */
-function tierRows(icon: Dibujo, t: Tier): { rows: string[]; pal: Record<string, string> } {
+/** Los colores de las letras de las rejillas en un nivel. */
+function paleta(t: Tier): Record<string, string> {
   const [m0, m1, m2, m3] = METAL[t]!;
   const [t0, t1] = TRIM[t]!;
   const [a0, a1] = ACCENT[t]!;
   const [c0, c1, c2] = CLOTH[t]!;
   const [f0, f1] = FIELD[t]!;
-  const pal: Record<string, string> = {
+  return {
     '0': m0,
     '1': m1,
     '2': m2,
@@ -117,6 +117,23 @@ function tierRows(icon: Dibujo, t: Tier): { rows: string[]; pal: Record<string, 
     w: P.white,
     x: P.black,
   };
+}
+
+/**
+ * El icono de una rejilla suelta, en los colores de una calidad o en los suyos (`pal`): lo usa el
+ * banco de muestras (`world/visor/banco/`) para lo que aún no está en el juego.
+ */
+export const iconoDeRejilla = (
+  rows: readonly string[],
+  rarity: Rarity,
+  pal?: Record<string, string>,
+  size: 16 | 32 = 16,
+): PixelBuffer =>
+  fit(fromRows(rows, pal ?? { ...paleta(tierOf(rarity)), ...HILO_PAL }, size / 16), size);
+
+/** Las filas y la paleta de un icono genérico en un nivel (con sus adornos). */
+function tierRows(icon: Dibujo, t: Tier): { rows: string[]; pal: Record<string, string> } {
+  const pal = paleta(t);
   if (!esIcono(icon)) {
     // El cristal común es transparente, no de cuero.
     if (t === 0 && icon.endsWith('_cristal')) Object.assign(pal, { a: P.fog, A: P.mist });

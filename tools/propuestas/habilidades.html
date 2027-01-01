@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Árboles y habilidades</title>
+    <meta
+      name="claude:search"
+      content="Página para decidir las habilidades nuevas de un juego de gremio en pixel art: 60 especiales y respuestas repartidas en tres ramas por clase, cada una con su animación, más mecánicas de combate y trucos de los enemigos. Cada tarjeta se aprueba o se pide cambiar con una nota. Árbol de talentos, skill tree, propuesta de combate."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:ital,wght@0,400;0,700;0,800;1,400&display=swap"
+    />
+    <link rel="stylesheet" href="comun.css" />
+    <style>
+      .clase {
+        border-top: 6px solid var(--techo);
+        margin-top: 48px;
+        padding-top: 30px;
+      }
+      .colores {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 6px;
+        margin-top: 12px;
+      }
+      .colores span {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 2px 9px 2px 4px;
+        border: 2px solid var(--line);
+        font-size: 15px;
+      }
+      .colores .suma {
+        border-color: var(--si);
+        font-weight: 700;
+      }
+      .colores .falta {
+        border-style: dashed;
+        color: var(--soft);
+      }
+      .colores .falta .rombo {
+        opacity: 0.35;
+      }
+      .rama {
+        display: grid;
+        gap: 14px 26px;
+        margin-top: 34px;
+      }
+      .arbol {
+        align-self: start;
+      }
+      .arbol p {
+        margin-top: 6px;
+        line-height: 1.4;
+      }
+      .arbol ol {
+        list-style: none;
+        margin: 14px 0;
+        padding: 0;
+      }
+      .arbol li {
+        display: grid;
+        grid-template-columns: 2.1em minmax(0, 1fr);
+      }
+      .arbol li > b {
+        padding-top: 5px;
+        font-variant-numeric: tabular-nums;
+      }
+      .arbol li > div {
+        border-left: 3px solid var(--line);
+        padding: 3px 0 9px 12px;
+        display: grid;
+        gap: 1px;
+        justify-items: start;
+      }
+      .arbol li:last-child > div {
+        padding-bottom: 0;
+      }
+      .nodo {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 30px;
+        color: var(--soft);
+        text-decoration: none;
+        line-height: 1.2;
+      }
+      a.nodo {
+        color: var(--ink);
+        font-weight: 800;
+      }
+      a.nodo:hover span {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .mejora {
+        flex: none;
+        font-style: normal;
+        width: 14px;
+        margin: 0 3px;
+        text-align: center;
+        font-weight: 800;
+      }
+      .clave .rombo {
+        vertical-align: -3px;
+      }
+      .clave i:not(:first-child) {
+        margin-left: 16px;
+      }
+      .clave .mejora {
+        font-style: normal;
+        display: inline-block;
+      }
+      .rama .cartas {
+        margin-top: 0;
+        align-content: start;
+      }
+      .colores b {
+        margin-right: 4px;
+      }
+      .toda {
+        width: 100%;
+      }
+      @media (min-width: 600px) and (max-width: 899px) {
+        .arbol {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+          grid-template-rows: auto 1fr auto;
+          gap: 0 26px;
+        }
+        .arbol ol {
+          grid-column: 2;
+          grid-row: 1 / 4;
+          margin: 0;
+        }
+      }
+      @media (min-width: 900px) {
+        .rama {
+          grid-template-columns: 250px minmax(0, 1fr);
+        }
+        .rama .cartas {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (min-width: 900px) and (max-width: 1099px) {
+        .rama .cartas {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="techo">
+      <div class="ancho">
+        <div>
+          <h1>Una rama más por clase y 60 habilidades nuevas</h1>
+          <p>
+            Lo que hay se queda como está. A cada rama de hoy le llegan tres habilidades, entre
+            ellas la que falta en el nivel 15. Y cada clase estrena una rama entera, con seis.
+          </p>
+          <p>
+            Se sigue llevando un especial y una respuesta: esto es más donde elegir. Cada una se
+            investiga en El Roble, como las de ahora.
+          </p>
+        </div>
+        <figure>
+          <img
+            class="px"
+            id="cartel"
+            src="img/gran_funcion.webp"
+            width="688"
+            height="288"
+            alt="Animación de una de las habilidades nuevas"
+          />
+          <figcaption id="pie">Gran función, del Ilusionista</figcaption>
+        </figure>
+      </div>
+    </header>
+    <nav aria-label="Secciones">
+      <div class="ancho">
+        <div class="tira" id="indice"></div>
+        <output id="van"></output>
+      </div>
+    </nav>
+    <main>
+      <section id="antes">
+        <div class="ancho">
+          <h2>Dos cosas antes</h2>
+          <div class="preguntas" id="preguntas"></div>
+        </div>
+      </section>
+      <section>
+        <div class="ancho">
+          <h2>Cómo leer los árboles</h2>
+          <p class="clave">
+            El número es el nivel. En negrita, lo nuevo; lo demás ya está en el juego. Los colores
+            son los de siempre: dicen cómo llega el golpe y qué respuesta lo para.
+          </p>
+          <p class="clave">
+            <i class="rombo azul E"></i> Especial <i class="rombo azul R"></i> Respuesta
+            <i class="mejora">+</i> Mejora de otra
+          </p>
+        </div>
+      </section>
+      <div id="clases"></div>
+      <section id="mecanicas" class="clase">
+        <div class="ancho">
+          <h2>Lo que cambia en la pelea</h2>
+          <p>
+            Las mecánicas que traen estas habilidades y lo que cuesta cada una en el motor. Si una
+            no te convence, caen las que la usan.
+          </p>
+          <div class="cartas" id="c-mecanicas"></div>
+        </div>
+      </section>
+      <section id="responder" class="clase">
+        <div class="ancho">
+          <h2>Responder mejor</h2>
+          <p>Dos reglas que valen para todas las clases y para las respuestas que ya hay.</p>
+          <div class="cartas" id="c-responder"></div>
+        </div>
+      </section>
+      <section id="enemigos" class="clase">
+        <div class="ancho">
+          <h2>Lo que ponen ellos</h2>
+          <p>
+            Con tantas respuestas nuevas, los enemigos también necesitan preguntas nuevas. Cada
+            truco tiene más de una salida.
+          </p>
+          <div class="cartas" id="c-enemigos"></div>
+        </div>
+      </section>
+      <section class="clase">
+        <div class="ancho">
+          <h2>Cómo está hecho</h2>
+          <p>
+            Las animaciones salen del visor del juego: los gestos y los efectos ya están dibujados,
+            pero nada está enganchado todavía. «×1» es un golpe normal de quien la usa.
+          </p>
+          <p>
+            Las cifras son de salida, puestas al lado de las que ya hay.
+            <strong>No están medidas.</strong> Antes de que una entre en el juego pasa por el
+            simulador, sola y con las demás de su rama.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="cierre" id="respuestas">
+      <div class="ancho">
+        <h2>Tus respuestas</h2>
+        <p id="ok" role="status"></p>
+        <textarea
+          id="n-algo_mas"
+          placeholder="Algo más que quieras añadir"
+          aria-label="Algo más"
+        ></textarea>
+        <div class="dos">
+          <button class="b" type="button" data-todas="">Me valen las que faltan</button>
+          <button class="b fuerte" type="button" id="copiar">Copiar respuestas</button>
+        </div>
+        <textarea id="sal" readonly aria-label="Resumen de tus respuestas"></textarea>
+      </div>
+    </footer>
+    <dialog id="grande" aria-label="En grande">
+      <img class="px" src="img/gran_funcion.webp" width="1204" height="504" alt="" />
+      <div><strong></strong><button class="b" type="button">Cerrar</button></div>
+    </dialog>
+    <script src="fotos.js"></script>
+    <script src="comun.js"></script>
+    <script src="arboles.js"></script>
+    <script>
+      {
+        const poner = (id, html) => (document.getElementById(id).innerHTML = html);
+        const rombo = (c, t) => `<i class="rombo ${c} ${t}"></i>`;
+        const TONO = {
+          rojo: 'rojo',
+          naranja: 'naranja',
+          azul: 'azul',
+          verde: 'verde',
+          morado: 'morado',
+          amarillo: 'amarillo',
+          negro: 'negro',
+          comodin: 'cualquier color',
+        };
+        const QUE = { E: 'Especial', R: 'Respuesta' };
+
+        const nodo = (h) =>
+          h.t === 'M'
+            ? `<span class="nodo"><i class="mejora">+</i><span>${/:/.test(h.n) ? esc(h.n) : 'Mejora: ' + esc(h.n)}</span></span>`
+            : h.ya
+              ? `<span class="nodo">${rombo(h.c, h.t)}<span>${esc(h.n)}</span></span>`
+              : `<a class="nodo" href="#${ancla(h.id)}">${rombo(h.c, h.t)}<span>${esc(h.n)}</span></a>`;
+        const arbol = (r) => {
+          const todo = [...r.ya, ...r.h];
+          return [5, 8, 10, 12, 15]
+            .map(
+              (nv) =>
+                `<li><b>${nv}</b><div>${todo
+                  .filter((h) => h.nv === nv)
+                  .map(nodo)
+                  .join('')}</div></li>`,
+            )
+            .join('');
+        };
+        const carta = (h, grupo) =>
+          `<article id="${ancla(h.id)}">${muestra(h.id, h.n)}<div class="cuerpo"><h4>${esc(h.n)}</h4>` +
+          `<p class="linea">${rombo(h.c, h.t)}<span>${QUE[h.t]} ${h.t === 'R' ? 'a ' : ''}${TONO[h.c]}</span><span>nivel ${h.nv}</span><span>${esc(h.t === 'E' ? 'aviso ' + h.r.replace(' · ', ', cada ') : h.r)}</span></p>` +
+          `<p>${esc(h.hace)}</p><p class="cifras">${esc(h.cifras)}</p>${voto(h.id, grupo, h.n)}</div></article>`;
+
+        const colores = (c) => {
+          const nuevos = new Set(
+            c.ramas.flatMap((r) => r.h.filter((h) => h.t === 'R').map((h) => h.c)),
+          );
+          // El negro es lo imparable: no le falta a nadie.
+          const hay = COLORES.map((k) => [
+            k,
+            HOY[c.id][k] ? '' : nuevos.has(k) ? 'suma' : 'falta',
+          ]).filter(([k, v]) => k !== 'negro' || v === 'suma');
+          if (nuevos.has('comodin')) hay.push(['comodin', 'suma']);
+          return `<div class="colores"><b>Puede responder a</b>${hay.map(([k, v]) => `<span class="${v}">${rombo(k, 'R')}${k === 'comodin' ? 'casi todos, con el as' : k}${v === 'suma' ? ', nuevo' : v ? ', le falta' : ''}</span>`).join('')}</div>`;
+        };
+
+        poner('preguntas', PREGUNTAS.map(pregunta).join(''));
+        poner(
+          'clases',
+          CLASES.map(
+            (c) =>
+              `<section id="${c.id}" class="clase"><div class="ancho"><h2>${esc(c.n)}</h2><p>De salida, lo de siempre: ${esc(c.raiz)}.</p>${colores(c)}` +
+              c.ramas
+                .map((r) => {
+                  const g = `${c.n}, ${r.n}`;
+                  return (
+                    `<div class="rama"><div class="arbol"><h3>${esc(r.n)}${r.nueva ? ' (nueva)' : ''}</h3><p>${esc(r.d)}</p><ol>${arbol(r)}</ol>` +
+                    `<button class="b toda" type="button" data-todas="${esc(g)}">Me vale la rama entera</button></div>` +
+                    `<div class="cartas">${[...r.h]
+                      .sort((a, b) => a.nv - b.nv)
+                      .map((h) => carta(h, g))
+                      .join('')}</div></div>`
+                  );
+                })
+                .join('') +
+              `</div></section>`,
+          ).join(''),
+        );
+        poner(
+          'c-mecanicas',
+          MECANICAS.map(
+            ([id, m, n, que, quien, motor]) =>
+              `<article>${muestra(m, n)}<div class="cuerpo"><h4>${esc(n)}</h4><p>${esc(que)}</p><p class="cifras">La usan: ${esc(quien)}.</p><p class="cifras">En el motor: ${esc(motor[0].toLowerCase() + motor.slice(1))}.</p>${voto(id, 'Mecánicas', n)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'c-responder',
+          RESPONDER.map(
+            ([id, m, n, que, cifras]) =>
+              `<article>${muestra(m, n)}<div class="cuerpo"><h4>${esc(n)}</h4><p>${esc(que)}</p><p class="cifras">${esc(cifras)}.</p>${voto(id, 'Responder mejor', n)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'c-enemigos',
+          ENFRENTE.map(
+            ([id, m, n, que, para]) =>
+              `<article>${muestra(m, n)}<div class="cuerpo"><h4>${esc(n)}</h4><p>${esc(que)}</p><p class="cifras">Salidas: ${esc(para)}.</p>${voto(id, 'Lo que ponen ellos', n)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'indice',
+          [
+            ...CLASES.map((c) => [c.id, c.n]),
+            ['mecanicas', 'Mecánicas'],
+            ['responder', 'Responder'],
+            ['enemigos', 'Enemigos'],
+            ['respuestas', 'Copiar'],
+          ]
+            .map(([id, n]) => `<a href="#${id}">${n}</a>`)
+            .join(''),
+        );
+        Resp.orden.push({ id: 'algo_mas', grupo: 'Algo más', nombre: 'Nota', ops: {} });
+        arranca('jarro-habilidades');
+
+        // El cartel: las cinco del nivel 15 de las ramas nuevas, una detrás de otra.
+        const CARTEL = [
+          ['gran_funcion', 'Gran función, del Ilusionista', 80],
+          ['luna_de_caza', 'Luna de caza, del Montero', 80],
+          ['ultima_ronda', 'Última ronda, del Capitán', 74],
+          ['doble_o_nada', 'Doble o nada, del Tahúr', 69],
+          ['reserva_del_abad', 'Reserva del abad, del Bodeguero', 80],
+        ];
+        const img = document.getElementById('cartel');
+        let k = 0;
+        const pasa = () => {
+          const [id, pie, n] = CARTEL[k++ % CARTEL.length];
+          img.src = `img/${id}.webp`;
+          document.getElementById('pie').textContent = pie;
+          setTimeout(pasa, n * 67);
+        };
+        if (!QUIETO.matches) pasa();
+        else {
+          img.removeAttribute('src');
+          img.alt = '';
+          img.classList.add('foto');
+          img.style.cssText = foto(CARTEL[0][0]);
+        }
+      }
+    </script>
+  </body>
+</html>

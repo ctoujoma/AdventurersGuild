@@ -1127,11 +1127,11 @@ export function escenaDe(v: VistaGaleria): MarchNow {
 }
 
 /** Un héroe de la galería (de su clase, siempre el mismo). */
-const heroeDe = (cls: ClassId) =>
+export const heroeDe = (cls: ClassId) =>
   heroOf({ id: `galeria-${cls}`, name: '', seed: `galeria-${cls}`, cls, sex: 'f', fate: 'ok' });
 
 /** Pega un héroe con su arma en la mano (como en la pelea) y devuelve dónde está. */
-function pegaHeroe(
+export function pegaHeroe(
   b: PixelBuffer,
   cls: ClassId,
   x: number,
@@ -1176,7 +1176,7 @@ function pegaHeroe(
 }
 
 /** Mueve el cuadro entero `dx`, `dy` (el temblor de un golpe fuerte), repitiendo el borde. */
-function sacude(b: PixelBuffer, dx: number, dy: number): void {
+export function sacude(b: PixelBuffer, dx: number, dy: number): void {
   if (!dx && !dy) return;
   const src = b.data.slice();
   for (let y = 0; y < b.h; y++) {

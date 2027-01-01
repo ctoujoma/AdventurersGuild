@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Equipo nuevo</title>
+    <meta
+      name="claude:search"
+      content="Página para decidir el equipo nuevo de un juego de gremio en pixel art: cuatro armas nuevas, modelos para fabricar, piezas, ventajas, once armas legendarias y seis reliquias con su animación, conjuntos y de dónde sale cada cosa. Cada tarjeta se aprueba o se pide cambiar con una nota. Botín, loot, crafteo, catálogo de objetos."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:ital,wght@0,400;0,700;0,800;1,400&display=swap"
+    />
+    <link rel="stylesheet" href="comun.css" />
+    <style>
+      :root {
+        --bg: light-dark(#f3eef0, #1a1317);
+        --soft: light-dark(#63505a, #c0aab4);
+        --card: light-dark(#fffcfd, #271c22);
+        --line: light-dark(#d3c2ca, #4a3741);
+        --techo: #3d1b2b;
+        --nav: #1c0b13;
+      }
+      .techo figcaption {
+        color: #e2c9d3;
+      }
+      .cierre textarea {
+        background: #2a111d;
+        border-color: #7a5265;
+      }
+      section {
+        border-top: 6px solid var(--techo);
+        margin-top: 48px;
+        padding-top: 30px;
+      }
+      section:first-child {
+        border: 0;
+        margin-top: 0;
+      }
+      .cab {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .ico {
+        flex: none;
+        width: 64px;
+        height: 64px;
+        background: url(img/iconos.png) 0 0 / 288px auto no-repeat;
+        image-rendering: pixelated;
+      }
+      .ico.tira {
+        display: block;
+        width: 280px;
+        max-width: 100%;
+      }
+      .fondo {
+        background-color: #33404a;
+      }
+      .escala {
+        background: #33404a;
+        padding: 10px 14px;
+      }
+      .modelos {
+        display: grid;
+        gap: 12px;
+        margin-top: 4px;
+      }
+      .modelos > div {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 2px 12px;
+        align-items: start;
+      }
+      .modelos .ico {
+        grid-row: 1 / 4;
+        border-radius: 0;
+      }
+      .modelos b {
+        line-height: 1.2;
+      }
+      .da {
+        font-size: 15px;
+        color: var(--soft);
+        line-height: 1.35;
+      }
+      .grandes {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+      }
+      dl {
+        margin: 0;
+        display: grid;
+        gap: 6px;
+      }
+      dt {
+        font-weight: 800;
+      }
+      dd {
+        margin: 0;
+      }
+      .tabla {
+        width: 100%;
+        max-width: 760px;
+        border-collapse: collapse;
+        margin-top: 18px;
+      }
+      .tabla th,
+      .tabla td {
+        text-align: left;
+        padding: 9px 10px 9px 0;
+        border-bottom: 2px solid var(--line);
+        vertical-align: top;
+        line-height: 1.3;
+      }
+      .tabla mark {
+        background: var(--si);
+        color: var(--si-ink);
+        padding: 1px 7px;
+        font-weight: 700;
+      }
+      .tabla .nada {
+        color: var(--soft);
+      }
+      @media (max-width: 600px) {
+        .tabla {
+          font-size: 15px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="techo">
+      <div class="ancho">
+        <div>
+          <h1>Más que fabricar y 17 legendarias que encontrar</h1>
+          <p>
+            Cuatro armas que no existían, dos modelos más de cada una de las que ya hay, ocho piezas
+            y seis ventajas. Todo sale de los mismos talleres y con los mismos materiales.
+          </p>
+          <p>
+            Y 17 legendarias con su dibujo, su golpe crítico y su despertar a +5: once armas y seis
+            reliquias.
+          </p>
+        </div>
+        <figure>
+          <img
+            class="px"
+            id="cartel"
+            src="img/el_espeton.webp"
+            width="688"
+            height="288"
+            alt="Animación del golpe crítico de una de las legendarias nuevas"
+          />
+          <figcaption id="pie">El Espetón</figcaption>
+        </figure>
+      </div>
+    </header>
+    <nav aria-label="Secciones">
+      <div class="ancho">
+        <div class="tira" id="indice"></div>
+        <output id="van"></output>
+      </div>
+    </nav>
+    <main>
+      <section id="antes">
+        <div class="ancho">
+          <h2>Dos cosas antes</h2>
+          <div class="preguntas" id="preguntas"></div>
+        </div>
+      </section>
+      <section id="legendarias">
+        <div class="ancho">
+          <h2>Once armas legendarias</h2>
+          <p>
+            Como las de ahora: el crítico enseña lo que es y a +5 despierta. Siete de las 17 las
+            guardan los jefes; el resto hay que ganárselas de otra manera.
+          </p>
+          <div class="cartas" id="c-legendarias"></div>
+        </div>
+      </section>
+      <section id="reliquias">
+        <div class="ancho">
+          <h2>Seis reliquias</h2>
+          <p>No pegan: hacen algo en el momento justo.</p>
+          <div class="cartas" id="c-reliquias"></div>
+        </div>
+      </section>
+      <section id="armas">
+        <div class="ancho">
+          <h2>Cuatro armas nuevas</h2>
+          <p>
+            Pesada gana a ligera, ligera a mágica y mágica a pesada. Hoy pícaro, mago y explorador
+            solo tienen armas de un lado, así que no pueden elegir según quién venga. Con estas, sí.
+          </p>
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Ligera</th>
+                <th>Pesada</th>
+                <th>Mágica</th>
+              </tr>
+            </thead>
+            <tbody id="triangulo"></tbody>
+          </table>
+          <div class="cartas grandes" id="c-armas"></div>
+        </div>
+      </section>
+      <section id="modelos">
+        <div class="ancho">
+          <h2>Dos modelos más de cada arma</h2>
+          <p>
+            Los tres de hoy dan golpe, crítico, vida o mente. Estos abren lo que faltaba en la mano:
+            ritmo, defensa y esquiva. Cada dibujo, de común a épica.
+          </p>
+          <div class="cartas chicas" id="c-modelos"></div>
+        </div>
+      </section>
+      <section id="piezas">
+        <div class="ancho">
+          <h2>Ocho piezas</h2>
+          <p>
+            Túnicas para quien no va con coraza, y tres cosas nuevas que llevar de complemento:
+            anillos, guantes y cinturones.
+          </p>
+          <div class="cartas chicas" id="c-piezas"></div>
+        </div>
+      </section>
+      <section id="ventajas">
+        <div class="ancho">
+          <h2>Seis ventajas</h2>
+          <p>Hoy hay cuatro: Bloqueo, Suerte, Amparo y Alerta. Estas salen desde calidad rara.</p>
+          <div class="cartas chicas" id="c-ventajas"></div>
+        </div>
+      </section>
+      <section id="conjuntos">
+        <div class="ancho">
+          <h2>Cuatro conjuntos</h2>
+          <p>
+            Legendarias que se llevan bien. Casi todas son de las que ya hay, así que también dan
+            vida a las viejas.
+          </p>
+          <div class="cartas" id="c-conjuntos"></div>
+        </div>
+      </section>
+      <section id="fuentes">
+        <div class="ancho">
+          <h2>De dónde sale todo</h2>
+          <p>Para que fabricar y encontrar se ayuden en vez de competir.</p>
+          <div class="cartas" id="c-fuentes"></div>
+        </div>
+      </section>
+      <section>
+        <div class="ancho">
+          <h2>Cómo está hecho</h2>
+          <p>
+            Los dibujos son los que irían al juego, y las animaciones salen de su visor. Nada está
+            enganchado todavía.
+          </p>
+          <p>
+            Las cifras, los costes y las horas son de salida, puestos al lado de los que ya hay.
+            <strong>No están medidos.</strong> Lo que dé cada calidad sigue la tabla de hoy; lo que
+            se mide antes de entrar es cuánto ayudan las ventajas, los despertares y los conjuntos.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="cierre" id="respuestas">
+      <div class="ancho">
+        <h2>Tus respuestas</h2>
+        <p id="ok" role="status"></p>
+        <textarea
+          id="n-algo_mas"
+          placeholder="Algo más que quieras añadir"
+          aria-label="Algo más"
+        ></textarea>
+        <div class="dos">
+          <button class="b" type="button" data-todas="">Me valen las que faltan</button>
+          <button class="b fuerte" type="button" id="copiar">Copiar respuestas</button>
+        </div>
+        <textarea id="sal" readonly aria-label="Resumen de tus respuestas"></textarea>
+      </div>
+    </footer>
+    <dialog id="grande" aria-label="En grande">
+      <img class="px" src="img/el_espeton.webp" width="1204" height="504" alt="" />
+      <div><strong></strong><button class="b" type="button">Cerrar</button></div>
+    </dialog>
+    <script src="fotos.js"></script>
+    <script src="comun.js"></script>
+    <script src="equipo.js"></script>
+    <script>
+      {
+        const poner = (id, html) => (document.getElementById(id).innerHTML = html);
+        // El icono de uno (o de la calidad rara, que es la tercera de su tira).
+        const fila = (id, k) => `background-position:${-72 * k}px ${-64 * ICONOS.indexOf(id)}px`;
+        const ico = (id, k = 0) => `<i class="ico fondo" style="${fila(id, k)}"></i>`;
+        const tira = (id, n) =>
+          `<div class="escala"><i class="ico tira" style="${fila(id, 0)}" role="img" aria-label="${esc(n)}, de común a épica"></i></div>`;
+        const coste = (oro, h, mats) => `${oro} de oro, ${h} h, ${mats}`;
+
+        poner('preguntas', PREGUNTAS.map(pregunta).join(''));
+        poner(
+          'c-legendarias',
+          LEGENDARIAS.map(
+            ([id, arma, n, frase, critico, desp, mas, de]) =>
+              `<article>${muestra(id, n)}<div class="cuerpo"><div class="cab">${ico(id)}<div><h4>${esc(n)}</h4><p class="linea">${esc(arma)}</p></div></div>` +
+              `<p class="frase">${esc(frase)}</p><p>${esc(critico)}</p><p><b>A +5, ${esc(desp)}.</b> ${esc(mas)}</p>` +
+              `<p class="cifras">${esc(de)}.</p>${voto('l_' + id, 'Armas legendarias', n)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'c-reliquias',
+          RELIQUIAS.map(
+            ([id, sitio, n, frase, que, de]) =>
+              `<article>${muestra(id, n)}<div class="cuerpo"><div class="cab">${ico(id)}<div><h4>${esc(n)}</h4><p class="linea">${esc(sitio)}</p></div></div>` +
+              `<p class="frase">${esc(frase)}</p><p>${esc(que)}</p><p class="cifras">${esc(de)}.</p>${voto('l_' + id, 'Reliquias', n)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'triangulo',
+          TRIANGULO.map(
+            ([c, hoy, mas]) =>
+              `<tr><td><b>${c}</b></td>${['ligera', 'pesada', 'magica']
+                .map(
+                  (k) =>
+                    `<td>${[hoy[k] ?? '', mas[k] ? `<mark>${mas[k]}</mark>` : ''].filter(Boolean).join(' ') || '<span class="nada">nada</span>'}</td>`,
+                )
+                .join('')}</tr>`,
+          ).join(''),
+        );
+        poner(
+          'c-armas',
+          ARMAS.map(
+            ([id, m, n, tipo, quien, que, mods]) =>
+              `<article>${muestra(m, n)}<div class="cuerpo"><h4>${esc(n)}</h4><p class="linea">${esc(tipo)}, para el ${esc(quien.toLowerCase())}</p><p>${esc(que)}</p><div class="modelos">` +
+              mods
+                .map(
+                  ([d, nn, frase, da, oro, h, mats]) =>
+                    `<div>${ico(d, 2)}<b>${esc(nn)}</b><span class="frase">${esc(frase)}</span><span class="da">Da ${esc(da)}. ${esc(coste(oro, h, mats))}</span></div>`,
+                )
+                .join('') +
+              `</div>${voto(id, 'Armas nuevas', n)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'c-modelos',
+          MODELOS.map(
+            ([id, arma, n, frase, da, oro, h, mats]) =>
+              `<article>${tira(id, n)}<div class="cuerpo"><h4>${esc(n)}</h4><p class="linea">${esc(arma)}, da ${esc(da)}</p><p class="frase">${esc(frase)}</p><p class="cifras">${esc(coste(oro, h, mats))}</p>${voto(id, 'Modelos', `${n} (${arma.toLowerCase()})`)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'c-piezas',
+          PIEZAS.map(
+            ([id, sitio, n, frase, da, v]) =>
+              `<article>${tira(id, n)}<div class="cuerpo"><h4>${esc(n)}</h4><p class="linea">${esc(sitio)}, da ${esc(da)}, con ${esc(v)}</p><p class="frase">${esc(frase)}</p>${voto(id, 'Piezas', n)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'c-ventajas',
+          VENTAJAS.map(
+            ([id, n, que, donde]) =>
+              `<article><div class="cuerpo"><h4>${esc(n)}</h4><p>${esc(que)}</p><p class="cifras">${esc(donde)}</p>${voto(id, 'Ventajas', n)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'c-conjuntos',
+          CONJUNTOS.map(
+            ([id, n, piezas, cuales, dos, tres]) =>
+              `<article><div class="escala cab">${piezas.map((p) => ico(p)).join('')}</div>` +
+              `<div class="cuerpo"><h4>${esc(n)}</h4><p class="cifras">${esc(cuales)}</p><dl><div><dt>${tres ? 'Con dos' : 'Con las dos'}</dt><dd>${esc(dos)}</dd></div>${tres ? `<div><dt>Con las tres</dt><dd>${esc(tres)}</dd></div>` : ''}</dl>${voto(id, 'Conjuntos', n)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'c-fuentes',
+          FUENTES.map(
+            ([id, n, hoy, mas]) =>
+              `<article><div class="cuerpo"><h4>${esc(n)}</h4><p class="cifras">${esc(hoy)}</p><p>${esc(mas)}</p>${voto(id, 'De dónde sale', n)}</div></article>`,
+          ).join(''),
+        );
+        poner(
+          'indice',
+          [
+            ['legendarias', 'Legendarias'],
+            ['reliquias', 'Reliquias'],
+            ['armas', 'Armas'],
+            ['modelos', 'Modelos'],
+            ['piezas', 'Piezas'],
+            ['ventajas', 'Ventajas'],
+            ['conjuntos', 'Conjuntos'],
+            ['fuentes', 'De dónde sale'],
+            ['respuestas', 'Copiar'],
+          ]
+            .map(([id, n]) => `<a href="#${id}">${n}</a>`)
+            .join(''),
+        );
+        Resp.orden.push({ id: 'algo_mas', grupo: 'Algo más', nombre: 'Nota', ops: {} });
+        arranca('jarro-equipo');
+
+        // El cartel: cinco legendarias, una detrás de otra.
+        const CARTEL = [
+          ['el_espeton', 'El Espetón, de la Dragona de Ceniza', 44],
+          ['badajo', 'Badajo de la Campana Hundida, del Rey Ahogado', 47],
+          ['buenas_noches', 'Buenas Noches, para el pícaro', 53],
+          ['batuta', 'Batuta del Último Bardo', 48],
+          ['la_portera', 'La Portera, para el explorador', 45],
+        ];
+        const img = document.getElementById('cartel');
+        let k = 0;
+        const pasa = () => {
+          const [id, pie, n] = CARTEL[k++ % CARTEL.length];
+          img.src = `img/${id}.webp`;
+          document.getElementById('pie').textContent = pie;
+          setTimeout(pasa, n * 67);
+        };
+        if (!QUIETO.matches) pasa();
+        else {
+          img.removeAttribute('src');
+          img.alt = '';
+          img.classList.add('foto');
+          img.style.cssText = foto(CARTEL[0][0]);
+        }
+      }
+    </script>
+  </body>
+</html>
