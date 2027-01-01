@@ -8,7 +8,7 @@ import { png } from './visor-png';
 import { alpha, PixelBuffer } from '../src/art/pixel';
 import type { FoeArt, FoeSeq } from '../src/art/foes';
 import { BICHOS_NUEVOS } from '../src/art/bichosNuevos';
-import { BICHOS_2, GUARDIANES_2 } from '../src/art/nuevos';
+import { TODOS_NUEVOS } from '../src/art/nuevos';
 import { GUARDIANES_NUEVOS } from '../src/art/guardianesNuevos';
 import { fightSprites, FEET_Y } from '../src/art/heroes/hero';
 import { banditLook } from '../src/world/battle';
@@ -36,32 +36,38 @@ function caja(l: readonly PixelBuffer[]): [number, number, number, number] {
   return [x0, y0, x1, y1];
 }
 const alto = (b: PixelBuffer) => caja([b])[3] - caja([b])[1];
+/** Lo más ancha que sale una hoja (hay móviles que no pueden con más). */
+const ANCHO = 2040;
 function tira(n: string, a: FoeArt) {
   const { w, h } = a.poses.idle;
   const pasos = ORDEN.map((s) => a.seq?.[s] ?? [a.poses[s]]);
-  const todos = pasos.flat();
-  const out = new PixelBuffer(w * todos.length, h);
-  todos.forEach((b, i) => out.blit(b, i * w, h - b.h));
+  const extra = a.ataques ?? [];
+  const todos = [...pasos.flat(), ...extra.flatMap((q) => [...q.windup, ...q.strike])];
+  const cols = Math.max(1, Math.floor(ANCHO / w));
+  const out = new PixelBuffer(w * Math.min(cols, todos.length), h * Math.ceil(todos.length / cols));
+  todos.forEach((b, i) => out.blit(b, (i % cols) * w, Math.floor(i / cols) * h + h - b.h));
   writeFileSync(`${dir}/${n}.png`, png(out, 1, true));
   tiras[n] = {
     w,
     h,
+    cols,
     foot: a.foot,
     fps: a.vuela ?? 5,
     n: pasos.map((p) => p.length),
+    extra: extra.map((q) => [q.que, q.windup.length, q.strike.length]),
     caja: caja(pasos[0]!),
     alto: alto(pasos[0]![0]!),
   };
 }
 for (const [n, f] of Object.entries(GUARDIANES_NUEVOS)) tira(`${n}-0`, f());
-const OTROS = { ...BICHOS_NUEVOS, ...GUARDIANES_2, ...BICHOS_2 };
+const OTROS = { ...BICHOS_NUEVOS, ...TODOS_NUEVOS };
 for (const [n, [f, k]] of Object.entries(OTROS))
   for (let i = 0; i < k; i++) tira(`${n}-${i}`, f(i));
 const { look, marks } = banditLook('navajero', 3);
 const heroe = fightSprites(look, marks).ready;
 const pie = heroe.crop(0, 0, heroe.w, FEET_Y + 1);
 writeFileSync(`${dir}/heroe.png`, png(pie, 1, true));
-tiras.heroe = { w: pie.w, h: pie.h, foot: 9, fps: 1, n: [1], caja: caja([pie]), alto: alto(pie) };
+tiras.heroe = { w: pie.w, h: pie.h, cols: 1, foot: 9, n: [1], caja: caja([pie]), alto: alto(pie) };
 
 const RUMBO: Record<string, MarchNow['terrain']> = {
   astado: 'bosque',
@@ -94,6 +100,23 @@ const RUMBO: Record<string, MarchNow['terrain']> = {
   totem: 'bosque',
   pescador: 'pantano',
   urraca: 'bosque',
+  minotauro: 'ruina',
+  hidra: 'pantano',
+  tejedora: 'bosque',
+  mamut: 'monte',
+  liche: 'ruina',
+  arpia: 'monte',
+  yeti: 'monte',
+  momia: 'ruina',
+  cubo: 'ruina',
+  guiverno: 'monte',
+  sabueso: 'pantano',
+  diablillo: 'ruina',
+  salamandra: 'monte',
+  jinete: 'bosque',
+  mandragora: 'bosque',
+  escarabajo: 'bosque',
+  ciempies: 'bosque',
 };
 const crew: MarchNow['crew'] = [
   { id: 'a', name: 'V', seed: 'violante-7', cls: 'guerrero', sex: 'f', fate: 'ok' },

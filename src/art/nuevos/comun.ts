@@ -108,3 +108,16 @@ export const aEscala = (
   chest: Math.round(m.chest * k),
   span: Math.round(m.span * k),
 });
+
+/** La misma rampa, teñida hacia el color `c` (`u`: 0, como estaba; 1, toda de ese color). */
+export const tinte = (r: Rampa, c: string, u: number): Rampa =>
+  r.map((h) => {
+    const canal = (s: string, i: number) => parseInt(s.slice(i, i + 2), 16);
+    return `#${[1, 3, 5]
+      .map((i) =>
+        Math.round(mezcla(canal(h, i), canal(c, i), u))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`;
+  });

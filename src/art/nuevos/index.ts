@@ -25,6 +25,21 @@ import { lamparaArt } from './lampara';
 import { toconArt } from './tocon';
 import { minotauroArt } from './minotauro';
 import { hidraArt } from './hidra';
+import { tejedoraArt } from './tejedora';
+import { mamutArt } from './mamut';
+import { licheArt } from './liche';
+import { arpiaArt } from './arpia';
+import { yetiArt } from './yeti';
+import { momiaArt } from './momia';
+import { cuboArt } from './cubo';
+import { guivernoArt } from './guiverno';
+import { sabuesoArt } from './sabueso';
+import { diablilloArt } from './diablillo';
+import { salamandraArt } from './salamandra';
+import { jineteArt } from './jinete';
+import { mandragoraArt } from './mandragora';
+import { escarabajoArt } from './escarabajo';
+import { ciempiesArt } from './ciempies';
 
 export type Nuevo = readonly [(k?: number) => FoeArt, number];
 
@@ -58,9 +73,25 @@ export const BICHOS_2: Readonly<Record<string, Nuevo>> = {
 export const GUARDIANES_3: Readonly<Record<string, Nuevo>> = {
   minotauro: [minotauroArt, 1],
   hidra: [hidraArt, 1],
+  tejedora: [tejedoraArt, 1],
+  mamut: [mamutArt, 1],
+  liche: [licheArt, 1],
 };
 
-export const BICHOS_3: Readonly<Record<string, Nuevo>> = {};
+export const BICHOS_3: Readonly<Record<string, Nuevo>> = {
+  arpia: [arpiaArt, 2],
+  yeti: [yetiArt, 2],
+  momia: [momiaArt, 2],
+  cubo: [cuboArt, 3],
+  guiverno: [guivernoArt, 3],
+  sabueso: [sabuesoArt, 3],
+  diablillo: [diablilloArt, 3],
+  salamandra: [salamandraArt, 2],
+  jinete: [jineteArt, 2],
+  mandragora: [mandragoraArt, 2],
+  escarabajo: [escarabajoArt, 3],
+  ciempies: [ciempiesArt, 2],
+};
 
 /** Todos, los de las dos tandas de esta carpeta. */
 export const TODOS_NUEVOS: Readonly<Record<string, Nuevo>> = {

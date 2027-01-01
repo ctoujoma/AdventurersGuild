@@ -376,3 +376,39 @@ export function ola(
     );
   }
 }
+
+/**
+ * Una ráfaga (ventisca, arena, esporas): vetas que salen de `o` hacia `a` y se abren, con un velo
+ * detrás. `u`: hasta dónde ha llegado (de 0 a 1); `t` las mueve.
+ */
+export function rafaga(
+  b: PixelBuffer,
+  o: Pt,
+  a: number,
+  largo: number,
+  u: number,
+  t: number,
+  c: Rampa,
+  abre = 0.34,
+  n = 46,
+): void {
+  const L = largo * u;
+  for (let y = Math.floor(o[1] - L); y <= o[1] + L; y++)
+    for (let x = Math.floor(o[0] - L); x <= o[0] + L; x++) {
+      const [dx, dy] = [x + 0.5 - o[0], y + 0.5 - o[1]];
+      const d = Math.hypot(dx, dy);
+      if (d > L || d < 2) continue;
+      let q = Math.atan2(dy, dx) - a;
+      q = Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) / abre;
+      const v = (1 - q) * (1 - (d / L) * 0.75) * 0.5;
+      if (q < 1 && bayer(x, y) < v) b.set(x, y, c[0]!);
+    }
+  for (let i = 0; i < n; i++) {
+    const q = a + (azar(i * 3.1) - 0.5) * 2 * abre;
+    const d = ((azar(i * 7.7) + t) % 1) * L;
+    const l = 2 + azar(i * 5.3) * 5 * (0.4 + d / largo);
+    const col = de(c, 0.35 + azar(i * 2.3) * 0.65);
+    for (let j = 0; j < l; j += 0.8)
+      b.set(o[0] + Math.cos(q) * (d - j), o[1] + Math.sin(q) * (d - j), col);
+  }
+}
