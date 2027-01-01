@@ -620,7 +620,7 @@ export const minotauroArt = porColor(1, () => {
       big: true,
       ataques: [
         {
-          que: 'Embestida',
+          que: 'embestida',
           windup: [
             ...hacia(QUIETO, ESCARBA, 2).map(d),
             con(m({ pl: [3, 2], dx: -7 }, ESCARBA), (b) =>
@@ -647,7 +647,7 @@ export const minotauroArt = porColor(1, () => {
           ],
         },
         {
-          que: 'Bramido',
+          que: 'bramido',
           windup: hacia(QUIETO, PISA0, 4).map(d),
           strike: [
             con(PISA, (b) => {

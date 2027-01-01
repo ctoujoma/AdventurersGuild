@@ -87,7 +87,7 @@ export function masAstado(base: FoeArt, a: Pinta<PoseAstado>): FoeArt {
   };
   return B.con([
     {
-      que: 'Espinos',
+      que: 'espinos',
       windup: [
         B.toma(a({ t: 1, dx: -2, baja: 1, luces: 5, pies: [[4, 5]] })),
         B.toma(alza(0.18, { ...piafa, t: 1.5, llama: 7 })),
@@ -115,7 +115,7 @@ export function masAstado(base: FoeArt, a: Pinta<PoseAstado>): FoeArt {
       ],
     },
     {
-      que: 'Fuegos fatuos',
+      que: 'fuegos-fatuos',
       windup: [
         B.toma(a({ t: 1, baja: 1, cab: [-1, 1], gira: 0.15, luces: 6, llama: 6 })),
         B.toma(a({ t: 1.6, baja: 2, cab: [-2, 1], gira: 0.2, luces: 8, llama: 8 })),
@@ -145,7 +145,7 @@ export function masLechuza(base: FoeArt, l: Pinta<PoseLechuza>): FoeArt {
   const [x0] = B.p(58, 0);
   return B.con([
     {
-      que: 'Ulular',
+      que: 'ulular',
       windup: [
         B.toma(l({ t: 1, alto: 0.95, ala: 0.1, cab: [-1, 2], ojo: 0.5 })),
         B.toma(l({ t: 1.5, dx: -2, alto: 1.02, ala: 0.25, cab: [-2, 0], gira: -0.12, ojo: 0.1 })),
@@ -168,7 +168,7 @@ export function masLechuza(base: FoeArt, l: Pinta<PoseLechuza>): FoeArt {
       ),
     },
     {
-      que: 'Picado',
+      que: 'picado',
       windup: [
         B.toma(l({ t: 1, alto: 0.88, ala: 0.4, cab: [0, 3], ojo: 0.8 })),
         B.toma(l({ t: 1.5, alto: 1.04, ala: 1, cab: [0, 0] }), {
@@ -259,7 +259,7 @@ export function masSapo(base: FoeArt, s: Pinta<PoseSapo>): FoeArt {
   const cae: Pt = [B.p(146, 0)[0], B.suelo];
   return B.con([
     {
-      que: 'Panzada',
+      que: 'panzada',
       windup: [
         B.toma(s({ t: 1, k: 0.9, papo: 0.3, vaiven: 0.2 })),
         B.toma(s({ t: 1.4, k: 0.8, papo: 0.35, ojo: 0.9, vaiven: 0.4 }), { x: -2 }),
@@ -302,7 +302,7 @@ export function masSapo(base: FoeArt, s: Pinta<PoseSapo>): FoeArt {
       ],
     },
     {
-      que: 'Escupitajo',
+      que: 'escupitajo',
       windup: [
         B.toma(s({ t: 1, dx: -1, k: 0.97, papo: 0.5, ojo: 0.8 })),
         B.toma(s({ t: 1.4, dx: -3, k: 1, papo: 0.85, ojo: 1, vaiven: -0.4 })),
@@ -360,7 +360,7 @@ export function masCampana(base: FoeArt, c: Pinta<PoseCampana>): FoeArt {
   };
   return B.con([
     {
-      que: 'Aplastón',
+      que: 'aplaston',
       windup: [
         B.toma(c({ t: 1, dy: 4, gira: 0.05, brilla: 0.8 })),
         B.toma(c({ t: 1.5, dy: 0, gira: -0.08, brilla: 1, suelta: 0.3 }), {
@@ -408,7 +408,7 @@ export function masCampana(base: FoeArt, c: Pinta<PoseCampana>): FoeArt {
       ],
     },
     {
-      que: 'Garfios',
+      que: 'garfios',
       windup: [
         B.toma(c({ t: 1, dx: -1, gira: 0.12, vuelo: 0.3, brilla: 0.7 })),
         B.toma(c({ t: 1.5, dx: -3, gira: 0.24, vuelo: 0.7, brilla: 0.9, ojo: 1.1 })),
@@ -497,7 +497,7 @@ export function masGusano(base: FoeArt, a: Pinta<PoseGusano>): FoeArt {
     });
   return B.con([
     {
-      que: 'Lluvia de cristales',
+      que: 'lluvia-de-cristales',
       windup: [
         B.toma(fuera({ t: 1, m: [-10, -74], z: [26, -62], mira: -0.35, boca: 0.5, brilla: 1 })),
         B.toma(fuera({ t: 1.5, m: [-12, -64], z: [12, -68], mira: -0.95, boca: 0.8, brilla: 1.5 })),
@@ -519,7 +519,7 @@ export function masGusano(base: FoeArt, a: Pinta<PoseGusano>): FoeArt {
       ),
     },
     {
-      que: 'Bajo tierra',
+      que: 'bajo-tierra',
       windup: [
         B.toma(fuera({ t: 1, m: [0, -64], z: [30, -38], mira: 0.5, boca: 0.3 })),
         B.toma(fuera({ t: 1.5, m: [-2, -40], z: [20, -14], mira: 1, boca: 0.2, polvo: 0.3 })),
@@ -592,7 +592,7 @@ export function masCangrejo(base: FoeArt, a: Pinta<PoseCangrejo>): FoeArt {
     new Cuadro(a({ ...cerrado, ...p })).gira([50, suelo], g, hasta([0, suelo + 30], [0, suelo]));
   return B.con([
     {
-      que: 'Pompas',
+      que: 'pompas',
       windup: [
         B.toma(a({ t: 1, dx: -1, baja: 1, pinza: [13, -3, -0.1, 0.2] })),
         B.toma(a({ t: 1.5, dx: -3, baja: 2, mete: 0.3, pinza: [10, -8, -0.3, 0.3], ojo: 1 })),
@@ -614,7 +614,7 @@ export function masCangrejo(base: FoeArt, a: Pinta<PoseCangrejo>): FoeArt {
       ),
     },
     {
-      que: 'Abordaje',
+      que: 'abordaje',
       windup: [
         B.toma(a({ ...cerrado, t: 1, mete: 0.6, baja: 3 }), { x: -2 }),
         B.toma(barca(-0.05, { t: 1.5 }), { x: -6 }),

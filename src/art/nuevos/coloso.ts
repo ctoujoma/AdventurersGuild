@@ -501,7 +501,7 @@ export const colosoArt = porColor(1, () =>
       big: true,
       ataques: [
         {
-          que: 'Erupción',
+          que: 'erupcion',
           windup: [...hacia(QUIETO, ENCOGE, 3), m({ baja: 8, fuego: 0.8 }, ENCOGE)].map((p, i) =>
             con({ ...p, t: i }, (b) => humo(b, i, 4, 62)),
           ),
@@ -571,7 +571,7 @@ export const colosoArt = porColor(1, () =>
           ],
         },
         {
-          que: 'Peñasco',
+          que: 'penasco',
           windup: [
             d(entre(QUIETO, ARRANCA, 0.6)),
             con(ARRANCA, (b) => polvo(b, X0 + 44, suelo, 0.35, 30, HUMO, { n: 7 })),

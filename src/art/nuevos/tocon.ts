@@ -560,7 +560,7 @@ export const toconArt = porColor(1, () => {
       big: true,
       ataques: [
         {
-          que: 'Raíces',
+          que: 'raices',
           windup: [...hacia(QUIETO, HUNDE0, 3).map(d), d(entre(HUNDE0, HUNDE, 0.6))],
           strike: [
             con(HUNDE, (b) => {
@@ -583,7 +583,7 @@ export const toconArt = porColor(1, () => {
           ],
         },
         {
-          que: 'Astillas',
+          que: 'astillas',
           windup: [
             ...hacia(QUIETO, ATRAS, 3).map(d),
             d(m({ t: 2, gira: -14, corona: 1.15 }, ATRAS)),

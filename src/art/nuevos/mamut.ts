@@ -565,7 +565,7 @@ export const mamutArt = porColor(1, () => {
       big: true,
       ataques: [
         {
-          que: 'Pisotón',
+          que: 'pisoton',
           windup: hacia(QUIETO, MANOS, 4).map(d),
           strike: [
             con(PISA, (b) => {
@@ -639,7 +639,7 @@ export const mamutArt = porColor(1, () => {
           ],
         },
         {
-          que: 'Ventisca',
+          que: 'ventisca',
           windup: hacia(QUIETO, INSPIRA, 4).map(d),
           strike: [0.4, 0.75, 1]
             .map((u, i) =>

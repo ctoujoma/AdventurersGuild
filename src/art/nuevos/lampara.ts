@@ -409,7 +409,7 @@ export const lamparaArt = porColor(1, () => {
       big: true,
       ataques: [
         {
-          que: 'Rayo del cristal',
+          que: 'rayo-del-cristal',
           windup: hacia(QUIETA, ENCIENDE, 4).map((p, i) =>
             con(p, (b) => {
               const o = ojo(p);
@@ -430,7 +430,7 @@ export const lamparaArt = porColor(1, () => {
           ],
         },
         {
-          que: 'Cadenazo',
+          que: 'cadenazo',
           windup: hacia(QUIETA, ENROSCA, 4).map(d),
           strike: [
             con(LATIGO, (b) =>

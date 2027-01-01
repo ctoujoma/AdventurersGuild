@@ -691,7 +691,7 @@ export const descabezadoArt = porColor(1, () =>
       big: true,
       ataques: [
         {
-          que: 'Calabaza',
+          que: 'calabaza',
           windup: hacia(QUIETO, OFRECE, 5).map((p, i) => d({ ...p, t: i * 1.3 })),
           strike: [
             con(TIRA, (b) => vuela(b, 58, 76, 1)),
@@ -714,7 +714,7 @@ export const descabezadoArt = porColor(1, () =>
           ],
         },
         {
-          que: 'Galope',
+          que: 'galope',
           windup: [
             ...hacia(QUIETO, PIAFA, 4),
             m(

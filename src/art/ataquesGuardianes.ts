@@ -65,7 +65,7 @@ function colmillo(): FoeArt {
   const agacha = (i: number, u: number) => B.c(i).estira([30, 41], 1 + u * 0.07, 1 - u * 0.2);
   return B.con([
     {
-      que: 'Aullido',
+      que: 'aullido',
       windup: [B.toma(B.c(9)), B.toma(agacha(9, 0.5)), B.toma(alza(0, 0.4)), B.toma(alza(2, 0.7))],
       strike: [
         aulla(0.4, 0.8),
@@ -76,7 +76,7 @@ function colmillo(): FoeArt {
       ],
     },
     {
-      que: 'Salto',
+      que: 'salto',
       windup: [B.toma(B.c(9)), B.toma(agacha(9, 0.6), { x: -4 }), B.toma(agacha(9, 1), { x: -7 })],
       strike: [
         B.toma(B.c(5).gira([30, 24], -0.34), {
@@ -105,7 +105,7 @@ function colmillo(): FoeArt {
       ],
     },
     {
-      que: 'Zarpazo',
+      que: 'zarpazo',
       windup: [
         B.toma(B.c(7)),
         B.toma(B.c(8), { x: -3 }),
@@ -239,7 +239,7 @@ function jabali(key: 'jabali_ceniza' | 'bosque_2'): FoeArt {
   };
   return B.con([
     {
-      que: 'Pisotón',
+      que: 'pisoton',
       windup: [
         B.toma(B.c(12)),
         B.toma(B.c(11), { x: -8 }),
@@ -264,7 +264,7 @@ function jabali(key: 'jabali_ceniza' | 'bosque_2'): FoeArt {
       ],
     },
     {
-      que: 'Colmillada',
+      que: 'colmillada',
       windup: [
         B.toma(B.c(17), { x: 14 }),
         B.toma(B.c(17).estira(pies, 1.05, 0.9), { x: 8 }),
@@ -292,7 +292,7 @@ function jabali(key: 'jabali_ceniza' | 'bosque_2'): FoeArt {
     arde
       ? {
           // Se sacude y el lomo suelta una lluvia de brasas que cae por delante.
-          que: 'Lluvia de brasas',
+          que: 'lluvia-de-brasas',
           windup: [0, 1, 2, 3].map((i) =>
             B.toma(B.c(5).inclina(52, i % 2 ? 0.03 : -0.03), {
               x: -6,
@@ -313,7 +313,7 @@ function jabali(key: 'jabali_ceniza' | 'bosque_2'): FoeArt {
         }
       : {
           // Hoza y lanza el barro con el hocico.
-          que: 'Barro',
+          que: 'barro',
           windup: [
             B.toma(B.c(16), { x: 16 }),
             B.toma(B.c(16).estira(pies, 1.03, 0.94), { x: 20 }),
@@ -377,7 +377,7 @@ function dragon(key: 'sierra' | 'ruinas'): FoeArt {
   const vuelto = (i: number, a = 0) => (a ? B.c(i).gira([30, 46], a, colas[i]) : B.c(i)).espejo(45);
   return B.con([
     {
-      que: 'Vendaval',
+      que: 'vendaval',
       windup: [
         B.toma(B.c(18)),
         B.toma(B.c(19).lleva([0, 2])),
@@ -394,7 +394,7 @@ function dragon(key: 'sierra' | 'ruinas'): FoeArt {
       ),
     },
     {
-      que: 'Coletazo',
+      que: 'coletazo',
       windup: [
         B.toma(B.c(28)),
         B.toma(vuelto(21), { x: 2 }),
@@ -424,7 +424,7 @@ function dragon(key: 'sierra' | 'ruinas'): FoeArt {
       ],
     },
     {
-      que: 'Picado',
+      que: 'picado',
       windup: [
         B.toma(B.c(18).estira(pies, 1.05, 0.88)),
         B.toma(B.c(19), { y: -4, detras: (b) => sombra(b, B.p(46, 0)[0], B.suelo, 22) }),
@@ -549,7 +549,7 @@ function corona(): FoeArt {
   };
   return B.con([
     {
-      que: 'Púas de hielo',
+      que: 'puas-de-hielo',
       windup: [
         B.toma(B.c(13)),
         B.toma(B.c(11), { x: -3 }),
@@ -569,7 +569,7 @@ function corona(): FoeArt {
       ],
     },
     {
-      que: 'Melena',
+      que: 'melena',
       windup: [
         B.toma(B.c(5)),
         B.toma(B.c(5).estira(pies, 1.03, 0.95), { x: -3, delante: eriza(0.2) }),
@@ -584,7 +584,7 @@ function corona(): FoeArt {
       ),
     },
     {
-      que: 'Zarpazo',
+      que: 'zarpazo',
       windup: [
         B.toma(B.c(13)),
         B.toma(B.c(6), { x: -4 }),
@@ -675,7 +675,7 @@ function gigante(key: 'guardian_nieves' | 'viejo_golem'): FoeArt {
   };
   return B.con([
     {
-      que: 'Pisotón',
+      que: 'pisoton',
       windup: [
         B.toma(B.c(1)),
         B.toma(B.c(7).gira(pies, 0.06), { x: -2 }),
@@ -698,7 +698,7 @@ function gigante(key: 'guardian_nieves' | 'viejo_golem'): FoeArt {
       ],
     },
     {
-      que: 'Barrido',
+      que: 'barrido',
       windup: [
         B.toma(B.c(9), { x: -6 }),
         B.toma(B.c(9).gira([32, 46], -0.07), { x: -10 }),
@@ -718,7 +718,7 @@ function gigante(key: 'guardian_nieves' | 'viejo_golem'): FoeArt {
       ],
     },
     {
-      que: 'Peñasco',
+      que: 'penasco',
       windup: [
         B.toma(coge, {
           x: 2,
@@ -814,7 +814,7 @@ function colosal(): FoeArt {
   };
   return B.con([
     {
-      que: 'Ola',
+      que: 'ola',
       windup: [
         B.toma(B.c(5)),
         B.toma(B.c(6)),
@@ -851,7 +851,7 @@ function colosal(): FoeArt {
       ],
     },
     {
-      que: 'Garrote al vuelo',
+      que: 'garrote-al-vuelo',
       windup: [
         B.toma(B.c(5)),
         B.toma(B.c(5).gira(pies, -0.1), { x: -4 }),
@@ -867,7 +867,7 @@ function colosal(): FoeArt {
       ],
     },
     {
-      que: 'Vómito',
+      que: 'vomito',
       windup: [
         B.toma(B.c(0)),
         B.toma(B.c(11), { x: 4 }),
@@ -962,7 +962,7 @@ function rey(): FoeArt {
     };
   return B.con([
     {
-      que: 'Ancla lanzada',
+      que: 'ancla-lanzada',
       windup: [
         B.toma(B.c(5)),
         B.toma(B.c(6)),
@@ -990,7 +990,7 @@ function rey(): FoeArt {
       ],
     },
     {
-      que: 'Marea',
+      que: 'marea',
       windup: [
         B.toma(B.c(5)),
         B.toma(B.c(6)),
@@ -1011,7 +1011,7 @@ function rey(): FoeArt {
       ),
     },
     {
-      que: 'Molinete',
+      que: 'molinete',
       windup: [
         B.toma(B.c(5)),
         B.toma(B.c(5).gira(pies, -0.06), { x: -4 }),
@@ -1094,7 +1094,7 @@ function juncal(): FoeArt {
   };
   return B.con([
     {
-      que: 'Raíces',
+      que: 'raices',
       windup: [
         B.toma(B.c(6)),
         B.toma(B.c(7), { delante: brilla(44, 5, 4) }),
@@ -1116,7 +1116,7 @@ function juncal(): FoeArt {
       ],
     },
     {
-      que: 'Enjambre',
+      que: 'enjambre',
       windup: [
         B.toma(B.c(6), { delante: enjambre(-0.1, 0) }),
         B.toma(B.c(6).gira(pies, -0.05), { x: -2, delante: enjambre(-0.06, 0.6) }),
@@ -1127,7 +1127,7 @@ function juncal(): FoeArt {
       ),
     },
     {
-      que: 'Fuegos fatuos',
+      que: 'fuegos-fatuos',
       windup: [
         B.toma(B.c(6), { delante: brilla(78, 12, 4) }),
         B.toma(B.c(7), { delante: brilla(44, 5, 5, 1) }),
@@ -1202,7 +1202,7 @@ function reina(): FoeArt {
   };
   return B.con([
     {
-      que: 'Jaula de huesos',
+      que: 'jaula-de-huesos',
       windup: [
         B.toma(B.c(6)),
         B.toma(B.c(7), { delante: brilla(67, 6, 4.5) }),
@@ -1222,7 +1222,7 @@ function reina(): FoeArt {
       ],
     },
     {
-      que: 'Calavera',
+      que: 'calavera',
       windup: [
         B.toma(B.c(6), { delante: brilla(66, 15, 4.5) }),
         B.toma(B.c(7), { delante: brilla(67, 6, 6, 1) }),
@@ -1242,7 +1242,7 @@ function reina(): FoeArt {
       ],
     },
     {
-      que: 'Maldición',
+      que: 'maldicion',
       windup: [
         B.toma(B.c(6), { detras: maldice(0, 0) }),
         B.toma(B.c(7), { detras: maldice(0, 0.8), delante: brilla(67, 6, 5) }),

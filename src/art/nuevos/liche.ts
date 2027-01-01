@@ -532,7 +532,7 @@ export const licheArt = porColor(1, () => {
       big: true,
       ataques: [
         {
-          que: 'Osario',
+          que: 'osario',
           windup: hacia(QUIETO, ALZA, 4).map((p, i) =>
             con(p, (b) =>
               circulo(b, X0 + 74, suelo - 2, 12 + i * 5, i * 0.6, ALMA, 0.5 - i * 0.12),
@@ -555,7 +555,7 @@ export const licheArt = porColor(1, () => {
           ],
         },
         {
-          que: 'Sello',
+          que: 'sello',
           windup: hacia(QUIETO, MANDA, 4).map((p, i) =>
             con(p, (b) => circulo(b, rival, suelo - 3, 22, i * 0.5, ALMA, 0.75 - i * 0.24)),
           ),

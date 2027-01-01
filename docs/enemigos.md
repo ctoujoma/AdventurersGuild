@@ -92,8 +92,8 @@ taberna), que también sale con lluvia, nieve y tormenta. Lo que dijo el usuario
 - **Corrientes:** las ruinas tienen 6 (la mitad, repetidos de otros rumbos); bosque y sierra, 7; marismas, 9.
 - **Encargos cuyo texto no casa con quien sale:** «una bruja del pantano» y «un brujo de feria» (salen
   saqueadores), «un antiguo guardián» (esqueletos). Las arañas y los limos solo salen en encargos.
-- **Treinta nuevos, dibujados y animados a prueba** (el usuario: «haz libremente todas tus propuestas y más», y luego
-  «¿puedes crear bastantes más?»). El juego aún no los usa: decide uno a uno en
+- **Sesenta y nueve nuevos, dibujados y animados a prueba** (el usuario: «haz libremente todas tus propuestas y más»,
+  «¿puedes crear bastantes más?» y «otra tanda extensa»). El juego aún no los usa: decide uno a uno en
   [«Enemigos nuevos por decidir»](https://claude.ai/artifact/SarBMMBjhG4iJMuGPuJnQi) (colección `decisiones`, un
   documento por enemigo: `voto` y `nota`).
   - **Primera tanda, guardianes** (`src/art/guardianesNuevos.ts`): el Astado (bosque), la Lechuza del Ventisquero
@@ -105,8 +105,28 @@ taberna), que también sale con lluvia, nieve y tormenta. Lo que dijo el usuario
     Lámpara (ruinas). Corrientes: espejo hambriento, kobold velero, cerrojo andante, babosa ácida, erizo zarza,
     espantapájaros, tragahéroes, grimorio mordedor, gárgola de canalón, carnero peñasco, duende carámbano, títere sin
     dueño, tótem parlanchín, pez farolero y urraca remedona. Todos los corrientes tienen dos o tres colores.
-  - **Tamaños:** los guardianes miden de 55 a 80 px; los corrientes, de 20 a 50. Si uno sale grande, se dibuja en un
-    `Encogido` (`src/art/pinceles.ts`): encoge las formas y deja el contorno en un píxel.
+  - **Tercera tanda** (también en `src/art/nuevos/`; el usuario: «no abandonemos la temática RPG de fantasía» y «en los
+    guardianes, dos o tres ataques»). Guardianes: la Tejedora, el Descabezado, la Reina Polilla y el Licántropo (bosque);
+    el Mamut, el Coloso de Lava, la Mantícora y el Fénix (sierra); la Hidra, el Kraken y la Gorgona (marismas); el
+    Minotauro, el Liche, el Ojo del Sello y Cerbero (ruinas). Corrientes: jinete de huargo, mandrágora, escarabajo y hada espina (bosque); arpía, yeti, guiverno,
+    salamandra, cocatriz, tres elementales y topo zapador (sierra); sabueso negro, lagarto lancero, necrófago, medusa y
+    quelpi (marismas); momia, cubo, diablillo, ciempiés, escorpión, rata alquimista, arquero de hueso y cultista (ruinas).
+  - **Varios ataques** (`FoeArt.ataques`: clave, aviso y golpe): se suman al de siempre, que sigue en `seq`. Los tienen
+    todos los guardianes nuevos (los de las dos primeras tandas, en `src/art/guardianesMas.ts` o en su fichero). El
+    combate aún no los lee: es cosa del agente de combate. `que` es una clave sin tildes (`lluvia-de-brasas`): el nombre
+    que se vea en el juego irá en `src/textos/`; el de la página está en `tools/nuevos-pagina.ts`.
+  - **Ataques nuevos para los doce guardianes del juego** (`src/art/ataquesGuardianes.ts`): tres para cada uno, doblando
+    su propio dibujo, sin repintar el cuerpo. Van en la última sección de la página y se deciden igual.
+  - **Tamaños:** los guardianes miden de 55 a 85 px; los corrientes, de 20 a 50. Si uno sale grande, no se reduce la
+    imagen: se dibuja a escala (`Talla` con `k`, o un `Encogido` de `src/art/pinceles.ts`), que encoge las formas y deja
+    el contorno en un píxel. Los efectos que se pinten encima van en las medidas del dibujo.
+  - **Que no se note que van por piezas** (queja del usuario): desde la segunda tanda se dibujan con `Talla`
+    (`src/art/talla.ts`), que junta toda la luz en un lienzo y pone el color y el contorno de una vez. Las partes se
+    funden (`masa` con varios bultos) o se sueldan a lo que ya hay (`une: junta(sitio, radio)`). Cada paso es una lista de
+    cambios sobre la pose quieta (`posa`), y los intermedios salen solos (`hacia`, `entre`).
+  - **Para reutilizar:** alas, patas, garras, zarpas y calaveras en `src/art/nuevos/partes.ts`; tajos, polvo, rayos, ondas,
+    estacas y círculos en `src/art/efectos.ts`; poses nuevas de un dibujo ya hecho (girar, estirar o inclinar una zona)
+    en `src/art/cuadros.ts`, y un lienzo mayor para los ataques en `src/art/hoja.ts`.
   - Los pinceles comunes están en `src/art/pinceles.ts` y `src/art/nuevos/comun.ts`. Hojas de fotogramas:
     `tools/nuevos-hoja.ts`; datos de la página (tiras y peleas de día y de noche): `tools/nuevos-pagina.ts`.
   - Al acabar de decidir: borrar los descartados, retocar los que lo pidan y dejar los buenos al agente de combate.

@@ -38,6 +38,73 @@ function caja(l: readonly PixelBuffer[]): [number, number, number, number] {
   return [x0, y0, x1, y1];
 }
 const alto = (b: PixelBuffer) => caja([b])[3] - caja([b])[1];
+/** Cómo se llama cada ataque en la página (en el dibujo va su clave, `Ataque.que`). */
+const NOMBRES: Record<string, string> = {
+  abordaje: 'Abordaje',
+  abrazo: 'Abrazo',
+  'ancla-lanzada': 'Ancla lanzada',
+  animas: 'Ánimas',
+  aplaston: 'Aplastón',
+  astillas: 'Astillas',
+  aullido: 'Aullido',
+  'bajo-tierra': 'Bajo tierra',
+  barrido: 'Barrido',
+  barro: 'Barro',
+  bilis: 'Bilis',
+  bramido: 'Bramido',
+  cadenazo: 'Cadenazo',
+  calabaza: 'Calabaza',
+  calavera: 'Calavera',
+  coletazo: 'Coletazo',
+  colmillada: 'Colmillada',
+  embestida: 'Embestida',
+  enjambre: 'Enjambre',
+  erupcion: 'Erupción',
+  escupitajo: 'Escupitajo',
+  espinos: 'Espinos',
+  'fuegos-fatuos': 'Fuegos fatuos',
+  galope: 'Galope',
+  garfios: 'Garfios',
+  'garrote-al-vuelo': 'Garrote al vuelo',
+  'jaula-de-huesos': 'Jaula de huesos',
+  'lluvia-de-brasas': 'Lluvia de brasas',
+  'lluvia-de-cristales': 'Lluvia de cristales',
+  'lluvia-de-plumas': 'Lluvia de plumas',
+  maldicion: 'Maldición',
+  marea: 'Marea',
+  melena: 'Melena',
+  mirada: 'Mirada',
+  molinete: 'Molinete',
+  ola: 'Ola',
+  osario: 'Osario',
+  panzada: 'Panzada',
+  penasco: 'Peñasco',
+  picado: 'Picado',
+  pisoton: 'Pisotón',
+  pompas: 'Pompas',
+  prole: 'Prole',
+  puas: 'Púas',
+  'puas-de-hielo': 'Púas de hielo',
+  raices: 'Raíces',
+  'rayo-del-cristal': 'Rayo del cristal',
+  red: 'Red',
+  runas: 'Runas',
+  salto: 'Salto',
+  sello: 'Sello',
+  tinta: 'Tinta',
+  'tres-bocas': 'Tres bocas',
+  'tres-llamas': 'Tres llamas',
+  ulular: 'Ulular',
+  vendaval: 'Vendaval',
+  ventisca: 'Ventisca',
+  vomito: 'Vómito',
+  zarpazo: 'Zarpazo',
+};
+const nombre = (q: string) => {
+  const n = NOMBRES[q];
+  if (!n) throw new Error(`Al ataque «${q}» le falta el nombre`);
+  return n;
+};
 /** Lo más ancha que sale una hoja (hay móviles que no pueden con más). */
 const ANCHO = 2040;
 function tira(n: string, a: FoeArt) {
@@ -56,7 +123,7 @@ function tira(n: string, a: FoeArt) {
     foot: a.foot,
     fps: a.vuela ?? 5,
     n: pasos.map((p) => p.length),
-    extra: extra.map((q) => [q.que, q.windup.length, q.strike.length]),
+    extra: extra.map((q) => [nombre(q.que), q.windup.length, q.strike.length]),
     caja: caja(pasos[0]!),
     alto: alto(pasos[0]![0]!),
   };
@@ -151,6 +218,10 @@ const RUMBO: Record<string, MarchNow['terrain']> = {
   polilla: 'bosque',
   kraken: 'pantano',
   ojo: 'ruina',
+  cerbero: 'ruina',
+  fenix: 'monte',
+  gorgona: 'pantano',
+  licantropo: 'bosque',
   cocatriz: 'monte',
   lagarto: 'pantano',
   escorpion: 'ruina',

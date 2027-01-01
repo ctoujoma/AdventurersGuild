@@ -494,7 +494,7 @@ export const krakenArt = porColor(1, () =>
       big: true,
       ataques: [
         {
-          que: 'Abrazo',
+          que: 'abrazo',
           windup: [...hacia(QUIETO, HUNDE, 4), m({ t: 1, baja: 6 }, HUNDE)].map((p, i) =>
             con({ ...p, t: i }, (b) => {
               if (i > 1)
@@ -517,7 +517,7 @@ export const krakenArt = porColor(1, () =>
           ],
         },
         {
-          que: 'Tinta',
+          que: 'tinta',
           windup: hacia(QUIETO, HINCHA, 5).map((p, i) => d({ ...p, t: i * 0.8 })),
           strike: [
             ...[0.5, 0.85, 1].map((u, i) =>

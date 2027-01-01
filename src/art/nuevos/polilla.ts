@@ -496,7 +496,7 @@ export const polillaArt = porColor(1, () =>
       vuela: 9,
       ataques: [
         {
-          que: 'Picado',
+          que: 'picado',
           windup: hacia(QUIETO, SUBE, 5).map((p, i) =>
             d({ ...p, t: i, ala: p.ala - (i % 2) * 0.9 }),
           ),
@@ -520,7 +520,7 @@ export const polillaArt = porColor(1, () =>
           ],
         },
         {
-          que: 'Mirada',
+          que: 'mirada',
           windup: hacia(QUIETO, MIRA, 5).map((p, i) =>
             con(
               { ...p, t: i },

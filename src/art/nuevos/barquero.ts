@@ -460,7 +460,7 @@ export const barqueroArt = porColor(1, () => {
       big: true,
       ataques: [
         {
-          que: 'Ánimas',
+          que: 'animas',
           windup: hacia(QUIETO, ABRE, 4).map((p, i) => d({ ...p, t: 1 + i * 0.5 })),
           strike: [
             con(SUELTA, (b) => animas(b, 0.45, 0)),
@@ -470,7 +470,7 @@ export const barqueroArt = porColor(1, () => {
           ],
         },
         {
-          que: 'Marea',
+          que: 'marea',
           windup: hacia(QUIETO, EMPINA, 4).map((p, i) => d({ ...p, t: 1 + i * 0.5 })),
           strike: [
             marea(CLAVA, 0.05, 0),

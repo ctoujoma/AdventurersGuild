@@ -480,7 +480,7 @@ export const ojoArt = porColor(1, () =>
       vuela: 9,
       ataques: [
         {
-          que: 'Runas',
+          que: 'runas',
           windup: hacia(QUIETO, INVOCA, 5).map((p, i) =>
             con({ ...p, t: i }, (b) => {
               if (i > 0)
@@ -531,7 +531,7 @@ export const ojoArt = porColor(1, () =>
           ],
         },
         {
-          que: 'Cadenazo',
+          que: 'cadenazo',
           windup: hacia(QUIETO, ECHA, 5).map((p, i) => d({ ...p, t: i })),
           strike: [
             con(entre(ECHA, AZOTA, 0.5), (b) =>

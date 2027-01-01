@@ -151,6 +151,55 @@ export function garras(
   }
 }
 
+/**
+ * Una zarpa: la pata en `o`, hacia `a`, de radio `g`, con tres nudillos, y de cada uno una uña suelta de
+ * `l` px, en hoz. Así no parece una mano.
+ */
+export function zarpa(
+  s: Talla,
+  o: Pt,
+  a: number,
+  g: number,
+  l: number,
+  pelo: Rampa,
+  una: Rampa,
+  { luz = 0, gancho = 0.7 } = {},
+): void {
+  const q = (x: number, y: number): Pt => [
+    o[0] + Math.cos(a) * x - Math.sin(a) * y,
+    o[1] + Math.sin(a) * x + Math.cos(a) * y,
+  ];
+  for (const [x, y] of [
+    [0.7, -0.86],
+    [1.02, 0.02],
+    [0.66, 0.9],
+  ] as const) {
+    const z = q(x * g, y * g);
+    const b = a + y * 0.3;
+    s.trazo(
+      curva(
+        z,
+        [z[0] + Math.cos(b) * l * 0.64, z[1] + Math.sin(b) * l * 0.64],
+        [z[0] + Math.cos(b + gancho) * l, z[1] + Math.sin(b + gancho) * l],
+        6,
+      ),
+      (u) => g * 0.56 * (1 - u) ** 0.66 + 0.6,
+      una,
+      { luz: luz + 0.1, sombra: 0.6 },
+    );
+  }
+  s.masa(
+    [
+      bulto(...o, g, g * 0.92, a),
+      bulto(...q(g * 0.7, -g * 0.8), g * 0.46, g * 0.42, a),
+      bulto(...q(g * 1.02, 0.02 * g), g * 0.5, g * 0.44, a),
+      bulto(...q(g * 0.66, g * 0.86), g * 0.46, g * 0.42, a),
+    ],
+    pelo,
+    { luz, sombra: 0.6 },
+  );
+}
+
 const HUECO: Rampa = ['#07050b', '#0d0913', '#17101c', '#221826'];
 
 /**

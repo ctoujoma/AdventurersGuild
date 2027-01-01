@@ -481,7 +481,7 @@ export const hidraArt = porColor(1, () => {
       big: true,
       ataques: [
         {
-          que: 'Tres bocas',
+          que: 'tres-bocas',
           windup: hacia(QUIETA, TRES, 4).map(d),
           strike: [
             con(UNA, (b) => tajo(b, [X0 + 50, suelo - 44], 44, 7, -0.6, 0.7, LUZ, 0.3)),
@@ -491,7 +491,7 @@ export const hidraArt = porColor(1, () => {
           ],
         },
         {
-          que: 'Bilis',
+          que: 'bilis',
           windup: [...hacia(QUIETA, HINCHA, 3).map(d), d(m({ buche: 1.35, dx: -4 }, HINCHA))],
           strike: [
             escupe(ESCUPE, 0.6, 0.2),

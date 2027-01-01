@@ -60,8 +60,9 @@ export const FOE_POSES: readonly FoePose[] = [
 /** Las poses que pueden tener varios fotogramas (`FoeArt.seq`). */
 export type FoeSeq = 'idle' | 'windup' | 'strike' | 'hurt' | 'down';
 
-/** Un ataque de los que tienen varios: cómo se llama, cómo avisa y cómo pega. */
+/** Un ataque de los que tienen varios: cómo avisa y cómo pega. */
 export interface Ataque {
+  /** Su clave, sin tildes ni espacios: el nombre que se enseñe va en los textos. */
   que: string;
   windup: readonly PixelBuffer[];
   strike: readonly PixelBuffer[];

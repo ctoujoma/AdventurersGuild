@@ -381,7 +381,7 @@ export const tejedoraArt = porColor(1, () => {
       big: true,
       ataques: [
         {
-          que: 'Red',
+          que: 'red',
           windup: hacia(QUIETO, APUNTA, 4).map(d),
           strike: [
             con(DISPARA, (b) => {
@@ -397,7 +397,7 @@ export const tejedoraArt = porColor(1, () => {
           ],
         },
         {
-          que: 'Prole',
+          que: 'prole',
           windup: [
             d(entre(QUIETO, AGITA, 0.6)),
             d(AGITA),

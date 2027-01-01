@@ -29,46 +29,52 @@ function caja(b: PixelBuffer) {
 
 export function prueba(que: string, todos: readonly Caso[]): void {
   describe(que, () => {
-    it.each(todos)('%s: poses, pasos y colores, en un lienzo común', (_, arte, n) => {
-      for (let k = 0; k < n; k++) {
-        const a = arte(k);
-        for (const p of FOE_POSES) expect(a.poses[p]).toBeDefined();
-        const { w, h } = a.poses.idle;
-        for (const s of PASOS) {
-          expect(a.seq![s]!.length).toBeGreaterThan(1);
-          for (const b of a.seq![s]!) expect([b.w, b.h]).toEqual([w, h]);
+    it.each(todos)(
+      /* no es texto del juego */ '%s: poses, pasos y colores, en un lienzo común',
+      (_, arte, n) => {
+        for (let k = 0; k < n; k++) {
+          const a = arte(k);
+          for (const p of FOE_POSES) expect(a.poses[p]).toBeDefined();
+          const { w, h } = a.poses.idle;
+          for (const s of PASOS) {
+            expect(a.seq![s]!.length).toBeGreaterThan(1);
+            for (const b of a.seq![s]!) expect([b.w, b.h]).toEqual([w, h]);
+          }
+          for (const q of a.ataques ?? []) {
+            expect(q.que).toMatch(/^[a-z]+(-[a-z]+)*$/);
+            expect(q.windup.length).toBeGreaterThan(1);
+            expect(q.strike.length).toBeGreaterThan(1);
+            for (const b of [...q.windup, ...q.strike]) expect([b.w, b.h]).toEqual([w, h]);
+          }
+          expect(arte(k)).toBe(a);
+          if (k) expect(a.poses.idle.data).not.toEqual(arte(0).poses.idle.data);
         }
-        for (const q of a.ataques ?? []) {
-          expect(q.que).not.toBe('');
-          expect(q.windup.length).toBeGreaterThan(1);
-          expect(q.strike.length).toBeGreaterThan(1);
-          for (const b of [...q.windup, ...q.strike]) expect([b.w, b.h]).toEqual([w, h]);
-        }
-        expect(arte(k)).toBe(a);
-        if (k) expect(a.poses.idle.data).not.toEqual(arte(0).poses.idle.data);
-      }
-    });
-
-    it.each(todos)('%s: ningún fotograma se corta por los lados ni por arriba', (n, arte) => {
-      const a = arte();
-      const mal: string[] = [];
-      const mira = (paso: string, l: readonly PixelBuffer[], lejos = false) =>
-        l.forEach((b, i) => {
-          const c = caja(b);
-          // Lo que se lanza en los otros ataques puede salirse por delante.
-          if (c.x0 < 1 || (!lejos && c.x1 > b.w - 2) || c.y0 < 1)
-            mal.push(`${n} ${paso} ${i} ${b.w}×${b.h} ${JSON.stringify(c)}`);
-        });
-      for (const s of PASOS) mira(s, a.seq![s]!);
-      for (const q of a.ataques ?? []) {
-        mira(`${q.que}, aviso`, q.windup);
-        mira(q.que, q.strike, true);
-      }
-      expect(mal).toEqual([]);
-    });
+      },
+    );
 
     it.each(todos)(
-      '%s: a su tamaño, y al morir acaba en el suelo y más bajo',
+      /* no es texto del juego */ '%s: ningún fotograma se corta por los lados ni por arriba',
+      (n, arte) => {
+        const a = arte();
+        const mal: string[] = [];
+        const mira = (paso: string, l: readonly PixelBuffer[], lejos = false) =>
+          l.forEach((b, i) => {
+            const c = caja(b);
+            // Lo que se lanza en los otros ataques puede salirse por delante.
+            if (c.x0 < 1 || (!lejos && c.x1 > b.w - 2) || c.y0 < 1)
+              mal.push(`${n} ${paso} ${i} ${b.w}×${b.h} ${JSON.stringify(c)}`);
+          });
+        for (const s of PASOS) mira(s, a.seq![s]!);
+        for (const q of a.ataques ?? []) {
+          mira(`${q.que}, aviso`, q.windup);
+          mira(q.que, q.strike, true);
+        }
+        expect(mal).toEqual([]);
+      },
+    );
+
+    it.each(todos)(
+      /* no es texto del juego */ '%s: a su tamaño, y al morir acaba en el suelo y más bajo',
       (n, arte, _, jefe) => {
         const a = arte();
         const h = a.poses.idle.h;

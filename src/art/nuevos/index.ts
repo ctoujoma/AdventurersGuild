@@ -1,5 +1,5 @@
 /**
- * Los enemigos nuevos de la segunda tanda (a prueba, a la espera de que el usuario elija; aún no los
+ * Los enemigos nuevos de la segunda y la tercera tanda (a prueba, a la espera de que el usuario elija; aún no los
  * usa el juego): el dibujo de cada uno y cuántos colores tiene. Para las herramientas y las pruebas.
  */
 import type { FoeArt } from '../foes';
@@ -43,6 +43,10 @@ import { descabezadoArt } from './descabezado';
 import { polillaArt } from './polilla';
 import { krakenArt } from './kraken';
 import { ojoArt } from './ojosello';
+import { cerberoArt } from './cerbero';
+import { fenixArt } from './fenix';
+import { gorgonaArt } from './gorgona';
+import { licantropoArt } from './licantropo';
 import { mandragoraArt } from './mandragora';
 import { escarabajoArt } from './escarabajo';
 import { ciempiesArt } from './ciempies';
@@ -100,6 +104,10 @@ export const GUARDIANES_3: Readonly<Record<string, Nuevo>> = {
   polilla: [polillaArt, 1],
   kraken: [krakenArt, 1],
   ojo: [ojoArt, 1],
+  cerbero: [cerberoArt, 1],
+  fenix: [fenixArt, 1],
+  gorgona: [gorgonaArt, 1],
+  licantropo: [licantropoArt, 1],
 };
 
 export const BICHOS_3: Readonly<Record<string, Nuevo>> = {

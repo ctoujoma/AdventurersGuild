@@ -541,7 +541,7 @@ export const manticoraArt = porColor(1, () =>
       big: true,
       ataques: [
         {
-          que: 'Zarpazo',
+          que: 'zarpazo',
           windup: hacia(QUIETO, ALZA, 5).map((p, i) => d({ ...p, t: i })),
           strike: [
             con(entre(ALZA, RAJA, 0.55), (b) =>
@@ -561,7 +561,7 @@ export const manticoraArt = porColor(1, () =>
           ],
         },
         {
-          que: 'Púas',
+          que: 'puas',
           windup: [
             ...hacia(QUIETO, SACUDE, 3),
             ...[2, -2, 2].map((x) =>

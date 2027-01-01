@@ -48,7 +48,7 @@ npm run build`.
 ## En curso
 
 - **Enemigos por código** (rama `claude/enemigos-bichos`): murciélago, avispa y espectro, en `src/art/bichos.ts`. Los tres, aprobados por el usuario; los conecta el agente de combate. Detalle: [`enemigos.md`](enemigos.md).
-- **Treinta enemigos nuevos, a prueba** (9 guardianes y 21 corrientes, en dos tandas): dibujados y animados, sin conectar, a la espera de que el usuario decida uno a uno. Detalle y página: [`enemigos.md`](enemigos.md).
+- **Sesenta y nueve enemigos nuevos, a prueba** (24 guardianes, con tres ataques cada uno, y 45 corrientes, en tres tandas) y **tres ataques nuevos para cada uno de los doce guardianes del juego**: dibujados y animados, sin conectar, a la espera de que el usuario decida uno a uno. Detalle y página: [`enemigos.md`](enemigos.md).
 
 - [x] **El Roble, la sala del árbol** (con Beta; encargo en [`encargos/arte-roble.md`](encargos/arte-roble.md),
       hojas en `capturas/roble/`). Todo en `src/world/rooms/roble/`, aparte del resto de la escena: solo
