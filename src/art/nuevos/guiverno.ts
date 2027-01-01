@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, codo, girado, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, escamas, hacia, junta, posa, serpentina } from '../talla';
 import { polvo, salta, tajo } from '../efectos';
-import { PI, aparta, curva, ese, vuelta } from './comun';
+import { aEscala, PI, aparta, curva, ese, vuelta } from './comun';
 import { alaPiel, garras } from './partes';
 
 const W = 156;
 const H = 92;
+const K = 0.82;
 const X0 = 68;
 const suelo = H - 2;
 const PIEL = [
@@ -68,7 +69,7 @@ const QUIETO: Pose = {
 };
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PIEL[k]!;
   const X = X0 + p.dx;
   const P: Pt = [X, suelo - 25 + p.baja];
@@ -229,7 +230,7 @@ function bicho(p: Pose, k: number): Talla {
 
 /** Tendido, con un ala por encima. */
 function caido(k: number, u: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PIEL[k]!;
   const y = suelo;
   const X = X0;
@@ -421,6 +422,6 @@ export const guivernoArt = porColor(3, (k) => {
         caido(k, 0),
       ],
     },
-    { foot: X0, chest: 30, span: 52 },
+    aEscala(K, { foot: X0, chest: 30, span: 52 }),
   );
 });

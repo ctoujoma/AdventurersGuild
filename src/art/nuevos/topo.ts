@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, girado, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, pelo, posa } from '../talla';
 import { estacas, onda, polvo, salta } from '../efectos';
-import { PI, curva, vuelta } from './comun';
+import { aEscala, PI, curva, vuelta } from './comun';
 import { garras } from './partes';
 
 const W = 134;
 const H = 64;
+const K = 0.88;
 const X0 = 46;
 const suelo = H - 2;
 const PELO = [
@@ -119,7 +120,7 @@ function cabeza(
 }
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PELO[k]!;
   const X = X0 + p.dx;
   const P: Pt = [X, suelo - 14 + p.baja];
@@ -178,7 +179,7 @@ function bicho(p: Pose, k: number): Talla {
 }
 
 function caido(k: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PELO[k]!;
   const y = suelo;
   const X = X0;
@@ -306,6 +307,6 @@ export const topoArt = porColor(2, (k) => {
         caido(k),
       ],
     },
-    { foot: X0, chest: 20, span: 32 },
+    aEscala(K, { foot: X0, chest: 20, span: 32 }),
   );
 });

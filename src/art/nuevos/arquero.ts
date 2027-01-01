@@ -7,11 +7,12 @@ import { PixelBuffer } from '../pixel';
 import { arte, bulto, codo, girado, porColor, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, posa } from '../talla';
 import { polvo, salta } from '../efectos';
-import { PI, curva, vuelta } from './comun';
+import { aEscala, PI, curva, vuelta } from './comun';
 import { calavera } from './partes';
 
 const W = 146;
 const H = 64;
+const K = 0.9;
 const X0 = 44;
 const suelo = H - 2;
 const CAPA = [
@@ -64,7 +65,7 @@ const QUIETO: Pose = {
 };
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = CAPA[k]!;
   const h = C.hueso;
   const X = X0 + p.dx;
@@ -215,7 +216,7 @@ function bicho(p: Pose, k: number): Talla {
 /** La flecha que vuela, con su cola de fuego. */
 function vuela(b: PixelBuffer, x: number, y: number, k: number, t: number): void {
   const f = FUEGO[k]!;
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   s.trazo(
     [
       [x - 17, y],
@@ -252,7 +253,7 @@ function vuela(b: PixelBuffer, x: number, y: number, k: number, t: number): void
 }
 
 function monton(k: number, u: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const h = C.hueso;
   const r = CAPA[k]!;
   const y = suelo;
@@ -385,6 +386,6 @@ export const arqueroArt = porColor(3, (k) => {
         monton(k, 1),
       ],
     },
-    { foot: X0, chest: 28, span: 26 },
+    aEscala(K, { foot: X0, chest: 28, span: 26 }),
   );
 });

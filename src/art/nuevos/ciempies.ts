@@ -6,10 +6,11 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, girado, porColor, type Pt } from '../pinceles';
 import { Talla, entre, hacia, posa } from '../talla';
 import { polvo, salta, tajo } from '../efectos';
-import { PI, curva, ese, vuelta } from './comun';
+import { aEscala, PI, curva, ese, vuelta } from './comun';
 
 const W = 160;
 const H = 82;
+const K = 0.82;
 const X0 = 74;
 const suelo = H - 2;
 const PLACA = [
@@ -84,7 +85,7 @@ function anillo(
 }
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const X = X0 + p.dx;
   const D: Pt = [X - 3, suelo - 10];
   const suma = (q: Pt): Pt => [D[0] + q[0], D[1] + q[1]];
@@ -162,7 +163,7 @@ function bicho(p: Pose, k: number): Talla {
 
 /** Enroscado. `u`: 1, aún suelto; 0, cerrado. */
 function rosca(k: number, u: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const X = X0 - 2;
   const n = 21;
   const eje = Array.from({ length: n + 1 }, (_, i): Pt => {
@@ -283,6 +284,6 @@ export const ciempiesArt = porColor(2, (k) => {
       hurt: [DUELE, entre(DUELE, QUIETO, 0.4), entre(DUELE, QUIETO, 0.75)].map(d),
       down: [d(DUELE), d(CAE), rosca(k, 1), rosca(k, 0.45), rosca(k, 0)],
     },
-    { foot: X0, chest: 22, span: 44 },
+    aEscala(K, { foot: X0, chest: 22, span: 44 }),
   );
 });

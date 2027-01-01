@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, girado, mezcla, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, escamas, hacia, junta, posa, serpentina } from '../talla';
 import { polvo, rafaga, rayas, salta } from '../efectos';
-import { PI, aparta, curva, ese, vuelta } from './comun';
+import { aEscala, PI, aparta, curva, ese, vuelta } from './comun';
 import { alaPiel, garras } from './partes';
 
 const W = 138;
 const H = 76;
+const K = 0.82;
 const X0 = 60;
 const suelo = H - 2;
 const PLUMA = [
@@ -113,7 +114,7 @@ function cabeza(
 }
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PLUMA[k]!;
   const X = X0 + p.dx;
   const P: Pt = [X, suelo - 22 - p.alto];
@@ -219,7 +220,7 @@ function bicho(p: Pose, k: number): Talla {
 }
 
 function caida(k: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PLUMA[k]!;
   const y = suelo;
   const X = X0 - 3;
@@ -352,6 +353,6 @@ export const cocatrizArt = porColor(2, (k) => {
         caida(k),
       ],
     },
-    { foot: X0, chest: 24, span: 34 },
+    aEscala(K, { foot: X0, chest: 24, span: 34 }),
   );
 });

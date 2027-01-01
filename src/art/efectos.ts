@@ -3,7 +3,7 @@
  * de un pisotón, las estacas que salen del suelo, rayos, llamaradas… Se pintan sobre el fotograma ya
  * revelado, sin contorno. `u` es por dónde va el efecto (0, empieza; 1, se ha ido).
  */
-import { azar, mezcla, tono, type Pt, type Rampa } from './pinceles';
+import { azar, mezcla, otro, tono, type Pt, type Rampa } from './pinceles';
 import { PixelBuffer, bayer } from './pixel';
 import { Talla } from './talla';
 
@@ -140,7 +140,7 @@ export function estacas(
     const h = alto * Math.max(0, Math.min(1, u * 1.5 - i * (0.5 / l.length)));
     if (h < 1.5) return;
     const g = Math.max(1.4, alto * ancho);
-    const q = new PixelBuffer(b.w, b.h);
+    const q = otro(b);
     const punta: Pt = [x + lado * h, suelo + 1 - h];
     const m: Pt = [mezcla(x, punta[0], 0.45), mezcla(suelo + 1, punta[1], 0.45)];
     q.poly([[x - g, suelo + 1], [m[0] - g * 0.8, m[1]], punta, [x, suelo + 1]], (px, py) =>
@@ -429,7 +429,7 @@ export const sombra = (b: PixelBuffer, x: number, suelo: number, rx: number) => 
  * con la luz de hacia dónde mira, y alguna grieta.
  */
 export function bloque(b: PixelBuffer, o: Pt, r: number, a: number, c: Rampa): void {
-  const q = new PixelBuffer(b.w, b.h);
+  const q = otro(b);
   const esquina = (i: number, k: number, x: number, y: number): Pt => {
     const g = a + ((i + (azar(i * 7 + 2) - 0.5) * 0.5) / 7) * Math.PI * 2;
     const d = r * k * (0.86 + azar(i * 5 + 3) * 0.3);
@@ -484,7 +484,7 @@ export function brotan(
   l.forEach(([x, alto, lado], i) => {
     const q = Math.max(0, Math.min(1, u * 1.5 - i * (0.5 / l.length)));
     if (q < 0.1) return;
-    const s = new Talla(b.w, b.h);
+    const s = Talla.para(b);
     const n = Math.max(3, Math.round(16 * q));
     const paso = (alto * 1.35) / 16;
     const pts: Pt[] = [[x, suelo + 2]];

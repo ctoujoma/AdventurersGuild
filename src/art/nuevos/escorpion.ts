@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, girado, mezcla, porColor, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, posa, type Tex } from '../talla';
 import { polvo, salta, tajo } from '../efectos';
-import { PI, curva, ese, vuelta } from './comun';
+import { aEscala, PI, curva, ese, vuelta } from './comun';
 import { pataBicho } from './partes';
 
 const W = 154;
 const H = 78;
+const K = 0.88;
 const X0 = 66;
 const suelo = H - 2;
 const CAPARA = [
@@ -65,7 +66,7 @@ const QUIETO: Pose = {
 };
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = CAPARA[k]!;
   const X = X0 + p.dx;
   const P: Pt = [X, suelo - 13 + p.baja];
@@ -284,6 +285,6 @@ export const escorpionArt = porColor(3, (k) => {
         d(MUERTO),
       ],
     },
-    { foot: X0, chest: 18, span: 42 },
+    aEscala(K, { foot: X0, chest: 18, span: 42 }),
   );
 });

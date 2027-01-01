@@ -74,7 +74,7 @@ export function prueba(que: string, todos: readonly Caso[]): void {
         const h = a.poses.idle.h;
         const quieto = caja(a.poses.idle);
         expect(quieto.alto).toBeGreaterThanOrEqual(jefe ? 52 : 18);
-        expect(quieto.alto).toBeLessThanOrEqual(jefe ? 86 : 62);
+        expect(quieto.alto).toBeLessThanOrEqual(jefe ? 86 : 54);
         expect(!!a.big).toBe(jefe);
         const muerto = caja(a.seq!.down!.at(-1)!);
         expect(h - 1 - muerto.y1).toBeLessThanOrEqual(2);

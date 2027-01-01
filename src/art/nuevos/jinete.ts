@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, codo, girado, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, pelo, posa } from '../talla';
 import { polvo, rayas, salta } from '../efectos';
-import { PI, ese, vuelta } from './comun';
+import { aEscala, PI, ese, vuelta } from './comun';
 import { garras } from './partes';
 
 const W = 156;
 const H = 88;
+const K = 0.85;
 const X0 = 60;
 const suelo = H - 2;
 const LOBO = [
@@ -136,7 +137,7 @@ function trasgo(s: Talla, o: Pt, p: Pose, monta = true): void {
 }
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = LOBO[k]!;
   const X = X0 + p.dx;
   const P: Pt = [X, suelo - 23 - p.alto];
@@ -274,7 +275,7 @@ function bicho(p: Pose, k: number): Talla {
 
 /** El huargo de lado y el trasgo volando por delante (`u`: 1, en el aire; 0, de morros). */
 function caido(k: number, u: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = LOBO[k]!;
   const y = suelo;
   const X = X0 - 2;
@@ -437,6 +438,6 @@ export const jineteArt = porColor(2, (k) => {
         caido(k, 0),
       ],
     },
-    { foot: X0, chest: 30, span: 50 },
+    aEscala(K, { foot: X0, chest: 30, span: 50 }),
   );
 });

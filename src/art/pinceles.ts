@@ -106,14 +106,25 @@ export class Encogido extends PixelBuffer {
     return new Encogido(this.w0, this.h0, this.k);
   }
 
+  /** Un dibujo ya a escala `k`, para pintarle encima con las medidas de siempre (`w0`×`h0`). */
+  static sobre(b: PixelBuffer, w0: number, h0: number, k: number): Encogido {
+    const e = new Encogido(w0, h0, k);
+    e.data.set(b.data);
+    return e;
+  }
+
   private px = (x: number) => x * this.k;
   private py = (y: number) => (y - (this.h0 - 1)) * this.k + this.h - 1;
   private pt = ([x, y]: Pt): Pt => [this.px(x), this.py(y)];
-  /** Una función de color, con las coordenadas de siempre. */
+  /** Una función de color, con las coordenadas de siempre (también si mira lo que ya hay pintado). */
   private de =
     <T>(f: (x: number, y: number, d: number) => T) =>
-    (x: number, y: number, d: number) =>
-      f(x / this.k, (y - this.h + 1) / this.k + this.h0 - 1, d);
+    (x: number, y: number, d: number) => {
+      this.crudo = false;
+      const c = f(x / this.k, (y - this.h + 1) / this.k + this.h0 - 1, d);
+      this.crudo = true;
+      return c;
+    };
 
   /** Hace algo ya a escala; `false` si ya lo estaba. */
   a(pinta: (e: { pt: (p: Pt) => Pt; de: Encogido['de']; k: number }) => void): boolean {
@@ -126,7 +137,7 @@ export class Encogido extends PixelBuffer {
 
   override get(x: number, y: number): number {
     if (this.crudo) return super.get(x, y);
-    return super.get(Math.floor(this.px(x | 0)), Math.floor(this.py(y | 0)));
+    return super.get(Math.floor(this.px(x) + 1e-6), Math.floor(this.py(y) + 1e-6));
   }
 
   override set(x: number, y: number, c: string | number): void {
@@ -138,6 +149,17 @@ export class Encogido extends PixelBuffer {
     if (this.crudo) return super.rect(x, y, w, h, c);
     const n = (v: number) => (v ? Math.max(1, Math.round(v * this.k)) : 0);
     super.rect(Math.floor(this.px(x | 0)), Math.floor(this.py(y | 0)), n(w), n(h), c);
+  }
+
+  /** Otro dibujo encima, tal cual es (ya a escala): solo se encoge el sitio. */
+  override blit(src: PixelBuffer, dx: number, dy: number, flip = false): void {
+    super.blit(src, Math.round(dx * this.k), Math.round(dy * this.k), flip);
+  }
+
+  override outlined(colorFor: (vecino: number) => string | number): PixelBuffer {
+    let o: PixelBuffer | undefined;
+    this.a(() => (o = super.outlined(colorFor)));
+    return o ?? super.outlined(colorFor);
   }
 
   override line(x0: number, y0: number, x1: number, y1: number, c: string | number): void {
@@ -175,6 +197,10 @@ export class Encogido extends PixelBuffer {
   }
 }
 
+/** Otro lienzo como `b`, vacío (a su escala, si es un `Encogido`). */
+export const otro = (b: PixelBuffer): PixelBuffer =>
+  b instanceof Encogido ? b.hoja() : new PixelBuffer(b.w, b.h);
+
 /** Como `pieza`, con el contorno negro entero, también por dentro (los bichos ya aprobados). */
 export function recorte(b: PixelBuffer, pinta: (p: PixelBuffer) => void, borde = BORDE): void {
   const p = new PixelBuffer(b.w, b.h);
@@ -189,7 +215,7 @@ export function recorte(b: PixelBuffer, pinta: (p: PixelBuffer) => void, borde =
  * hecho de recortes.
  */
 export function pieza(b: PixelBuffer, pinta: (p: PixelBuffer) => void, borde = BORDE): void {
-  const p = b instanceof Encogido ? b.hoja() : new PixelBuffer(b.w, b.h);
+  const p = otro(b);
   pinta(p);
   const { w, h } = b;
   const d = p.data;

@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, codo, girado, mezcla, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, pelo, posa, serpentina } from '../talla';
 import { polvo, salta } from '../efectos';
-import { PI, curva, ese, vuelta } from './comun';
+import { aEscala, PI, curva, ese, vuelta } from './comun';
 import { garras } from './partes';
 
 const W = 156;
 const H = 66;
+const K = 0.84;
 const X0 = 50;
 const suelo = H - 2;
 const PELO = [
@@ -55,7 +56,7 @@ const QUIETO: Pose = {
   torso: 0.3,
   cab: [0, 0, 0],
   ojo: 1,
-  mc: [9, 6],
+  mc: [11, 9],
   ml: [14, 3],
   frasco: 0.4,
   pies: [-5, 7],
@@ -126,7 +127,7 @@ function cabeza(
 }
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PELO[k]!;
   const X = X0 + p.dx;
   const P: Pt = [X, suelo - 15 + p.baja];
@@ -234,7 +235,7 @@ function bicho(p: Pose, k: number): Talla {
 }
 
 function caido(k: number, u: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PELO[k]!;
   const y = suelo;
   const X = X0 - 2;
@@ -371,7 +372,7 @@ export const alquimistaArt = porColor(3, (k) => {
   const vuela = (b: PixelBuffer, u: number, t: number) => {
     const x = mezcla(X0 + 22, X0 + 66, u);
     const y = suelo - 36 - Math.sin(u * PI * 0.72) * 14 + u * u * 32;
-    const s = new Talla(W, H);
+    const s = new Talla(W, H, K);
     frasco(s, [x, y], t * 2.4, 4, k, 1, t);
     b.blit(s.revela(), 0, 0);
   };
@@ -390,13 +391,13 @@ export const alquimistaArt = porColor(3, (k) => {
             t,
             baja: 0.3 + Math.sin(t) * 0.6,
             cab: [Math.sin(t * 2) * 0.5, 0, Math.sin(t * 2) * 0.05],
-            mc: [9, 6 + Math.sin(t) * 0.6],
+            mc: [11, 9 + Math.sin(t) * 0.6],
           }),
           (b) => {
             for (let i = 0; i < 3; i++) {
               const u = (t / (PI * 2) + i / 3) % 1;
               const x = X0 - 9 + Math.sin(u * 5 + i) * 2 - u * 5;
-              b.ellipse(x, suelo - 41 - u * 12, 1.4 + u * 1.2, 1.2 + u, HUMO[u < 0.5 ? 2 : 1]!);
+              b.ellipse(x, suelo - 41 - u * 12, 1.9 + u * 1.4, 1.7 + u, HUMO[u < 0.5 ? 2 : 1]!);
             }
           },
         ),
@@ -434,6 +435,6 @@ export const alquimistaArt = porColor(3, (k) => {
         caido(k, 1),
       ],
     },
-    { foot: X0, chest: 22, span: 32 },
+    aEscala(K, { foot: X0, chest: 22, span: 32 }),
   );
 });

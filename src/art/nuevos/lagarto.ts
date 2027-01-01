@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, codo, girado, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, escamas, hacia, junta, posa, serpentina } from '../talla';
 import { polvo, rayas, salta } from '../efectos';
-import { aparta, curva, ese, vuelta } from './comun';
+import { aEscala, aparta, curva, ese, vuelta } from './comun';
 import { garras } from './partes';
 
 const W = 146;
 const H = 74;
+const K = 0.82;
 const X0 = 56;
 const suelo = H - 2;
 const PIEL = [
@@ -148,7 +149,7 @@ function cabeza(
 }
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PIEL[k]!;
   const X = X0 + p.dx;
   const P: Pt = [X, suelo - 20 + p.baja];
@@ -283,7 +284,7 @@ function bicho(p: Pose, k: number): Talla {
 }
 
 function caido(k: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PIEL[k]!;
   const y = suelo;
   const X = X0;
@@ -455,6 +456,6 @@ export const lagartoArt = porColor(3, (k) => {
         caido(k),
       ],
     },
-    { foot: X0, chest: 24, span: 34 },
+    aEscala(K, { foot: X0, chest: 24, span: 34 }),
   );
 });

@@ -7,6 +7,7 @@
  */
 import {
   BORDE,
+  Encogido,
   azar,
   bulto,
   codo,
@@ -84,6 +85,11 @@ export class Talla {
     this.motas = new Uint8Array(n);
     this.rampa = new Array<Rampa | null>(n).fill(null);
     this.fijo = new Uint32Array(n);
+  }
+
+  /** Una como el lienzo `b` (a su escala, si es un `Encogido`), para pintarla luego encima. */
+  static para(b: PixelBuffer): Talla {
+    return b instanceof Encogido ? new Talla(b.w0, b.h0, b.k) : new Talla(b.w, b.h);
   }
 
   private px = (x: number) => x * this.k;
@@ -450,7 +456,10 @@ export class Talla {
     return this;
   }
 
-  /** El dibujo acabado: los colores, sin motas sueltas, y el contorno por fuera. */
+  /**
+   * El dibujo acabado: los colores, sin motas sueltas, y el contorno por fuera. Si va a escala, sale en
+   * un `Encogido`: lo que se le pinte encima (los efectos) va en las medidas del dibujo.
+   */
   revela(contorno = true): PixelBuffer {
     const { w, h } = this;
     const b = new PixelBuffer(w, h);
@@ -487,7 +496,7 @@ export class Talla {
             );
         }
       }
-    return b;
+    return this.k === 1 ? b : Encogido.sobre(b, this.w0, this.h0, this.k);
   }
 }
 

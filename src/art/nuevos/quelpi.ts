@@ -7,10 +7,11 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, codo, girado, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, posa, serpentina } from '../talla';
 import { ola, onda, polvo, salta } from '../efectos';
-import { PI, aparta, curva, ese, vuelta } from './comun';
+import { aEscala, PI, aparta, curva, ese, vuelta } from './comun';
 
 const W = 156;
 const H = 84;
+const K = 0.8;
 const X0 = 62;
 const suelo = H - 2;
 const PIEL = [
@@ -63,7 +64,7 @@ const QUIETO: Pose = {
 };
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PIEL[k]!;
   const al = ALGA[k]!;
   const X = X0 + p.dx;
@@ -244,7 +245,7 @@ function bicho(p: Pose, k: number): Talla {
 
 /** Lo que queda: un charco, las algas y el cráneo. */
 function restos(k: number, t: number, u: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const y = suelo;
   const X = X0;
   s.masa([bulto(X - 2, y - 1, 24 + u * 8, 2.4), bulto(X + 14, y - 0.8, 14, 2)], PIEL[k]!, {
@@ -396,6 +397,6 @@ export const quelpiArt = porColor(2, (k) => {
         restos(k, 2, 1),
       ],
     },
-    { foot: X0, chest: 32, span: 46 },
+    aEscala(K, { foot: X0, chest: 32, span: 46 }),
   );
 });

@@ -294,10 +294,10 @@ function monton(k: number, u: number): PixelBuffer {
   calabaza(s, c, u * 1.9, k, 0);
   const b = s.revela();
   if (u < 1)
-    salta(b, [(X - 2) * K, b.h - 12], 0.25 + u * 0.4, C.paja.slice(1), {
+    salta(b, [X - 2, suelo - 13], 0.25 + u * 0.4, C.paja.slice(1), {
       n: 16,
-      lejos: 26,
-      alto: 30,
+      lejos: 31,
+      alto: 36,
     });
   return b;
 }
@@ -313,7 +313,7 @@ export const espantapajarosArt = porColor(2, (k) => {
     cerca: [2.9, 2.5],
     lejos: [0.5, -0.4],
   });
-  const o = (p: Pose): Pt => [(X0 + p.dx) * K, (suelo - 25) * K + 1];
+  const o = (p: Pose): Pt => [X0 + p.dx, suelo - 25];
   return arte(
     'muerto',
     'espantapajaros',
@@ -335,10 +335,10 @@ export const espantapajarosArt = porColor(2, (k) => {
       ].map(d),
       strike: [
         con(m({ t: 3, dx: 3, dy: 3, a: 0.06, cerca: [5.6, 5.6], lejos: [-0.5, -0.6] }), (b) =>
-          tajo(b, o(QUIETO), 32, 8, -2.4, -0.5, FILO),
+          tajo(b, o(QUIETO), 38, 9.5, -2.4, -0.5, FILO),
         ),
         con(m({ t: 3.4, dx: 7, a: 0.2, cerca: [0.4, 0.5], lejos: [0.3, 0.4], cab: 0.1 }), (b) =>
-          tajo(b, o(m({ dx: 6 })), 33, 9, -1.3, 0.95, FILO, 0.2),
+          tajo(b, o(m({ dx: 6 })), 39, 10.6, -1.3, 0.95, FILO, 0.2),
         ),
         d(m({ t: 3.8, dx: 7, a: 0.18, cerca: [0.55, 0.3], lejos: [0.4, 0.2], cab: 0.1 })),
         d(m({ t: 4.2, dx: 3, a: 0.06, cerca: [1, 0.2], lejos: [0.3, 0.2] })),

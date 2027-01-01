@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, codo, girado, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, pliegues, posa, serpentina } from '../talla';
 import { circulo, polvo, salta } from '../efectos';
-import { curva, ese, vuelta } from './comun';
+import { aEscala, curva, ese, vuelta } from './comun';
 import { garras } from './partes';
 
 const W = 128;
 const H = 74;
+const K = 0.84;
 const X0 = 42;
 const suelo = H - 2;
 const TELA = [
@@ -84,13 +85,13 @@ function mascara(
     s.punto(...gh(2.8, -1), '#0c060c').punto(...gh(2.8, 0), '#0c060c');
   }
   // Las marcas de la máscara.
-  for (const x of [0.4, 2.2, 4])
+  for (const x of [0.5, 3.5])
     s.trazo([gh(x, 4), gh(x + 0.1, 6.4)], [1, 0.9], [RUNA[k]![0]], { sombra: 0 });
   s.trazo([gh(2, -6.4), gh(2.2, -4)], [1.1, 1], [RUNA[k]![1]], { sombra: 0 });
 }
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = TELA[k]!;
   const X = X0 + p.dx;
   const P: Pt = [X, suelo - 18 - p.alto];
@@ -167,7 +168,7 @@ function bicho(p: Pose, k: number): Talla {
 
 /** El tentáculo que sale del suelo en `x`: `u`, cuánto asoma; `cae`, cuánto se ha desplomado (0–1). */
 function tentaculo(b: PixelBuffer, x: number, u: number, cae: number, k: number, t: number): void {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = CARNE[k]!;
   const n = 46 * u;
   const o: Pt = [x, suelo + 4];
@@ -197,7 +198,7 @@ function tentaculo(b: PixelBuffer, x: number, u: number, cae: number, k: number,
 }
 
 function vacia(k: number, u: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = TELA[k]!;
   const y = suelo;
   const X = X0;
@@ -226,8 +227,8 @@ export const cultistaArt = porColor(3, (k) => {
     alto: 6,
     torso: -0.1,
     cab: [-1, 0, -0.14],
-    mc: [4, -13],
-    ml: [10, -13],
+    mc: [-8, -10],
+    ml: [11, -11],
     brilla: 1,
   });
   const BAJA = m({
@@ -282,7 +283,7 @@ export const cultistaArt = porColor(3, (k) => {
       down: [
         d(DUELE),
         d(
-          m({ dx: -3, alto: -4, torso: -0.2, cab: [0, 2, 0.1], mc: [3, -10], ml: [8, -12] }, DUELE),
+          m({ dx: -3, alto: -4, torso: -0.2, cab: [0, 2, 0.1], mc: [-7, -8], ml: [8, -12] }, DUELE),
         ),
         ...[0, 0.55].map((u) => {
           const b = vacia(k, u);
@@ -294,6 +295,6 @@ export const cultistaArt = porColor(3, (k) => {
         vacia(k, 1),
       ],
     },
-    { foot: X0, chest: 30, span: 26, vuela: 8 },
+    aEscala(K, { foot: X0, chest: 30, span: 26, vuela: 8 }),
   );
 });

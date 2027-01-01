@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, girado, porColor, type Pt } from '../pinceles';
 import { Talla, entre, hacia, posa } from '../talla';
 import { polvo, rayo, salta } from '../efectos';
-import { PI, curva, ese, vuelta } from './comun';
+import { aEscala, PI, curva, ese, vuelta } from './comun';
 import { calavera } from './partes';
 
 const W = 116;
 const H = 76;
+const K = 0.9;
 const X0 = 42;
 const suelo = H - 2;
 const GEL = [
@@ -56,7 +57,7 @@ const QUIETO: Pose = {
 };
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = GEL[k]!;
   const X = X0 + p.dx;
   const P: Pt = [X, suelo - 42 - p.alto];
@@ -131,9 +132,10 @@ function bicho(p: Pose, k: number): Talla {
   );
   // La calavera, flotando dentro.
   const o = g(Math.sin(p.t) * 0.8 + 1, -3.4 + Math.cos(p.t) * 0.6);
-  calavera(s, girado(o, p.torso + Math.sin(p.t) * 0.08), 6.8, DENTRO[k]!, {
+  s.sombra(o[0] + 1, o[1] + 2, 12, 11, 0.3 - p.brilla * 0.2);
+  calavera(s, girado(o, p.torso + Math.sin(p.t) * 0.08), 7.4, DENTRO[k]!, {
     boca: 0.3 + p.brilla * 0.7,
-    luz: -0.08 + p.brilla * 0.24,
+    luz: 0.02 + p.brilla * 0.16,
     hueco: [r[0], r[0], r[1], r[1]],
   });
   if (p.ojo > 0.5 && p.brilla > 0.4) s.punto(o[0] + 2.6, o[1] + 1.4, '#ffffff');
@@ -150,7 +152,7 @@ function bicho(p: Pose, k: number): Talla {
 
 /** Desinflada en el suelo; `u`, de 0 a 1, lo plana que está. */
 function charco(k: number, u: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = GEL[k]!;
   const y = suelo;
   const X = X0;
@@ -184,9 +186,10 @@ function charco(k: number, u: number): PixelBuffer {
       luz: 0.02,
     },
   );
-  calavera(s, girado([X + 2, y - alto * 0.5 - 1.4], 0.34), 5.6, DENTRO[k]!, {
+  s.sombra(X + 2, y - 5, 13, 8, 0.34);
+  calavera(s, girado([X + 2, y - alto * 0.4 - 4], 0.34), 6.6, DENTRO[k]!, {
     boca: 0.6,
-    luz: -0.1,
+    luz: 0.1,
     hueco: [r[0], r[0], r[1], r[1]],
   });
   s.trazo(
@@ -273,6 +276,6 @@ export const medusaArt = porColor(3, (k) => {
         charco(k, 1),
       ],
     },
-    { foot: X0, chest: 40, span: 30, vuela: 8 },
+    aEscala(K, { foot: X0, chest: 40, span: 30, vuela: 8 }),
   );
 });

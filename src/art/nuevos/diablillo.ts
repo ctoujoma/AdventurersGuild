@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, codo, girado, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, posa } from '../talla';
 import { ecos, orbe, polvo, salta } from '../efectos';
-import { PI, curva, ese, vuelta } from './comun';
+import { aEscala, PI, curva, ese, vuelta } from './comun';
 import { alaPiel, garras } from './partes';
 
 const W = 110;
 const H = 74;
+const K = 0.84;
 const X0 = 45;
 const suelo = H - 2;
 const PIEL = [
@@ -62,7 +63,7 @@ const QUIETO: Pose = {
 };
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PIEL[k]!;
   const P: Pt = [X0 + p.dx, suelo - 11 - p.alto];
   const g = girado(P, p.torso);
@@ -215,7 +216,7 @@ function bicho(p: Pose, k: number): Talla {
 
 /** Sentado de culo y luego tumbado, con las alas caídas. */
 function caido(k: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PIEL[k]!;
   const y = suelo;
   const X = X0;
@@ -386,6 +387,6 @@ export const diablilloArt = porColor(3, (k) => {
         caido(k),
       ],
     },
-    { foot: X0, chest: 24, span: 24, vuela: 10 },
+    aEscala(K, { foot: X0, chest: 24, span: 24, vuela: 10 }),
   );
 });

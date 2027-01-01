@@ -6,11 +6,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, codo, girado, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, pelo, posa } from '../talla';
 import { polvo, rayas, tajo } from '../efectos';
-import { PI, curva, vuelta } from './comun';
+import { aEscala, PI, curva, vuelta } from './comun';
 import { alaPluma, garras } from './partes';
 
 const W = 124;
 const H = 98;
+const K = 0.84;
 const X0 = 56;
 const suelo = H - 2;
 const PLUMA = [
@@ -57,7 +58,7 @@ const QUIETO: Pose = {
 };
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const pl = PLUMA[k]!;
   const co = COBER[k]!;
   const P: Pt = [X0 + p.dx, suelo - 28 - p.alto];
@@ -206,18 +207,17 @@ function bicho(p: Pose, k: number): Talla {
   );
   // Los ojos, con la pintura corrida hacia la sien.
   if (p.ojo > 0.5) {
-    s.trazo([gh(0.2, -1.4), gh(4, 0.2)], [1.4, 1.4], ['#1a0c10'], { sombra: 0 });
-    s.punto(...gh(2.2, 0.4), '#ffd23c')
-      .punto(...gh(3.2, 0.6), '#fff0a0')
-      .punto(...gh(5.2, 0.6), '#ffb028');
-    s.punto(...gh(1.2, 1.4), co[1]!).punto(...gh(1.6, 2.6), co[1]!);
+    s.masa([bulto(...gh(1.8, 0), 3.1, 2.3)], ['#1a0c10'], { sombra: 0 });
+    s.trazo([gh(-1.4, -1), gh(-3.4, -2.6)], [1.6, 0.8], ['#1a0c10'], { sombra: 0 });
+    s.trazo([gh(1.1, 0.3), gh(3.1, 0.7)], [2, 1.9], ['#ffd23c'], { sombra: 0 });
+    s.punto(...gh(2.6, 0.5), '#1a0c10');
   } else s.trazo([gh(1, 0.4), gh(3.6, 1)], [1, 1], ['#3a1c20'], { sombra: 0 });
   return s;
 }
 
 /** En el suelo, con las alas abiertas. */
 function caida(k: number, u: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const pl = PLUMA[k]!;
   const co = COBER[k]!;
   const y = suelo;
@@ -384,6 +384,6 @@ export const arpiaArt = porColor(2, (k) => {
         caida(k, 0),
       ],
     },
-    { foot: X0, chest: 36, span: 30, vuela: 10 },
+    aEscala(K, { foot: X0, chest: 36, span: 30, vuela: 10 }),
   );
 });

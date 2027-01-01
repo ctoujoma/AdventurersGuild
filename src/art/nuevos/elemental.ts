@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, azar, bulto, girado, mezcla, porColor, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, posa } from '../talla';
 import { ola, onda, orbe, polvo, rayo, salta } from '../efectos';
-import { PI, curva, vuelta } from './comun';
+import { aEscala, PI, curva, vuelta } from './comun';
 import { garras } from './partes';
 
 const W = 128;
 const H = 80;
+const K = 0.84;
 const X0 = 50;
 const suelo = H - 2;
 const MATERIA = [
@@ -49,12 +50,12 @@ const QUIETO: Pose = {
 };
 
 function bicho(p: Pose, e: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = MATERIA[e]!;
   const X = X0 + p.dx;
   const P: Pt = [X, suelo - 24 - p.alto];
   const g = girado(P, p.torso);
-  const K = p.k;
+  const MODO = p.k;
   const gira = p.t * 2;
 
   // El torbellino: ancho arriba, en punta abajo, con las bandas dando vueltas.
@@ -64,7 +65,7 @@ function bicho(p: Pose, e: number): Talla {
     mezcla(cima[0], X + Math.sin(p.t) * 3, v ** 0.8) + Math.sin(p.t + v * 4.4) * 3 * v;
   const medio = (v: number) =>
     (13.4 * (1 - v) ** 0.95 + 2.6 + Math.sin(v * 16 - gira) * 1.5 * (1 - v * 0.5)) *
-    K *
+    MODO *
     Math.min(1, 0.62 + v * 5);
   const bandas = (u: number, v: number) => Math.sin(v * 16 + u * 1.7 - gira);
   const cuerpo = () =>
@@ -83,17 +84,17 @@ function bicho(p: Pose, e: number): Talla {
     );
   /** La zarpa: un chorro que sale del torbellino y acaba en tres garras. */
   const zarpa = (h: Pt, q: Pt, luz: number) => {
-    const z: Pt = [h[0] + q[0] * K, h[1] + q[1] * K];
+    const z: Pt = [h[0] + q[0] * MODO, h[1] + q[1] * MODO];
     const d = h[0] > P[0] ? 1 : -1;
     const c: Pt = [mezcla(h[0], z[0], 0.45) + d * 5, mezcla(h[1], z[1], 0.3) + (q[1] > 0 ? -4 : 5)];
     const a = Math.atan2(z[1] - c[1], z[0] - c[0]);
     const chorro = curva(h, c, z, 12);
-    s.trazo(chorro, (u) => (5.4 - 5 * u + 9 * u * u) * K, r, {
+    s.trazo(chorro, (u) => (5.4 - 5 * u + 9 * u * u) * MODO, r, {
       luz,
       une: junta(h, 5),
       tex: (x, y) => Math.sin((x - z[0]) * 0.8 + (y - z[1]) * 0.8 - gira) * 0.1,
     });
-    garras(s, [z[0] - Math.cos(a) * 1.5, z[1] - Math.sin(a) * 1.5], a + 0.1, 14 * K, r, {
+    garras(s, [z[0] - Math.cos(a) * 1.5, z[1] - Math.sin(a) * 1.5], a + 0.1, 14 * MODO, r, {
       n: 3,
       abre: 0.62,
       g: 5.4,
@@ -106,14 +107,14 @@ function bicho(p: Pose, e: number): Talla {
     s.llama(
       eje(v) + lado * medio(v) * 0.92,
       cima[1] + v * (fin - cima[1]) + 3,
-      alto * K * (0.85 + 0.25 * Math.sin(p.t * 3 + v * 20 + lado)),
+      alto * MODO * (0.85 + 0.25 * Math.sin(p.t * 3 + v * 20 + lado)),
       p.t * 2 + v * 9 + lado,
       r.slice(1),
     );
 
   zarpa(g(9, -6), p.ml, -0.16);
   cuerpo();
-  s.masa([bulto(...g(0, -9), 13 * K, 5.4 * K), bulto(...g(-7, -8), 7 * K, 5 * K)], r, {
+  s.masa([bulto(...g(0, -9), 13 * MODO, 5.4 * MODO), bulto(...g(-7, -8), 7 * MODO, 5 * MODO)], r, {
     luz: 0.08,
     une: junta(g(0, -4), 15),
     tex: (x, y) => Math.sin((y - P[1]) * 0.9 + (x - P[0]) * 0.2 - gira) * 0.08,
@@ -129,7 +130,7 @@ function bicho(p: Pose, e: number): Talla {
       arde(v, l, a);
 
   // La cabeza, hundida entre los hombros, con su remate: llamas, una ola o una nube.
-  const gh = girado(g(3 + p.cab[0], -18 * K + p.cab[1]), p.torso * 0.5);
+  const gh = girado(g(3 + p.cab[0], -18 * MODO + p.cab[1]), p.torso * 0.5);
   if (e === 1) {
     for (const [d, l] of [
       [4, -0.1],
@@ -164,10 +165,14 @@ function bicho(p: Pose, e: number): Talla {
       r,
       { luz: 0.16 },
     );
-  s.masa([bulto(...gh(0, 0), 7 * K, 6 * K), bulto(...gh(2.6, 2.4), 5 * K, 4.2 * K)], r, {
-    luz: 0.04,
-    une: junta(g(1, -12), 7),
-  });
+  s.masa(
+    [bulto(...gh(0, 0), 7 * MODO, 6 * MODO), bulto(...gh(2.6, 2.4), 5 * MODO, 4.2 * MODO)],
+    r,
+    {
+      luz: 0.04,
+      une: junta(g(1, -12), 7),
+    },
+  );
   // La cara: dos cuencas encendidas y una boca de sierra.
   for (const [x, w] of [
     [0, 3.2],
@@ -197,7 +202,7 @@ function bicho(p: Pose, e: number): Talla {
       s.llama(
         x,
         y + 2,
-        (7 + v * 6) * K * (0.85 + 0.2 * Math.sin(p.t * 3 + i * 2)),
+        (7 + v * 6) * MODO * (0.85 + 0.2 * Math.sin(p.t * 3 + i * 2)),
         p.t * 2 + i,
         r.slice(1),
       );
@@ -208,7 +213,7 @@ function bicho(p: Pose, e: number): Talla {
   for (let i = 0; i < 6; i++) {
     const a = gira * 0.5 + i * 1.05;
     const y = suelo - 4 - i * 4;
-    const x = X + Math.cos(a) * (11 + i * 1.6) * K;
+    const x = X + Math.cos(a) * (11 + i * 1.6) * MODO;
     if (Math.sin(a) < -0.2) continue;
     const c = e === 2 && i % 2 ? RAYO[2]! : r[5];
     s.punto(x, y, c).punto(x + 1, y, r[4]);
@@ -219,7 +224,7 @@ function bicho(p: Pose, e: number): Talla {
 
 /** Lo que queda de él: `u`, de 0 (recién caído) a 1. */
 function restos(e: number, t: number, u: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = MATERIA[e]!;
   const y = suelo;
   const X = X0 + 2;
@@ -299,7 +304,7 @@ export const elementalArt = porColor(3, (e) => {
     const x = X0 + 42;
     if (e === 0) {
       onda(b, x, suelo, u, 34, r.slice(1), [-1, 1], 12);
-      const fuego = new Talla(W, H);
+      const fuego = new Talla(W, H, K);
       for (const [d, a] of [
         [-15, 14],
         [-8, 22],
@@ -369,6 +374,6 @@ export const elementalArt = porColor(3, (e) => {
         restos(e, 2.6, 1),
       ],
     },
-    { foot: X0, chest: 32, span: 30 },
+    aEscala(K, { foot: X0, chest: 32, span: 30 }),
   );
 });

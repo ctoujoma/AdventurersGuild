@@ -7,11 +7,12 @@ import type { PixelBuffer } from '../pixel';
 import { arte, bulto, codo, girado, porColor, tramo, type Pt } from '../pinceles';
 import { Talla, entre, hacia, junta, pelo, posa } from '../talla';
 import { onda, polvo, salta, tajo } from '../efectos';
-import { PI, curva, vuelta } from './comun';
+import { aEscala, PI, curva, vuelta } from './comun';
 import { garras } from './partes';
 
 const W = 128;
-const H = 86;
+const H = 90;
+const K = 0.86;
 const X0 = 50;
 const suelo = H - 2;
 const PELO = [
@@ -92,7 +93,7 @@ function bloque(s: Talla, x: number, y: number, n: number): void {
 }
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PELO[k]!;
   const X = X0 + p.dx;
   const P: Pt = [X - 8, suelo - 20 + p.baja];
@@ -244,7 +245,7 @@ function bicho(p: Pose, k: number): Talla {
 
 /** Panza arriba en la nieve. */
 function caido(k: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const r = PELO[k]!;
   const y = suelo;
   const X = X0 - 4;
@@ -422,6 +423,6 @@ export const yetiArt = porColor(2, (k) => {
         caido(k),
       ],
     },
-    { foot: X0, chest: 30, span: 40 },
+    aEscala(K, { foot: X0, chest: 30, span: 40 }),
   );
 });

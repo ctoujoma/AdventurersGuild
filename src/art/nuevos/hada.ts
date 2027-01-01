@@ -4,13 +4,24 @@
  * abre de golpe y las dispara. Al morir se marchita y cae dando vueltas.
  */
 import { PixelBuffer } from '../pixel';
-import { arte, azar, bulto, girado, mezcla, porColor, type Pt, type Rampa } from '../pinceles';
+import {
+  arte,
+  azar,
+  bulto,
+  girado,
+  mezcla,
+  porColor,
+  type Pt,
+  type Rampa,
+  otro,
+} from '../pinceles';
 import { Talla, entre, hacia, junta, posa } from '../talla';
 import { polvo, rayas, salta } from '../efectos';
-import { PI, curva, ese, vuelta } from './comun';
+import { aEscala, PI, curva, ese, vuelta } from './comun';
 
 const W = 112;
 const H = 66;
+const K = 0.88;
 const X0 = 40;
 const suelo = H - 2;
 const PETALO = [
@@ -95,7 +106,7 @@ function petalo(
 
 /** Las espinas que vuelan: cada una, su sitio, hacia dónde apunta y lo que mide. */
 function espinas(b: PixelBuffer, l: readonly (readonly [number, number, number, number])[]): void {
-  const q = new PixelBuffer(b.w, b.h);
+  const q = otro(b);
   for (const [x, y, a, n] of l) {
     const g = girado([x, y], a);
     q.poly([g(-n * 0.6, -1.5), g(n * 0.7, 0), g(-n * 0.6, 1.5), g(-n * 0.3, 0)], (X, Y) =>
@@ -106,7 +117,7 @@ function espinas(b: PixelBuffer, l: readonly (readonly [number, number, number, 
 }
 
 function bicho(p: Pose, k: number): Talla {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const seco = p.seca > 0.5;
   const tallo = seco ? C.seco : C.tallo;
   const flor = seco ? C.seco : PETALO[k]!;
@@ -218,7 +229,7 @@ function bicho(p: Pose, k: number): Talla {
 
 /** Marchita, en el suelo. */
 function caida(k: number): PixelBuffer {
-  const s = new Talla(W, H);
+  const s = new Talla(W, H, K);
   const y = suelo;
   const X = X0;
   const r = C.seco;
@@ -358,6 +369,6 @@ export const hadaArt = porColor(3, (k) => {
         caida(k),
       ],
     },
-    { foot: X0, chest: 32, span: 20, vuela: 14 },
+    aEscala(K, { foot: X0, chest: 32, span: 20, vuela: 14 }),
   );
 });
