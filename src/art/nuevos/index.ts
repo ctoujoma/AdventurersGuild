@@ -37,6 +37,12 @@ import { sabuesoArt } from './sabueso';
 import { diablilloArt } from './diablillo';
 import { salamandraArt } from './salamandra';
 import { jineteArt } from './jinete';
+import { colosoArt } from './coloso';
+import { manticoraArt } from './manticora';
+import { descabezadoArt } from './descabezado';
+import { polillaArt } from './polilla';
+import { krakenArt } from './kraken';
+import { ojoArt } from './ojosello';
 import { mandragoraArt } from './mandragora';
 import { escarabajoArt } from './escarabajo';
 import { ciempiesArt } from './ciempies';
@@ -76,6 +82,12 @@ export const GUARDIANES_3: Readonly<Record<string, Nuevo>> = {
   tejedora: [tejedoraArt, 1],
   mamut: [mamutArt, 1],
   liche: [licheArt, 1],
+  coloso: [colosoArt, 1],
+  manticora: [manticoraArt, 1],
+  descabezado: [descabezadoArt, 1],
+  polilla: [polillaArt, 1],
+  kraken: [krakenArt, 1],
+  ojo: [ojoArt, 1],
 };
 
 export const BICHOS_3: Readonly<Record<string, Nuevo>> = {
