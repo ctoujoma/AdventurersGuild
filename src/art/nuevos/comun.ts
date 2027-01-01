@@ -18,6 +18,27 @@ export const curva = (a: Pt, m: Pt, z: Pt, n = 10): Pt[] =>
     ];
   });
 
+/** Los puntos de una curva con dos tirones: sale de `a` hacia `c` y llega a `z` desde `d`. */
+export const ese = (a: Pt, c: Pt, d: Pt, z: Pt, n = 14): Pt[] =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const u = i / n;
+    const v = 1 - u;
+    const [k0, k1, k2, k3] = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u];
+    return [
+      a[0] * k0 + c[0] * k1 + d[0] * k2 + z[0] * k3,
+      a[1] * k0 + c[1] * k1 + d[1] * k2 + z[1] * k3,
+    ];
+  });
+
+/** La misma curva, apartada `d` píxeles hacia su derecha (yendo del principio al final). */
+export const aparta = (pts: readonly Pt[], d: number | ((u: number) => number)): Pt[] =>
+  pts.map((p, i) => {
+    const [a, z] = [pts[Math.max(0, i - 1)]!, pts[Math.min(pts.length - 1, i + 1)]!];
+    const l = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1;
+    const k = typeof d === 'number' ? d : d(i / (pts.length - 1));
+    return [p[0] - ((z[1] - a[1]) / l) * k, p[1] + ((z[0] - a[0]) / l) * k];
+  });
+
 /**
  * Un sólido con caras planas (roca, cristal): las esquinas `v` alrededor de la punta `o`, cada cara
  * con la luz de hacia dónde mira.

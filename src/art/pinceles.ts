@@ -2,8 +2,8 @@
  * Pinceles de los enemigos dibujados por código (`bichos.ts`, `nuevos.ts`): color por luz, volumen,
  * piezas con su contorno y el montaje de un `FoeArt` a partir de sus pasos.
  */
-import type { FoeArt, FoePose, FoeSeq } from './foes';
-import { PixelBuffer, bayer } from './pixel';
+import type { Ataque, FoeArt, FoePose, FoeSeq } from './foes';
+import { PixelBuffer, alpha, bayer, rgba } from './pixel';
 
 export type Pt = readonly [number, number];
 export type Rampa = readonly string[];
@@ -23,8 +23,35 @@ export function azar(n: number): number {
 
 // ---------- Pinceles ----------
 
+/**
+ * De qué rampa y escalón es cada color usado (para oscurecerlo sin salirse de su paleta). Un color
+ * puede estar en varias: vale la última con la que se ha pintado.
+ */
+const ESCALON = new Map<number, readonly [Rampa, number]>();
+let ultima: Rampa | undefined;
+export function apunta(r: Rampa): void {
+  if (r === ultima) return;
+  ultima = r;
+  r.forEach((c, i) => ESCALON.set(rgba(c), [r, i]));
+}
+
+/** Mezcla dos colores (enteros de `rgba`). */
+export function funde2(a: number, z: number, u: number): number {
+  const m = (s: number) => Math.round(mezcla((a >> s) & 255, (z >> s) & 255, u)) << s;
+  return ((255 << 24) | m(16) | m(8) | m(0)) >>> 0;
+}
+
+/** El mismo color `n` escalones más oscuro en su rampa (si no es de ninguna, hacia el borde). */
+export function sombrea(c: number, n: number): number {
+  const e = ESCALON.get(c);
+  if (!e) return funde2(c, rgba(BORDE), Math.min(0.8, n * 0.24));
+  const i = e[1] - n;
+  return i >= 0 ? rgba(e[0][i]!) : funde2(rgba(e[0][0]!), rgba(BORDE), Math.min(0.75, -i * 0.3));
+}
+
 /** El color de la rampa (de oscuro a claro) para una luz de 0 a 1, con un poco de trama. */
 export function tono(r: Rampa, luz: number, x: number, y: number, trama = 0.5): string {
+  apunta(r);
   const v = luz * (r.length - 1) + (bayer(x, y) - 0.5) * trama;
   return r[Math.max(0, Math.min(r.length - 1, Math.round(v)))]!;
 }
@@ -148,13 +175,81 @@ export class Encogido extends PixelBuffer {
   }
 }
 
-/** Pinta una pieza encima de `b` con su contorno oscuro (el que separa unas piezas de otras). */
+/** Como `pieza`, con el contorno negro entero, también por dentro (los bichos ya aprobados). */
+export function recorte(b: PixelBuffer, pinta: (p: PixelBuffer) => void, borde = BORDE): void {
+  const p = new PixelBuffer(b.w, b.h);
+  pinta(p);
+  b.blit(p.outlined(() => borde).crop(1, 1, b.w, b.h), 0, 0);
+}
+
+/**
+ * Pinta una pieza encima de `b`. Por fuera lleva el contorno oscuro; donde cae sobre otra, en vez de
+ * una línea negra, lo de debajo se oscurece con su propio color: apenas por donde le da la luz
+ * (arriba a la izquierda) y más por el otro lado, como la sombra que le echa encima. Así no se ve
+ * hecho de recortes.
+ */
 export function pieza(b: PixelBuffer, pinta: (p: PixelBuffer) => void, borde = BORDE): void {
   const p = b instanceof Encogido ? b.hoja() : new PixelBuffer(b.w, b.h);
   pinta(p);
-  // (La copia es un lienzo corriente: el contorno va ya en píxeles de verdad.)
-  const o = (p instanceof Encogido ? p.clone() : p).outlined(() => borde);
-  b.blit(o.crop(1, 1, b.w, b.h), 0, 0);
+  const { w, h } = b;
+  const d = p.data;
+  const hay = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < w && y < h && alpha(d[y * w + x]!) > 0;
+  const negro = rgba(borde);
+  const nuevo = b.data.slice();
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (alpha(d[i]!)) {
+        nuevo[i] = d[i]!;
+        continue;
+      }
+      const debajo = b.data[i]!;
+      // La pieza, a la izquierda o arriba de este píxel: está en su sombra.
+      const sombra = hay(x - 1, y) || hay(x, y - 1);
+      if (sombra || hay(x + 1, y) || hay(x, y + 1))
+        nuevo[i] = !alpha(debajo)
+          ? negro
+          : debajo === negro
+            ? debajo
+            : sombrea(debajo, sombra ? 2 : 1);
+      else if (
+        alpha(debajo) &&
+        debajo !== negro &&
+        (hay(x - 1, y - 1) || hay(x - 2, y) || hay(x, y - 2))
+      )
+        nuevo[i] = sombrea(debajo, 1);
+    }
+  b.data.set(nuevo);
+}
+
+/**
+ * El acabado de un dibujo hecho por piezas: el contorno negro que ha quedado por dentro (entre dos
+ * piezas) pasa a un tono oscuro de lo que tiene al lado, y el de fuera se tiñe un poco de su color.
+ */
+export function suelda(b: PixelBuffer): PixelBuffer {
+  const { w, h } = b;
+  const negro = rgba(BORDE);
+  const o = b.data.slice();
+  const en = (x: number, y: number) =>
+    x < 0 || y < 0 || x >= w || y >= h ? 0 : b.data[y * w + x]!;
+  const luz = (c: number) => (c & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + ((c >> 16) & 255) * 0.11;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (en(x, y) !== negro) continue;
+      let fuera = false;
+      let c = 0;
+      for (let j = -1; j <= 1; j++)
+        for (let i = -1; i <= 1; i++) {
+          const v = en(x + i, y + j);
+          if (!alpha(v)) fuera ||= i === 0 || j === 0;
+          else if (v !== negro && (!c || luz(v) < luz(c))) c = v;
+        }
+      if (!c) continue;
+      o[y * w + x] = fuera ? funde2(negro, sombrea(c, 3), 0.4) : sombrea(c, 2);
+    }
+  b.data.set(o);
+  return b;
 }
 
 /** Una plantilla de letras con su paleta; `vuelta`: del revés (patas arriba). */
@@ -188,10 +283,31 @@ export function arte(
   kind: FoeArt['kind'],
   what: string,
   pasos: Pasos,
-  o: { foot: number; chest: number; span: number; vuela?: number; big?: boolean },
+  {
+    contorno,
+    ataques,
+    ...o
+  }: {
+    foot: number;
+    chest: number;
+    span: number;
+    vuela?: number;
+    big?: boolean;
+    /** Con las líneas negras entre piezas tal cual (`recorte`), sin el acabado. */
+    contorno?: 'negro';
+    ataques?: readonly Ataque[];
+  },
 ): FoeArt {
-  // Lo encogido ya está pintado: desde aquí es un lienzo corriente.
-  const liso = (l: PixelBuffer[]) => l.map((b) => (b instanceof Encogido ? b.clone() : b));
+  // Lo encogido ya está pintado: desde aquí es un lienzo corriente. (Un mismo fotograma puede salir
+  // en varios pasos: se acaba una vez.)
+  const hechos = new Map<PixelBuffer, PixelBuffer>();
+  const acaba = (b: PixelBuffer) => {
+    if (contorno) return b;
+    let q = hechos.get(b);
+    if (!q) hechos.set(b, (q = suelda(b.clone())));
+    return q;
+  };
+  const liso = (l: readonly PixelBuffer[]) => l.map(acaba);
   const p: Pasos = {
     idle: liso(pasos.idle),
     windup: liso(pasos.windup),
@@ -211,7 +327,23 @@ export function arte(
     hurt: p.hurt[0]!,
     down: de(p.down, 1),
   };
-  return { kind, what, poses, big: false, seq: p, ...o };
+  return {
+    kind,
+    what,
+    poses,
+    big: false,
+    seq: p,
+    ...o,
+    ...(ataques
+      ? {
+          ataques: ataques.map((a) => ({
+            que: a.que,
+            windup: liso(a.windup),
+            strike: liso(a.strike),
+          })),
+        }
+      : {}),
+  };
 }
 
 /** Uno de cada color, hecho la primera vez que se pide. */

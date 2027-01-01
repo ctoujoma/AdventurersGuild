@@ -23,6 +23,8 @@ import { cangrejoArt } from './cangrejo';
 import { gusanoArt } from './gusano';
 import { lamparaArt } from './lampara';
 import { toconArt } from './tocon';
+import { minotauroArt } from './minotauro';
+import { hidraArt } from './hidra';
 
 export type Nuevo = readonly [(k?: number) => FoeArt, number];
 
@@ -50,4 +52,20 @@ export const BICHOS_2: Readonly<Record<string, Nuevo>> = {
   titere: [titereArt, 2],
   totem: [totemArt, 2],
   urraca: [urracaArt, 2],
+};
+
+/** La tercera tanda (fantasía de la de siempre, y guardianes con varios ataques). */
+export const GUARDIANES_3: Readonly<Record<string, Nuevo>> = {
+  minotauro: [minotauroArt, 1],
+  hidra: [hidraArt, 1],
+};
+
+export const BICHOS_3: Readonly<Record<string, Nuevo>> = {};
+
+/** Todos, los de las dos tandas de esta carpeta. */
+export const TODOS_NUEVOS: Readonly<Record<string, Nuevo>> = {
+  ...GUARDIANES_2,
+  ...BICHOS_2,
+  ...GUARDIANES_3,
+  ...BICHOS_3,
 };

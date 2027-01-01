@@ -60,6 +60,13 @@ export const FOE_POSES: readonly FoePose[] = [
 /** Las poses que pueden tener varios fotogramas (`FoeArt.seq`). */
 export type FoeSeq = 'idle' | 'windup' | 'strike' | 'hurt' | 'down';
 
+/** Un ataque de los que tienen varios: cómo se llama, cómo avisa y cómo pega. */
+export interface Ataque {
+  que: string;
+  windup: readonly PixelBuffer[];
+  strike: readonly PixelBuffer[];
+}
+
 export interface FoeArt {
   kind: FoeKind;
   /** Qué es, dentro de la familia (`lobo`, `arana`, `orco`…), por si se quiere nombrar. */
@@ -78,6 +85,11 @@ export interface FoeArt {
    * caída se suceden en vez de ser un dibujo fijo. Si no hay, la pose de `poses`.
    */
   seq?: Partial<Record<FoeSeq, readonly PixelBuffer[]>>;
+  /**
+   * Otros ataques, además del de `seq` (los guardianes nuevos): cada uno con su carga y su golpe. De
+   * momento solo los enseña la página de decisiones; la pelea no los usa.
+   */
+  ataques?: readonly Ataque[];
   /** Otras muertes (el ahogado se desarma o se queda sentado): cada pelea elige una (`deathOf`). */
   downAlt?: readonly (readonly PixelBuffer[])[];
   /**

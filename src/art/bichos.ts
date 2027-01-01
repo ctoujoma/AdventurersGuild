@@ -19,7 +19,7 @@ import {
   bola,
   deshecho,
   mezcla,
-  pieza,
+  recorte as pieza,
   plantilla,
   porColor,
   tono,
@@ -290,7 +290,7 @@ export const murcielagoArt = porColor(MURCIELAGOS.length, (k) => {
         m({ ala: ALA_TENDIDA, dx: -6, dy: -13, cara: DUELE_M, vuelta: true }),
       ],
     },
-    { foot: M_X, chest: M_ALTO - 1, span: 28, vuela: 12 },
+    { contorno: 'negro', foot: M_X, chest: M_ALTO - 1, span: 28, vuela: 12 },
   );
 });
 
@@ -571,7 +571,7 @@ export const avispaArt = porColor(AVISPAS.length, (k) => {
         ),
       ],
     },
-    { foot: A_X, chest: A_ALTO - 1, span: 26, vuela: 15 },
+    { contorno: 'negro', foot: A_X, chest: A_ALTO - 1, span: 26, vuela: 15 },
   );
 });
 
@@ -962,6 +962,6 @@ export const espectroArt = porColor(ESPECTROS.length, (k) => {
       ],
       down: [...cae, ...seVa(cae[3]!, 4, [c.ojo[0], c.ojo[1], c.tela[6]!])],
     },
-    { foot: E_X, chest: 22, span: 24, vuela: 7 },
+    { contorno: 'negro', foot: E_X, chest: 22, span: 24, vuela: 7 },
   );
 });
