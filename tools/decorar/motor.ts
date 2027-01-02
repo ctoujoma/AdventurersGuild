@@ -54,6 +54,7 @@ import {
   themeOf,
 } from '../../src/world/rooms/textures';
 import { BACK, EYE, scaleAt } from '../../src/world/rooms/view3d';
+import { conCarpinteria } from './carpinteria';
 import { OBJETOS, dibujoDe, type Objeto, type ObjetoId } from './objetos';
 
 /** Dónde se nota el color: en toda la pared, en la pared con su tono oscuro o solo en las telas. */
@@ -159,7 +160,12 @@ interface Base {
 }
 const bases = new Map<string, Base>();
 const EY = 15;
-const sala = (tipo: string) => L.rooms.find((r) => r.room.id === tipo)!.room;
+// Prueba: el taller del pintor ampliado a dos huecos (donde está la forja), con carpintería.
+ART.pintor = conCarpinteria(ART.pintor!);
+const AMPLIADAS: Record<string, Room> = {
+  pintor2: { ...rooms.find((r) => r.id === 'forja')!, id: 'pintor2', type: 'pintor' },
+};
+const sala = (tipo: string) => AMPLIADAS[tipo] ?? L.rooms.find((r) => r.room.id === tipo)!.room;
 const ancho = (r: Room) => r.w * CELL_W - PARTITION;
 /** De lado, el ojo se va al otro extremo: así esa pared se abre (como al mover la cámara en el juego). */
 const ojo = (iw: number, mira: Mira) =>
@@ -339,7 +345,7 @@ function cambios(antes: PixelBuffer, hecha: PixelBuffer): Trozo[] {
 }
 const recortes = new Map<string, Recorte[]>();
 function recorta(room: Room, iw: number): Recorte[] {
-  const clave = `${room.type},${room.level}`;
+  const clave = `${room.type},${room.w},${room.level}`;
   const ya = recortes.get(clave);
   if (ya) return ya;
   const limpio = { ...room, tint: undefined } as Room;
@@ -451,7 +457,7 @@ function base(
   modo: Modo,
   mira: Mira = 'frente',
 ): Base {
-  if (nivel < (TINT_FROM[tipo as RoomType] ?? 9)) tint = null;
+  if (nivel < (TINT_FROM[sala(tipo).type] ?? 9)) tint = null;
   const clave = [tipo, nivel, tint, tint && modo, mira].join();
   const ya = bases.get(clave);
   if (ya) return ya;
@@ -753,7 +759,7 @@ function pinta(
       ),
     ...cosas,
   ];
-  const g = gente[tipo]!;
+  const g = gente[B.sala.type]!;
   if (conGente) todo.push({ img: g.img, x: g.x, z: 16, y: 0 } as Thing);
   todo.sort((a, b) => b.z - a.z).forEach(pon);
   // La luz: un poco en toda la sala y un charco por cada lámpara, vela o fuego.

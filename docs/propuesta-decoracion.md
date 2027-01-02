@@ -264,4 +264,15 @@ Propuesta para que no complique:
 - **Cada nivel del taller abre parte del catálogo.** Los trofeos y lo que se gana con hazañas o con amigos no se fabrican.
 - **Mover, quitar y volver a poner no pide taller**, y lo que la sala ya trae tampoco.
 
+**El sitio (propuesto el 2 ene, a la pregunta del usuario):** en un hueco no cabe nada más. El taller ya se puede ampliar a dos
+(`maxW: 2`), y hoy ese segundo hueco solo trae una mesa de mezclar. Así que **ampliarlo es lo que trae la carpintería**:
+
+- **Un hueco:** taller del pintor, como hoy. **Dos:** «Taller de pintura y carpintería». El nombre cambia al ampliar, no al
+  subir de nivel: así dice lo que se ve.
+- Ampliar usa lo que ya hay en Obras (`extendCostOf`: 84, 264 o 576 de oro con el taller a nivel 1, 2 o 3). Si no hay sitio al
+  lado, la sala se mueve, como ahora. Quien ya lo tenga de dos huecos se lo encuentra hecho.
+- El nivel sube las dos cosas: ritmo, colores y qué parte del catálogo se fabrica. Trabaja el mismo oficio, sin otra cama.
+- Prueba de arte, niveles 1 a 4, en `tools/decorar/carpinteria.ts` (fuera del juego): banco, tablero de herramientas, tablones,
+  serrín y el mueble a medio hacer (taburete, silla, armario y armario tallado).
+
 Una sala aparte suma obra, hueco, cama para el oficial, arte de cuatro niveles y guía, para hacer lo mismo.
