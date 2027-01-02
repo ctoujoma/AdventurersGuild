@@ -22,6 +22,7 @@ import {
   HOUR,
   expWeather,
   stepExpeditions,
+  sucesoMsg,
   battleSetup,
   guardianMult,
   guardianTormenta,
@@ -31,7 +32,8 @@ import { emptyStats } from './feats';
 import { endDay, newGame, reduce, tick } from './game';
 import type { BossFight, Expedition, GameState, Hero } from './model';
 import { GEAR } from '../data/items';
-import { tx } from '../textos';
+import { LANGS, textsOf, tx } from '../textos';
+import { EXP_EVENTS } from '../data/expEvents';
 import { marchNow, replayNow } from '../ui/expedition';
 import { replayCombat } from './motor';
 import { Rng } from './rng';
@@ -319,6 +321,22 @@ describe('expediciones: el mapa (parajes, fardos y récords)', () => {
     } else expect(s.expSites![0]!.done).toBeUndefined();
   });
 
+  it('cada suceso tiene el nombre de su placa en la carta, en todos los idiomas', () => {
+    for (const l of LANGS)
+      for (const k of Object.keys(EXP_EVENTS))
+        expect(textsOf(l), `${l}: ${k}`).toHaveProperty(`expediciones.carta.quien.${k}`);
+  });
+
+  it('entrar a por los murciélagos avisa del riesgo de la pelea', () => {
+    setBeta(true);
+    const s = out('nido-riesgo');
+    const e = s.expeditions![0]!;
+    e.pending = { kind: 'nido', h: e.hours, until: e.hours + 4 };
+    for (const id of e.heroIds) s.heroes.find((h) => h.id === id)!.hp = 0.05;
+    expect(optionRisk(s, e, 'entrar').level).toBe(3);
+    setBeta(false);
+  });
+
   it('en la cueva con murciélagos siempre hay pelea, dentro, y botín si ganan', () => {
     setBeta(true);
     let gana = 0;
@@ -331,6 +349,9 @@ describe('expediciones: el mapa (parajes, fardos y récords)', () => {
       if (e.pending?.site !== 'p1' || e.log.some((l) => l.fight)) continue;
       s = reduce(s, { type: 'expChoose', id: e.id, option: 'entrar' });
       expect(s.expeditions![0]!.pending).toMatchObject({ kind: 'pelea', tras: 'nido', foe: 6 });
+      // Al decidir si se juega, la escena ya está dentro.
+      expect(marchNow(s, s.expeditions![0]!)).toMatchObject({ mode: 'wait', lugar: 'gruta' });
+      expect(tx(sucesoMsg(s.expeditions![0]!.pending!))).toBe('pelea en la cueva');
       s = reduce(s, { type: 'expChoose', id: e.id, option: 'solos' });
       const log = s.expeditions![0]?.log ?? [];
       const f = log.find((l) => l.fight)?.fight;

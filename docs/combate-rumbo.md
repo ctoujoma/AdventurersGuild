@@ -1110,7 +1110,7 @@ la tabla):
 - **Pergaminos y habilidades secretas.**
 - **El arma al elegir encargo** (usuario, 24 dic). Contra jefes, hecho: cuenta en el riesgo y en el grupo sugerido (#427),
   y el aviso de que la historia acaba en jefe, con su cara y el paso (#459). **En los encargos normales, hecho** (31 dic, usuario;
-  en la rama, sin PR): `src/core/contraQuien.ts` dice contra quién se pelea y qué arma va mejor. En el riesgo y en «Sugerir»,
+  #513): `src/core/contraQuien.ts` dice contra quién se pelea y qué arma va mejor. En el riesgo y en «Sugerir»,
   todas a favor valen un 8 % más de poder y todas en contra, un 8 % menos (`ARMA_RINDE`; la media del grupo). En la hoja, la
   cara del enemigo, su tipo y qué armas van mejor (solo con pelea segura; de un jefe, tras enfrentarse a él) y ▲/▼ en
   cada retrato. Al perder contra un jefe con más de la mitad en contra, siempre una línea en un recuadro (sin la nota de Fausto).
@@ -1136,6 +1136,12 @@ la tabla):
   3, 6 y 9 días, `ENJAMBRE`): el murciélago rojizo y la avispa naranja, uno extra por
   grupo (dos, lejos) que salta a por los de atrás; los normales siguen, con su color por sitio (el ceniciento en la sierra,
   la verdosa en las marismas).
+  **Arreglos de las cuevas** (1 ene, usuario; en la rama, sin PR): a la carta de la cueva con murciélagos le faltaba el nombre
+  de la placa (se descolocaba) y decía «seguro» fuera como fuera la pelea (ahora el riesgo y la pelea sacan la fuerza del mismo sitio, `ExpOption.pelea`; las
+  ruinas avisaban de algo menos); al decidir si se juega, la escena y el recuadro
+  ya están dentro de la gruta (`enGruta`). Dentro, la carta
+  dice «Pelea en la cueva» y «Dentro les esperan…». Sin decidir: el riesgo que se avisa se pasa de duro con los guardianes
+  (dice 55 % y se gana el 82) y con gente unida por el camino, que no se cuenta (55 y 91; muestras pequeñas).
   **Cuevas** (31 dic, usuario; #512): una cada 7 días de marcha (antes, 13–15) en los cuatro rumbos, de dos tipos:
   la de siempre (con tirada; si sale mal, murciélagos o, en el bosque y la sierra, sus lobos) y la de los murciélagos
   (`nido`: pelea segura y mejor botín, `EXP_NIDO_LOOT`). Textos del `nido`, por aprobar.

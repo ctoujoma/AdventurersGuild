@@ -9,7 +9,9 @@ import {
   optionIssue,
   optionRisk,
   RATION_PRICE,
+  enGruta,
   standing,
+  sucesoMsg,
 } from '../core/expedition';
 import type { Expedition, GameState, Hero } from '../core/model';
 import { Icon } from './icons';
@@ -120,7 +122,7 @@ export function ExpeditionCard({ game, exp: e, onChoose, votos }: Props) {
     <section class={`exp-card is-${p.kind}`} aria-live="polite">
       <span class="eyebrow exp-card-ask">{t('expediciones.carta.pregunta')}</span>
       <h4 class="exp-card-title">
-        {t('expediciones.carta.titulo', { que: msg(`expediciones.sucesos.${p.kind}.titulo`) })}
+        {t('expediciones.carta.titulo', { que: sucesoMsg(p) })}
         {fight && BIG_FIGHTS.includes(p.kind) && (
           <span class="exp-card-chip">{t('expediciones.carta.importante')}</span>
         )}
@@ -140,7 +142,8 @@ export function ExpeditionCard({ game, exp: e, onChoose, votos }: Props) {
               key={`${e.id}-${p.h}`}
               class="exp-card-text"
               voice={who ? voiceOf(who.seed, who.sex) : undefined}
-              text={t(`expediciones.sucesos.${p.kind}.texto`, {
+              text={t(`expediciones.sucesos.${p.kind}.texto${enGruta(p.tras) ? '_cueva' : ''}`, {
+                uno: !p.foe,
                 rumbo: e.heading,
                 n: e.heroIds.length,
                 muchos: p.n ?? 0,

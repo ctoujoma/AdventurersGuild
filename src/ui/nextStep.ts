@@ -3,6 +3,7 @@
  * lista fija de reglas: cada una mira la partida y, si se cumple, da su frase y adónde lleva. La
  * franja enseña la primera (y deja pasar a las siguientes). Sin tutorial: con él, ya manda la nota.
  */
+import { sucesoMsg } from '../core/expedition';
 import { nextPayment, salaries } from '../core/game';
 import { queueOf, readyIn } from '../core/collect';
 import { esDelCronista, faltaCronista } from '../core/cronista';
@@ -13,7 +14,7 @@ import { bandParams } from '../data/raids';
 import type { Go } from './alerts';
 import type { IconName } from './icons';
 import { outlookYa } from './outlooks';
-import { msg, t, tx } from '../textos';
+import { t, tx } from '../textos';
 import { nightIn } from './when';
 
 export interface Step {
@@ -80,7 +81,7 @@ export function nextSteps(s: GameState, sabe: Sabe = outlookYa): Step[] {
         urgent: true,
         title: t('consejos.expedicion.titulo', { rumbo: e.heading }),
         sub: t('consejos.expedicion.sub', {
-          que: msg(`expediciones.sucesos.${e.pending.kind}.titulo`),
+          que: sucesoMsg(e.pending),
           horas: Math.max(1, Math.ceil(e.pending.until - e.hours)),
         }),
         act: t('consejos.decidir'),

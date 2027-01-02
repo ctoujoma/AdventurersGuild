@@ -17,7 +17,14 @@ import {
   pregunta,
   type Viaje,
 } from '../core/compartida';
-import { HEADINGS, headingOpen, minRations, potionsMax, unidos } from '../core/expedition';
+import {
+  HEADINGS,
+  headingOpen,
+  minRations,
+  potionsMax,
+  unidos,
+  sucesoMsg,
+} from '../core/expedition';
 import type { BossFight, Compartida, GameState, Heading } from '../core/model';
 import { roster, type Action } from '../core/game';
 import { customOf } from '../core/custom';
@@ -26,7 +33,7 @@ import { palomarDe } from '../core/palomar';
 import { amigos, type Amigo } from '../platform/amigos';
 import { compartidas, type Mia } from '../platform/compartidas';
 import { tardes } from '../platform/tardes';
-import { msg, t } from '../textos';
+import { t } from '../textos';
 import { nidoDe } from '../world/rooms/palomar/nidos';
 import type { Go } from './alerts';
 import { Bloque } from './Bloque';
@@ -1286,7 +1293,7 @@ export function useJuntos({
       toast(
         t('compartida.aviso.decide', {
           con,
-          que: msg(`expediciones.sucesos.${e.pending.kind}.titulo`),
+          que: sucesoMsg(e.pending),
         }),
         go,
       );

@@ -614,7 +614,9 @@ export function sucesoFocus(
       const h = m.heading ?? 'bosque';
       const art =
         ev.kind === 'guardian' ? expGuardianArt(h, ev.foe ?? 0) : expFoeArt(h, ev.foe ?? 3).art;
-      const x = Math.round(e.w / 2 + dirOf(c) * e.w * 0.3);
+      const x = rivalX(c);
+      // En una cueva, de lejos y con el haz de la boca: de cerca solo se ve lo oscuro.
+      if (m.lugar === 'gruta') return { x: x - dirOf(c) * 18, y: f - 36, big: true };
       return art.big ? { x, y: f - 30, big: true } : { x, y: f - 14, big: false };
     }
   }
@@ -709,12 +711,21 @@ export function drawSuceso(c: Ctx): void {
   }
 }
 
+/**
+ * Dónde espera el rival: al otro lado. En la carta (sin el grupo, que ya va en su marco) y dentro de
+ * una cueva, junto a la luz de la boca, para que se vea dónde están.
+ */
+const rivalX = (c: Pick<Ctx, 'e' | 'm'>): number =>
+  Math.round(
+    c.e.w / 2 + dirOf(c) * c.e.w * (c.m.lugar === 'gruta' && !c.m.crew.length ? -0.13 : 0.3),
+  );
+
 /** El jefe a la vista, al otro lado, quieto y mirando (sin número, el guardián del rumbo). */
 function boss(c: Ctx, idx?: number, guard = 0): void {
   const h = c.m.heading ?? 'bosque';
   const art = idx === undefined ? expGuardianArt(h, guard) : expFoeArt(h, idx).art;
   const dir = dirOf(c);
-  const x = Math.round(c.e.w / 2 + dir * c.e.w * 0.3);
+  const x = rivalX(c);
   const img = foeFrame(art, Math.floor(c.time * 1.2) % 2 ? 'idle2' : 'idle', 0, c.time);
   shadow(c.b, x, c.e.feet, art.big ? 10 : 6);
   put(c.b, tinted(img, c.l, c.lk), x, c.e.feet, art.foot, img.h - 1, dir > 0);
@@ -785,9 +796,11 @@ const rowOf = (b: PixelBuffer, y: number) => {
   return false;
 };
 
-/** Con un jefe a la vista, el grupo se esconde. */
+/** Con un jefe a la vista, el grupo se esconde (en una cueva no: han entrado a por ellos). */
 export const hiding = (c: Ctx) =>
-  c.m.mode === 'wait' && ['jefe', 'guardian', 'emboscada', 'pelea'].includes(c.m.event?.kind ?? '');
+  c.m.mode === 'wait' &&
+  c.m.lugar !== 'gruta' &&
+  ['jefe', 'guardian', 'emboscada', 'pelea'].includes(c.m.event?.kind ?? '');
 
 /** Dónde se agazapa cada uno (a un lado, apretados). */
 function hideX(c: Ctx, i: number): number {

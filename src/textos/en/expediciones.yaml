@@ -490,6 +490,8 @@ sucesos:
   pelea:
     titulo: "a fight on the road"
     texto: "Something blocks their way: {enemigos}."
+    titulo_cueva: "a fight in the cave"
+    texto_cueva: "Waiting inside: {enemigos}."
     pelear:
       nombre: "Play"
       bien: "They go after {enemigos}."
@@ -505,6 +507,7 @@ carta:
     campamento: "The camp"
     oso: "The bear"
     cueva: "The cave"
+    nido: "The cave"
     torre: "The watchtower"
     ruinas: "The ruins"
     guardian: "{que, mayus}"

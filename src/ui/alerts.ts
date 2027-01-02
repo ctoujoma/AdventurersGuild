@@ -4,6 +4,7 @@
  * no llega, las obras recién acabadas, quien entrena sin poder subir más y lo que salió de
  * desmontar un objeto. Los incidentes no: ya flotan sobre su sala.
  */
+import { sucesoMsg } from '../core/expedition';
 import type { Abre } from './Juntos';
 import { nextPayment, salaries, tiredLine } from '../core/game';
 import { MORALE_LOW } from '../core/party';
@@ -19,7 +20,7 @@ import { nightmareNow } from '../core/nightmare';
 import { crewAlerts } from './crew';
 import type { IconName } from './icons';
 import { jobRoomName } from './roomName';
-import { msg, t, tx } from '../textos';
+import { t, tx } from '../textos';
 
 /** Adónde lleva tocar el aviso: una sala (con la cámara), Tareas, un encargo o un panel. */
 export type Go =
@@ -195,7 +196,7 @@ export function gatherAlerts(
         id: `espera:${e.id}:${e.pending.h}`,
         text: t('barra.alerts.expedicion_espera', {
           rumbo: e.heading,
-          que: msg(`expediciones.sucesos.${e.pending.kind}.titulo`),
+          que: sucesoMsg(e.pending),
           horas: Math.max(1, Math.ceil(e.pending.until - e.hours)),
         }),
         k: 'warn',

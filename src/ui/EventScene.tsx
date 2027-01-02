@@ -33,7 +33,9 @@ export function EventScene({
     const visor = new Visor(ESCRITORIO);
     const start = performance.now();
     const paint = () => {
-      const m = marchNow(now.current.game, now.current.exp);
+      const ahora = marchNow(now.current.game, now.current.exp);
+      // Dentro de una cueva, sin el grupo: así el recorte coge la luz de la boca.
+      const m = ahora.lugar === 'gruta' ? { ...ahora, crew: [] } : ahora;
       const at = sucesoFocus(ESCRITORIO, m);
       if (!at) return;
       const box = at.big ? BIG : SMALL;
