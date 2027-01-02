@@ -546,6 +546,7 @@ carta:
     campamento: "El campamento"
     oso: "El oso"
     cueva: "La cueva"
+    nido: "La cueva"
     torre: "La atalaya"
     ruinas: "Las ruinas"
     guardian: "{que, mayus}"

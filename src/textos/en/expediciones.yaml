@@ -505,6 +505,7 @@ carta:
     campamento: "The camp"
     oso: "The bear"
     cueva: "The cave"
+    nido: "The cave"
     torre: "The watchtower"
     ruinas: "The ruins"
     guardian: "{que, mayus}"

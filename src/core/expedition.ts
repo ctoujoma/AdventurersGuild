@@ -809,7 +809,7 @@ function find(e: Expedition, rng: Rng, dist: number, who: Hero): void {
 }
 
 /** Si la pelea que sale de ese suceso es dentro de una cueva. */
-const enGruta = (de: ExpChoice['tras']): boolean => de === 'cueva' || de === 'nido';
+export const enGruta = (de: ExpChoice['tras']): boolean => de === 'cueva' || de === 'nido';
 
 /** Una pelea por el camino contra lo que salga en ese rumbo. */
 function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEvent[]): void {
@@ -1426,6 +1426,7 @@ export function optionRisk(
   const fights =
     (FIGHT_EVENTS.includes(kind) && (id === 'pelear' || id === 'solos')) ||
     (kind === 'oso' && id === 'plantar') ||
+    (kind === 'nido' && id === 'entrar') ||
     (kind === 'ruinas' && id === 'forzar');
   const p = fights
     ? expFightChance(
@@ -1437,7 +1438,9 @@ export function optionRisk(
             ? EXP_BOSS_MULT
             : kind === 'emboscada' || kind === 'pelea'
               ? (e.pending?.mult ?? 1)
-              : 1.2,
+              : kind === 'nido'
+                ? 1.1
+                : 1.2,
       )
     : optionChance(s, e, o);
   // Con niebla, polvo o tormenta, la pista se ve peor (como sin sala ni explorador).

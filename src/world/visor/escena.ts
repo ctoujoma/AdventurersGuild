@@ -245,6 +245,8 @@ export class Visor {
       const lk = luzKey(l);
       const ctx = { b, e, l, lk, time, travel, m, capas: [], seed: this.seed, walking };
       drawGruta(ctx, fuera);
+      // (Los que se ven al decidir si se juega su pelea.)
+      drawSuceso(ctx);
       if (m.mode !== 'camp') this.gente.draw(ctx);
       this.gente.overlay(ctx);
       if (this.gente.shake) shiftY(b, this.gente.shake);
