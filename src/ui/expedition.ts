@@ -6,7 +6,15 @@ import { DAY_SECONDS, DUSK, EXP_CAMP, EXP_HOURS, HP_LIGHT } from '../core/balanc
 import { hpOf } from '../core/health';
 import { isBeta } from '../core/motor/beta';
 import { fightRoster } from '../core/chains';
-import { HEADING_FOES, HOUR, distAt, expWeather, gameTime, unidos } from '../core/expedition';
+import {
+  HEADING_FOES,
+  HOUR,
+  distAt,
+  enGruta,
+  expWeather,
+  gameTime,
+  unidos,
+} from '../core/expedition';
 import type { BossFight, Expedition, GameState, Heading, Hero } from '../core/model';
 import type { MarchNow } from '../world/visor/marcha';
 import { stripFoes } from '../world/tripStrip';
@@ -145,8 +153,11 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
     },
     sim: fightLine?.fight?.sim?.setup,
     ...(vista ? (fightLine.won ? { cheer: true } : { fightU: 1 }) : { fightU: parteDeHora(s, e) }),
-    // La pelea al entrar en una cueva, dentro (con Beta, T3.4).
-    ...(fightLine && e.hours === fightLine.h && grutaDe(fightLine.fight) ? { lugar: 'gruta' } : {}),
+    // La pelea al entrar en una cueva, dentro (con Beta, T3.4); también mientras se decide si jugarla.
+    ...((fightLine && e.hours === fightLine.h && grutaDe(fightLine.fight)) ||
+    (isBeta() && hod < EXP_CAMP && enGruta(e.pending?.tras))
+      ? { lugar: 'gruta' }
+      : {}),
     wild: wildAt(distAt(e)),
     last: recent?.k,
     hour: visorHour(s),

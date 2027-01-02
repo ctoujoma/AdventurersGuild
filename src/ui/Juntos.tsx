@@ -25,6 +25,7 @@ import {
   minRations,
   potionsMax,
   unidos,
+  sucesoMsg,
 } from '../core/expedition';
 import type { Actitud, BossFight, Compartida, GameState, Heading } from '../core/model';
 import { Marca, type Jugador } from './UnidoCamino';
@@ -35,7 +36,7 @@ import { palomarDe } from '../core/palomar';
 import { amigos, type Amigo } from '../platform/amigos';
 import { compartidas, type Mia } from '../platform/compartidas';
 import { tardes } from '../platform/tardes';
-import { msg, t } from '../textos';
+import { t } from '../textos';
 import { nidoDe } from '../world/rooms/palomar/nidos';
 import type { Go } from './alerts';
 import { Bloque } from './Bloque';
@@ -1375,7 +1376,7 @@ export function useJuntos({
       toast(
         t('compartida.aviso.decide', {
           con,
-          que: msg(`expediciones.sucesos.${e.pending.kind}.titulo`),
+          que: sucesoMsg(e.pending),
         }),
         go,
       );

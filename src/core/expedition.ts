@@ -812,7 +812,11 @@ function find(e: Expedition, rng: Rng, dist: number, who: Hero): void {
 }
 
 /** Si la pelea que sale de ese suceso es dentro de una cueva. */
-const enGruta = (de: ExpChoice['tras']): boolean => de === 'cueva' || de === 'nido';
+export const enGruta = (de: ExpChoice['tras']): boolean => de === 'cueva' || de === 'nido';
+
+/** Cómo se llama lo que espera («pelea en el camino»; en una cueva, «pelea en la cueva»). */
+export const sucesoMsg = (p: Pick<ExpChoice, 'kind' | 'tras'>) =>
+  msg(`expediciones.sucesos.${p.kind}.titulo${enGruta(p.tras) ? '_cueva' : ''}`);
 
 /** Una pelea por el camino contra lo que salga en ese rumbo. */
 function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEvent[]): void {
@@ -1317,15 +1321,8 @@ export function eligen(s: GameState, e: Expedition): string {
         return e.rations < e.heroIds.length * 3 ? 1 : 0;
       case 'santuario.ofrenda':
         return van.some((h) => hpOf(h) < HP_LIGHT) ? 0.9 : 0;
-      // (Acaban en pelea seguro.)
-      case 'nido.entrar':
-        return expFightChance(s, e, 1.1);
-      case 'oso.plantar':
-        return expFightChance(s, e, 1.2);
-      case 'ruinas.forzar':
-        return expFightChance(s, e, 1.3);
       default:
-        return optionChance(s, e, o);
+        return o.pelea ? expFightChance(s, e, o.pelea) : optionChance(s, e, o);
     }
   };
   const [o, p] = EXP_EVENTS_DEF[k].options
@@ -1484,10 +1481,7 @@ export function optionRisk(
 ): { level: 0 | 1 | 2 | 3; sharp: boolean } {
   const kind = e.pending?.kind ?? 'cofre';
   const o = EXP_EVENTS_DEF[kind].options.find((x) => x.id === id)!;
-  const fights =
-    (FIGHT_EVENTS.includes(kind) && (id === 'pelear' || id === 'solos')) ||
-    (kind === 'oso' && id === 'plantar') ||
-    (kind === 'ruinas' && id === 'forzar');
+  const fights = !!o.pelea || (FIGHT_EVENTS.includes(kind) && (id === 'pelear' || id === 'solos'));
   const p = fights
     ? expFightChance(
         s,
@@ -1496,9 +1490,7 @@ export function optionRisk(
           ? guardianMult(e.pending?.foe ?? 0, e.pending?.vuelta)
           : kind === 'jefe'
             ? EXP_BOSS_MULT
-            : kind === 'emboscada' || kind === 'pelea'
-              ? (e.pending?.mult ?? 1)
-              : 1.2,
+            : (o.pelea ?? e.pending?.mult ?? 1),
       )
     : optionChance(s, e, o);
   // Con niebla, polvo o tormenta, la pista se ve peor (como sin sala ni explorador).
@@ -1631,7 +1623,7 @@ function decide(
   // Nadie en pie: el suceso se pierde, pero queda en el diario.
   if (!who) {
     line(e, 'suceso', 'expediciones.diario.nadie', {
-      que: msg(`expediciones.sucesos.${k}.titulo`),
+      que: sucesoMsg({ kind: k, tras }),
     });
     return;
   }
@@ -1764,7 +1756,7 @@ function decide(
     }
     case 'oso.plantar': {
       say('bien');
-      pelean('oso', 2, 1.2, false);
+      pelean('oso', 2, o.pelea!, false);
       return;
     }
     case 'oso.rodear': {
@@ -1789,7 +1781,7 @@ function decide(
     }
     case 'nido.entrar':
       say('bien');
-      pelean('nido', expCueva(e.heading), 1.1, false);
+      pelean('nido', expCueva(e.heading), o.pelea!, false);
       return;
     case 'cueva.cuidado':
       return ok ? say('bien', { que: loot(e, rng, dist, 1.5) }) : say('mal');
@@ -1810,7 +1802,7 @@ function decide(
     }
     case 'ruinas.forzar': {
       say('bien');
-      pelean('ruinas', 0, 1.3);
+      pelean('ruinas', 0, o.pelea!);
       return;
     }
     case 'jefe.pelear':
