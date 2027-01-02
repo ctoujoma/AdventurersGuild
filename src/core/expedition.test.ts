@@ -22,6 +22,7 @@ import {
   HOUR,
   expWeather,
   stepExpeditions,
+  sucesoMsg,
   battleSetup,
   guardianMult,
   guardianTormenta,
@@ -350,6 +351,7 @@ describe('expediciones: el mapa (parajes, fardos y récords)', () => {
       expect(s.expeditions![0]!.pending).toMatchObject({ kind: 'pelea', tras: 'nido', foe: 6 });
       // Al decidir si se juega, la escena ya está dentro.
       expect(marchNow(s, s.expeditions![0]!)).toMatchObject({ mode: 'wait', lugar: 'gruta' });
+      expect(tx(sucesoMsg(s.expeditions![0]!.pending!))).toBe('pelea en la cueva');
       s = reduce(s, { type: 'expChoose', id: e.id, option: 'solos' });
       const log = s.expeditions![0]?.log ?? [];
       const f = log.find((l) => l.fight)?.fight;

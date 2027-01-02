@@ -28,8 +28,8 @@ import { bandParams, capBand } from '../../data/raids';
 import { THREAT_STEPS, threatTrend } from '../../core/events';
 import { Portrait } from '../Portrait';
 import { heroFrame, lookOf, marksOf } from '../view';
-import { msg, t, tx } from '../../textos';
-import { distAt, expSlots, expeditionsOpen } from '../../core/expedition';
+import { t, tx } from '../../textos';
+import { distAt, expSlots, expeditionsOpen, sucesoMsg } from '../../core/expedition';
 import { clientLabel } from '../../data/quests';
 import { ExpeditionMap } from '../ExpeditionMap';
 import { useWide } from '../useWide';
@@ -1501,7 +1501,7 @@ export function MapPanel({
                           <span class="row-sub">
                             {e.pending
                               ? t('expediciones.mappanel.espera_quedan', {
-                                  que: msg(`expediciones.sucesos.${e.pending.kind}.titulo`),
+                                  que: sucesoMsg(e.pending),
                                   horas: Math.max(1, Math.ceil(e.pending.until - e.hours)),
                                 })
                               : t('expediciones.mappanel.estado', {

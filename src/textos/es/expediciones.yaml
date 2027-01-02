@@ -529,6 +529,9 @@ sucesos:
   pelea:
     titulo: "pelea en el camino"
     texto: "Les cortan el paso: {enemigos}."
+    # Dentro de una cueva (`uno`: «una manada», en singular).
+    titulo_cueva: "pelea en la cueva"
+    texto_cueva: "Dentro les {uno, select, si {espera} other {esperan}} {enemigos}."
     pelear:
       nombre: "Jugar"
       bien: "Van a por {enemigos}."

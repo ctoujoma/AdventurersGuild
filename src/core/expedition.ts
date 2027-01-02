@@ -811,6 +811,10 @@ function find(e: Expedition, rng: Rng, dist: number, who: Hero): void {
 /** Si la pelea que sale de ese suceso es dentro de una cueva. */
 export const enGruta = (de: ExpChoice['tras']): boolean => de === 'cueva' || de === 'nido';
 
+/** Cómo se llama lo que espera («pelea en el camino»; en una cueva, «pelea en la cueva»). */
+export const sucesoMsg = (p: Pick<ExpChoice, 'kind' | 'tras'>) =>
+  msg(`expediciones.sucesos.${p.kind}.titulo${enGruta(p.tras) ? '_cueva' : ''}`);
+
 /** Una pelea por el camino contra lo que salga en ese rumbo. */
 function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEvent[]): void {
   // Uno de los grandes del rumbo (puede haber varios: usuario, 29 de noviembre) o de los demás.
@@ -1565,7 +1569,7 @@ function decide(
   // Nadie en pie: el suceso se pierde, pero queda en el diario.
   if (!who) {
     line(e, 'suceso', 'expediciones.diario.nadie', {
-      que: msg(`expediciones.sucesos.${k}.titulo`),
+      que: sucesoMsg({ kind: k, tras }),
     });
     return;
   }
