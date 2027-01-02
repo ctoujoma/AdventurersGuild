@@ -34,6 +34,8 @@ export interface ExpOption {
   safe?: boolean;
   /** Lo difícil que es de por sí (se suma a la lejanía). */
   hard?: number;
+  /** Si al elegirla hay pelea segura, lo fuerte que es (la pelea y el riesgo que se avisa). */
+  pelea?: number;
 }
 
 export interface ExpEventDef {
@@ -90,7 +92,7 @@ export const EXP_EVENTS: Record<ExpEvent, ExpEventDef> = {
     weight: 2,
     headings: ['bosque', 'sierra'],
     options: [
-      { id: 'plantar', cls: 'guerrero' },
+      { id: 'plantar', cls: 'guerrero', pelea: 1.2 },
       { id: 'rodear', cls: 'explorador', attr: 'D', hard: -3 },
       { id: 'retroceder', safe: true },
     ],
@@ -112,7 +114,10 @@ export const EXP_EVENTS: Record<ExpEvent, ExpEventDef> = {
     site: true,
     from: 1,
     weight: 2,
-    options: [{ id: 'entrar' }, { id: 'seguir', safe: true }],
+    options: [
+      { id: 'entrar', pelea: 1.1 },
+      { id: 'seguir', safe: true },
+    ],
   },
   torre: {
     site: true,
@@ -130,7 +135,7 @@ export const EXP_EVENTS: Record<ExpEvent, ExpEventDef> = {
     weight: 1.5,
     options: [
       { id: 'runas', cls: 'mago', attr: 'M', hard: -1 },
-      { id: 'forzar', cls: 'guerrero', attr: 'F', hard: 2 },
+      { id: 'forzar', cls: 'guerrero', attr: 'F', hard: 2, pelea: 1.3 },
       { id: 'seguir', safe: true },
     ],
   },

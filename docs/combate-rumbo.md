@@ -1137,8 +1137,10 @@ la tabla):
   grupo (dos, lejos) que salta a por los de atrás; los normales siguen, con su color por sitio (el ceniciento en la sierra,
   la verdosa en las marismas).
   **Arreglos de las cuevas** (1 ene, usuario; en la rama, sin PR): a la carta de la cueva con murciélagos le faltaba el nombre
-  de la placa (se descolocaba) y decía «seguro» fuera como fuera la pelea; al decidir si se juega, la escena y el recuadro
-  ya están dentro de la gruta (`enGruta`). Sin decidir: esa carta aún dice «Pelea en el camino» y «Les cortan el paso».
+  de la placa (se descolocaba) y decía «seguro» fuera como fuera la pelea (ahora el riesgo y la pelea sacan la fuerza del mismo sitio, `ExpOption.pelea`; las
+  ruinas avisaban de algo menos); al decidir si se juega, la escena y el recuadro
+  ya están dentro de la gruta (`enGruta`). Sin decidir: esa carta aún dice «Pelea en el camino» y «Les cortan el paso»; y el riesgo que se avisa se pasa de duro con los guardianes
+  (dice 55 % y se gana el 82) y con gente unida por el camino, que no se cuenta (55 y 91; muestras pequeñas).
   **Cuevas** (31 dic, usuario; #512): una cada 7 días de marcha (antes, 13–15) en los cuatro rumbos, de dos tipos:
   la de siempre (con tirada; si sale mal, murciélagos o, en el bosque y la sierra, sus lobos) y la de los murciélagos
   (`nido`: pelea segura y mejor botín, `EXP_NIDO_LOOT`). Textos del `nido`, por aprobar.
