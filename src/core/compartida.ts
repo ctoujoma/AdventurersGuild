@@ -18,6 +18,7 @@ import {
   chooseOption,
   conUnidos,
   drinkPotion,
+  eligenYa,
   keepOn,
   optionIssue,
   stepExpeditions,
@@ -30,6 +31,7 @@ import { hpOf, setHp } from './health';
 import { botin } from './hilos';
 import type { Material, Mats } from './materials';
 import type {
+  Actitud,
   ChipKind,
   Compartida,
   DawnEvent,
@@ -65,7 +67,15 @@ export interface Aporta {
   /** Lo que pone de su despensa. (Un juego de antes no lo dice: las mismas por cabeza para todos.) */
   raciones?: number;
   pociones?: number;
+  /** Cómo quiere que elijan si no vota nadie. */
+  actitud?: Actitud;
 }
+
+/** Las actitudes, de más a menos. */
+export const ACTITUDES: readonly Actitud[] = ['arriesga', 'medias', 'cauto'];
+/** Por puesto, las de los que han marcado una. */
+const marcadas = (xs: readonly (Actitud | undefined)[]): Record<string, Actitud> =>
+  Object.fromEntries(xs.flatMap((a, i) => (a && ACTITUDES.includes(a) ? [[i, a]] : [])));
 
 /** El viaje, como se guarda. Los héroes de cada uno llevan delante su puesto («0.h12»). */
 export interface Viaje {
@@ -117,7 +127,7 @@ const viajero = (h: Hero): Hero => {
 export const aporta = (
   s: GameState,
   ids: readonly string[],
-  lleva: Pick<Aporta, 'raciones' | 'pociones'> = {},
+  lleva: Pick<Aporta, 'raciones' | 'pociones' | 'actitud'> = {},
 ): Aporta => ({
   heroes: s.heroes.filter((h) => ids.includes(h.id)).map(viajero),
   fac: s.fac,
@@ -169,6 +179,7 @@ export function sale(id: string, heading: Heading, racion: number, xs: readonly 
     won: 0,
     lost: 0,
     juntos: true,
+    ...(xs.some((x) => x.actitud) ? { actitudes: marcadas(xs.map((x) => x.actitud)) } : {}),
   };
   e.log.push({
     h: 0,
@@ -226,6 +237,7 @@ export function leeViaje(texto: string): Viaje | null {
     if (![e.hours, e.rations, e.bag?.gold, v.uid].every(Number.isFinite) || !e.bag.mats)
       return null;
     if (e.pending && !Object.hasOwn(EXP_EVENTS, e.pending.kind)) return null;
+    if (e.actitudes) e.actitudes = marcadas(Array.from({ length: 4 }, (_, i) => e.actitudes![i]));
     return v as Viaje;
   } catch {
     return null;
@@ -237,8 +249,10 @@ export function leeAporta(texto: string): Aporta | null {
     const x = JSON.parse(texto) as Partial<Aporta> | null;
     if (!x?.fac || !Array.isArray(x.heroes) || !x.heroes.length || !x.heroes.every(esHeroe))
       return null;
+    const { actitud, ...resto } = x as Aporta;
     return {
-      ...(x as Aporta),
+      ...resto,
+      ...(ACTITUDES.includes(actitud!) ? { actitud } : {}),
       mapas: Number(x.mapas) || 0,
       ...(x.raciones === undefined ? {} : { raciones: num(x.raciones, RACIONES.max) }),
       ...(x.pociones === undefined ? {} : { pociones: num(x.pociones, 99) }),
@@ -343,13 +357,15 @@ export interface Avance {
 
 /**
  * Pone el viaje al día hasta `seg` y resuelve lo que ya esté votado. `aqui`: los que están jugando; con el voto de
- * todos ellos basta. Si se acaba el plazo, vale lo que haya; sin ningún voto, eligen ellos con prudencia.
+ * todos ellos basta. Si se acaba el plazo, vale lo que haya; sin ningún voto, eligen ellos (`eligen`).
+ * `nadie`: hasta entonces (s de viaje) no había nadie jugando: no se paran a esperar votos.
  */
 export function avanza(
   v0: Viaje,
   seg: number,
   vs: readonly Votacion[] = [],
   aqui: readonly string[] = [],
+  nadie = 0,
 ): Avance {
   const meta = Math.floor(seg / HOUR);
   const nada = { v: v0, cierra: [], news: [] };
@@ -387,7 +403,9 @@ export function avanza(
   suceso(false);
   vuelta(Math.min(seg, (e.hours + 1) * HOUR));
   while (e.hours < meta && !e.llego) {
-    if (e.pending && e.hours + 1 >= e.pending.until) suceso(true);
+    const solos = (e.hours + 1) * HOUR <= nadie;
+    if (e.pending && (solos || e.hours + 1 >= e.pending.until)) suceso(true);
+    if (solos) eligenYa(s, e);
     const r = stepExpeditions(s, (e.hours + 1) * HOUR);
     news.push(...r.news);
     toca = true;
@@ -405,6 +423,12 @@ export function avanza(
 export function bebe(v: Viaje, heroId: string): Viaje | null {
   const s = comoPartida(structuredClone(v), v.e.hours * HOUR);
   return drinkPotion(s, heroId, v.e.id) ? deVuelta(v, s) : null;
+}
+
+/** El de ese puesto marca una actitud. Null si ya era esa, o ya están en casa. */
+export function marcaActitud(v: Viaje, puesto: number, a: Actitud): Viaje | null {
+  if (v.e.llego || v.e.actitudes?.[puesto] === a) return null;
+  return { ...v, e: { ...v.e, actitudes: { ...v.e.actitudes, [puesto]: a } } };
 }
 
 /** Los días de viaje que lleva (el primero, 1). */

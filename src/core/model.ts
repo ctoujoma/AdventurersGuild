@@ -461,6 +461,9 @@ export interface ExpBundle {
 /** Por qué dieron la vuelta. */
 export type ExpTurn = 'raciones' | 'jugador' | 'herido' | 'caidos' | 'hambre' | 'guardian';
 
+/** Cómo eligen los de una expedición cuando no hay nadie para decidir. */
+export type Actitud = 'arriesga' | 'medias' | 'cauto';
+
 /**
  * Una expedición (ver `core/expedition.ts`): sin destino, cada día más lejos. Corre por horas
  * desde `from` (segundos de juego desde el día 1); `hours` son las ya contadas.
@@ -530,6 +533,8 @@ export interface Expedition {
   potions?: number;
   /** Con héroes de varias tabernas (`core/compartida.ts`): pelean solos y las decisiones se votan. */
   juntos?: true;
+  /** En la de varios: lo que ha marcado cada taberna (por su puesto) para cuando no vote nadie. Manda la más marcada. */
+  actitudes?: Record<string, Actitud>;
   /** Y ya está en casa, a falta de que cada uno recoja lo suyo. */
   llego?: true;
 }

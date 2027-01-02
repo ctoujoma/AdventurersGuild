@@ -48,6 +48,16 @@ hoja:
   como_3: "Pueden volver heridos, pero nadie muere. Lo que traigan se reparte a partes iguales."
   como_4: "Lo que sobre de comida y pociones vuelve a cada uno según lo que puso."
   como_5: "Si alguien se os une por el camino, toca su retrato si lo quieres en tu gremio: al volver se sortea entre quienes lo quieran."
+  como_6: "Si no hay nadie en el juego, no se paran a esperar: eligen ellos, según la actitud que más hayáis marcado."
+# Cómo eligen si no vota nadie: cada uno marca una y manda la más marcada.
+actitud:
+  titulo: "Si no hay nadie para votar"
+  arriesga: "Arriesgar"
+  medias: "A medias"
+  cauto: "Prudencia"
+  arriesga_que: "Se atreven con todo, salga como salga."
+  medias_que: "Se atreven si lo ven bastante claro."
+  cauto_que: "Solo van a lo seguro, y esquivan a los jefes que no pueden ganar."
 # La mesa: cada uno pone lo suyo y lo ven los demás al momento.
 mesa:
   # {con}: quien invita.

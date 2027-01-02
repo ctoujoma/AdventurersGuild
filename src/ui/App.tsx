@@ -2131,7 +2131,12 @@ export function App() {
     if (scene.current) scene.current.oculta = oculta;
   }, [oculta]);
   // M9: la expedición que espera respuesta, con su globo sobre la puerta (el recibidor).
-  const askExp = game.expeditions?.find((x) => !!x.pending) ?? null;
+  const suya = game.expeditions?.find((x) => !!x.pending);
+  // (O una con amigos en la que aún no ha votado.)
+  const deJuntos = suya
+    ? undefined
+    : compartidas.de(game).find((m) => m.vista.va && !!m.viaje?.e.pending && esperaTuya(m));
+  const askExp = suya ?? deJuntos?.viaje?.e ?? null;
   const doorId = game.building.rooms.find((r) => r.type === 'recibidor')?.id;
   const waitMission = bossWait
     ? (game.missions.find((m) => m.id === bossWait && m.waiting) ?? null)
@@ -2970,13 +2975,15 @@ export function App() {
           </span>
         )}
         {bubble && <SpeechBubble bubble={bubble} scene={scene} />}
-        {!passing && !dawnOpen && !paying && !expId && askExp && doorId && (
+        {!passing && !dawnOpen && !paying && !expId && !juntos && askExp && doorId && (
           <ExpAskMark
             key={askExp.id}
             exp={askExp}
             room={doorId}
             scene={scene}
-            onOpen={() => goTo({ exp: askExp.id })}
+            onOpen={() =>
+              goTo(deJuntos ? { juntos: { que: 've', id: deJuntos.id } } : { exp: askExp.id })
+            }
           />
         )}
         {!passing &&

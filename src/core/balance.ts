@@ -1232,6 +1232,10 @@ export const EXP_NIDO_OBJETO = 0.4;
 /** Cuántos se les pueden unir por el camino, y cuánto baja la suerte de cruzarse con otro por cada uno que ya va. */
 export const EXP_UNIDOS = 2;
 export const EXP_OTRO_UNIDO = 0.35;
+/** En la de varios, si nadie vota: se atreven con lo que tenga al menos esta probabilidad de salir bien, según su actitud. */
+export const EXP_SE_ATREVEN = { arriesga: 0, medias: 0.75, cauto: 0.85 } as const;
+/** Los cautos esquivan a un jefe o a un guardián si no tienen al menos esta probabilidad de ganar. */
+export const EXP_CAUTO_PELEA = 0.6;
 /**
  * Las peleas van con el motor común (`core/combat.ts`): lo que pide la pelea en la escala de los
  * desafíos (la suma del grupo), por este ajuste (medido para que gane lo mismo que la tirada de

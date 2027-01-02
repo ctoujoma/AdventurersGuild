@@ -21,6 +21,7 @@ import {
   escribeViaje,
   leeAporta,
   leeViaje,
+  marcaActitud,
   sale,
   sortea,
   type Aporta,
@@ -28,7 +29,7 @@ import {
   type Viaje,
 } from '../core/compartida';
 import { HEADINGS, HOUR } from '../core/expedition';
-import type { Compartida, ExpLine, GameState, Heading } from '../core/model';
+import type { Actitud, Compartida, ExpLine, GameState, Heading } from '../core/model';
 import { hashString } from '../core/rng';
 import { t } from '../textos';
 import { amigos } from './amigos';
@@ -39,11 +40,13 @@ const GUARDA = 'jarro:compartidas';
 /** Lo que se espera a que ponga el viaje al día quien va antes, y a que conteste el puente (ms). */
 const TURNO = 6000;
 const ESPERA = 10_000;
+/** A tiempo real, si el viaje lleva este rato sin que nadie lo ponga al día, es que no había nadie jugando (ms). */
+const NADIE = 10 * 60_000;
 
 const enLista = (xs: string[]): string => t('general.lista', { xs });
 
-/** Lo que pone uno de su despensa. */
-export type Lleva = Required<Pick<Aporta, 'raciones' | 'pociones'>>;
+/** Lo que pone uno de su despensa (y la actitud que prefiere). */
+export type Lleva = Required<Pick<Aporta, 'raciones' | 'pociones'>> & Pick<Aporta, 'actitud'>;
 
 /** Una de las suyas (o una invitación). */
 export interface Mia {
@@ -90,6 +93,8 @@ export class Compartidas {
   /** Lo que se pone va en orden: nada llega después de decir que está listo. */
   private manda: Promise<unknown> = Promise.resolve();
   private readonly saliendo = new Set<string>();
+  /** La actitud que acaba de marcar en cada viaje, hasta que esté en él. */
+  private readonly marca = new Map<string, Actitud>();
   /** Los que se espera que estén en cada una, antes de salir. */
   private readonly pedidos = new Map<string, string[]>();
   private readonly oyentes = new Set<() => void>();
@@ -220,7 +225,9 @@ export class Compartidas {
         this.porque.delete(id);
         this.desdice.delete(id);
         this.entra.set(id, Date.now());
-        listos({ id, heading: rumbo as Heading, heroIds: [...ids], ...lleva, con: this.con(m) });
+        const { raciones, pociones } = lleva;
+        const con = this.con(m);
+        listos({ id, heading: rumbo as Heading, heroIds: [...ids], raciones, pociones, con });
       }
       const p = { n: ids.length, parte, partida: partidaDe(s) };
       return amigos.compartidas({ k: 'juntosPone', id, en, listo: !!listos, ...p });
@@ -236,12 +243,12 @@ export class Compartidas {
     const p = m.mesa[yo];
     if (!p) return;
     this.desdice.add(m.id);
-    const { raciones = 0, pociones = 0 } = p;
+    const { raciones = 0, pociones = 0, actitud } = p;
     void this.pone(
       s,
       m,
       p.heroes.map((h) => h.id),
-      { raciones, pociones },
+      { raciones, pociones, ...(actitud ? { actitud } : {}) },
     );
   }
 
@@ -273,6 +280,27 @@ export class Compartidas {
   /** Si quiere en su gremio a uno de los que se han unido por el camino. */
   quiere(m: Mia, heroe: string, si: boolean): void {
     amigos.compartidas({ k: 'juntosQuiere', id: m.id, en: m.vista.de, heroe, si });
+  }
+
+  /** La que ha marcado él para cuando no vote nadie, y marcarla (si otro está subiendo el viaje, se insiste). */
+  actitud(m: Mia): Actitud | undefined {
+    const puesto = m.vista.gente.findIndex((x) => x.id === amigos.id);
+    return this.marca.get(m.id) ?? m.viaje?.e.actitudes?.[puesto];
+  }
+  marcaActitud(m: Mia, a: Actitud): void {
+    this.marca.set(m.id, a);
+    this.tic();
+    this.avisa();
+  }
+  /** Lleva al viaje la que ha marcado. Dice si lo está subiendo. */
+  private subeMarca(d: Dentro): boolean {
+    const a = this.marca.get(d.id);
+    if (!a) return false;
+    const puesto = d.vista.gente.findIndex((x) => x.id === amigos.id);
+    const v = marcaActitud(d.viaje!, puesto, a);
+    if (v) void this.sube(d, v, []);
+    else this.marca.delete(d.id);
+    return !!v;
   }
 
   /** Algo que hace él en el viaje sin votar (dar una poción). */
@@ -444,6 +472,7 @@ export class Compartidas {
       const { viaje, vista } = d;
       if (!viaje || !vista.va || viaje.e.llego || d.rota) continue;
       if (d.sube && t - d.sube.t < ESPERA) continue;
+      if (this.subeMarca(d)) continue;
       const seg = this.seg(d);
       if (viaje.e.hours >= Math.floor(seg / HOUR) && !vista.votaciones.length) {
         delete d.falta;
@@ -452,7 +481,10 @@ export class Compartidas {
       const aqui = vista.gente.filter((x) => x.aqui && !x.fuera).map((x) => x.id);
       const orden = aqui.indexOf(amigos.id ?? '');
       if (orden < 0) continue;
-      const r = avanza(viaje, seg, vista.votaciones, aqui);
+      // Lo que pasó sin nadie delante no se para a esperar votos.
+      const atras = ((seg - (viaje.e.hours + 1) * HOUR) / LENTO) * 1000;
+      const nadie = !vista.vivo && atras > NADIE ? seg : 0;
+      const r = avanza(viaje, seg, vista.votaciones, aqui, nadie);
       if (r.v === viaje && !r.cierra.length) {
         delete d.falta;
         continue;

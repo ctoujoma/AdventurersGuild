@@ -34,6 +34,8 @@ import {
   EXP_UNLOCK,
   EXP_POTION_FIND,
   EXP_RAIN_SLOW,
+  EXP_CAUTO_PELEA,
+  EXP_SE_ATREVEN,
   EXP_SNOW_EAT,
   EXP_WEATHER_FROM,
   EXP_OTRO_UNIDO,
@@ -110,6 +112,7 @@ import { replayCombat } from './motor';
 import { engineNuevo } from './motor/beta';
 import { expeditionsOpen, gainMats, matsMsg, type Material, type Mats } from './materials';
 import type {
+  Actitud,
   ChipKind,
   DawnEvent,
   ExpChoice,
@@ -663,7 +666,7 @@ function stepHour(s: GameState, e: Expedition, news: DawnEvent[]): void {
   if (e.pending) {
     e.idle = (e.idle ?? 0) + 1;
     if (hod === EXP_CAMP) camp(s, e, rng);
-    if (e.pending && e.hours >= e.pending.until) decide(s, e, safeOption(e.pending.kind), true);
+    if (e.pending && e.hours >= e.pending.until) decide(s, e, eligen(s, e), true);
     return;
   }
   const dist = distAt(e);
@@ -1282,6 +1285,57 @@ export const TERRAIN: Record<Heading, Terrain> = {
 export const safeOption = (k: ExpEvent) =>
   (EXP_EVENTS_DEF[k].options.find((o) => o.safe) ?? EXP_EVENTS_DEF[k].options.at(-1)!).id;
 
+/** La más marcada. Si empatan, o no ha marcado nadie, a medias. */
+export function actitudDe(xs: readonly Actitud[]): Actitud {
+  const n = (a: Actitud) => xs.filter((x) => x === a).length;
+  const [uno, dos] = (['arriesga', 'medias', 'cauto'] as const)
+    .map((a) => [a, n(a)] as const)
+    .sort((a, b) => b[1] - a[1]);
+  return uno![1] > dos![1] ? uno![0] : 'medias';
+}
+
+/**
+ * Lo que eligen ellos si nadie dice nada. En la de varios, donde muchas veces no hay nadie para votar, no pasan de
+ * largo: hacen lo que tenga más opciones de salir bien, si les basta para su `actitud`. Con alguno grave, solo lo
+ * seguro (menos si se arriesgan siempre). Vender lo que llevan, nunca.
+ */
+export function eligen(s: GameState, e: Expedition): string {
+  const k = e.pending!.kind;
+  const safe = safeOption(k);
+  if (!e.juntos) return safe;
+  const actitud = actitudDe(Object.values(e.actitudes ?? {}));
+  if (FIGHT_EVENTS.includes(k)) {
+    if (actitud !== 'cauto' || (k !== 'jefe' && k !== 'guardian')) return safe;
+    const mult =
+      k === 'jefe' ? EXP_BOSS_MULT : guardianMult(e.pending!.foe ?? 0, e.pending!.vuelta);
+    return expFightChance(s, e, mult) < EXP_CAUTO_PELEA ? 'escapar' : safe;
+  }
+  const van = party(s, e);
+  const grave = actitud !== 'arriesga' && van.some((h) => hpOf(h) < HP_GRAVE);
+  const sale = (o: ExpOption): number => {
+    if (o.safe || optionIssue(s, e, o.id)) return 0;
+    switch (`${k}.${o.id}`) {
+      case 'mercader.vender':
+        return 0;
+      case 'mercader.comprar':
+        return e.rations < e.heroIds.length * 3 ? 1 : 0;
+      case 'santuario.ofrenda':
+        return van.some((h) => hpOf(h) < HP_LIGHT) ? 0.9 : 0;
+      default:
+        return o.pelea ? expFightChance(s, e, o.pelea) : optionChance(s, e, o);
+    }
+  };
+  const [o, p] = EXP_EVENTS_DEF[k].options
+    .map((x) => [x.id, sale(x)] as const)
+    .reduce((a, b) => (b[1] > a[1] ? b : a));
+  return p > 0 && p >= EXP_SE_ATREVEN[grave ? 'cauto' : actitud] ? o : safe;
+}
+
+/** No hay nadie para decirlo: eligen ya, sin esperar parados. */
+export function eligenYa(s: GameState, e: Expedition): void {
+  if (e.pending) decide(s, e, eligen(s, e), true);
+}
+
 /** Horas que faltan para acampar (el plazo de los sucesos que esperan «hasta la noche»). */
 function toCamp(e: Expedition): number {
   const hod = Math.floor(((e.from + e.hours * HOUR) % DAY_SECONDS) / HOUR);
@@ -1349,7 +1403,7 @@ function raise(
     ...(more.vuelta ? { vuelta: more.vuelta } : {}),
   };
   if (e.mute) {
-    decide(s, e, safeOption(kind), true);
+    decide(s, e, eligen(s, e), true);
     return;
   }
   // En la de varios las peleas van solas: una emboscada no espera a nadie.
@@ -1463,7 +1517,7 @@ export function muteExpedition(s: GameState, id: string, on: boolean): boolean {
   if (on) e.mute = true;
   else delete e.mute;
   // Al silenciar, lo que esperaba se decide ya, con prudencia.
-  if (on && e.pending) decide(s, e, safeOption(e.pending.kind), true);
+  if (on && e.pending) decide(s, e, eligen(s, e), true);
   return true;
 }
 
@@ -1580,7 +1634,8 @@ function decide(
   const p: Params = { heroe: who.name, sexo: who.sex };
   if (auto)
     line(e, 'eleccion', 'expediciones.diario.prudencia', {
-      guardian: FIGHT_EVENTS.includes(k),
+      guardian: FIGHT_EVENTS.includes(k) && option !== 'escapar',
+      juntos: !!e.juntos,
     });
   const say = (res: string, extra: Params = {}) =>
     line(

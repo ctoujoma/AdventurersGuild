@@ -55,7 +55,7 @@ diario:
   paraje_otra_vez: "{n, plural, one {Da} other {Dan}} con {que} que el gremio vio el día {dia} y dejó sin explorar."
   salida: "{grupo} {n, plural, one {sale} other {salen}} hacia {rumbo, select, bosque {el bosque} sierra {la sierra} marismas {las marismas} other {las ruinas}} con {raciones} raciones."
   # Al adentrarse (cada pocos días de lejanía): más peligro y mejor botín.
-  aviso: "{n, plural, one {Ya lleva} other {Ya llevan}} {dias} días adentro: {rumbo, select, bosque {el bosque} sierra {la sierra} marismas {las marismas} other {las ruinas}} se vuelve más salvaje. Más peligro, mejor botín."
+  aviso: "{n, plural, one {Ya lleva} other {Ya llevan}} {dias} días adentro: {rumbo, select, bosque {el bosque se vuelve} sierra {la sierra se vuelve} marismas {las marismas se vuelven} other {las ruinas se vuelven}} más salvaje{rumbo, select, bosque {} sierra {} other {s}}. Más peligro, mejor botín."
   raciones: "{heroe} caza algo para la olla: {n, plural, one {# ración más} other {# raciones más}}."
   oro: "{heroe} encuentra una bolsa con {oro} monedas."
   hallazgo: "{heroe} encuentra {que}."
@@ -65,7 +65,7 @@ diario:
   cura: "{mismo, select, si {{curandero} se cura sus propias heridas junto al fuego.} other {{curandero} venda las heridas de {heroe} junto al fuego.}}"
   hambre: "No hay raciones para todos: {quien} se {n, plural, one {acuesta} other {acuestan}} sin cenar."
   llegada: "{n, plural, one {Llega} other {Llegan}} a la taberna."
-  prudencia: "{guardian, select, si {Nadie dice nada: pelean por su cuenta.} other {Nadie dice nada: {n, plural, one {decide} other {deciden}} con prudencia.}}"
+  prudencia: "{guardian, select, si {Nadie dice nada: pelean por su cuenta.} other {{juntos, select, si {Nadie vota a tiempo: eligen ellos.} other {Nadie dice nada: {n, plural, one {decide} other {deciden}} con prudencia.}}}}"
   # Con Beta (T2.4): el gafe oculto se descubre tras su primera pelea.
   gafe: "Tanto golpe al aire no es casualidad: {heroe} es gafe. Ahora lo sabes."
   invitado_se_va: "{heroe} cae en la pelea y, en cuanto puede tenerse en pie, se despide: esto no es para {sexo, select, f {ella} other {él}}."
