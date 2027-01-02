@@ -27,12 +27,14 @@ import {
   sidesOf,
 } from '../../src/world/rooms/layout';
 import { NO_LOOK } from '../../src/world/rooms/salon';
-import { artMax } from '../../src/world/rooms/salas/index';
+import { ART, artMax } from '../../src/world/rooms/salas/index';
 import {
   BLIND,
   SILL,
   cellsOf,
+  takeWallActs,
   takeWallCloths,
+  type ActId,
   type Glow,
   type Thing,
 } from '../../src/world/rooms/salas/kit';
@@ -133,6 +135,8 @@ interface Pieza {
   sitio: Objeto['sitio'];
   z: number;
   luz?: Glow;
+  /** Con color lleva algo más detrás: lo que se corre su centro. */
+  mas?: { x: number; y: number };
 }
 type R = [x0: number, y0: number, x1: number, y1: number];
 interface Base {
@@ -148,6 +152,9 @@ interface Base {
   cosas: Thing[];
   /** Lo que la sala trae y se puede mover o guardar, con su sitio de siempre. */
   suyos: Map<string, Pieza & { x: number; y: number }>;
+  /** Lo que no se mueve, con lo que es (para enseñarlo), y lo que ocupa en la pared del fondo. */
+  fijas: Map<string, Pieza & { x: number; y: number; que: string }>;
+  ocupado: R[];
   sala: Room;
 }
 const bases = new Map<string, Base>();
@@ -172,11 +179,13 @@ function vano(room: Room, muro: Muro): { que: 'puerta' | 'ventana'; r: R } | nul
 }
 
 /**
- * Lo que se queda quieto: las lámparas de la sala y lo que la gente usa (camas, hogares, mesas de
+ * Lo que se queda quieto: lo que la gente usa (camas, hogares, mesas de
  * trabajo, máquinas de entrenar, estantes del almacén…).
  */
 function fijo(t: Thing, room: Room, iw: number): boolean {
   const { w, h } = t.img;
+  // Las lámparas del techo sí se mueven.
+  if (t.hang && t.light && !t.y) return false;
   if (t.hang || t.poi || t.act || t.box || t.y > 0 || w <= 2 || h < 5) return true;
   if (beds(room, iw).some((c) => Math.abs(c.x - t.x) < 1 && c.z === t.z)) return true;
   switch (room.type) {
@@ -195,6 +204,244 @@ function fijo(t: Thing, room: Room, iw: number): boolean {
     default:
       return false;
   }
+}
+
+const QUE: Partial<Record<ActId | NonNullable<Thing['poi']>, string>> = {
+  tablon: 'Tablón de encargos',
+  mapa: 'Mapa de la comarca',
+  equipo: 'Equipo del gremio',
+  candidatos: 'Lista de candidatos',
+  olla: 'Hogar de cocinar',
+  mesa: 'Mesa de trabajo',
+  fregar: 'Pila de fregar',
+  horno: 'Horno',
+  cuba: 'Cuba',
+  barril: 'Barril de la barra',
+  caldera: 'Caldera',
+  fuelle: 'Fragua',
+  yunque: 'Yunque',
+  artesa: 'Artesa de templar',
+  banco: 'Banco de trabajo',
+  corte: 'Mesa de cortar',
+  maniqui: 'Maniquí',
+  tinte: 'Tina de tinte',
+  caldero: 'Caldero',
+  alambique: 'Alambique',
+  atril: 'Atril del alquimista',
+  caballete: 'Caballete',
+  botes: 'Botes de pintura',
+  warm: 'Chimenea',
+  pray: 'Altar',
+  read: 'Libros',
+  probador: 'Espejo de probarse',
+};
+/** Cómo se llama algo fijo, para enseñarlo. */
+function queEs(t: Thing, room: Room, iw: number): string {
+  const q = QUE[t.act ?? t.poi ?? 'fuera'];
+  if (q) return q;
+  if (beds(room, iw).some((c) => Math.abs(c.x - t.x) < 1 && c.z === t.z)) return 'Cama';
+  const { w } = t.img;
+  if (room.type === 'almacen') return 'Estante del almacén';
+  if (room.type === 'tesoro') return 'Montón de oro';
+  if (room.type === 'armas' || room.type === 'tiro') return 'Puesto de entrenar';
+  if (w === 11 && (room.type === 'salon' || room.type === 'recibidor')) return 'Taburete';
+  if (room.type === 'salon') return 'Mesa o mostrador';
+  return t.box ? 'Hogar de obra' : 'Mueble de la sala';
+}
+
+/**
+ * Lo que cada sala pinta en su pared del fondo (estantes, cornamentas, hierbas, candelabros…), recortado
+ * del dibujo del juego sin tocarlo: lo que la sala pega de una pieza y, aparte, lo que pinta a mano
+ * (lo que cambia entre la pared vacía y la pintada, trozo a trozo). Se busca una vez por sala y nivel,
+ * con el color de la casa, para que con otro color sean las mismas piezas.
+ */
+interface Recorte {
+  /** En la pared del fondo, en sus píxeles. */
+  caja: [x: number, y: number, w: number, h: number];
+  /** Qué piezas pegadas y qué píxeles lleva. */
+  pegas: number[];
+  px: number[];
+  /** Si no se mueve, qué es. */
+  fijo?: string;
+}
+interface Pegado {
+  img: PixelBuffer;
+  x: number;
+  y: number;
+}
+/** Pinta la pared del fondo anotando lo que se pega; `va` dice si además se queda pegado. */
+function conPegas(room: Room, iw: number, va: (n: number) => boolean, quita: readonly number[]) {
+  const pegado: Pegado[] = [];
+  const bw = Math.round(iw * BACK);
+  const bh = Math.round(ROOM_H * BACK);
+  const pega = PixelBuffer.prototype.blit;
+  let antes: PixelBuffer | undefined;
+  let hecha: PixelBuffer | undefined;
+  const apunta = (f: () => PixelBuffer | void) => {
+    PixelBuffer.prototype.blit = function (src, x, y, flip) {
+      if (this.w !== bw || this.h !== bh) return pega.call(this, src, x, y, flip);
+      if (va(pegado.length)) pega.call(this, src, x, y, flip);
+      pegado.push({ img: flip ? alReves(src) : src, x: x | 0, y: y | 0 });
+    };
+    try {
+      return f();
+    } finally {
+      PixelBuffer.prototype.blit = pega;
+    }
+  };
+  const art = ART[room.type];
+  const pared = art?.wall
+    ? backWall(room, iw, ROOM_H, LOOK, {
+        ...art,
+        wall(b, ...resto) {
+          antes = b.clone();
+          apunta(() => art.wall!(b, ...resto));
+          hecha = b.clone();
+          for (const i of quita) b.data[i] = antes.data[i]!;
+        },
+      })
+    : // El salón no va aparte: solo lo que pega.
+      (apunta(() => backWall(room, iw, ROOM_H, LOOK)) as PixelBuffer);
+  return { pared, pegado, antes, hecha, bw, bh };
+}
+type Trozo = Pick<Recorte, 'caja' | 'px'>;
+/** Lo que cambia de la pared vacía a la pintada, en trozos sueltos. */
+function cambios(antes: PixelBuffer, hecha: PixelBuffer): Trozo[] {
+  const { w: bw, h: bh } = antes;
+  const m = new Uint8Array(bw * bh);
+  for (let i = 0; i < m.length; i++) m[i] = antes.data[i] !== hecha.data[i] ? 1 : 0;
+  const trozos: Trozo[] = [];
+  for (let i = 0; i < m.length; i++) {
+    if (m[i] !== 1) continue;
+    const pila = [i];
+    const px: number[] = [];
+    let [x0, y0, x1, y1] = [bw, bh, 0, 0];
+    m[i] = 2;
+    while (pila.length) {
+      const j = pila.pop()!;
+      const x = j % bw;
+      const y = Math.floor(j / bw);
+      px.push(j);
+      [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+      for (let v = Math.max(0, y - 1); v <= Math.min(bh - 1, y + 1); v++)
+        for (let u = Math.max(0, x - 1); u <= Math.min(bw - 1, x + 1); u++)
+          if (m[v * bw + u] === 1) {
+            m[v * bw + u] = 2;
+            pila.push(v * bw + u);
+          }
+    }
+    const w = x1 - x0 + 1;
+    const h = y1 - y0 + 1;
+    // Lo enorme es obra (cortinajes, zócalos): se queda pintado.
+    if (h <= bh * 0.62 && w <= bw * 0.6) trozos.push({ caja: [x0, y0, w, h], px });
+  }
+  return trozos;
+}
+const recortes = new Map<string, Recorte[]>();
+function recorta(room: Room, iw: number): Recorte[] {
+  const clave = `${room.type},${room.level}`;
+  const ya = recortes.get(clave);
+  if (ya) return ya;
+  const limpio = { ...room, tint: undefined } as Room;
+  const { pegado, antes, hecha } = conPegas(limpio, iw, () => false, []);
+  const actos = takeWallActs();
+  const telas = takeWallCloths();
+  const out: Recorte[] = pegado.map(({ img, x, y }, i) => ({
+    caja: [x, y, img.w, img.h],
+    pegas: [i],
+    px: [],
+  }));
+  const dentro = (a: Recorte['caja'], b: Recorte['caja']) =>
+    (Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) *
+      Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]))) /
+    (a[2] * a[3]);
+  const une = (a: Recorte, b: Recorte) => {
+    const x = Math.min(a.caja[0], b.caja[0]);
+    const y = Math.min(a.caja[1], b.caja[1]);
+    a.caja = [
+      x,
+      y,
+      Math.max(a.caja[0] + a.caja[2], b.caja[0] + b.caja[2]) - x,
+      Math.max(a.caja[1] + a.caja[3], b.caja[1] + b.caja[3]) - y,
+    ];
+    a.pegas.push(...b.pegas);
+    a.px.push(...b.px);
+  };
+  if (antes && hecha) {
+    const trozos = cambios(antes, hecha).map((t) => {
+      const n = t.caja[2] * t.caja[3];
+      return { ...t, pegas: [] as number[], chico: n < 90, menudo: n < 30 };
+    });
+    // Los trozos sueltos de una misma cosa, juntos (tiras de muestras, el arco y su carcaj…).
+    const lejos = (a: Recorte['caja'], b: Recorte['caja']) =>
+      Math.max(a[0] - b[0] - b[2], b[0] - a[0] - a[2], a[1] - b[1] - b[3], b[1] - a[1] - a[3]);
+    for (let i = 0; i < trozos.length; i++)
+      for (let j = i + 1; j < trozos.length; j++) {
+        const a = trozos[i]!;
+        const b = trozos[j]!;
+        if (lejos(a.caja, b.caja) > 3 || !((a.chico && b.chico) || a.menudo || b.menudo)) continue;
+        une(a, b);
+        a.menudo &&= b.menudo;
+        trozos.splice(j, 1);
+        j = i;
+      }
+    for (const t of trozos) {
+      const d = out.find((o) => dentro(t.caja, o.caja) > 0.6);
+      if (d) une(d, t);
+      else if (t.px.length > 8) out.push({ caja: t.caja, pegas: [], px: t.px });
+    }
+  }
+  for (const o of out) {
+    const [, , w, h] = o.caja;
+    const acto = actos.find((a) => dentro(o.caja, [a.x, a.y, a.w, a.h]) > 0.5);
+    if (acto) o.fijo = QUE[acto.act] ?? 'Se toca';
+    else if (room.type === 'almacen') o.fijo = 'Estantes del almacén';
+    else if (room.type === 'salon' && w >= 44) o.fijo = 'Alacena de la barra';
+    else if (room.type === 'tesoro' && h >= 30) o.fijo = 'Cámara acorazada';
+    else if (
+      telas.some((t) => t.board && dentro(o.caja, [t.x, t.y, t.img.w, t.img.h]) > 0.8) &&
+      room.type === 'tiro'
+    )
+      o.fijo = 'Diana';
+  }
+  recortes.set(clave, out);
+  return out;
+}
+/** La pared del fondo sin lo que se mueve, y cada cosa suya en un dibujo aparte. */
+function paredDe(room: Room, iw: number) {
+  let cortes = recorta(room, iw);
+  // Con color, algunas cosas llevan detrás un paño que sin él no está: va con ellas.
+  if ((room as { tint?: TintId }).tint) {
+    const { antes, hecha } = conPegas(room, iw, () => false, []);
+    takeWallCloths();
+    if (antes && hecha) {
+      const de = new Map<number, number>();
+      cortes.forEach((c, k) => c.px.forEach((i) => de.set(i, k)));
+      const nuevos = [...cortes];
+      for (const t of cambios(antes, hecha)) {
+        const suyos = new Set(t.px.flatMap((i) => de.get(i) ?? []));
+        const [k] = suyos;
+        if (k === undefined || suyos.size > 1 || t.px.length <= cortes[k]!.px.length) continue;
+        nuevos[k] = { ...cortes[k]!, ...t };
+      }
+      cortes = nuevos;
+    }
+  }
+  const casa = recorta(room, iw);
+  const sueltas = new Set(cortes.flatMap((c) => (c.fijo ? [] : c.pegas)));
+  const quita = cortes.flatMap((c) => (c.fijo ? [] : c.px));
+  const { pared, pegado, hecha, bw } = conPegas(room, iw, (n) => !sueltas.has(n), quita);
+  const piezas = cortes.map((c, k) => {
+    const [x, y, w, h] = c.caja;
+    const img = new PixelBuffer(w, h);
+    for (const n of c.pegas) img.blit(pegado[n]!.img, pegado[n]!.x - x, pegado[n]!.y - y);
+    for (const i of c.px) img.data[(Math.floor(i / bw) - y) * w + (i % bw) - x] = hecha!.data[i]!;
+    // Cuánto se corre su centro y su base respecto a la pieza sin color.
+    const [u, v, a, b] = casa[k]!.caja;
+    const mas = { x: (x + w / 2 - u - a / 2) / BACK, y: (v + b - y - h) / BACK };
+    return { img, x, y, mas, fijo: c.fijo };
+  });
+  return { pared, piezas, telas: takeWallCloths() };
 }
 
 function base(
@@ -229,19 +476,45 @@ function base(
     }
   };
   const suyos: Base['suyos'] = new Map();
-  const wall = obra((r) => {
-    const b = backWall(r, iw, ROOM_H, LOOK);
-    takeWallCloths().forEach((c, k) => {
-      if (!c.board)
-        suyos.set(`t${k}`, {
-          img: c.img,
-          sitio: 'pared',
-          z: FONDO.pared,
-          x: (c.x + c.img.w / 2) / BACK,
-          y: ROOM_H - (c.y + c.img.h) / BACK,
-        });
+  const fijas: Base['fijas'] = new Map();
+  const ocupado: R[] = [];
+  const { pared: wall, piezas, telas } = obra((r) => paredDe(r, iw));
+  const enPared = (img: PixelBuffer, x: number, y: number) => {
+    const w = img.w / BACK;
+    return {
+      img,
+      sitio: 'pared' as const,
+      z: FONDO.pared,
+      // Lo que asomaba por la esquina, entero.
+      x: Math.max(w / 2, Math.min(iw - w / 2, (x + img.w / 2) / BACK)),
+      y: ROOM_H - (y + img.h) / BACK,
+    };
+  };
+  telas.forEach((c, k) => {
+    if (!c.board) suyos.set(`t${k}`, enPared(c.img, c.x, c.y));
+  });
+  // Las velas pintadas en la pared dan luz: va con ellas.
+  const velas = furnish(room, iw, LOOK).filter((t) => t.light && t.img.w === 1 && t.img.h === 1);
+  const conVela = new Set<string>();
+  const sitioDe = (t: Thing) => `${t.x},${t.y}`;
+  piezas.forEach(({ img, x, y, mas, fijo: que }, k) => {
+    const p = { ...enPared(img, x, y), mas };
+    if (que) {
+      fijas.set(`p${k}`, { ...p, que });
+      ocupado.push([p.x - img.w / BACK / 2, p.y, p.x + img.w / BACK / 2, p.y + img.h / BACK]);
+      return;
+    }
+    const suyas = velas.filter((t) => {
+      const u = t.x * BACK - x;
+      const v = (ROOM_H - t.y) * BACK - y;
+      return u > -3 && v > -3 && u < img.w + 3 && v < img.h + 3;
     });
-    return b;
+    suyas.forEach((t) => conVela.add(sitioDe(t)));
+    const v = suyas[0];
+    suyos.set(`p${k}`, {
+      ...p,
+      ...(v ? { luz: { ...v.light!, dy: Math.round((v.y - p.y) * BACK) } } : {}),
+    });
   });
   const lado = (muro: Muro) => {
     const v = vano(room, muro)?.que;
@@ -286,18 +559,17 @@ function base(
     }
   const cosas: Thing[] = [];
   furnish(room, iw, LOOK).forEach((t, k) => {
-    if (fijo(t, room, iw)) cosas.push(t);
-    else
-      suyos.set(`m${k}`, {
-        img: t.img,
-        sitio: t.z < 24 ? 'delante' : 'fondo',
-        z: t.z,
-        luz: t.light,
-        x: t.x,
-        y: 0,
-      });
+    const p = { img: t.img, z: t.z, luz: t.light, x: t.x };
+    if (fijo(t, room, iw)) {
+      if (conVela.has(sitioDe(t)) && t.img.w === 1) return;
+      cosas.push(t);
+      if (t.img.w > 2 && t.img.h >= 5 && !t.hang)
+        fijas.set(`f${k}`, { ...p, sitio: 'fondo', y: t.y, que: queEs(t, room, iw) });
+    } else if (t.hang) suyos.set(`l${k}`, { ...p, sitio: 'techo', y: 0 });
+    else if (t.z < 24) suyos.set(`d${k}`, { ...p, sitio: 'delante', y: 0 });
+    else suyos.set(`m${k}`, { ...p, sitio: 'fondo', y: 0 });
   });
-  const out = { iw, ex, px, suelo, lados, cosas, suyos, sala: room };
+  const out = { iw, ex, px, suelo, lados, cosas, suyos, fijas, ocupado, sala: room };
   bases.set(clave, out);
   return out;
 }
@@ -326,7 +598,7 @@ function pieza(B: Base, o: Puesto): Pieza | null {
     const d = OBJETOS[o.item] as Objeto;
     return { img: dibujoDe(o.item, o.flip), sitio: d.sitio, z: FONDO[d.sitio], luz: d.luz };
   }
-  const p = B.suyos.get(o.suyo ?? '');
+  const p = B.suyos.get(o.suyo ?? '') ?? B.fijas.get(o.suyo ?? '');
   return p ? { ...p, img: o.flip ? alReves(p.img) : p.img } : null;
 }
 
@@ -422,7 +694,9 @@ function pinta(
   out.data.set(px);
   const hay = puestos.flatMap((o) => {
     const p = pieza(B, o);
-    return p ? [{ o, p }] : [];
+    if (!p) return [];
+    const { x, y } = p.mas ?? { x: 0, y: 0 };
+    return [{ o: x || y ? { ...o, x: o.x + x, y: o.y + y } : o, p }];
   });
   for (const { o, p } of hay) {
     const { img } = p;
@@ -457,6 +731,12 @@ function pinta(
     const l = t.light;
     if (l) luces.push({ x: cx, y: y0 + t.img.h - l.dy, r: l.r, p: l.power, c: l.color });
   };
+  for (const { o, p } of hay) {
+    if (!o.muro || !p.luz) continue;
+    const r = caja(tipo, nivel, o, mira)!;
+    const { dy, r: radio, power, color } = p.luz;
+    luces.push({ x: r.x + r.w / 2, y: r.y + r.h - dy, r: radio, p: power, c: color });
+  }
   const todo: Thing[] = [
     ...hay
       .filter(({ o, p }) => p.sitio !== 'alfombra' && !o.muro)
@@ -556,6 +836,7 @@ function cabe(tipo: string, nivel: number, o: Puesto, otros: readonly Puesto[]):
       return !v || pisa(a, v.r) === 0;
     }
     if (vidrios.some((c) => pisa(a, [c.win - 13, 42, c.win + 13, 76]) > 0)) return false;
+    if (B.ocupado.some((f) => pisa(a, f) > 0)) return false;
     // Que no lo tape un mueble (un poco, vale).
     let tapado = 0;
     for (const t of cosas)
@@ -702,8 +983,20 @@ function edificio(): PixelBuffer {
       x: p.x,
       y: p.y,
     })),
-  dibujoSuyo: (tipo: string, nivel: number, suyo: string) =>
-    base(tipo, nivel, null, 'pared').suyos.get(suyo)?.img,
+  /** Lo que no se mueve, sin repetir lo que sale varias veces. */
+  fijos(tipo: string, nivel: number) {
+    const vistos = new Set<string>();
+    return [...base(tipo, nivel, null, 'pared').fijas].flatMap(([suyo, p]) => {
+      const igual = [p.que, p.img.w, p.img.h].join();
+      if (vistos.has(igual)) return [];
+      vistos.add(igual);
+      return [{ id: suyo, suyo, x: p.x, y: p.y, que: p.que }];
+    });
+  },
+  dibujoSuyo(tipo: string, nivel: number, suyo: string) {
+    const B = base(tipo, nivel, null, 'pared');
+    return (B.suyos.get(suyo) ?? B.fijas.get(suyo))?.img;
+  },
   icono(name: 'brocha', size: number) {
     const p = (Icon({ name, size }) as unknown as { props: unknown }).props as {
       viewBox: string;

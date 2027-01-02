@@ -512,6 +512,24 @@
       .o.puesto {
         background: #3a4466;
       }
+      .o.quieto {
+        background: none;
+        border-style: dashed;
+      }
+      .det .voto {
+        margin-top: 10px;
+      }
+      .sub {
+        margin: 14px 0 8px;
+        font-size: 15px;
+        color: inherit;
+      }
+      #capa .fijo {
+        position: absolute;
+        outline: 2px solid var(--gold);
+        background: rgb(254 174 52/0.22);
+        pointer-events: none;
+      }
       .o.fuera canvas {
         opacity: 0.45;
       }
@@ -798,7 +816,15 @@
           }
           return salas;
         };
-        let e = { modo: 'suave', filtro: 'pared', votoC: {}, votoO: {}, baul: {}, salas: null };
+        let e = {
+          modo: 'suave',
+          filtro: 'pared',
+          votoC: {},
+          votoO: {},
+          pide: {},
+          baul: {},
+          salas: null,
+        };
         const leer = () => {
           try {
             return JSON.parse(localStorage.getItem(CLAVE) || 'null');
@@ -825,6 +851,7 @@
           sel = null,
           colorVisto = null,
           objVisto = null,
+          fijoVisto = null,
           z = 1,
           decora = false,
           mira = 'frente';
@@ -939,7 +966,7 @@
         function decorar(si) {
           decora = si;
           sel = null;
-          objVisto = null;
+          objVisto = fijoVisto = null;
           mira = 'frente';
           $('#aqui').classList.toggle('decora', si);
           mirando();
@@ -1026,7 +1053,9 @@
                 (o) =>
                   `<button data-d="${o.id}" class="pz ${o.id === sel ? 'sel' : ''}" style="${donde(o)}" aria-label="${nombre(o)}: arrastra, o muévelo con las flechas; Supr lo quita"></button>`,
               )
-              .join('') + '<div class="ops"></div>';
+              .join('') +
+            (fijoVisto ? `<i class="fijo" style="${donde(fijoDe(fijoVisto))}"></i>` : '') +
+            '<div class="ops"></div>';
           botones();
           if (foco) $(`[data-d="${foco}"]`, c)?.focus({ preventScroll: true });
         }
@@ -1038,7 +1067,7 @@
           c.hidden = !o || !!coge || !seVe(o);
           c.style.display = c.hidden ? 'none' : '';
           if (c.hidden) return;
-          c.innerHTML = `${o.item && objDe(o.item).simetrico ? '' : '<button data-gira>Girar</button>'}<button class="quita" data-guarda>${o.item ? 'Quitar' : 'Guardar'}</button>`;
+          c.innerHTML = `${o.item && objDe(o.item).simetrico ? '' : '<button data-gira>Girar</button>'}${sitio(o) === 'techo' && !o.item ? '' : `<button class="quita" data-guarda>${o.item ? 'Quitar' : 'Guardar'}</button>`}`;
           const s = salaDe(abierta),
             q = J.caja(abierta, enSala().n, o, mira),
             an = c.offsetWidth,
@@ -1052,9 +1081,14 @@
           c.style.left = Math.max(x0 + 6, Math.min(x0 + vista.clientWidth - an - 6, x)) + 'px';
           c.style.top = Math.min(y, y0 + vista.clientHeight - al - 58) + 'px';
         }
+        /** Lo fijo que se está mirando, para señalarlo. */
+        const fijoDe = (id) => J.fijos(abierta, enSala().n).find((x) => x.id === id);
         const ORD = { pared: 0, techo: 1, fondo: 2, alfombra: 3, delante: 4 };
         /** Lo de la sala no tiene ficha: se sabe dónde va por su id y su altura. */
-        const sitio = (o) => (o.item ? objDe(o.item).sitio : o.id[0] === 't' ? 'pared' : 'fondo');
+        const sitio = (o) =>
+          o.item
+            ? objDe(o.item).sitio
+            : { t: 'pared', p: 'pared', l: 'techo', d: 'delante' }[o.id[0]] || 'fondo';
         const nombre = (o) => (o.item ? objDe(o.item).nombre : 'De la sala');
         const donde = (o) => {
           const r = J.caja(abierta, enSala().n, o, mira);
@@ -1082,6 +1116,8 @@
           const o = puesto(b.dataset.d);
           sel = o.id;
           objVisto = o.item ?? null;
+          fijoVisto = null;
+          $('#capa .fijo')?.remove();
           b.setPointerCapture(ev.pointerId);
           document
             .querySelectorAll('#capa .sel')
@@ -1254,7 +1290,10 @@
           return lista(abierta).some((o) => {
             if (o.muro || o.id === de.id || sitio(o) !== sitio(de)) return false;
             const q = J.caja(abierta, enSala().n, o, 'frente');
-            return Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x) > 1;
+            return (
+              Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x) > 1 &&
+              Math.min(r.y + r.h, q.y + q.h) - Math.max(r.y, q.y) > 1
+            );
           });
         };
         let reloj;
@@ -1280,12 +1319,12 @@
           const muestras = (ids, q) =>
             `<div class="g6" role="group" aria-label="${q}">${ids.map((k) => `<button class="s ${c === k ? 'on' : ''} ${e.votoC[k] === 'no' ? 'no' : ''}" data-c="${k ?? ''}" aria-pressed="${c === k}" aria-label="${nom(k)}" title="${nom(k)}" style="background:${fondo(k)}">${marca(e.votoC[k])}</button>`).join('')}</div>`;
           return `<div class="det col"><h3>${nom(c)}${c ? `<small class="${ya ? '' : 'n'}">${ya ? 'Ya en el juego' : 'Nuevo'}</small>` : ''}</h3><p>${!c ? 'Los colores de siempre de la sala.' : DE[c] ? (ya ? 'Se gana: ' : 'Se ganaría: ') + DE[c].toLowerCase() + '.' : 'Se tiene desde el principio.'}</p>${TEMA[c] ? `<p>${TEMA[c]}.</p>` : ''}${c ? voto('C', c) : ''}</div>
- <h4>Colores <small>pared y telas</small></h4>${muestras([null, ...COL.filter((x) => !x.tema).map((x) => x.id)], 'Colores')}
- <h4>Temas <small>también madera, suelo, techo y luz</small></h4>${muestras(
-   COL.filter((x) => x.tema).map((x) => x.id),
-   'Temas',
- )}
- <button class="tex" data-todas>Ponerlo en todas las salas</button>`;
+      <h4>Colores <small>pared y telas</small></h4>${muestras([null, ...COL.filter((x) => !x.tema).map((x) => x.id)], 'Colores')}
+      <h4>Temas <small>también madera, suelo, techo y luz</small></h4>${muestras(
+        COL.filter((x) => x.tema).map((x) => x.id),
+        'Temas',
+      )}
+      <button class="tex" data-todas>Ponerlo en todas las salas</button>`;
         }
         const ficha = (x, k) =>
           `<button class="o ${k === x.id ? 'on' : ''} ${e.votoO[x.id] === 'no' ? 'no' : ''}" data-o="${x.id}" aria-label="Poner ${x.nombre}" title="${x.nombre}. ${x.de}"><canvas></canvas>${marca(e.votoO[x.id])}${e.baul[x.id] ? `<b>×${e.baul[x.id]}</b>` : ''}</button>`;
@@ -1296,11 +1335,15 @@
             d = k && objDe(k),
             f = FILTROS.find((x) => x[0] === e.filtro) ?? FILTROS[1],
             mios = suyos(abierta);
+          const quietos = f[0] === 'sala' ? J.fijos(abierta, a.n) : [],
+            q = quietos.find((x) => x.id === fijoVisto),
+            pide = (x) => e.pide[`${abierta}:${x.que}`];
+          const detFijo = q
+            ? `<div class="det"><h3>${q.que}</h3><p>No se mueve: la sala lo usa.</p><div class="voto"><button class="b" data-pide="${q.que}" aria-pressed="${!!pide(q)}">Debería moverse</button></div></div>`
+            : '';
           const rejilla =
             f[0] === 'sala'
-              ? mios.length
-                ? `<div class="g4">${mios.map((x) => `<button class="o ${x.id === sel ? 'on' : ''} ${x.fuera ? 'fuera' : 'puesto'}" data-s="${x.id}" aria-label="${x.fuera ? 'Volver a poner' : 'Elegir'}"><canvas></canvas>${x.fuera ? '<b>Guardado</b>' : ''}</button>`).join('')}</div><p class="suave">Vienen con la sala: se mueven, se guardan y no salen de ella. Lo que la gente usa (camas, hogares, mesas de trabajo) no se mueve.</p>`
-                : '<p>Aquí todo lo que trae la sala se usa: no hay nada suelto que mover.</p>'
+              ? `${mios.length ? `<div class="g4">${mios.map((x) => `<button class="o ${x.id === sel ? 'on' : ''} ${x.fuera ? 'fuera' : 'puesto'}" data-s="${x.id}" aria-label="${x.fuera ? 'Volver a poner' : 'Elegir'}"><canvas></canvas>${x.fuera ? '<b>Guardado</b>' : ''}</button>`).join('')}</div>` : ''}<p class="suave">Vienen con la sala: se mueven y se guardan, pero no salen de ella.</p>${quietos.length ? `<h3 class="sub">Fijo, porque se usa</h3><div class="g4">${quietos.map((x) => `<button class="o quieto ${x.id === fijoVisto ? 'on' : ''}" data-q="${x.id}" aria-label="${x.que}" title="${x.que}"><canvas></canvas>${pide(x) ? marca('si') : ''}</button>`).join('')}</div>${detFijo}` : ''}`
               : `<div class="g4">${OBJ.filter((x) => f[2].includes(x.sitio))
                   .map((x) => ficha(x, k))
                   .join('')}</div>`;
@@ -1335,16 +1378,15 @@
               : '';
           pan.innerHTML = decora
             ? `<div class="tit"><h2>Decorar · ${s.nombre}</h2><button class="b listo" data-listo>Listo</button></div>
- <div class="fil" role="group" aria-label="Qué se pone">${FILTROS.map(([k, t]) => `<button class="b" data-f="${k}" aria-pressed="${e.filtro === k}">${t}</button>`).join('')}</div>
- <div id="cont">${objetos()}</div>`
+      <div class="fil" role="group" aria-label="Qué se pone">${FILTROS.map(([k, t]) => `<button class="b" data-f="${k}" aria-pressed="${e.filtro === k}">${t}</button>`).join('')}</div>
+      <div id="cont">${objetos()}</div>`
             : `<div class="tit"><button class="b" data-va="-1" aria-label="Sala anterior">‹</button><h2>${s.nombre}</h2><button class="b" data-va="1" aria-label="Sala siguiente">›</button><button class="b" data-x aria-label="Cerrar">×</button></div>
- <div class="niv">${bloque('Ya en el juego', 1, s.juego, a.n)}${s.max > s.juego ? bloque('Nuevo', s.juego + 1, s.max, a.n, 'n') : '<p>No tiene<br>nivel nuevo</p>'}${s.camas[a.n - 1] ? `<p class="camas">${s.camas[a.n - 1]} camas</p>` : ''}</div>
- <button class="entra" data-entra>${J.icono('brocha', 22)} Decorar esta sala</button>
- <div id="cont">${colores()}</div>`;
+      <div class="niv">${bloque('Ya en el juego', 1, s.juego, a.n)}${s.max > s.juego ? bloque('Nuevo', s.juego + 1, s.max, a.n, 'n') : '<p>No tiene<br>nivel nuevo</p>'}${s.camas[a.n - 1] ? `<p class="camas">${s.camas[a.n - 1]} camas</p>` : ''}</div>
+      <button class="entra" data-entra>${J.icono('brocha', 22)} Decorar esta sala</button>
+      <div id="cont">${colores()}</div>`;
           pan.querySelectorAll('.o').forEach((b) => {
-            const im = b.dataset.s
-                ? J.dibujoSuyo(abierta, a.n, b.dataset.s)
-                : J.dibujo(b.dataset.o),
+            const suyo = b.dataset.s || b.dataset.q,
+              im = suyo ? J.dibujoSuyo(abierta, a.n, suyo) : J.dibujo(b.dataset.o),
               cv = $('canvas', b);
             lienzo(cv, im);
             const f = Math.min(2, 68 / im.w, 54 / im.h);
@@ -1405,8 +1447,18 @@
             return;
           } else if (d.f) {
             e.filtro = d.f;
-            objVisto = null;
+            objVisto = fijoVisto = null;
+            capa();
+          } else if (d.q) {
+            fijoVisto = fijoVisto === d.q ? null : d.q;
+            sel = null;
+            capa();
+          } else if (d.pide) {
+            const k = `${abierta}:${d.pide}`;
+            if (e.pide[k]) delete e.pide[k];
+            else e.pide[k] = 1;
           } else if (d.s) {
+            fijoVisto = null;
             saca(d.s);
             return;
           } else if ('c' in d) {
@@ -1464,7 +1516,12 @@
           const t = (n, li, v) =>
             `${n}\n- Se quedan: ${l(li, v, 'si')}\n- Fuera: ${l(li, v, 'no')}\n- Sin decidir: ${l(li, v, undefined)}`;
           $('#txt').value =
-            `El color va en: ${MODOS.find((m) => m[0] === e.modo)[1].toLowerCase()}\n\n${t('Colores', COL, e.votoC)}\n\n${t('Objetos', OBJ, e.votoO)}`;
+            `El color va en: ${MODOS.find((m) => m[0] === e.modo)[1].toLowerCase()}\n\n${t('Colores', COL, e.votoC)}\n\n${t('Objetos', OBJ, e.votoO)}\n\nDebería moverse\n${
+              Object.keys(e.pide)
+                .map((k) => k.split(':'))
+                .map(([id, que]) => `- ${salaDe(id).nombre}: ${que.toLowerCase()}`)
+                .join('\n') || '- Nada más'
+            }`;
           $('#dlg').showModal();
         };
         $('#cierra').onclick = () => $('#dlg').close();
@@ -1545,8 +1602,12 @@
 
         // ---------- arranque ----------
         function empieza(g) {
-          if (vale(g)) e = { ...e, ...limpia(g) };
-          else e.salas = ejemplo();
+          if (vale(g)) {
+            e = { ...e, ...limpia(g) };
+            // De antes de separar lo que cuelga en las paredes: lo que pisara algo, a otro sitio.
+            if (!e.v) SALAS.forEach((s) => nivel(e.salas[s.id].n, s.id));
+          } else e.salas = ejemplo();
+          e.v = 2;
           sig = 1 + Math.max(0, ...Object.values(e.salas).flatMap((s) => s.d.map((o) => o.id)));
           mundo.innerHTML =
             '<canvas aria-hidden="true"></canvas>' +

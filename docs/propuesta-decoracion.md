@@ -22,12 +22,16 @@ prueba en https://claude.ai/artifact/6tJkrYVhRypWdHYAh2CejT.
   general como Obras: en el móvil abruma. Fachada y jardín, propuesto: igual, cada uno con su botón (sin decidir desde dónde).
 - **Paredes de los lados:** también se cuelga en ellas, con su inclinación. Con puerta queda sitio encima; con ventana
   no cabe ninguno de los objetos de ahora (pasa en un lado de ocho salas): harían falta piezas estrechas. De frente se ven estrechas; «Izquierda / De frente / Derecha» mueve el ojo y las abre.
-- **Catálogo, propuesto: los dos.** Uno común para cualquier sala y, aparte, «De esta sala»: lo que ya trae, que se mueve, se
+- **Catálogo, decidido (2 ene): los dos.** Uno común para cualquier sala y, aparte, «De esta sala»: lo que ya trae, que se mueve, se
   guarda y se vuelve a sacar, sin salir de ella. Lo que la gente usa (camas, hogares, mesas de trabajo, máquinas) no se mueve.
 - **Quitar, a la vista:** al tocar un objeto sale «Quitar» pegado a él.
 
-Todo eso ya se prueba en el prototipo. Lo suelto ya son piezas (`furnish`), así que moverlo es poco trabajo; lo que va pintado
-en la pared (estantes, hierbas, cornamentas) hay que separarlo del dibujo sala por sala (DE9).
+Todo eso ya se prueba en el prototipo. Lo suelto ya son piezas (`furnish`). **Lo pintado en la pared también se mueve ya en el
+prototipo** (estantes, hierbas, percheros, cornamentas, candelabros con su luz, pentáculos) y las lámparas del techo (se mueven,
+no se guardan): `recorta()` en `tools/decorar/motor.ts` lo saca del dibujo del juego sin tocarlo (lo que se pega con `blit` y lo
+que cambia entre la pared vacía y la pintada). En el juego bastaría con eso mismo; no hay que redibujar sala por sala.
+Se quedan fijos, y «De esta sala» los enseña con su nombre y un «Debería moverse» para que el usuario diga cuáles: lo que se usa,
+más lo que va dentro de otro dibujo (laúd y escudo de la chimenea), las cortinas y lo que solo sale con color (el delantal).
 
 ## 2. Qué hay hoy
 
@@ -234,7 +238,7 @@ objeto pegue con 20 salas (se comprueba en una lámina).
 | DE6 | ¿Comprar, ganar o las dos? | Objetos, las dos; acabados y colores, ganados. |
 | DE7 | ¿Qué va primero? | Juntar lo que ya hay (fase 1); luego, pared y techo. |
 | DE8 | ¿Los colores se ven también en las obras maestras que no llevaban telas? | Sí (ya está preparado para cocina, tesoro, armería y sastrería). |
-| DE9 | ¿Se puede quitar lo que ya cuelga pintado en la pared? | Sí, para dejar sitio; obliga a separarlo del dibujo, sala por sala. |
+| DE9 | ¿Se puede quitar lo que ya cuelga pintado en la pared? | Sí. Hecho en el prototipo, sin redibujar nada. |
 | DE10 | ¿Un menú de decoración o por sala? | **Decidido (31 dic): por sala**, con el botón en su Personalizar; sin modo general. |
 | DE11 | ¿Dónde va el jardín? | Entero en Decorar (cambia lo de Obras); en Obras, solo comprar el patio. |
 | DE12 | ¿Qué pasa con Gremio › Adornos? | Desaparece; el nombre, el escudo y los animales se quedan en el Gremio. |
@@ -242,6 +246,22 @@ objeto pegue con 20 salas (se comprueba en una lámina).
 | DE14 | ¿Al quitar algo se pierde el oro? | No: va al baúl, también lo de la fachada y el salón. |
 | DE15 | ¿Cómo crece la fachada? | Más partes y color en la carpintería primero; luego, materiales. |
 | DE16 | ¿Jardín y cinco paredes, gratis como ahora? | Quien ya juega los conserva; en las nuevas partidas, se ganan poco a poco. |
-| DE17 | ¿Cada sala con sus objetos o catálogo común? | Los dos: común para todas y «De esta sala» con lo que ya trae. |
-| DE18 | ¿Se mueve lo que la sala trae? | Sí, lo suelto; lo que la gente usa, no. Lo pintado en la pared, después (DE9). |
+| DE17 | ¿Cada sala con sus objetos o catálogo común? | **Decidido (2 ene): los dos.** Común para todas y «De esta sala» con lo que ya trae. |
+| DE18 | ¿Se mueve lo que la sala trae? | Sí, lo suelto; lo que la gente usa, no. También lo pintado en la pared y las lámparas. |
 | DE19 | ¿Se cuelga en las paredes de los lados? | Sí (pedido del usuario), sin tapar puertas ni ventanas. |
+| DE20 | ¿Una carpintería que fabrique los muebles? (idea del usuario, 2 ene) | Sí, pero sin sala nueva: que la haga el taller del pintor. Ver abajo. |
+
+### DE20 · La carpintería (sin decidir)
+
+Encaja: da un sitio de donde salen los objetos, un oficio y en qué gastar el oro que sobra al final ([`economia.md`](economia.md)).
+Propuesta para que no complique:
+
+- **El taller del pintor pasa a ser carpintería y pintura:** colores y muebles en la misma sala. Hoy solo da colores. Ya tiene
+  niveles, arte y oficio; faltarían un banco de carpintero y el nombre.
+- **Se encarga como en los demás talleres** (`core/crafting.ts`): oro y unas horas; el mueble acabado va al baúl.
+- **Casi todo, solo oro.** La madera buena sale únicamente de las expediciones al bosque y ya la piden arcos, hachas y varitas:
+  solo para las piezas grandes o de lujo.
+- **Cada nivel del taller abre parte del catálogo.** Los trofeos y lo que se gana con hazañas o con amigos no se fabrican.
+- **Mover, quitar y volver a poner no pide taller**, y lo que la sala ya trae tampoco.
+
+Una sala aparte suma obra, hueco, cama para el oficial, arte de cuatro niveles y guía, para hacer lo mismo.

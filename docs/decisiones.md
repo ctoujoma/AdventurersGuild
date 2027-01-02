@@ -825,7 +825,9 @@ pieza y otra armadura. Paneles, en [`rework-ui.md`](rework-ui.md), «El arcón y
 - **Decorar no va aún en el juego (30 dic):** primero, el prototipo en su página aparte.
 - **Documento para validar todo lo de salas, colores y decoración:** https://claude.ai/artifact/3oVy91JzErZqzosJchA2A3.
 - **Decorar, sala a sala — Decidido (31 dic):** el botón va en Personalizar de cada sala y solo se decora esa; sin modo general
-  (abruma en el móvil). Nada pasa al juego hasta decidir el resto. DE17–DE19 (catálogo común y de la sala, mover lo que
+  (abruma en el móvil). Nada pasa al juego hasta decidir el resto.
+- **DE17, catálogo doble — Decidido (2 ene):** uno común y «De esta sala». **DE20, carpintería — Pendiente:** propuesto que
+  la haga el taller del pintor, sin sala nueva. DE18 y DE19 (mover lo que
   trae, paredes de los lados) están en el prototipo, a falta de que lo pruebe.
 - **DE1–DE19, menos DE10 — Pendiente:** un solo sistema «Decorar» (salas, fachada y jardín) que sustituye a Personalizar, a Gremio ›
   Adornos y al jardín de Obras, con el sistema antiguo convertido y borrado; objetos que se ponen y se mueven; y más
