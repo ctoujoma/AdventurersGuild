@@ -1961,6 +1961,43 @@
 .mesa-fuera {
   align-self: center;
 }
+/* Cómo eligen si no hay nadie para votar: tres, con la marca de quien la prefiere. */
+.actitudes {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+.actitudes > .qs-sub {
+  margin: 0;
+}
+.actitudes > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.actitudes .btn {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px;
+}
+/* (La suya la dice su inicial; en dorado, la que manda.) */
+.actitudes .btn[aria-checked='true'] {
+  border-image: var(--btn-wood) 4 fill / 8px / 0 stretch;
+  color: inherit;
+  text-decoration: none;
+}
+.actitudes .btn.is-sale {
+  color: var(--gold);
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.actitudes .marcas {
+  flex-wrap: wrap;
+  justify-content: center;
+}
 /* La marca de cada jugador: el color de su escudo y su inicial. */
 .marca {
   display: inline-grid;

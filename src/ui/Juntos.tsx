@@ -8,6 +8,7 @@ import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { CABEN, MAX_COMPARTIDAS, MAX_INVITADOS, libres, type Va } from '../../puente/compartidas';
 import { audio } from '../audio/audio';
 import {
+  ACTITUDES,
   DIA_MIN,
   RACIONES,
   bebe,
@@ -17,8 +18,16 @@ import {
   pregunta,
   type Viaje,
 } from '../core/compartida';
-import { HEADINGS, headingOpen, minRations, potionsMax, unidos } from '../core/expedition';
-import type { BossFight, Compartida, GameState, Heading } from '../core/model';
+import {
+  HEADINGS,
+  actitudDe,
+  headingOpen,
+  minRations,
+  potionsMax,
+  unidos,
+} from '../core/expedition';
+import type { Actitud, BossFight, Compartida, GameState, Heading } from '../core/model';
+import { Marca, type Jugador } from './UnidoCamino';
 import { roster, type Action } from '../core/game';
 import { customOf } from '../core/custom';
 import { beds } from '../core/rooms';
@@ -468,7 +477,7 @@ function ComoVa() {
     <details class="juntos-como">
       <summary>{t('compartida.hoja.como')}</summary>
       <ul>
-        {(['como_1', 'como_2', 'como_3', 'como_4', 'como_5'] as const).map((k) => (
+        {(['como_1', 'como_2', 'como_3', 'como_4', 'como_5', 'como_6'] as const).map((k) => (
           <li key={k}>{t(`compartida.hoja.${k}`, { min: DIA_MIN })}</li>
         ))}
       </ul>
@@ -559,6 +568,75 @@ function Cuanto({
   );
 }
 
+/** Su marca: el color de su escudo y su inicial (dos letras, si coincide con la de otro). */
+function jugadorDe(game: GameState, gente: readonly Va[], x: Va): Jugador {
+  const letras = (y: Va, n: number) =>
+    [...compartidas.nombre(y).trim()].slice(0, n).join('').toLocaleUpperCase();
+  const igual = gente.some((y) => y !== x && letras(y, 1) === letras(x, 1));
+  const suyo = x.cara?.escudo ?? amigos.lista.find((a) => a.id === x.id)?.escudo;
+  return {
+    id: x.id,
+    nombre: compartidas.nombre(x),
+    letras: letras(x, igual ? 2 : 1),
+    color: (x.id === amigos.id ? miEscudo(game) : (suyo ?? CUALQUIERA))[0],
+  };
+}
+
+/**
+ * Cómo eligen si no hay nadie para votar: cada uno marca la que prefiere y manda la más marcada (en dorado). Lo
+ * que ha marcado cada uno, con su inicial.
+ */
+function Actitudes({
+  game,
+  gente,
+  marcan,
+  fijo,
+  onMarca,
+}: {
+  game: GameState;
+  gente: readonly Va[];
+  /** Por puesto. */
+  marcan: readonly (Actitud | undefined)[];
+  fijo: boolean;
+  onMarca: (a: Actitud) => void;
+}) {
+  const sale = actitudDe(marcan.filter((a) => !!a));
+  const mia = marcan[gente.findIndex((x) => x.id === amigos.id)];
+  return (
+    <section class="actitudes">
+      <h4 class="qs-sub">{t('compartida.actitud.titulo')}</h4>
+      <div role="radiogroup" aria-label={t('compartida.actitud.titulo')}>
+        {ACTITUDES.map((a) => {
+          const xs = gente.filter((_, i) => marcan[i] === a);
+          return (
+            <button
+              key={a}
+              role="radio"
+              aria-checked={mia === a}
+              class={`btn btn-wood ${sale === a ? 'is-sale' : ''}`}
+              disabled={fijo}
+              onClick={() => {
+                audio.play('select');
+                if (a !== mia) onMarca(a);
+              }}
+            >
+              {t(`compartida.actitud.${a}`)}
+              {xs.length > 0 && (
+                <span class="marcas">
+                  {xs.map((x) => (
+                    <Marca key={x.id} {...jugadorDe(game, gente, x)} />
+                  ))}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <small role="status">{t(`compartida.actitud.${sale}_que`)}</small>
+    </section>
+  );
+}
+
 /** Lo que se espera a contar un cambio a los demás (ms): que se pueda ir tocando. */
 const POSA = 300;
 
@@ -588,6 +666,7 @@ export function HojaMesa({
   // (Sin tocarlas, las que se proponen para los que van.)
   const [come, setCome] = useState<number | null>(puesto?.raciones ?? null);
   const [bebe_, setBebe] = useState(puesto?.pociones ?? 0);
+  const [actitud, setActitud] = useState(puesto?.actitud);
   /** Cambiando el destino. */
   const [rumbos, setRumbos] = useState(false);
   const listo = !!yo?.listo;
@@ -615,9 +694,10 @@ export function HojaMesa({
       if (van_.current.van.length <= max) void compartidas.pone(game, m, ...van_.current.pone);
     };
   };
-  const van_ = useRef({ van, pone: [van, { raciones, pociones }] as const });
-  van_.current = { van, pone: [van, { raciones, pociones }] };
-  const cambio = `${van.join()}|${raciones}|${pociones}`;
+  const lleva = { raciones, pociones, ...(actitud ? { actitud } : {}) };
+  const van_ = useRef({ van, pone: [van, lleva] as const });
+  van_.current = { van, pone: [van, lleva] };
+  const cambio = `${van.join()}|${raciones}|${pociones}|${actitud}`;
   useEffect(() => {
     if (!cuenta.current) return;
     const id = setTimeout(() => cuenta.current?.(), POSA);
@@ -808,7 +888,7 @@ export function HojaMesa({
                   cuenta.current = null;
                   setElige(van);
                   setCome(raciones);
-                  void compartidas.pone(game, m, van, { raciones, pociones }, onSale);
+                  void compartidas.pone(game, m, van, lleva, onSale);
                 }}
               >
                 <Icon name="check" size={16} />
@@ -845,6 +925,16 @@ export function HojaMesa({
           </div>
         </>
       )}
+      <Actitudes
+        game={game}
+        gente={gente}
+        marcan={gente.map((x, i) => (x.id === amigos.id ? actitud : m.mesa[i]?.actitud))}
+        fijo={fijo}
+        onMarca={(a) => {
+          setActitud(a);
+          toco();
+        }}
+      />
       <ComoVa />
       <button
         class="linklike mesa-fuera"
@@ -1016,20 +1106,10 @@ export function VisorJuntos({
   /** Los que están y aún no han votado eso. */
   const faltan = (xs: Record<string, string>) => demas.filter((x) => x.aqui && !xs[x.id]);
   const nombres = (xs: Va[]) => ({ con: xs.length ? compartidas.con(m, xs) : '', n: xs.length });
-  /** Su marca: el color de su escudo y su inicial (dos letras, si coincide con la de otro). */
-  const letras = (x: Va, n: number) =>
-    [...compartidas.nombre(x).trim()].slice(0, n).join('').toLocaleUpperCase();
-  const jugador = (x: Va) => {
-    const igual = vista.gente.some((y) => y !== x && letras(y, 1) === letras(x, 1));
-    const soy = x.id === amigos.id;
-    const suyo = x.cara?.escudo ?? amigos.lista.find((a) => a.id === x.id)?.escudo;
-    return {
-      id: x.id,
-      nombre: compartidas.nombre(x),
-      letras: letras(x, igual ? 2 : 1),
-      color: (soy ? miEscudo(game) : (suyo ?? CUALQUIERA))[0],
-    };
-  };
+  const jugador = (x: Va) => jugadorDe(game, vista.gente, x);
+  const marcan = vista.gente.map((x, i) =>
+    x.id === amigos.id ? compartidas.actitud(m) : v.e.actitudes?.[i],
+  );
   const vuelta = que && vista.votaciones.find((x) => x.clave === que);
   const pidio = vuelta && Object.keys(vuelta.votos)[0];
   const miVuelta = vuelta && amigos.id ? vuelta.votos[amigos.id] : undefined;
@@ -1101,6 +1181,15 @@ export function VisorJuntos({
                   otros: demas.length - ausentes.length,
                 }),
         },
+        actitud: !v.e.llego && (
+          <Actitudes
+            game={game}
+            gente={vista.gente}
+            marcan={marcan}
+            fijo={!compartidas.conectadas}
+            onMarca={(a) => compartidas.marcaActitud(m, a)}
+          />
+        ),
         vuelta: vuelta ? (
           <div class="juntos-vuelta">
             <b>

@@ -60,6 +60,8 @@ interface Props {
     quiere: (heroId: string) => Quiere;
     votos: Votos;
     vuelta?: ComponentChildren;
+    /** Cómo eligen si no hay nadie para votar. */
+    actitud?: ComponentChildren;
   };
 }
 
@@ -483,6 +485,7 @@ export function ExpeditionView({
               {t('expediciones.unido.pista', { nombre: sinDecir.name.split(' ')[0]! })}
             </p>
           )}
+          {juntos?.actitud}
           <h4 class="qs-sub" ref={diaryRef}>
             {t('expediciones.expeditionview.diario')}
           </h4>

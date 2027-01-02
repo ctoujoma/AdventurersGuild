@@ -43,6 +43,16 @@ hoja:
   como_3: "They may come back hurt, but nobody dies. Whatever they bring is split evenly."
   como_4: "Leftover food and potions go back to each of you according to what you brought."
   como_5: "If someone joins you on the road, tap their portrait if you want them in your guild: when they are back, lots are drawn among those who do."
+  como_6: "If nobody is in the game, they don't stop and wait: they choose for themselves, following the attitude most of you have picked."
+# How they choose when nobody votes: everyone picks one and the most picked wins.
+actitud:
+  titulo: "If nobody is around to vote"
+  arriesga: "Take risks"
+  medias: "In between"
+  cauto: "Play it safe"
+  arriesga_que: "They'll try anything, whatever comes of it."
+  medias_que: "They'll try if the odds look fairly good."
+  cauto_que: "They only go for what's safe, and dodge bosses they can't beat."
 # The table: everyone puts in their own and the rest see it straight away.
 mesa:
   van: "Who's going ({n} of {max})"

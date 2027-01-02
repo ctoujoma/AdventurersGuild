@@ -216,6 +216,18 @@ decidió el usuario:
   verdad), y se dice. Sale de `DAY_SECONDS`; el puente lleva su copia (`DIA_VIVO`) y una prueba avisa si no coinciden.
   Si algún día se cambia, mirar los viajes en marcha: su reloj va en segundos.
 - **Encuentros y decisiones:** se avisa a quien esté; si están varios, votan, y si empatan, al azar.
+  - **Si no vota nadie, eligen ellos** (`eligen`; usuario: «siempre eligen no hacer nada, ni abrir cofre ni nada»). Antes
+    pasaban siempre de largo y, a tiempo real, casi nunca hay nadie para votar.
+  - **Con qué actitud** (usuario: «arriesgarse siempre, a medias, y cauto»): cada uno marca la suya, al prepararla o en
+    marcha, y manda la más marcada; si solo marca uno, la suya; si empatan o no marca nadie, a medias (`actitudDe`,
+    `EXP_SE_ATREVEN`). Va en el texto del viaje (`actitudes`, por puesto): el puente no la conoce. Los prudentes, además,
+    esquivan a los jefes que no pueden ganar. Lo que llevan no lo venden nunca sin preguntar.
+  - **Sin nadie jugando no se paran a esperar votos** (usuario: «no debería detenerse el tiempo para una decisión»): el
+    reloj lo lleva el puente y corre siempre; lo que pasó sin nadie se calcula cuando entra alguno (`nadie` en `avanza`).
+    Con alguien delante sí esperan, hasta la noche o hasta un día.
+  - Medido con viajes de cuatro días sin votos: de un 28 % del tiempo parados a un 5–7 %, y más del doble de botín.
+  - **Avisa como las normales:** aviso, campana, «Fuera», mapa y el globo de la puerta. El reloj de la taberna no baja
+    a x½: el del viaje es otro.
 - **Seis héroes entre todos**, los que cada uno quiera o pueda. Mientras tanto están fuera, como en cualquier otra.
 - **Con varios amigos** (usuario: «añade tres amigos»): se invita hasta a tres (`MAX_INVITADOS`), cuatro tabernas en
   total. Van con quien invita; entre ellos no hace falta que sean amigos.
@@ -278,7 +290,7 @@ si cae el guardián; se invita con la torre a nivel 3 y al otro le basta el 1.
   lleva `juntos`.
 - **Lo guarda el buzón de quien invita** (`puente/compartidas.ts`), comprimido y sin abrirlo, con el reloj y los votos. Lo
   hace avanzar el juego del primero de los que estén; si tarda, el siguiente. Si no hay nadie, se pone al día cuando entra
-  alguno, y **lo que nadie contesta se resuelve solo**, como en las demás.
+  alguno, y **lo que nadie contesta se resuelve solo**.
 - **En la partida** solo va `compartidas` (quiénes y con quién). `platform/compartidas.ts` la cuadra con el puente: salen,
   se quedan o vuelven con su parte.
 - **A un juego de antes** no se le invita (`compartidas` en `soy`). La mesa no la ve quien no la entiende (`mesa` en

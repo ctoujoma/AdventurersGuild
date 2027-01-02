@@ -694,6 +694,42 @@ describe('expedición con amigos, en los juegos', () => {
     expect(b.mia.mesa[1]!.heroes).toHaveLength(1);
   });
 
+  it('cada uno marca su actitud, aunque lo hagan a la vez; la ven los dos', async () => {
+    const { a, b, asienta, pasa } = await mundo();
+    await salen(a, b, asienta);
+    a.yo.marcaActitud(a.mia, 'arriesga');
+    b.yo.marcaActitud(b.mia, 'cauto');
+    expect(b.yo.actitud(b.mia)).toBe('cauto');
+    await asienta();
+    await pasa(1000);
+    for (const g of [a, b]) expect(g.mia.viaje!.e.actitudes).toEqual({ 0: 'arriesga', 1: 'cauto' });
+  });
+
+  it('con el juego cerrado no se paran a esperar votos', async () => {
+    const { a, b, asienta, pasa } = await mundo();
+    await salen(a, b, asienta);
+    const tic = a.yo.tic.bind(a.yo);
+    a.yo.tic = b.yo.tic = () => {};
+    await b.c.soy_(false);
+    await a.c.soy_(false);
+    await pasa(5 * 24 * 60 * 60_000);
+    await a.c.soy_(true);
+    await asienta();
+    a.yo.tic = tic;
+    tic();
+    await asienta();
+    // (Si ya han vuelto a casa, lo que se ha contado.)
+    const e = a.yo.de(a.s)[0]?.viaje?.e;
+    const log = e?.log ?? a.lineas;
+    expect(log.at(-1)!.h).toBeGreaterThan(24);
+    let suceso = 0;
+    for (const l of log) {
+      if (l.k === 'suceso') suceso = l.h;
+      if (typeof l.t === 'object' && l.t.k === 'expediciones.diario.prudencia')
+        expect(l.h - suceso).toBeLessThan(2);
+    }
+  });
+
   it('si conduce quien va delante y se cuelga, sigue el otro', async () => {
     const { a, b, asienta, pasa } = await mundo();
     await salen(a, b, asienta);

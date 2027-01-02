@@ -8,6 +8,7 @@ import {
   gana,
   leeAporta,
   leeViaje,
+  marcaActitud,
   mios,
   mochila,
   parten,
@@ -18,12 +19,13 @@ import {
   sueltan,
   type Viaje,
 } from './compartida';
-import { HOUR, distAt } from './expedition';
+import { HOUR, actitudDe, distAt, eligen } from './expedition';
 import { newGame } from './game';
 import { generateHero } from './generate';
-import type { DawnEvent, GameState } from './model';
+import type { Actitud, DawnEvent, GameState } from './model';
 import { setBeta } from './motor/beta';
 import { Rng } from './rng';
+import type { ExpEvent } from '../data/expEvents';
 
 beforeAll(() => setBeta(true));
 afterAll(() => setBeta(false));
@@ -134,6 +136,69 @@ describe('expedición con amigos', () => {
       x.e.log.some((l) => typeof l.t === 'object' && l.t.k === 'expediciones.diario.prudencia');
     expect(auto(con.v)).toBe(false);
     expect(auto(avanza(v, fin).v)).toBe(true);
+  });
+
+  it('si no vota nadie no pasan siempre de largo; con alguno grave, con prudencia', () => {
+    const ante = (
+      kind: ExpEvent,
+      hp = 1,
+      juntos = true,
+      actitudes: Record<string, Actitud> = {},
+    ) => {
+      const v = viaje('e');
+      const s = comoPartida(v, 0);
+      const e = {
+        ...v.e,
+        juntos: juntos || undefined,
+        actitudes,
+        pending: { kind, h: 0, until: 9 },
+      };
+      s.heroes = v.heroes.map((h, i) => ({
+        ...h,
+        cls: 'picaro' as const,
+        attrs: { F: 10, D: 10, M: 10 },
+        ...(i ? {} : { hp }),
+      }));
+      return eligen(s, e);
+    };
+    expect(ante('cofre')).toBe('ganzua');
+    expect(ante('campamento')).toBe('registrar');
+    expect(ante('campamento', 0.1)).toBe('seguir');
+    // Lo que llevan no lo venden sin preguntar, y las peleas siguen yendo solas.
+    expect(ante('mercader')).toBe('seguir');
+    expect(ante('jefe')).toBe('solos');
+    // En las de uno solo, como siempre.
+    expect(ante('cofre', 1, false)).toBe('dejar');
+    // Arriesgándose, aunque alguno vaya grave.
+    expect(ante('campamento', 0.1, true, { 1: 'arriesga' })).toBe('registrar');
+  });
+
+  it('manda la actitud más marcada; si empatan, a medias', () => {
+    expect(actitudDe([])).toBe('medias');
+    expect(actitudDe(['cauto'])).toBe('cauto');
+    expect(actitudDe(['cauto', 'arriesga', 'arriesga'])).toBe('arriesga');
+    expect(actitudDe(['cauto', 'arriesga'])).toBe('medias');
+    const [a, b] = [casa('ana'), casa('bea')];
+    const v = sale('x', 'bosque', 8, [aporta(a, ids(a)), aporta(b, ids(b), { actitud: 'cauto' })]);
+    expect(v.e.actitudes).toEqual({ 1: 'cauto' });
+    const w = leeViaje(escribeViaje(marcaActitud(v, 0, 'arriesga')!))!;
+    expect(w.e.actitudes).toEqual({ 0: 'arriesga', 1: 'cauto' });
+    expect(marcaActitud(w, 0, 'arriesga')).toBeNull();
+  });
+
+  it('sin nadie jugando no se paran a esperar votos; lo que salga con alguien delante, sí', () => {
+    const v = parado();
+    const h = v.e.hours;
+    const seg = (h + 2) * HOUR;
+    expect(avanza(v, seg).v.e.pending).toBeDefined();
+    const solos = avanza(v, seg, [], ['a'], seg).v;
+    expect(solos.e.pending?.h).not.toBe(v.e.pending!.h);
+    expect(solos.e.idle ?? 0).toBeLessThan(avanza(v, seg).v.e.idle!);
+    // Si alguien votó antes de irse, vale su voto.
+    const { clave, opciones } = pregunta(v)!;
+    const voto = { clave, desde: h * HOUR, votos: { a: opciones[0]! } };
+    const r = avanza(v, seg, [voto], ['b'], seg);
+    expect(r.cierra).toContain(clave);
   });
 
   it('los empates, al azar pero iguales en todos los juegos', () => {
